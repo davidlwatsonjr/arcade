@@ -12,7 +12,7 @@ export function Backgammon({onBack}:{onBack:()=>void}){
  function choose(m:Move){setGame(s=>play(s,m));setSelected(null)}
  const destinations=selected===null?[]:legal.filter(m=>m.from===selected);
  const points=[Array.from({length:12},(_,i)=>23-i),Array.from({length:12},(_,i)=>11-i)];
- return <main className="arc-game arc-wide"><button className="back" onClick={onBack}>← Back to games</button><h1>Backgammon</h1><p>You move from point 24 toward point 1; the computer moves in the opposite direction. Hit blots, re-enter from the bar, and bear off all 15 checkers.</p>
+ return <main className="arc-game arc-wide"><h1>Backgammon</h1>
  <div className="arc-score">Your pip count {pipCount(game,0)} · Computer {pipCount(game,1)} · Wins {game.games[0]}–{game.games[1]}</div>
  <div className="bg-score"><span>YOU · OFF {game.off[0]} · BAR {game.bar[0]}</span><span>COMPUTER · OFF {game.off[1]} · BAR {game.bar[1]}</span></div>
  <div className="bg-board" role="group" aria-label="Backgammon board">
