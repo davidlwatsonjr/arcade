@@ -26,7 +26,7 @@ export function Tonk({onBack}:{onBack:()=>void}){
    if(target==='meld'){const ids=selected.includes(value.id)?selected:[value.id];if(meldValid(hand.filter(c=>ids.includes(c.id))))action(s=>s.turn===0?meld(s,ids):s);else setSelected(old=>old.includes(value.id)?old:[...old,value.id]);return}
    if(target.startsWith('meld:')){const [,side,index]=target.split(':');action(s=>s.turn===0?layoff(s,value.id,Number(side) as 0|1,Number(index)):s)}
  });
- return <main className="arc-game arc-wide"><button className="back" onClick={onBack}>← Back to games</button><h1>Tonk</h1><p>Two-player five-card Tonk. Draw, lay down three-card sets or suited runs, and discard. Knock at any point total on your turn, before or after drawing; ties or a lower opposing hand undercut the knocker. A natural 50 scores double.</p>
+ return <main className="arc-game arc-wide"><h1>Tonk</h1>
  <div className="arc-score">Round {game.round} · Your wins {game.scores[0]} · Computer wins {game.scores[1]} · Stock {game.deck.length}</div>
  <div className="tonk-table">
  <div className="tonk-opponent"><b>Computer · {game.hands[1].length} cards</b><div className="tonk-backs">{game.hands[1].map(c=><span key={c.id}>✦</span>)}</div></div>
