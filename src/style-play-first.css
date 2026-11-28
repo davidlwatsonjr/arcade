@@ -1,0 +1,79 @@
+/* Game-first mobile layout. Maintain normal document flow and scroll for long games. */
+.game-content{min-width:0;max-width:100%;width:100%}
+.game-about{margin-top:18px}
+.game-help{padding:14px 16px;border:1px solid #54456a;border-radius:12px;background:#191b30}
+.game-help summary{font-size:16px;font-weight:700;color:#e5d5ff;cursor:pointer;line-height:1.5}
+.game-help p{margin:10px 0 0;color:#d0cae0}
+.game-help-note{font-size:12px}
+.game-about nav{margin-top:18px}
+.game-about nav h2{font-size:16px;margin-bottom:8px}
+.game-content .back{display:none}
+@media(max-width:700px){
+.shell:has(.game-content){padding-inline:12px}
+.shell:has(.game-content) header{height:54px;min-height:54px;flex-shrink:0}
+.shell:has(.game-content) .brand{font-size:21px;letter-spacing:1px;white-space:nowrap}
+.shell:has(.game-content) .topline{display:none}
+.shell:has(.game-content) .header-meta{gap:2px}
+.shell:has(.game-content) .offline-indicator{font-size:9px}
+.shell:has(.game-content) .access-settings{padding:4px 7px;font-size:11px}
+.game-content .arc-game,.game-content .spades-game,.game-content .game-screen{min-height:0;margin:4px auto 16px;padding-bottom:0}
+.game-content .arc-game h1,.game-content .game-panel h1,.game-content .sp-title-row h1{font-size:clamp(22px,5.5vw,30px);letter-spacing:-.5px;line-height:1.18;margin:2px 0 5px}
+.game-content .game-panel{margin:3px auto 14px}
+.game-content .arc-score,.game-content .scoreboard{margin:7px auto 8px;padding:6px 9px;font-size:12px}
+.game-content .scoreboard strong{font-size:19px}
+.game-content .scoreboard div{gap:0}
+.game-content .difficulty{margin:6px 0;font-size:12px;gap:8px}
+.game-content .difficulty select{padding:5px 8px;min-height:32px}
+.game-content .arc-message,.game-content .status{padding:5px 0;min-height:27px;font-size:13px;line-height:1.4}
+.game-content .arc-action,.game-content .restart{margin:6px auto 8px;padding:9px 13px;min-height:40px}
+.game-content .arc-secondary{margin:5px;padding:9px 11px}
+.game-content .arc-subtitle{font-size:15px;margin:10px 0 6px}
+.game-content .arc-info{margin:9px auto;padding:9px}
+.game-content .ex-actions,.game-content .dom-actions,.game-content .bj-actions,.game-content .sum-controls,.game-content .sudoku-tools{margin:7px auto;gap:6px}
+.game-content .ex-actions button,.game-content .dom-actions button,.game-content .bj-actions button{padding:8px 11px;min-height:36px}
+.game-content .board,.game-content .chess-board,.game-content .checkers-grid,.game-content .ex-reversi,.game-content .connect-grid,.game-content .sudoku-board,.game-content .utt-board,.game-content .snake-field{width:min(100%,calc(100svh - 210px));max-width:100%;margin:7px auto}
+.game-content .connect-grid{padding:6px;gap:3px}
+.game-content .checkers-grid,.game-content .chess-board{border-width:3px}
+.game-content .ex-reversi{border-width:4px}
+.game-content .utt-board{border-width:3px}
+.game-content .snake-field{border-width:2px}
+.game-content .chess-history{min-height:0;font-size:11px}
+.game-content .sol-top{margin:8px auto 10px}
+.game-content .sol-tableau{min-height:min(46svh,350px)}
+.game-content .sol-slot{height:clamp(52px,10svh,72px)}
+.game-content .sol-empty,.game-content .sol-table-card{height:clamp(55px,11svh,77px)}
+.game-content .hearts-table{min-height:90px;padding:8px;margin:7px 0}
+.game-content .dom-table{min-height:110px;padding:9px 8px;margin:7px 0}
+.game-content .dom-hand,.game-content .hearts-hand{margin:7px 0}
+.game-content .ex-fleets{gap:9px;margin:8px auto}
+.game-content .ex-fleets h2{font-size:13px;margin:4px 0}
+.game-content .ex-fleet-grid{padding:3px;border-width:3px;gap:1px}
+.game-content .sp-title-row{align-items:center;padding-top:3px}
+.game-content .sp-new{margin-bottom:0;padding:7px 10px;font-size:12px}
+.game-content .sp-scoreline{margin:5px auto;padding:6px}
+.game-content .sp-scoreline strong{font-size:20px}
+.game-content .sp-meta{padding:3px 0;gap:6px}
+.game-content .sp-table{padding:6px;grid-template-rows:auto minmax(125px,24svh) auto;margin:5px auto}
+.game-content .sp-felt{height:min(22svh,165px)}
+.game-content .sp-hand,.game-content .sp-bidding,.game-content .sp-summary{margin:7px auto;padding:9px}
+.game-content .sp-hand-scroll{padding:4px 0 9px;gap:4px}
+.game-content .sp-card{height:72px;flex-basis:50px;width:50px}
+.game-content .sp-hand h2{font-size:15px}
+.game-content .sp-hand p,.game-content .sp-title-row p{display:none}
+.game-content .sp-bid-options{gap:5px;margin:8px 0}
+.game-content .sp-bid-options button{padding:6px 2px;min-height:35px}
+.game-content .sp-message{padding:5px 0;min-height:25px}
+.game-content .snake-pad{margin:8px auto 12px;grid-template-columns:repeat(3,52px);gap:5px}
+.game-content .snake-pad button{min-height:42px}
+.game-content .snake-field{margin:7px auto}
+.game-content .snake-instructions{font-size:11px;margin:3px 0}
+.game-content .yh-dice{margin:8px auto}
+.game-content .yh-scores{margin:9px auto}
+.game-content .game-about{padding-top:14px}
+}
+@media(max-width:420px) and (max-height:740px){
+.game-content .arc-game h1,.game-content .game-panel h1{font-size:22px}
+.game-content .board,.game-content .chess-board,.game-content .checkers-grid,.game-content .ex-reversi,.game-content .connect-grid,.game-content .sudoku-board,.game-content .utt-board,.game-content .snake-field{width:min(100%,calc(100svh - 195px))}
+.game-content .sp-table{grid-template-rows:auto 128px auto}
+.game-content .sp-felt{height:128px}
+}

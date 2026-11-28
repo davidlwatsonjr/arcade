@@ -42,6 +42,7 @@ import './style-games.css';
 import './style-new-games.css';
 import './style-classics.css';
 import './style-card-drag.css';
+import './style-play-first.css';
 
 const components = {
   'Tic-Tac-Toe': TicTacToe,
@@ -117,11 +118,11 @@ function App() {
     <div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header>
-        <a className="brand" href="/">✦ <span>ARCADE</span></a>
+        <a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a>
         <div className="header-meta"><span className="topline">YOUR PERSONAL GAME ROOM</span><OfflineStatus /><button id="settings-trigger" className="access-settings" aria-controls="access-panel" aria-expanded={settings} onClick={()=>setSettings(v=>!v)}>⚙ Settings</button></div>
       </header>
       {settings&&<AccessibilitySettings value={access} onChange={setAccess} onClose={()=>{setSettings(false);document.getElementById("settings-trigger")?.focus()}} />}
-      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><GameComponent onBack={home} /></div><section className="game-about"><h2>How to play {activeGame.name}</h2><p>{activeGame.description}</p><p>Play free in your browser. Your progress is stored on this device; after the first online load, Arcade can be played offline.</p><nav aria-label="Related games"><h3>More {activeGame.category.toLowerCase()} games</h3>{games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug).slice(0,6).map(g=><a key={g.slug} href={gamePath(g.slug)}>Play {g.name}</a>)}<a href="/">All games</a></nav></section></> : (
+      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><GameComponent onBack={home} /></div><section className="game-about" aria-label={activeGame.name+' help and other games'}><details className="game-help"><summary>How to play {activeGame.name}</summary><p>{activeGame.description}</p><p className="game-help-note">Progress is saved on this device. Games work offline after their first online load.</p></details><nav aria-label="Related games"><h2>More {activeGame.category.toLowerCase()} games</h2>{games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug).slice(0,6).map(g=><a key={g.slug} href={gamePath(g.slug)}>Play {g.name}</a>)}<a href="/">All games</a></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">
             <div className="eyebrow">WELCOME TO THE ARCADE</div>
