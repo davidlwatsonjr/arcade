@@ -26,7 +26,7 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
     if(end)setScores(s=>({...s,[end==='X'?'wins':'draws']:s[end==='X'?'wins':'draws']+1}));
   };
   const reset=()=>setBoard(Array(9).fill(null));
-  return <main className="game-screen"><button className="back" onClick={onBack}>← Back to games</button><div className="game-panel"><div className="eyebrow">SINGLE PLAYER · VS COMPUTER</div><h1>Tic-Tac-Toe</h1><p className="instructions">You're <strong>X</strong>. Get three in a row before the computer does.</p>
+  return <main className="game-screen"><div className="game-panel"><div className="eyebrow">SINGLE PLAYER · VS COMPUTER</div><h1>Tic-Tac-Toe</h1>
     <div className="scoreboard"><div><strong>{scores.wins}</strong><span>YOU</span></div><div><strong>{scores.draws}</strong><span>DRAWS</span></div><div><strong>{scores.losses}</strong><span>COMPUTER</span></div></div>
     <label className="difficulty">Computer difficulty <select value={difficulty} onChange={e=>{setDifficulty(e.target.value as Difficulty);reset()}}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
     <div className="board" role="group" aria-label="Tic-Tac-Toe board">{board.map((cell,i)=><button key={i} className={'cell '+(cell==='X'?'human':cell==='O'?'computer':'')} aria-label={'Cell '+(i+1)+(cell?' '+cell:' empty')} disabled={!!cell||!!result||computerTurn} onClick={()=>play(i)}>{cell}</button>)}</div>
