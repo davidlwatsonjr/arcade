@@ -51,7 +51,7 @@ export function SpadesGame({onBack}:Props) {
     :game.stage==='hand-end' ? 'Hand complete — review your scores'
     :`Match complete — ${game.summary?.winner===0?'Your team wins!':'Opponents win!'}`;
   return <main className="spades-game">
-    <div className="sp-title-row"><div><h1>♠ Spades</h1></div><button className="sp-new" onClick={newGame}>New match</button></div>
+    <div className="sp-title-row"><div></div><button className="sp-new" onClick={newGame}>New match</button></div>
     <div className="sp-scoreline"><div><span>YOU + PARTNER</span><strong>{game.scores[0]}</strong><small>{game.bags[0]} / 10 bags</small></div><div className="sp-score-divider">VS</div><div><span>WEST + EAST</span><strong>{game.scores[1]}</strong><small>{game.bags[1]} / 10 bags</small></div></div>
     <div className="sp-meta"><span>Hand {game.handNumber}</span><span>Trick {Math.min(game.trickNumber+1,13)} of 13</span><span>Dealer: {SEAT_NAMES[game.dealer]}</span><span>{game.spadesBroken?'♠ Spades broken':'♠ Not broken'}</span></div>
     <div className="sp-table" aria-label="Four-player spades table">
