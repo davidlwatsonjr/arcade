@@ -14,7 +14,7 @@ export function SumLogic({onBack}:{onBack:()=>void}){
  function next(l:Level,daily=false){if(!s.won&&!lost&&s.undo.length&&!confirm('Replace this puzzle?'))return;set(x=>fresh(l,x.stats,daily?new Date().toISOString().slice(0,10):null));setMsg('')}
  function hint(){const h=deduction(s.puzzle,s.marks);if(!h||lost||s.won)return;set(x=>mark({...x,hints:x.hints+1},h.index,h.mark,auto));setMsg(h.reason)}
  function target(v:number,goal:number){return <span className={'sum-target '+(v===goal?'met':v>goal?'over':'')}><b>{goal}</b><small>{v}/{goal}</small></span>}
- return <main className="arc-game sum-game"><h1>Sum Logic</h1>
+ return <main className="arc-game sum-game">
  <div className="sum-controls">{levels.map(l=><button key={l} className={s.level===l?'active':''} onClick={()=>next(l)}>{l}</button>)}</div><div className="arc-score">{s.level} · {n}×{n} <span className="game-timer">· {clock(s.seconds)}</span> · Hints {s.hints} · {challenge?'Lives '+Math.max(0,3-s.mistakes):'Mistakes '+s.mistakes}</div>
  <div className="sum-grid" style={{gridTemplateColumns:'repeat('+(n+1)+',minmax(0,1fr))'}} onPointerMove={e=>{const a=drag.current;if(!a||a.pointer!==e.pointerId)return;const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-sum-cell]');if(!cell)return;const i=Number(cell.dataset.sumCell);if(!a.seen.has(i)){a.seen.add(i);apply(i,a.value)}}} onPointerUp={()=>{drag.current=null}} onPointerCancel={()=>{drag.current=null}} onLostPointerCapture={()=>{drag.current=null}}>
  <span/>{s.puzzle.cols.map((v,c)=><span key={'c'+c}>{target(ts[n+c],v)}</span>)}
