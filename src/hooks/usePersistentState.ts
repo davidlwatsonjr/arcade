@@ -11,6 +11,15 @@ export function usePersistentState<T>(key: string, initial: T | (() => T)) {
     }
   });
   useEffect(() => {
+    const sync=(event:Event)=>{
+      const changed=(event as CustomEvent<{key?:string}>).detail?.key;
+      if(changed!==key)return;
+      try{const raw=window.localStorage.getItem(key);if(raw!==null)setValue(current=>JSON.stringify(current)===raw?current:JSON.parse(raw) as T)}catch{}
+    };
+    window.addEventListener('arcade:setting-change',sync);
+    return ()=>window.removeEventListener('arcade:setting-change',sync);
+  },[key]);
+  useEffect(() => {
     try { window.localStorage.setItem(key, JSON.stringify(value)); }
     catch (error) { console.warn('Unable to save arcade progress', error); }
   }, [key, value]);
