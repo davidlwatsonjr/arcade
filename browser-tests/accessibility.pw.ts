@@ -44,11 +44,43 @@ test('game identity, related game tiles and game-specific settings',async({page}
  await expect(page.locator('.offline-indicator')).toHaveCount(0);
  await expect(page.getByRole('link',{name:'David Watson'})).toHaveAttribute('href','https://davidlwatsonjr.com/');
  await page.getByRole('button',{name:'Settings'}).click();
+ await page.getByRole('tab',{name:'Game Settings'}).click();
  await expect(page.getByText('Game-specific settings')).toBeVisible();
  await page.getByRole('button',{name:/Tic-Tac-Toe difficulty:/}).click();await page.getByRole('option',{name:'Hard',exact:true}).click();
  await expect(page.getByRole('button',{name:/Tic-Tac-Toe difficulty: Hard/})).toBeVisible();
  await page.getByRole('button',{name:'Close settings'}).click();
  await expect(page.locator('html')).toHaveAttribute('data-active-game','tic-tac-toe');
+});
+
+test('Most Played sorts by launch counts and keeps pinned games in All Games',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(()=>localStorage.setItem('arcade:lobby:play-counts:v1',JSON.stringify({uno:8,chess:2})));
+ await page.reload();
+ await page.getByRole('button',{name:'Most Played'}).click();
+ const names=await page.getByRole('region',{name:'All Games'}).locator('.game-card h3').allTextContents();
+ expect(names.slice(0,2)).toEqual(['Uno','Chess']);
+ await page.getByRole('region',{name:'All Games'}).getByRole('button',{name:'Pin Uno'}).click();
+ await expect(page.getByRole('region',{name:'Pinned'}).getByRole('link',{name:'Play Uno'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'All Games'}).getByRole('link',{name:'Play Uno'})).toBeVisible();
+ await page.getByRole('region',{name:'All Games'}).getByRole('link',{name:'Play Uno'}).click();
+ await expect(page).toHaveURL(/\/games\/uno\/$/);
+ await page.getByRole('link',{name:'Arcade — return to game library'}).click();
+ await expect(page.getByRole('button',{name:'Most Played'})).toHaveAttribute('aria-pressed','true');
+});
+test('Settings overlay stays within viewport, scrolls internally, and switches tabs',async({page})=>{
+ await page.setViewportSize({width:375,height:550});await page.goto('/games/tic-tac-toe/');
+ const initial=await page.locator('header').boundingBox();
+ await page.getByRole('button',{name:'Settings'}).click();
+ const dialog=page.getByRole('dialog',{name:'Settings'});await expect(dialog).toBeVisible();
+ const box=await dialog.boundingBox();expect(box).toBeTruthy();expect(box!.y).toBeGreaterThanOrEqual(0);expect(box!.y+box!.height).toBeLessThanOrEqual(550);
+ expect(await page.locator('header').boundingBox()).toEqual(initial);
+ await expect(page.getByRole('tab',{name:'Appearance'})).toHaveAttribute('aria-selected','true');
+ await page.getByRole('tab',{name:'Gameplay'}).click();await expect(page.getByRole('button',{name:/Computer speed:/})).toBeVisible();
+ await page.getByRole('tab',{name:'Game Settings'}).click();
+ await expect(page.getByText('Game-specific settings')).toBeVisible();
+ const body=dialog.locator('.settings-dialog-body');await expect(body).toHaveCSS('overflow-y','auto');
+ await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();
 });
 test('Sudoku arrow navigation and keyboard entry',async({page})=>{await page.goto('/games/sudoku/');const board=page.getByRole('group',{name:'Sudoku board'});await expect(board).toBeVisible();await board.locator('[data-sudoku-index="0"]').focus();await page.keyboard.press('ArrowRight');await expect(board.locator('[data-sudoku-index="1"]')).toBeFocused();await expect(board.locator('[data-sudoku-index="1"]')).toHaveAttribute('aria-pressed','true')});
 test('all game routes render accessible headings and produce WCAG audit reports',async({page})=>{const reports=[];await mkdir('a11y-report',{recursive:true});for(const game of [{name:'Lobby',slug:''},...catalog]){await page.goto(game.slug?'/games/'+game.slug+'/':'/');await expect(page.locator('h1')).toHaveCount(1);const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();reports.push({game:game.name,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});}await writeFile('a11y-report/wcag.json',JSON.stringify(reports,null,2));const summary=reports.flatMap(r=>r.violations.map(v=>r.game+': '+v.id+' ('+v.nodes.length+')'));console.log('Accessibility findings (review baseline, not yet a conformance gate): '+(summary.join('; ')||'none'));});
@@ -56,6 +88,7 @@ test('all game routes render accessible headings and produce WCAG audit reports'
 test('all four Arcade dropdowns stay interactive and are keyboard navigable',async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:/Settings/}).click();
+  await page.getByRole('tab',{name:'Gameplay'}).click();
   await page.getByRole('button',{name:/Computer speed:/}).click();
   await expect(page.getByRole('listbox',{name:'Computer speed'})).toBeVisible();
   await page.getByRole('option',{name:'Fast'}).click();
