@@ -1,3 +1,4 @@
+import {CustomSelect} from '../../components/CustomSelect';
 import { useEffect } from 'react';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { computerMove, outcome, type Board, type Difficulty } from './logic';
@@ -28,7 +29,9 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
   const reset=()=>setBoard(Array(9).fill(null));
   return <main className="game-screen"><div className="game-panel"><div className="eyebrow">SINGLE PLAYER · VS COMPUTER</div><h1>Tic-Tac-Toe</h1>
     <div className="scoreboard"><div><strong>{scores.wins}</strong><span>YOU</span></div><div><strong>{scores.draws}</strong><span>DRAWS</span></div><div><strong>{scores.losses}</strong><span>COMPUTER</span></div></div>
-    <label className="difficulty">Computer difficulty <select value={difficulty} onChange={e=>{setDifficulty(e.target.value as Difficulty);reset()}}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+    <div className="difficulty"><CustomSelect label="Computer difficulty" value={difficulty}
+  onChange={value=>{setDifficulty(value as Difficulty);reset();}}
+  options={[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}]}/></div>
     <div className="board" role="group" aria-label="Tic-Tac-Toe board">{board.map((cell,i)=><button key={i} className={'cell '+(cell==='X'?'human':cell==='O'?'computer':'')} aria-label={'Cell '+(i+1)+(cell?' '+cell:' empty')} disabled={!!cell||!!result||computerTurn} onClick={()=>play(i)}>{cell}</button>)}</div>
     <div className="status" aria-live="polite">{result==='X'?'You win! 🎉':result==='O'?'Computer wins!':result==='draw'?"It's a draw!":computerTurn?'Computer is thinking…':'Your move'}</div>
     <button className="restart" onClick={reset}>↻ Play again</button></div></main>;

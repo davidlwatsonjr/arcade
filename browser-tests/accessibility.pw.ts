@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';import AxeBuilder from '@axe-core/playwright';import {mkdir,writeFile,readFile} from 'node:fs/promises';
 const catalog: {name:string;slug:string}[] = JSON.parse(await readFile(new URL('../src/game-catalog.json',import.meta.url),'utf8'));
-test('lobby keyboard navigation and persistent preferences',async({page})=>{await page.goto('/');await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to main content'})).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#main-content')).toBeFocused();await page.getByRole('button',{name:'Settings'}).click();await expect(page.getByRole('heading',{name:'Accessibility settings'})).toBeFocused();await page.getByLabel('Color palette').selectOption('friendly');await page.getByLabel('Larger controls').check();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();await page.reload();await expect(page.locator('html')).toHaveClass(/accessible-colors/);await expect(page.locator('html')).toHaveClass(/large-targets/)});
+test('lobby keyboard navigation and persistent preferences',async({page})=>{await page.goto('/');await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to main content'})).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#main-content')).toBeFocused();await page.getByRole('button',{name:'Settings'}).click();await expect(page.getByRole('heading',{name:'Accessibility settings'})).toBeFocused();await page.getByRole('button',{name:/Color palette:/}).click();await page.getByRole('option',{name:'Color-vision friendly'}).click();await page.getByLabel('Larger controls').check();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();await page.reload();await expect(page.locator('html')).toHaveClass(/accessible-colors/);await expect(page.locator('html')).toHaveClass(/large-targets/)});
 
 test('game tile opens directly while pin remains an independent control',async({page})=>{
  await page.goto('/');
@@ -29,3 +29,29 @@ test('mobile game board appears before optional help and primary controls fit',a
 });
 test('Sudoku arrow navigation and keyboard entry',async({page})=>{await page.goto('/games/sudoku/');const board=page.getByRole('group',{name:'Sudoku board'});await expect(board).toBeVisible();await board.locator('[data-sudoku-index="0"]').focus();await page.keyboard.press('ArrowRight');await expect(board.locator('[data-sudoku-index="1"]')).toBeFocused();await expect(board.locator('[data-sudoku-index="1"]')).toHaveAttribute('aria-pressed','true')});
 test('all game routes render accessible headings and produce WCAG audit reports',async({page})=>{const reports=[];await mkdir('a11y-report',{recursive:true});for(const game of [{name:'Lobby',slug:''},...catalog]){await page.goto(game.slug?'/games/'+game.slug+'/':'/');await expect(page.locator('h1')).toHaveCount(1);const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();reports.push({game:game.name,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});}await writeFile('a11y-report/wcag.json',JSON.stringify(reports,null,2));const summary=reports.flatMap(r=>r.violations.map(v=>r.game+': '+v.id+' ('+v.nodes.length+')'));console.log('Accessibility findings (review baseline, not yet a conformance gate): '+(summary.join('; ')||'none'));});
+
+test('all four Arcade dropdowns stay interactive and are keyboard navigable',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:/Settings/}).click();
+  await page.getByRole('button',{name:/Computer speed:/}).click();
+  await expect(page.getByRole('listbox',{name:'Computer speed'})).toBeVisible();
+  await page.getByRole('option',{name:'Fast'}).click();
+  await expect(page.getByRole('button',{name:/Computer speed: Fast/})).toBeVisible();
+  await page.getByRole('button',{name:'Close settings'}).click();
+  for(const entry of [
+    {url:'/games/snake/',label:'Speed',select:'Fast'},
+    {url:'/games/tic-tac-toe/',label:'Computer difficulty',select:'Hard'},
+    {url:'/games/ultimate-tic-tac-toe/',label:'Computer difficulty',select:'Hard'}
+  ]){
+    await page.goto(entry.url);
+    const trigger=page.getByRole('button',{name:new RegExp(entry.label+':')});
+    await trigger.click();
+    const list=page.getByRole('listbox',{name:entry.label});
+    await expect(list).toBeVisible();
+    await list.getByRole('option',{name:entry.select}).click();
+    await expect(trigger).toContainText(entry.select);
+    await trigger.focus();await page.keyboard.press('ArrowDown');
+    await expect(list).toBeVisible();await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0);await expect(trigger).toBeFocused();
+  }
+});

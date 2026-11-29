@@ -14,3 +14,12 @@
 footer a{color:#cbb8fa}
 
 :root[data-announcements=false] .extra-announcement{display:none}
+
+/* Consistent accessible dropdown appearance across settings and game screens. */
+.shell .custom-select{--dropdown-bg:#28243c;--dropdown-hover:#40345c;--dropdown-menu:#211d35;--dropdown-border:#a694cc;--dropdown-fg:#f4eeff;--dropdown-muted:#cbc0de;--dropdown-focus:#ffe278;--dropdown-selected:#45335f}
+.shell .difficulty .custom-select{max-width:245px;margin-left:auto}
+.shell .access-panel .custom-select{width:100%;max-width:390px;flex:none}
+.shell .custom-select__trigger{min-height:44px}
+.shell .custom-select__menu{box-shadow:0 15px 30px #0009}
+.shell .access-panel{overflow:visible}
+@media(max-width:400px){.shell .difficulty .custom-select{max-width:60%}}
