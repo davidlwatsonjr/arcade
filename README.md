@@ -63,7 +63,7 @@ Deployed on GitHub Pages at https://arcade.davidlwatsonjr.com/ from pushes to `m
 
 ## PWA and offline operation
 
-Production builds run `scripts/build-pwa.mjs`, creating 192/512 PNG icons, an Apple touch icon, and a versioned service worker that **precaches the entire built site** (HTML, JavaScript, CSS, app icons, manifest, and local assets). All gameplay, computer opponents, and saved matches run locally; Google Fonts and other external runtime resources have been removed. The app needs one successful online load to install and cache the version; wait for the **Offline ready** indicator before disconnecting. CI also runs `npm run verify:offline` to verify generated icons and every built resource is listed in the cache. Then switch to airplane mode and reload the installed app to test it.
+Production builds run `scripts/build-pwa.mjs`, creating 192/512 PNG icons, an Apple touch icon, and a versioned service worker that **precaches the entire built site** (HTML, JavaScript, CSS, app icons, manifest, and local assets). All gameplay, computer opponents, and saved matches run locally; Google Fonts and other external runtime resources have been removed. The app needs one successful online load to install and cache the version; complete the first online load before disconnecting. CI also runs `npm run verify:offline` to verify generated icons and every built resource is listed in the cache. Then switch to airplane mode and reload the installed app to test it.
 
 After each deployment, open the app online once and wait for its new service worker to activate before relying on the updated offline version. Browser data clearing, private browsing, device storage pressure, or service-worker restrictions can remove the cache and saved localStorage. Offline support is device-specific and does not sync scores between devices. The service worker is generated at `dist/sw.js`; the source in `public/sw.js` is overwritten during the production build.
 
@@ -74,10 +74,9 @@ Every game has a real static route at `/games/<slug>/` with an individual title,
 Card games support pointer-based drag and drop as well as tap/click and keyboard controls. Drag legal cards to the target areas shown in each game; the rules engine still validates each move.
 
 
-The lobby supports persistent grid/list layouts, alphabetical/category grouping, and pinned favorites shown first. Preferences are local to the device. The Wordle answer pool is kept separate from its larger accepted-guess dictionary to preserve daily puzzle consistency. Dictionary attribution is in `src/games/wordle/DICTIONARY-LICENSE.txt`.
-
-## Accessibility
-Our target is WCAG 2.2 AA; see [accessibility checklist](docs/accessibility.md) and [public statement](https://arcade.davidlwatsonjr.com/accessibility/). Browser checks generate an axe report; manual assistive-technology testing remains necessary.
+The lobby supports persistent grid/list layouts, alphabetical/category ordering, pinned favorites, and an In Progress section based on unfinished saved games. Favorites and in-progress games also remain in All Games. Preferences are local to the device. The Wordle answer pool is kept separate from its larger accepted-guess dictionary to preserve daily puzzle consistency. Dictionary attribution is in `src/games/wordle/DICTIONARY-LICENSE.txt`.
 
 - **Ultimate Tic-Tac-Toe** — nine-board strategy against an offline AI; move-directed mini-boards, wins/draws, and difficulty settings. No online multiplayer.
 - **Snake** — offline reflex game with mobile swipe/on-screen and keyboard controls, adjustable speed, pause and local best score. No multiplayer.
+
+The Settings panel includes general accessibility and appearance controls plus game-specific preferences. Automated axe and keyboard checks remain in CI without a public accessibility documentation page.
