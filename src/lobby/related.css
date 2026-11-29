@@ -1,0 +1,8 @@
+.game-about .related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+.game-about .related-grid .game-card{min-height:160px;padding:14px;position:relative;isolation:isolate;cursor:pointer;background:linear-gradient(145deg,#25213c,#191e32)}
+.game-about .related-grid .game-icon{width:46px;height:46px;font-size:27px;border-radius:10px}
+.game-about .related-grid .card-content h4{font-size:15px;margin:10px 0 4px}
+.game-about .related-grid .card-content p{font-size:11px}
+.game-about .related-grid .game-card-link{position:absolute;inset:0;z-index:1;border-radius:inherit}
+.game-about .related-grid .game-card:has(.game-card-link:focus-visible){outline:3px solid #ffe278;outline-offset:3px}
+@media(max-width:600px){.game-about .related-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game-about .related-grid .game-card{min-height:133px;padding:11px}}
