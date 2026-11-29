@@ -2,3 +2,8 @@
 /* Settings must paint above subsequent gameplay even when tall/custom dropdowns expand. */
 .shell .access-panel{position:relative;z-index:100;isolation:isolate;overflow:visible;max-height:none}
 .shell:has(.access-panel) .game-content,.shell:has(.access-panel)>main{position:relative;z-index:0}
+
+/* Layer Settings above the active game so its controls remain clickable. */
+.shell .access-panel{position:relative;z-index:100}
+.game-settings-panel .custom-select{--dropdown-bg:#28243c;--dropdown-hover:#40345c;--dropdown-menu:#211d35;--dropdown-border:#a694cc;--dropdown-fg:#f4eeff;--dropdown-muted:#cbc0de;--dropdown-focus:#ffe278;--dropdown-selected:#45335f}
+.game-settings-panel .custom-select__trigger{min-height:44px}

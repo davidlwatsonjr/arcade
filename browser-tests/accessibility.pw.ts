@@ -45,8 +45,8 @@ test('game identity, related game tiles and game-specific settings',async({page}
  await expect(page.getByRole('link',{name:'David Watson'})).toHaveAttribute('href','https://davidlwatsonjr.com/');
  await page.getByRole('button',{name:'Settings'}).click();
  await expect(page.getByText('Game-specific settings')).toBeVisible();
- await page.getByRole('combobox',{name:'Tic-Tac-Toe difficulty'}).selectOption('hard');
- await expect(page.getByRole('combobox',{name:'Tic-Tac-Toe difficulty'})).toHaveValue('hard');
+ await page.getByRole('button',{name:/Tic-Tac-Toe difficulty:/}).click();await page.getByRole('option',{name:'Hard',exact:true}).click();
+ await expect(page.getByRole('button',{name:/Tic-Tac-Toe difficulty: Hard/})).toBeVisible();
  await page.getByRole('button',{name:'Close settings'}).click();
  await expect(page.locator('html')).toHaveAttribute('data-active-game','tic-tac-toe');
 });

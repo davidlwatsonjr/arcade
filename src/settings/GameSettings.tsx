@@ -1,3 +1,4 @@
+import {CustomSelect} from '../components/CustomSelect';
 import {useEffect,useState} from 'react';
 import type {Game} from '../lobby/organize';
 const choices=[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}];
@@ -17,15 +18,19 @@ export function GameSettings({games,activeSlug}:{games:Game[],activeSlug?:string
  const selected=games.find(g=>g.slug===slug);
  const current=getOverrides()[slug]||{};
  const setOverride=(patch:Partial<typeof current>)=>{const all=getOverrides();updateSaved(overridesKey,{...all,[slug]:{...current,...patch}})};
- const dropdown=(key:string,options:{value:string,label:string}[],fallback:string)=> <select aria-label={selected?.name+' difficulty'} value={saved(key,fallback)} onChange={e=>updateSaved(key,e.target.value)}>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>;
+ const dropdown=(key:string,options:{value:string,label:string}[],fallback:string)=> <CustomSelect label={`${selected?.name} difficulty`} value={saved(key,fallback)} onChange={v=>updateSaved(key,v)} options={options}/>;
  const check=(key:string,label:string,fallback:boolean)=> <label><input type="checkbox" checked={saved(key,fallback)} onChange={e=>updateSaved(key,e.target.checked)}/> {label}</label>;
- return <fieldset className="game-settings-panel"><legend>Game-specific settings</legend><label>Game<select value={slug} onChange={e=>setSlug(e.target.value)}>{games.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=><option key={g.slug} value={g.slug}>{g.name}</option>)}</select></label>
- {slug==='tic-tac-toe'&&<label>Computer difficulty {dropdown(names[slug],choices,'medium')}</label>}
- {slug==='ultimate-tic-tac-toe'&&<label>Computer difficulty {dropdown(names[slug],choices,'medium')}</label>}
- {slug==='snake'&&<label>Snake speed {dropdown(names[slug],[{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}],'normal')}</label>}
+ return <fieldset className="game-settings-panel"><legend>Game-specific settings</legend><CustomSelect label="Game" value={slug} onChange={setSlug}
+  options={games.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=>({value:g.slug,label:g.name}))}/>
+ {slug==='tic-tac-toe'&&dropdown(names[slug],choices,'medium')}
+ {slug==='ultimate-tic-tac-toe'&&dropdown(names[slug],choices,'medium')}
+ {slug==='snake'&&<CustomSelect label="Snake speed" value={saved(names[slug],'normal')} onChange={v=>updateSaved(names[slug],v)}
+  options={[{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>}
  {slug==='sudoku'&&check(names[slug],'Show mistakes',true)}
  {slug==='sum-logic'&&<>{check(names[slug],'Automatically erase completed lines',false)}{check(names['sum-logic-challenge'],'Three-life challenge',false)}</>}
- {computerGames.has(slug)&&<label>Computer pacing<select aria-label={selected?.name+' computer pacing'} value={current.speed||'default'} onChange={e=>setOverride({speed:e.target.value as GameSettingsValue})}><option value="default">Use general setting</option><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></label>}
+ {computerGames.has(slug)&&<CustomSelect label={selected?.name+' computer pacing'} value={current.speed||'default'}
+  onChange={v=>setOverride({speed:v as GameSettingsValue})}
+  options={[{value:'default',label:'Use general setting'},{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>}
  {cardGames.has(slug)&&<label><input type="checkbox" checked={current.drag!==false} onChange={e=>setOverride({drag:e.target.checked})}/> Enable dragging in {selected?.name}</label>}
  {!computerGames.has(slug)&&!cardGames.has(slug)&&!['tic-tac-toe','ultimate-tic-tac-toe','snake','sudoku','sum-logic'].includes(slug)&&<p>No additional game-specific options yet.</p>}
  <p className="settings-note">Changes are saved on this device. Some options apply on the next move or new round.</p>
