@@ -1,3 +1,4 @@
+import {winner as connectFourWinner, type Grid} from '../games/connect-four/engine';
 /* Existing local saves are the source of truth. A freshly initialized game is NOT in progress. */
 type Save=Record<string,unknown>;
 const keys:Record<string,string>={
@@ -15,16 +16,16 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
  const s=obj(saved);
  switch(slug){
   case 'tic-tac-toe':return list(saved).some(Boolean)&&!isThreeDone(saved);
-  case 'connect-four':return list(saved).flatMap(list).some(x=>n(x)!==0);
+  case 'connect-four':return list(saved).flatMap(list).some(x=>n(x)!==0)&&connectFourWinner(saved as Grid)===0;
   case 'ultimate-tic-tac-toe':return n(s.moves)>0&&!s.winner;
   case 'chess':return list(s.history).length>0&&s.complete!==true;
   case 'checkers':return !s.finished&&list(s.board).some((row,r)=>list(row).some((x,c)=>n(x)!==((r<3&&((r+c)%2===1))?-1:(r>4&&((r+c)%2===1))?1:0)));
   case 'backgammon':return s.winner==null&&(n(s.turns)>1||s.rolled===true||n(list(s.dice)[0])>0);
   case 'battleship':return s.winner==null&&n(s.shots)>0;
-  case 'blackjack':return s.phase!=='bet'&&list(s.player).length>0;
+  case 'blackjack':return s.phase==='player'&&list(s.player).length>0;
   case 'chinese-checkers':return s.winner==null&&n(s.moves)>0;
   case 'cribbage':return s.winner==null&&(n(s.round)>1||s.phase!=='discard'||list(list(s.hands)[0]).length<6);
-  case 'dominoes':return s.finished==null&&(list(s.chain).length>1||n(s.round)>1||list(list(s.hands)[0]).length<7);
+  case 'dominoes':return s.finished==null&&(list(s.chain).length>0||n(s.round)>1);
   case 'euchre':return s.winner==null&&(n(s.passes)>0||s.trump!=null||n(s.round)>1||list(s.trick).length>0);
   case 'farkle':return s.winner==null&&(n(s.round)>1||nonzero(s.score)||list(s.dice).length>0||n(s.unbanked)>0);
   case 'freecell-solitaire':return n(s.moves)>0&&list(s.foundations).reduce((total,p)=>total+list(p).length,0)<52;
