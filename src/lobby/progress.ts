@@ -10,7 +10,7 @@ const obj=(v:unknown):Save=>v!==null&&typeof v==='object'&&!Array.isArray(v)?v a
 const nonzero=(v:unknown)=>list(v).some(x=>n(x)!==0);
 const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const isThreeDone=(v:unknown)=>{const b=list(v);return b.length===9&&(b.every(Boolean)||lines.some(([a,c,d])=>b[a]&&b[a]===b[c]&&b[a]===b[d]))};
-const completeCards=(v:unknown)=>{const p=obj(v);return Object.values(p).reduce((sum,cards)=>sum+list(cards).length,0)>=52};
+const completeCards=(v:unknown)=>{const p=obj(v);return Object.values(p).reduce<number>((sum,cards)=>sum+list(cards).length,0)>=52};
 export function hasGameInProgress(slug:string,saved:unknown):boolean{
  if(saved===null||saved===undefined)return false;
  const s=obj(saved);
@@ -28,7 +28,7 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
   case 'dominoes':return s.finished==null&&(list(s.chain).length>0||n(s.round)>1);
   case 'euchre':return s.winner==null&&(n(s.passes)>0||s.trump!=null||n(s.round)>1||list(s.trick).length>0);
   case 'farkle':return s.winner==null&&(n(s.round)>1||nonzero(s.score)||list(s.dice).length>0||n(s.unbanked)>0);
-  case 'freecell-solitaire':return n(s.moves)>0&&list(s.foundations).reduce((total,p)=>total+list(p).length,0)<52;
+  case 'freecell-solitaire':return n(s.moves)>0&&list(s.foundations).reduce<number>((total,p)=>total+list(p).length,0)<52;
   case 'gin-rummy':return s.winner==null&&(n(s.round)>1||s.phase!=='draw'||list(s.discard).length>1);
   case 'go-fish':return s.phase!=='done'&&(n(s.round)>1||list(list(s.hands)[0]).length!==7||list(s.books).some(p=>list(p).length>0));
   case 'hearts':return s.stage!=='game-over'&&(n(s.round)>1||list(s.trick).length>0||list(list(s.hands)[0]).length<13||list(s.taken).some(p=>list(p).length>0));
