@@ -27,7 +27,7 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
     if(end)setScores(s=>({...s,[end==='X'?'wins':'draws']:s[end==='X'?'wins':'draws']+1}));
   };
   const reset=()=>setBoard(Array(9).fill(null));
-  return <main className="game-screen"><div className="game-panel"><div className="eyebrow">SINGLE PLAYER · VS COMPUTER</div><h1>Tic-Tac-Toe</h1>
+  return <main className="game-screen"><div className="game-panel"><div className="eyebrow">SINGLE PLAYER · VS COMPUTER</div>
     <div className="scoreboard"><div><strong>{scores.wins}</strong><span>YOU</span></div><div><strong>{scores.draws}</strong><span>DRAWS</span></div><div><strong>{scores.losses}</strong><span>COMPUTER</span></div></div>
     <div className="difficulty"><CustomSelect label="Computer difficulty" value={difficulty}
   onChange={value=>{setDifficulty(value as Difficulty);reset();}}
