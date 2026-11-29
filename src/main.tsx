@@ -2,6 +2,8 @@ import './pwa';
 import React, { useEffect, useState } from 'react';
 import catalog from './game-catalog.json';
 import { Lobby } from './lobby/Lobby';
+import { GameTile } from './lobby/GameTile';
+import { GameSettings } from './settings/GameSettings';
 import { createRoot } from 'react-dom/client';
 import { TicTacToe } from './games/tic-tac-toe/TicTacToe';
 import { SpadesGame } from './games/spades/SpadesGame';
@@ -43,6 +45,10 @@ import './style-new-games.css';
 import './style-classics.css';
 import './style-card-drag.css';
 import './style-play-first.css';
+import './lobby/ambient.css';
+import './lobby/related.css';
+import './settings/style.css';
+import './style-header.css';
 
 const components = {
   'Tic-Tac-Toe': TicTacToe,
@@ -81,36 +87,12 @@ const games = catalog;
 const playableCount = games.length;
 const route = window.location.pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '');
 const activeGame = games.find(g => route === '/games/' + g.slug);
-const gamePath = (slug:string) => '/games/' + slug + '/';
 const home = () => window.location.assign('/');
 
-function OfflineStatus() {
-  const [ready, setReady] = useState(false);
-  const [online, setOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    let mounted = true;
-    const update = () => { if (mounted) setOnline(navigator.onLine); };
-    const onController = () => { if (mounted) setReady(true); };
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('controllerchange', onController);
-      navigator.serviceWorker.ready.then(onController).catch(() => {});
-    }
-    return () => {
-      mounted = false;
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-      if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('controllerchange', onController);
-    };
-  }, []);
-  return <span className={'offline-indicator ' + (ready ? 'ready' : '')} role="status">
-    {ready ? (online ? '✓ Offline ready' : '✓ Playing offline') : (online ? 'Preparing offline…' : 'Offline data unavailable')}
-  </span>;
-}
 function App() {
   const [access,setAccess]=useAccessibility();
   useBoardKeyboard();
+  useEffect(()=>{document.documentElement.dataset.activeGame=activeGame?.slug||''},[]);
   const [settings,setSettings]=useState(false);
   const GameComponent = activeGame ? components[activeGame.name as PlayableGameName] : null;
 
@@ -118,11 +100,11 @@ function App() {
     <div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header>
-        <a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a>
-        <div className="header-meta"><span className="topline">YOUR PERSONAL GAME ROOM</span><OfflineStatus /><button id="settings-trigger" className="access-settings" aria-controls="access-panel" aria-expanded={settings} onClick={()=>setSettings(v=>!v)}>⚙ Settings</button></div>
+        <div className="header-identity"><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
+        <div className="header-meta"><button id="settings-trigger" className="access-settings" aria-controls="access-panel" aria-expanded={settings} onClick={()=>setSettings(v=>!v)}>⚙ Settings</button></div>
       </header>
-      {settings&&<AccessibilitySettings value={access} onChange={setAccess} onClose={()=>{setSettings(false);document.getElementById("settings-trigger")?.focus()}} />}
-      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><GameComponent onBack={home} /></div><section className="game-about" aria-label={activeGame.name+' help and other games'}><details className="game-help"><summary>How to play {activeGame.name}</summary><p>{activeGame.description}</p><p className="game-help-note">Progress is saved on this device. Games work offline after their first online load.</p></details><nav aria-label="Related games"><h2>More {activeGame.category.toLowerCase()} games</h2>{games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug).slice(0,6).map(g=><a key={g.slug} href={gamePath(g.slug)}>Play {g.name}</a>)}<a href="/">All games</a></nav></section></> : (
+      {settings&&<AccessibilitySettings value={access} onChange={setAccess} onClose={()=>{setSettings(false);document.getElementById("settings-trigger")?.focus()}}><GameSettings games={games} activeSlug={activeGame?.slug}/></AccessibilitySettings>}
+      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><GameComponent onBack={home} /></div><section className="game-about" aria-label={activeGame.name+' help and other games'}><details className="game-help"><summary>How to play {activeGame.name}</summary><p>{activeGame.description}</p></details><nav aria-label="More games"><h2>More Games</h2><div className="related-grid">{games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">
             <div className="eyebrow">WELCOME TO THE ARCADE</div>
@@ -135,7 +117,7 @@ function App() {
           <Lobby games={games} />
         </main>
       )}
-      <footer><a href="/accessibility/">Accessibility</a> · MADE FOR PLAY <span>✦</span> ARCADE V0.13</footer>
+      <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE V0.14</footer>
     </div>
   );
 }
