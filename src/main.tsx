@@ -2,6 +2,7 @@ import './pwa';
 import React, { useEffect, useState } from 'react';
 import catalog from './game-catalog.json';
 import { Lobby } from './lobby/Lobby';
+import {recordGameLaunch} from './lobby/playStats';
 import { GameTile } from './lobby/GameTile';
 import { GameSettings } from './settings/GameSettings';
 import { createRoot } from 'react-dom/client';
@@ -88,6 +89,8 @@ const playableCount = games.length;
 const route = window.location.pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '');
 const activeGame = games.find(g => route === '/games/' + g.slug);
 const home = () => window.location.assign('/');
+// Count each actual game navigation, not React StrictMode remounts or page refreshes.
+if(activeGame){const entry=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;recordGameLaunch(activeGame.slug,localStorage,entry?.type==='reload')}
 
 function App() {
   const [access,setAccess]=useAccessibility();
