@@ -40,7 +40,7 @@ test('lobby sections preserve pinned games in All Games and recognize saved prog
 test('game identity, related game tiles and game-specific settings',async({page})=>{
  await page.goto('/games/tic-tac-toe/');
  await expect(page.locator('header').getByRole('heading',{name:'Tic-Tac-Toe'})).toBeVisible();
- await expect(page.getByRole('navigation',{name:'More games'}).locator('.game-card-link').first()).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'More Board games'}).locator('.game-card-link').first()).toBeVisible();
  await expect(page.locator('.offline-indicator')).toHaveCount(0);
  await expect(page.getByRole('link',{name:'David Watson'})).toHaveAttribute('href','https://davidlwatsonjr.com/');
  await page.getByRole('button',{name:'Settings'}).click();
@@ -81,6 +81,13 @@ test('Settings overlay stays within viewport, scrolls internally, and switches t
  const body=dialog.locator('.settings-dialog-body');await expect(body).toHaveCSS('overflow-y','auto');
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();
+});
+
+test('related game headings match the category of their tiles',async({page})=>{
+ await page.goto('/games/spades/');await expect(page.getByRole('navigation',{name:'More Card games'}).getByRole('heading',{name:'More Card Games'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'More Card games'}).getByRole('link',{name:'Play Hearts'})).toBeVisible();
+ await page.goto('/games/chess/');await expect(page.getByRole('navigation',{name:'More Board games'}).getByRole('heading',{name:'More Board Games'})).toBeVisible();
+ await page.goto('/games/snake/');await expect(page.getByRole('navigation',{name:'Other games'}).getByRole('heading',{name:'Other Games'})).toBeVisible();
 });
 test('Sudoku arrow navigation and keyboard entry',async({page})=>{await page.goto('/games/sudoku/');const board=page.getByRole('group',{name:'Sudoku board'});await expect(board).toBeVisible();await board.locator('[data-sudoku-index="0"]').focus();await page.keyboard.press('ArrowRight');await expect(board.locator('[data-sudoku-index="1"]')).toBeFocused();await expect(board.locator('[data-sudoku-index="1"]')).toHaveAttribute('aria-pressed','true')});
 test('all game routes render accessible headings and produce WCAG audit reports',async({page})=>{const reports=[];await mkdir('a11y-report',{recursive:true});for(const game of [{name:'Lobby',slug:''},...catalog]){await page.goto(game.slug?'/games/'+game.slug+'/':'/');await expect(page.locator('h1')).toHaveCount(1);const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();reports.push({game:game.name,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});}await writeFile('a11y-report/wcag.json',JSON.stringify(reports,null,2));const summary=reports.flatMap(r=>r.violations.map(v=>r.game+': '+v.id+' ('+v.nodes.length+')'));console.log('Accessibility findings (review baseline, not yet a conformance gate): '+(summary.join('; ')||'none'));});
