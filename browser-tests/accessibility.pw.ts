@@ -67,6 +67,11 @@ test('game settings lists games alphabetically and selects the current game or t
  await expect(gameOptions.getByRole('option').locator('span:last-child')).toHaveText(names);
  await expect(gameOptions.getByRole('option',{selected:true})).toHaveAccessibleName('Backgammon');
  await expect(page.getByRole('button',{name:/Backgammon computer pacing:/})).toBeVisible();
+ await gameOptions.getByRole('option',{name:'Spades',exact:true}).click();
+ await expect(picker).toHaveAccessibleName('Game: Spades');
+ await page.getByRole('button',{name:'Close settings'}).click();
+ await openGameSettings();
+ await expect(picker).toHaveAccessibleName('Game: Backgammon');
 
  await page.goto('/games/spades/');
  await openGameSettings();
@@ -108,6 +113,36 @@ test('Settings overlay stays within viewport, scrolls internally, and switches t
  const body=dialog.locator('.settings-dialog-body');await expect(body).toHaveCSS('overflow-y','auto');
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();
+});
+
+test('mobile lobby settings fit the viewport with the game list open',async({browser})=>{
+ const page=await browser.newPage({viewport:{width:320,height:620},isMobile:true,hasTouch:true});
+ try{
+  await page.goto('/');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button',{name:'Settings'}).click();
+  await page.getByRole('tab',{name:'Game Settings'}).click();
+  const dialog=page.getByRole('dialog',{name:'Settings'});
+  const picker=dialog.getByRole('button',{name:/^Game:/});
+  await picker.click();
+  const list=dialog.getByRole('listbox',{name:'Game',exact:true});
+  const bounds=await dialog.boundingBox();
+  expect(bounds).toBeTruthy();
+  expect(bounds!.x).toBeGreaterThanOrEqual(8);
+  expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(312);
+  for(const control of [dialog.getByRole('button',{name:'Close settings'}),dialog.getByRole('tab',{name:'Game Settings'}),picker,list]){
+   const box=await control.boundingBox();
+   expect(box).toBeTruthy();
+   expect(box!.x).toBeGreaterThan(bounds!.x);
+   expect(box!.x+box!.width).toBeLessThan(bounds!.x+bounds!.width);
+  }
+  await list.getByRole('option',{name:'Spades',exact:true}).click();
+  await expect(dialog.getByRole('checkbox',{name:'Allow leading spades before they are broken'})).toBeVisible();
+  await dialog.getByRole('button',{name:'Close settings'}).click();
+  await expect(dialog).toHaveCount(0);
+ }finally{
+  await page.close();
+ }
 });
 
 test('related game headings match the category of their tiles',async({page})=>{

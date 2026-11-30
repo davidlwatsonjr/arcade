@@ -1,6 +1,6 @@
 /* Non-interactive, low-contrast arcade ambience, restricted to the lobby. */
 .shell:has(.lobby){isolation:isolate;position:relative}
-.shell:has(.lobby)::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:70px -24px 0;
+.shell:has(.lobby)::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:70px 0 0;
  background:radial-gradient(ellipse 34% 18% at 8% 12%,rgba(116,85,219,.20),transparent 95%),
  radial-gradient(ellipse 28% 22% at 91% 29%,rgba(58,177,207,.13),transparent 95%),
  radial-gradient(ellipse 30% 19% at 18% 61%,rgba(170,80,164,.12),transparent 94%),
