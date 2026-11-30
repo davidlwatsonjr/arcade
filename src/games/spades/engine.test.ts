@@ -1,15 +1,27 @@
 import {describe,it,expect} from 'vitest';
-import {startHand, placeBid, playCard, legalCards, trickWinner, scoreHand, cardForComputer, resolveTrick, type Card, type Played} from './engine';
+import {startHand, placeBid, playCard, legalCards, trickWinner, scoreHand, cardForComputer, resolveTrick, sortHand, type Card, type Played} from './engine';
 const c=(suit:Card['suit'],rank:number):Card=>({suit,rank});
 describe('spades rules',()=>{
  it('deals a full deck with no duplicates',()=>{const s=startHand();expect(s.hands.map(h=>h.length)).toEqual([13,13,13,13]);expect(new Set(s.hands.flat().map(c=>`${c.suit}${c.rank}`)).size).toBe(52)});
  it('bids clockwise and moves into play',()=>{let s=startHand();for(const [seat,bid] of [[0,3],[1,2],[2,4],[3,2]] as const)s=placeBid(s,seat,bid);expect(s.stage).toBe('playing');expect(s.currentPlayer).toBe(0);expect(s.bids).toEqual([3,2,4,2])});
+ it('sorts hearts, clubs, diamonds, then spades from 2 to ace',()=>{
+   const hand=[c('S',14),c('D',3),c('H',14),c('C',4),c('S',2),c('H',2)];
+   expect(sortHand(hand)).toEqual([c('H',2),c('H',14),c('C',4),c('D',3),c('S',2),c('S',14)]);
+ });
  it('requires following suit and prohibits premature spade leads',()=>{
    const hand=[c('S',14),c('H',4),c('H',10)];
    expect(legalCards(hand,[],false)).toEqual([c('H',4),c('H',10)]);
    expect(legalCards(hand,[{seat:1,card:c('H',7)}],false)).toEqual([c('H',4),c('H',10)]);
    expect(legalCards(hand,[{seat:1,card:c('D',7)}],false)).toEqual(hand);
    expect(legalCards([c('S',14)],[],false)).toEqual([c('S',14)]);
+ });
+ it('allows an early spade lead for any seat when enabled and still requires following suit',()=>{
+   const spade=c('S',2), heart=c('H',7);
+   const state={...startHand(),stage:'playing' as const,currentPlayer:1 as const};
+   state.hands[1]=[spade,heart];
+   expect(playCard(state,1,spade)).toBe(state);
+   expect(playCard(state,1,spade,true)).toMatchObject({trick:[{seat:1,card:spade}],spadesBroken:true});
+   expect(legalCards(state.hands[1],[{seat:0,card:c('H',3)}],false,true)).toEqual([heart]);
  });
  it('spades trump, high led suit wins otherwise',()=>{
    const trick:Played[]=[{seat:0,card:c('H',14)},{seat:1,card:c('H',2)},{seat:2,card:c('S',3)},{seat:3,card:c('S',2)}];

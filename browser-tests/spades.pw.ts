@@ -1,0 +1,82 @@
+import {expect,test} from '@playwright/test';
+import {legalCards,placeBid,playCard,resolveTrick,startHand} from '../src/games/spades/engine';
+
+test('Spades bidding starts blank on a new hand and a fresh match',async({page})=>{
+  let game=startHand();
+  for(const amount of [3,3,3,3])game=placeBid(game,game.currentPlayer,amount);
+  while(game.stage==='playing'||game.stage==='trick-end'){
+    if(game.stage==='trick-end'){
+      game=resolveTrick(game);
+    }else{
+      const seat=game.currentPlayer;
+      const [card]=legalCards(game.hands[seat],game.trick,game.spadesBroken);
+      game=playCard(game,seat,card);
+    }
+  }
+  await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
+  await page.goto('/games/spades/');
+  await page.getByRole('button',{name:/Deal next hand/}).click();
+  const confirm=page.getByRole('button',{name:'Confirm bid',exact:true});
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByRole('button',{name:'3',exact:true})).toHaveAttribute('aria-pressed','false');
+  await page.getByRole('button',{name:'Nil',exact:true}).click();
+  await expect(page.getByRole('button',{name:/Confirm Nil bid/})).toBeEnabled();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'New match'}).click();
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Nil',exact:true})).toHaveAttribute('aria-pressed','false');
+});
+
+test('Spades fits the full hand at 768px and keeps it swipeable on mobile',async({page})=>{
+  let game=startHand();
+  for(const amount of [3,3,3,3])game=placeBid(game,game.currentPlayer,amount);
+  await page.addInitScript(saved=>{
+    localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved));
+    localStorage.setItem('arcade:spades:early-leads','true');
+  },game);
+  await page.setViewportSize({width:768,height:900});
+  await page.goto('/games/spades/');
+  const hand=page.getByRole('group',{name:'Your cards'});
+  await expect(hand.getByRole('button')).toHaveCount(13);
+  await expect.poll(()=>hand.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
+  await page.setViewportSize({width:390,height:844});
+  await expect(hand).toHaveCSS('overflow-x','auto');
+  await hand.scrollIntoViewIfNeeded();
+  const firstCards=hand.getByRole('button');
+  await expect(firstCards.nth(4)).toBeEnabled();
+  const card=(await firstCards.nth(4).boundingBox())!;
+  const x=card.x+card.width/2, y=card.y+card.height/2;
+  const touch=await page.context().newCDPSession(page);
+  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(const distance of [30,60,90,120]){
+    await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-distance,y}]});
+  }
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect.poll(()=>hand.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+  await expect(firstCards).toHaveCount(13);
+});
+
+test('Spades early leads are optional, apply to the current hand, and persist',async({page})=>{
+  let game=startHand();
+  for(const amount of [3,3,3,3])game=placeBid(game,game.currentPlayer,amount);
+  game.hands[0]=[{suit:'S',rank:2},{suit:'H',rank:7}];
+  await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
+  await page.goto('/games/spades/');
+  const spade=page.getByRole('group',{name:'Your cards'}).getByRole('button',{name:'2 of spades'});
+  const setting=page.getByRole('checkbox',{name:'Allow leading spades before they are broken'});
+  const openSettings=async()=>{
+    await page.getByRole('button',{name:'Settings',exact:false}).click();
+    await page.getByRole('tab',{name:'Game Settings'}).click();
+  };
+  await expect(spade).toBeDisabled();
+  await openSettings();
+  await expect(setting).not.toBeChecked();
+  await setting.check();
+  await page.getByRole('button',{name:'Close settings'}).click();
+  await expect(spade).toBeEnabled();
+  await page.reload();
+  await expect(spade).toBeEnabled();
+  await spade.click();
+  await expect(spade).toHaveCount(0);
+});

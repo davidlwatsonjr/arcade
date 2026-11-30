@@ -1,6 +1,7 @@
 import {CustomSelect} from '../components/CustomSelect';
 import {useEffect,useState} from 'react';
 import type {Game} from '../lobby/organize';
+import {earlySpadeLeadsKey} from '../games/spades/settings';
 const choices=[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}];
 type GameSettingsValue='slow'|'normal'|'fast'|'default';
 const names:Record<string,string>={'tic-tac-toe':'arcade.tictactoe.difficulty.v1','ultimate-tic-tac-toe':'arcade:ultimate-ttt:level','snake':'arcade:snake:speed','sudoku':'arcade:sudoku:check','sum-logic':'arcade:sum-logic:auto','sum-logic-challenge':'arcade:sum-logic:challenge'};
@@ -28,6 +29,7 @@ export function GameSettings({games,activeSlug}:{games:Game[],activeSlug?:string
   options={[{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>}
  {slug==='sudoku'&&check(names[slug],'Show mistakes',true)}
  {slug==='sum-logic'&&<>{check(names[slug],'Automatically erase completed lines',false)}{check(names['sum-logic-challenge'],'Three-life challenge',false)}</>}
+ {slug==='spades'&&check(earlySpadeLeadsKey,'Allow leading spades before they are broken',false)}
  {computerGames.has(slug)&&<CustomSelect label={selected?.name+' computer pacing'} value={current.speed||'default'}
   onChange={v=>setOverride({speed:v as GameSettingsValue})}
   options={[{value:'default',label:'Use general setting'},{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>}

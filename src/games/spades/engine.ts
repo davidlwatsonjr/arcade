@@ -24,6 +24,7 @@ export interface SpadesState {
   summary: HandSummary | null;
 }
 export const SUITS: Suit[] = ['S', 'H', 'D', 'C'];
+const handSuitOrder: Suit[] = ['H', 'C', 'D', 'S'];
 export const SEAT_NAMES = ['You', 'West', 'Partner', 'East'] as const;
 export const team = (seat: Seat): Team => (seat % 2) as Team;
 export const nextSeat = (seat: Seat): Seat => ((seat + 1) % 4) as Seat;
@@ -35,7 +36,7 @@ export function shuffleDeck(random = Math.random): Card[] {
   return deck;
 }
 export function sortHand(hand: Card[]): Card[] {
-  return [...hand].sort((a,b)=>SUITS.indexOf(a.suit)-SUITS.indexOf(b.suit) || b.rank-a.rank);
+  return [...hand].sort((a,b)=>handSuitOrder.indexOf(a.suit)-handSuitOrder.indexOf(b.suit) || a.rank-b.rank);
 }
 export function startHand(scores: [number,number]=[0,0], bags: [number,number]=[0,0], dealer: Seat=3, handNumber=1, random=Math.random): SpadesState {
   const deck=shuffleDeck(random);
@@ -49,10 +50,11 @@ export function placeBid(s: SpadesState, seat: Seat, amount: number): SpadesStat
   const allBid=bids.every(b=>b!==null);
   return {...s,bids,stage:allBid?'playing':'bidding',currentPlayer:allBid?nextSeat(s.dealer):nextSeat(seat),leader:nextSeat(s.dealer)};
 }
-export function legalCards(hand: Card[], trick: Played[], spadesBroken: boolean): Card[] {
+export function legalCards(hand: Card[], trick: Played[], spadesBroken: boolean, allowEarlySpadeLeads = false): Card[] {
   if(!trick.length){
+    if(spadesBroken || allowEarlySpadeLeads) return hand;
     const nonSpades=hand.filter(c=>c.suit!=='S');
-    return spadesBroken || !nonSpades.length ? hand : nonSpades;
+    return nonSpades.length ? nonSpades : hand;
   }
   const follow=hand.filter(c=>c.suit===trick[0].card.suit);
   return follow.length?follow:hand;
@@ -65,10 +67,10 @@ export function trickWinner(trick: Played[]): Seat {
     return power(play.card)>power(best.card)?play:best;
   }).seat;
 }
-export function playCard(s:SpadesState,seat:Seat,card:Card):SpadesState {
+export function playCard(s:SpadesState,seat:Seat,card:Card,allowEarlySpadeLeads = false):SpadesState {
   if(s.stage!=='playing'||s.currentPlayer!==seat)return s;
   const hand=s.hands[seat];
-  if(!hand.some(c=>cardId(c)===cardId(card))||!legalCards(hand,s.trick,s.spadesBroken).some(c=>cardId(c)===cardId(card)))return s;
+  if(!legalCards(hand,s.trick,s.spadesBroken,allowEarlySpadeLeads).some(c=>cardId(c)===cardId(card)))return s;
   const hands=s.hands.map(h=>[...h]);
   hands[seat]=hands[seat].filter(c=>cardId(c)!==cardId(card));
   const trick=[...s.trick,{seat,card}];
@@ -119,8 +121,8 @@ export function bidForComputer(hand:Card[],random=Math.random):number {
   if(strength<1.1&&groups.S.length<3&&random()<0.65)return 0;
   return Math.max(1,Math.min(8,Math.round(strength-0.8+(random()-0.5)*0.8)));
 }
-export function cardForComputer(s:SpadesState,seat:Seat):Card {
-  const hand=s.hands[seat];const options=legalCards(hand,s.trick,s.spadesBroken);
+export function cardForComputer(s:SpadesState,seat:Seat,allowEarlySpadeLeads = false):Card {
+  const hand=s.hands[seat];const options=legalCards(hand,s.trick,s.spadesBroken,allowEarlySpadeLeads);
   if(!options.length)throw new Error('Computer has no legal card');
   const rankPower=(card:Card)=>card.rank+(card.suit==='S'?20:0);
   const ascending=[...options].sort((a,b)=>rankPower(a)-rankPower(b));
