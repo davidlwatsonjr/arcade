@@ -13,7 +13,8 @@ export function getOverrides():GameOverrides{try{const data=JSON.parse(localStor
 function saved<T>(key:string,fallback:T):T{try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw) as T}catch{return fallback}}
 function updateSaved(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));window.dispatchEvent(new CustomEvent('arcade:setting-change',{detail:{key}}))}catch{}}
 export function GameSettings({games,activeSlug}:{games:Game[],activeSlug?:string}){
- const [slug,setSlug]=useState(activeSlug||'tic-tac-toe');
+ const options=games.map(({slug,name})=>({value:slug,label:name})).sort((a,b)=>a.label.localeCompare(b.label));
+ const [slug,setSlug]=useState(()=>activeSlug??options[0]?.value??'');
  const [,refresh]=useState(0);
  useEffect(()=>{const update=()=>refresh(x=>x+1);window.addEventListener('arcade:setting-change',update);return()=>window.removeEventListener('arcade:setting-change',update)},[]);
  const selected=games.find(g=>g.slug===slug);
@@ -21,8 +22,7 @@ export function GameSettings({games,activeSlug}:{games:Game[],activeSlug?:string
  const setOverride=(patch:Partial<typeof current>)=>{const all=getOverrides();updateSaved(overridesKey,{...all,[slug]:{...current,...patch}})};
  const dropdown=(key:string,options:{value:string,label:string}[],fallback:string)=> <CustomSelect label={`${selected?.name} difficulty`} value={saved(key,fallback)} onChange={v=>updateSaved(key,v)} options={options}/>;
  const check=(key:string,label:string,fallback:boolean)=> <label><input type="checkbox" checked={saved(key,fallback)} onChange={e=>updateSaved(key,e.target.checked)}/> {label}</label>;
- return <fieldset className="game-settings-panel"><legend>Game-specific settings</legend><CustomSelect label="Game" value={slug} onChange={setSlug}
-  options={games.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(g=>({value:g.slug,label:g.name}))}/>
+ return <fieldset className="game-settings-panel"><legend>Game-specific settings</legend><CustomSelect label="Game" value={slug} onChange={setSlug} options={options}/>
  {slug==='tic-tac-toe'&&dropdown(names[slug],choices,'medium')}
  {slug==='ultimate-tic-tac-toe'&&dropdown(names[slug],choices,'medium')}
  {slug==='snake'&&<CustomSelect label="Snake speed" value={saved(names[slug],'normal')} onChange={v=>updateSaved(names[slug],v)}

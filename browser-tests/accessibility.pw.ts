@@ -52,6 +52,33 @@ test('game identity, related game tiles and game-specific settings',async({page}
  await expect(page.locator('html')).toHaveAttribute('data-active-game','tic-tac-toe');
 });
 
+test('game settings lists games alphabetically and selects the current game or the first lobby option',async({page})=>{
+ const openGameSettings=async()=>{
+  await page.getByRole('button',{name:'Settings'}).click();
+  await page.getByRole('tab',{name:'Game Settings'}).click();
+ };
+ const picker=page.getByRole('button',{name:/^Game:/});
+ const gameOptions=page.getByRole('listbox',{name:'Game',exact:true});
+ await page.goto('/');
+ await openGameSettings();
+ await expect(picker).toHaveAccessibleName('Game: Backgammon');
+ await picker.click();
+ const names=catalog.map(game=>game.name).sort((a,b)=>a.localeCompare(b));
+ await expect(gameOptions.getByRole('option').locator('span:last-child')).toHaveText(names);
+ await expect(gameOptions.getByRole('option',{selected:true})).toHaveAccessibleName('Backgammon');
+ await expect(page.getByRole('button',{name:/Backgammon computer pacing:/})).toBeVisible();
+
+ await page.goto('/games/spades/');
+ await openGameSettings();
+ await expect(picker).toHaveAccessibleName('Game: Spades');
+ await picker.click();
+ await gameOptions.getByRole('option',{name:'Backgammon',exact:true}).click();
+ await page.getByRole('button',{name:'Close settings'}).click();
+ await openGameSettings();
+ await expect(picker).toHaveAccessibleName('Game: Spades');
+ await expect(page.getByRole('checkbox',{name:'Allow leading spades before they are broken'})).toBeVisible();
+});
+
 test('Most Played sorts by launch counts and keeps pinned games in All Games',async({page})=>{
  await page.goto('/');
  await page.evaluate(()=>localStorage.setItem('arcade:lobby:play-counts:v1',JSON.stringify({uno:8,chess:2})));
