@@ -105,11 +105,14 @@ test('Settings overlay stays within viewport, scrolls internally, and switches t
  await page.getByRole('button',{name:'Settings'}).click();
  const dialog=page.getByRole('dialog',{name:'Settings'});await expect(dialog).toBeVisible();
  const box=await dialog.boundingBox();expect(box).toBeTruthy();expect(box!.y).toBeGreaterThanOrEqual(0);expect(box!.y+box!.height).toBeLessThanOrEqual(550);
+ expect(box!.height).toBe(440);
  expect(await page.locator('header').boundingBox()).toEqual(initial);
  await expect(page.getByRole('tab',{name:'Appearance'})).toHaveAttribute('aria-selected','true');
  await page.getByRole('tab',{name:'Gameplay'}).click();await expect(page.getByRole('button',{name:/Computer speed:/})).toBeVisible();
+ expect((await dialog.boundingBox())?.height).toBe(box!.height);
  await page.getByRole('tab',{name:'Game Settings'}).click();
  await expect(page.getByText('Game-specific settings')).toBeVisible();
+ expect((await dialog.boundingBox())?.height).toBe(box!.height);
  const body=dialog.locator('.settings-dialog-body');await expect(body).toHaveCSS('overflow-y','auto');
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();

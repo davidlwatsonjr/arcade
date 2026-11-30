@@ -25,3 +25,10 @@
 .settings-layer .custom-select__menu{width:100%;max-width:330px;box-shadow:0 15px 30px #0009}
 .settings-layer .game-settings-panel{margin:0}
 @media(max-width:480px){.settings-layer{padding:8px}.settings-dialog-header{padding:12px 14px 8px}.settings-tabs{padding:0 9px 9px}.settings-tabs button{padding:7px 6px;font-size:12px}.settings-dialog-body{padding:10px 14px 16px}}
+
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  .settings-layer .settings-dialog {
+    height: 80vh;
+    height: 80dvh;
+  }
+}
