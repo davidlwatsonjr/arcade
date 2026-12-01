@@ -14,17 +14,29 @@ test('Spades bidding starts blank on a new hand and a fresh match',async({page})
     }
   }
   await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
+  await page.setViewportSize({width:390,height:844});
   await page.goto('/games/spades/');
   await page.getByRole('button',{name:/Deal next hand/}).click();
   const confirm=page.getByRole('button',{name:'Confirm bid',exact:true});
   await expect(confirm).toBeDisabled();
   await expect(page.getByRole('button',{name:'3',exact:true})).toHaveAttribute('aria-pressed','false');
   await page.getByRole('button',{name:'Nil',exact:true}).click();
-  await expect(page.getByRole('button',{name:/Confirm Nil bid/})).toBeEnabled();
+  const confirmNil=page.getByRole('button',{name:/Confirm Nil bid/});
+  const scoreboard=page.getByRole('group',{name:'Match scoreboard'});
+  const newMatch=page.getByRole('button',{name:'New match'});
+  await expect(confirmNil).toBeEnabled();
+  const bidBounds=(await confirmNil.boundingBox())!;
+  const scoreBounds=(await scoreboard.boundingBox())!;
+  const newMatchBounds=(await newMatch.boundingBox())!;
+  expect(scoreBounds.y).toBeGreaterThan(bidBounds.y+bidBounds.height);
+  expect(newMatchBounds.y).toBeGreaterThanOrEqual(scoreBounds.y);
+  expect(newMatchBounds.y+newMatchBounds.height).toBeLessThanOrEqual(scoreBounds.y+scoreBounds.height);
+  expect(newMatchBounds.x+newMatchBounds.width).toBeLessThan(390);
   page.once('dialog',dialog=>dialog.accept());
-  await page.getByRole('button',{name:'New match'}).click();
+  await newMatch.click();
   await expect(confirm).toBeDisabled();
   await expect(page.getByRole('button',{name:'Nil',exact:true})).toHaveAttribute('aria-pressed','false');
+  await expect(page.getByRole('group',{name:'Four-player spades table'})).toBeFocused();
 });
 
 test('Spades fits the full hand at 768px and keeps it swipeable on mobile',async({page})=>{
