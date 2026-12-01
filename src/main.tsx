@@ -115,7 +115,7 @@ function App() {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
     setPanel(null);
-    document.getElementById(panel + '-trigger')?.focus();
+    document.getElementById(panel + '-trigger')?.focus({ preventScroll: true });
   }
   const GameComponent = activeGame ? components[activeGame.name as PlayableGameName] : null;
 

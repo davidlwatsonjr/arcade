@@ -193,8 +193,13 @@ test('shared header opens instructions and sign-in on the lobby and game pages',
     const header = page.getByRole('banner');
     const buttons = header.getByRole('button');
     await expect(buttons).toHaveText(['How to Play', 'Settings', 'Sign In']);
+    const brand = await header.getByRole('link', { name: /return to game library/i }).boundingBox();
     for (const button of await buttons.all()) {
       await expect(button).toBeInViewport();
+      const bounds = (await button.boundingBox())!;
+      expect(bounds.x).toBeGreaterThan(brand!.x + brand!.width);
+      expect(bounds.y).toBeLessThan(brand!.y + brand!.height);
+      expect(bounds.y + bounds.height).toBeGreaterThan(brand!.y);
     }
 
     const help = header.getByRole('button', { name: 'How to Play' });

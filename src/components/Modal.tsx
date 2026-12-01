@@ -1,6 +1,24 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+function lockPageScroll() {
+  const root = document.documentElement;
+  const body = document.body;
+  const x = window.scrollX;
+  const y = window.scrollY;
+  const overflow = root.style.overflow;
+  const previous = { position: body.style.position, top: body.style.top, width: body.style.width };
+
+  root.style.overflow = 'hidden';
+  Object.assign(body.style, { position: 'fixed', top: `-${y}px`, width: '100%' });
+
+  return () => {
+    Object.assign(body.style, previous);
+    root.style.overflow = overflow;
+    window.scrollTo({ left: x, top: y, behavior: 'instant' });
+  };
+}
+
 export function Modal({ id, title, closeLabel, onClose, children }: {
   id: string;
   title: string;
@@ -12,10 +30,9 @@ export function Modal({ id, title, closeLabel, onClose, children }: {
   const headingId = id + '-heading';
 
   useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    heading.current?.focus();
-    return () => { document.body.style.overflow = previous; };
+    const unlock = lockPageScroll();
+    heading.current?.focus({ preventScroll: true });
+    return unlock;
   }, []);
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
