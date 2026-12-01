@@ -1,6 +1,7 @@
 import './pwa';
 import React, { useEffect, useState } from 'react';
 import catalog from './game-catalog.json';
+import { cloudSavesEnabled } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
 import {recordGameLaunch} from './lobby/playStats';
 import { GameTile } from './lobby/GameTile';
@@ -92,6 +93,8 @@ const home = () => window.location.assign('/');
 // Count each actual game navigation, not React StrictMode remounts or page refreshes.
 if(activeGame){const entry=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;recordGameLaunch(activeGame.slug,localStorage,entry?.type==='reload')}
 
+const CloudSaves = cloudSavesEnabled ? React.lazy(() => import('./cloud/CloudSaves')) : null;
+
 function App() {
   const [access,setAccess]=useAccessibility();
   useBoardKeyboard();
@@ -118,6 +121,7 @@ function App() {
             </div>
           </section>
           <Lobby games={games} />
+          {CloudSaves && <React.Suspense fallback={null}><CloudSaves games={games} /></React.Suspense>}
         </main>
       )}
       <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE V0.14</footer>

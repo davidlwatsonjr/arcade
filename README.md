@@ -80,3 +80,12 @@ The lobby supports persistent grid/list layouts, alphabetical/category ordering,
 - **Snake** — offline reflex game with mobile swipe/on-screen and keyboard controls, adjustable speed, pause and local best score. No multiplayer.
 
 The Settings panel includes general accessibility and appearance controls plus game-specific preferences. Automated axe and keyboard checks remain in CI without a public accessibility documentation page.
+
+## Optional cloud saves
+
+Set the following public GitHub Actions variables on the Arcade frontend repository and run its Pages deployment workflow:
+
+- `VITE_ARCADE_API_URL` from the Cloud Run service details
+- `VITE_ARCADE_FIREBASE_API_KEY`, `VITE_ARCADE_FIREBASE_AUTH_DOMAIN`, and `VITE_ARCADE_FIREBASE_APP_ID` from the Arcade Firebase web app's `apiKey`, `authDomain`, and `appId`
+
+All four values are required to show Cloud saves in the lobby. The app uses Firebase project `davidlwatsonjr`. Google sign-in must be enabled and the Arcade frontend hostname must be authorized in Firebase Authentication and in the API's CORS configuration. Cloud saves are explicit per-game backups and restores. Players can continue to play locally without signing in. A restore replaces the game's local save after confirmation. Per-device settings and separate score records are stored locally.
