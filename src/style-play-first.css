@@ -1,10 +1,6 @@
 /* Game-first mobile layout. Maintain normal document flow and scroll for long games. */
 .game-content{min-width:0;max-width:100%;width:100%}
 .game-about{margin-top:18px}
-.game-help{padding:14px 16px;border:1px solid #54456a;border-radius:12px;background:#191b30}
-.game-help summary{font-size:16px;font-weight:700;color:#e5d5ff;cursor:pointer;line-height:1.5}
-.game-help p{margin:10px 0 0;color:#d0cae0}
-.game-help-note{font-size:12px}
 .game-about nav{margin-top:18px}
 .game-about nav h2{font-size:16px;margin-bottom:8px}
 .game-content .back{display:none}
@@ -13,9 +9,7 @@
 .shell:has(.game-content) header{height:54px;min-height:54px;flex-shrink:0}
 .shell:has(.game-content) .brand{font-size:21px;letter-spacing:1px;white-space:nowrap}
 .shell:has(.game-content) .topline{display:none}
-.shell:has(.game-content) .header-meta{gap:2px}
 .shell:has(.game-content) .offline-indicator{font-size:9px}
-.shell:has(.game-content) .access-settings{padding:4px 7px;font-size:11px}
 .game-content .arc-game,.game-content .spades-game,.game-content .game-screen{min-height:0;margin:4px auto 16px;padding-bottom:0}
 .game-content .arc-game h1,.game-content .game-panel h1,.game-content .sp-title-row h1{font-size:clamp(22px,5.5vw,30px);letter-spacing:-.5px;line-height:1.18;margin:2px 0 5px}
 .game-content .game-panel{margin:3px auto 14px}

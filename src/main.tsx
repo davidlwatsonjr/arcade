@@ -1,6 +1,8 @@
 import './pwa';
 import React, { useEffect, useState } from 'react';
 import catalog from './game-catalog.json';
+import { Modal } from './components/Modal';
+import { GameHelp } from './components/GameHelp';
 import { cloudSavesEnabled } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
 import {recordGameLaunch} from './lobby/playStats';
@@ -95,11 +97,26 @@ if(activeGame){const entry=performance.getEntriesByType('navigation')[0] as Perf
 
 const CloudSaves = cloudSavesEnabled ? React.lazy(() => import('./cloud/CloudSaves')) : null;
 
+const headerActions = [
+  { id: 'help', label: 'How to Play', panelId: 'help-panel' },
+  { id: 'settings', label: 'Settings', panelId: 'access-panel' },
+  { id: 'account', label: 'Sign In', panelId: 'account-panel' },
+] as const;
+
 function App() {
   const [access,setAccess]=useAccessibility();
   useBoardKeyboard();
   useEffect(()=>{document.documentElement.dataset.activeGame=activeGame?.slug||''},[]);
-  const [settings,setSettings]=useState(false);
+  const [panel, setPanel] = useState<typeof headerActions[number]['id'] | null>(
+    !activeGame && window.location.hash === '#sign-in' ? 'account' : null,
+  );
+  function closePanel() {
+    if (panel === 'account' && window.location.hash === '#sign-in') {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
+    setPanel(null);
+    document.getElementById(panel + '-trigger')?.focus();
+  }
   const GameComponent = activeGame ? components[activeGame.name as PlayableGameName] : null;
 
   return (
@@ -107,10 +124,38 @@ function App() {
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header>
         <div className="header-identity"><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
-        <div className="header-meta"><button id="settings-trigger" className="access-settings" aria-controls="access-panel" aria-expanded={settings} onClick={()=>setSettings(v=>!v)}>⚙ Settings</button></div>
+        <div className="header-meta">
+          {headerActions.map(action => (
+            <button key={action.id} type="button" id={action.id + '-trigger'}
+              className="access-settings" aria-haspopup="dialog"
+              aria-expanded={panel === action.id}
+              aria-controls={panel === action.id ? action.panelId : undefined}
+              onClick={() => setPanel(action.id)}>{action.label}</button>
+          ))}
+        </div>
       </header>
-      {settings&&<AccessibilitySettings value={access} onChange={setAccess} onClose={()=>{setSettings(false);document.getElementById("settings-trigger")?.focus()}}><GameSettings games={games} activeSlug={activeGame?.slug}/></AccessibilitySettings>}
-      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><GameComponent onBack={home} /></div><section className="game-about" aria-label={activeGame.name+' help and other games'}><details className="game-help"><summary>How to play {activeGame.name}</summary><p>{activeGame.description}</p></details><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
+      {panel === 'help' && (
+        <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" onClose={closePanel}>
+          <GameHelp games={games} activeGame={activeGame} />
+        </Modal>
+      )}
+      {panel === 'settings' && (
+        <AccessibilitySettings value={access} onChange={setAccess} onClose={closePanel}>
+          <GameSettings games={games} activeSlug={activeGame?.slug} />
+        </AccessibilitySettings>
+      )}
+      {panel === 'account' && (
+        <Modal id="account-panel" title="Sign In" closeLabel="Close sign-in" onClose={closePanel}>
+          <div className="settings-dialog-body" tabIndex={0}>
+            {CloudSaves ? (
+              <React.Suspense fallback={<p role="status">Loading sign-in…</p>}>
+                <CloudSaves games={games} inGame={Boolean(activeGame)} />
+              </React.Suspense>
+            ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
+          </div>
+        </Modal>
+      )}
+      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><GameComponent onBack={home} /></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">
             <div className="eyebrow">WELCOME TO THE ARCADE</div>
@@ -121,7 +166,6 @@ function App() {
             </div>
           </section>
           <Lobby games={games} />
-          {CloudSaves && <React.Suspense fallback={null}><CloudSaves games={games} /></React.Suspense>}
         </main>
       )}
       <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE V0.14</footer>

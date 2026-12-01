@@ -25,7 +25,8 @@ test('mobile game board appears before optional help and primary controls fit',a
  expect(boardBox!.y+boardBox!.height).toBeLessThan(844);
  expect(buttonBox!.y+buttonBox!.height).toBeLessThan(844);
  expect(helpBox!.y).toBeGreaterThan(boardBox!.y+boardBox!.height);
- await expect(page.getByText('How to play Chess')).toBeVisible();
+ await page.getByRole('button',{name:'How to Play'}).click();
+ await expect(page.getByRole('dialog',{name:'How to Play'}).getByRole('heading',{name:'Chess'})).toBeVisible();
 });
 
 test('lobby sections preserve pinned games in All Games and recognize saved progress',async({page})=>{
@@ -181,5 +182,37 @@ test('all four Arcade dropdowns stay interactive and are keyboard navigable',asy
     await trigger.focus();await page.keyboard.press('ArrowDown');
     await expect(list).toBeVisible();await page.keyboard.press('Escape');
     await expect(list).toHaveCount(0);await expect(trigger).toBeFocused();
+  }
+});
+
+
+test('shared header opens instructions and sign-in on the lobby and game pages', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const path of ['/', '/games/spades/']) {
+    await page.goto(path);
+    const header = page.getByRole('banner');
+    const buttons = header.getByRole('button');
+    await expect(buttons).toHaveText(['How to Play', 'Settings', 'Sign In']);
+    for (const button of await buttons.all()) {
+      await expect(button).toBeInViewport();
+    }
+
+    const help = header.getByRole('button', { name: 'How to Play' });
+    await help.click();
+    const instructions = page.getByRole('dialog', { name: 'How to Play' });
+    await expect(instructions).toBeVisible();
+    if (path !== '/') {
+      await expect(instructions.getByRole('heading', { name: 'Rules & scoring' })).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(instructions).toHaveCount(0);
+    await expect(help).toBeFocused();
+
+    const signIn = header.getByRole('button', { name: 'Sign In' });
+    await signIn.click();
+    const account = page.getByRole('dialog', { name: 'Sign In' });
+    await expect(account).toBeVisible();
+    await account.getByRole('button', { name: 'Close sign-in' }).click();
+    await expect(signIn).toBeFocused();
   }
 });
