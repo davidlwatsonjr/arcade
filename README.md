@@ -83,7 +83,7 @@ The Settings panel includes general accessibility and appearance controls plus g
 
 ## Optional cloud saves
 
-Set the following public GitHub Actions variables on the Arcade frontend repository and run its Pages deployment workflow:
+The Pages workflow includes the public Arcade Firebase web app configuration and API URL. To override those defaults, set the following GitHub Actions variables on the Arcade frontend repository and run its Pages deployment workflow:
 
 - `VITE_ARCADE_API_URL` from the Cloud Run service details
 - `VITE_ARCADE_FIREBASE_API_KEY`, `VITE_ARCADE_FIREBASE_AUTH_DOMAIN`, and `VITE_ARCADE_FIREBASE_APP_ID` from the Arcade Firebase web app's `apiKey`, `authDomain`, and `appId`

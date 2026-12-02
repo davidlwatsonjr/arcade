@@ -22,10 +22,11 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          VITE_ARCADE_API_URL: ${{ vars.VITE_ARCADE_API_URL }}
-          VITE_ARCADE_FIREBASE_API_KEY: ${{ vars.VITE_ARCADE_FIREBASE_API_KEY }}
-          VITE_ARCADE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_ARCADE_FIREBASE_AUTH_DOMAIN }}
-          VITE_ARCADE_FIREBASE_APP_ID: ${{ vars.VITE_ARCADE_FIREBASE_APP_ID }}
+          # Firebase web app configuration is public and embedded in the Pages bundle.
+          VITE_ARCADE_API_URL: "${{ vars.VITE_ARCADE_API_URL || 'https://arcade-api-645739152644.us-east1.run.app' }}"
+          VITE_ARCADE_FIREBASE_API_KEY: "${{ vars.VITE_ARCADE_FIREBASE_API_KEY || 'AIzaSyDr7yflX_mVYBjDYhOep4uR5PpDCMyCjoI' }}"
+          VITE_ARCADE_FIREBASE_AUTH_DOMAIN: "${{ vars.VITE_ARCADE_FIREBASE_AUTH_DOMAIN || 'davidlwatsonjr.firebaseapp.com' }}"
+          VITE_ARCADE_FIREBASE_APP_ID: "${{ vars.VITE_ARCADE_FIREBASE_APP_ID || '1:645739152644:web:63df6a1451b64c3245fc51' }}"
       - run: npm run verify:offline
       - run: npx playwright install --with-deps chromium
       - run: npm run test:a11y
