@@ -194,7 +194,7 @@ function App() {
           <div className="settings-dialog-body" tabIndex={0}>
             {checkingSession ? <p role="status">Checking sign-in status…</p> : !online && !user ? <p role="status">You’re offline. Reconnect to sign in.</p> : AccountPanel ? (
               <React.Suspense fallback={<p role="status">Loading sign-in…</p>}>
-                <AccountPanel online={online} user={user ?? null} />
+                <AccountPanel user={user ?? null} />
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
             <div ref={setSavePanel} />

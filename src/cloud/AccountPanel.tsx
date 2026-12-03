@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { arcadeAuth } from './session';
 
-export default function AccountPanel({ user, online }: { user: User | null; online: boolean }) {
+export default function AccountPanel({ user }: { user: User | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,7 +24,6 @@ export default function AccountPanel({ user, online }: { user: User | null; onli
     {user ? <>
       {user.displayName && <p><strong>{user.displayName}</strong></p>}
       {user.email && <p>{user.email}</p>}
-      <p>{online ? 'Arcade automatically syncs supported games while you play.' : 'You’re offline. Supported games save on this device and sync when you reconnect.'}</p>
     </> : <p>Sign in to sync your games across devices.</p>}
     <button type="button" disabled={busy} onClick={() => void changeSession()}>
       {user ? 'Sign out' : 'Sign in with Google'}

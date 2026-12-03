@@ -9,6 +9,7 @@ import { accountKey, cloudVersion, rememberCloud, saveChanged, type CloudVersion
 import { saveAction } from './reconcile';
 
 type Game = { slug: string; name: string };
+type SyncStatus = 'syncing' | 'up-to-date' | 'retrying';
 type Conflict = { game: Game; local: string; remote: CloudVersion };
 
 export default function AutoSave({ games, activeSlug, onAccount, onRestore, panel, onAttention, online }: {
@@ -21,7 +22,8 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
   onRestore: () => void;
 }) {
   const [user, setUser] = useState<User | null>(null);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<SyncStatus>('syncing');
+  const [syncedCount, setSyncedCount] = useState(0);
   const [importNeeded, setImportNeeded] = useState(false);
   const [conflicts, setConflicts] = useState<Conflict[]>([]);
   const wake = useRef<() => void>(() => {});
@@ -31,7 +33,8 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
     choice.current = null;
     setImportNeeded(false);
     setConflicts([]);
-    setStatus('');
+    setStatus('syncing');
+    setSyncedCount(0);
     setUser(current);
     onAccount(current);
   }), [onAccount]);
@@ -65,7 +68,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       let failed = false;
       let raced = false;
       try {
-        setStatus('Saving…');
+        setStatus('syncing');
         for (const game of games) {
           if (!current()) return;
           const key = saveStorageKey(game.slug);
@@ -112,35 +115,51 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
                 if (remote.json === null) localStorage.removeItem(location);
                 else localStorage.setItem(location, remote.json);
                 if (game.slug === activeSlug) onRestore();
-                window.dispatchEvent(new Event(saveChanged));
               }
               rememberCloud(uid, key, remote);
+              if (action === 'download') window.dispatchEvent(new Event(saveChanged));
             }
           } catch (error) {
             if (error instanceof SaveConflict) raced = true;
             else failed = true;
           }
         }
+        setSyncedCount(games.filter(game => {
+          const key = saveStorageKey(game.slug);
+          if (!key) return false;
+          const local = localStorage.getItem(accountKey(uid, key));
+          const confirmed = cloudVersion(uid, key);
+          return local !== null && confirmed.revision > 0 && local === confirmed.json;
+        }).length);
       } catch {
         failed = true;
       } finally {
         running = false;
         if (current()) {
           setConflicts(found);
-          setStatus(found.length ? 'Choose which save to keep' :
-            failed ? 'Saved on this device' : raced || queued ? 'Saving…' : 'Saved to cloud');
+          setStatus(raced || queued ? 'syncing' : failed ? 'retrying' : 'up-to-date');
           if (raced || queued || failed) schedule(raced || queued ? 2000 : 30_000);
           queued = false;
         }
       }
     }
 
-    const changed = () => schedule();
-    const resume = () => schedule(0);
+    const changed = () => {
+      setStatus('syncing');
+      if (running) queued = true;
+      else schedule();
+    };
+    const resume = () => {
+      setStatus('syncing');
+      schedule(0);
+    };
     const onStorage = (event: StorageEvent) => {
       const activeKey = activeSlug && saveStorageKey(activeSlug);
       if (activeKey && event.key === accountKey(uid, activeKey)) onRestore();
-      changed();
+      if (event.key === null || games.some(game => {
+        const key = saveStorageKey(game.slug);
+        return key && event.key === accountKey(uid, key);
+      })) changed();
     };
     wake.current = resume;
     window.addEventListener(saveChanged, changed);
@@ -180,19 +199,26 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
   const needsAttention = !!user && (importNeeded || conflicts.length > 0);
   useEffect(() => onAttention(needsAttention), [needsAttention, onAttention]);
 
-  if (!online || !user || !panel) return null;
+  if (!user || !panel) return null;
+  const syncMessage = !online ? 'Offline. Progress saves on this device.' :
+    needsAttention ? 'Action needed' :
+    status === 'syncing' ? 'Syncing…' :
+    status === 'retrying' ? 'Cloud sync will retry automatically.' :
+    syncedCount > 0 ? `Up to date. ${syncedCount} ${syncedCount === 1 ? 'game' : 'games'} on this device synced.` :
+    'Up to date. No synced game saves on this device.';
+
   return createPortal(
-    <section className="auto-save" aria-label="Cloud autosave">
-      <h3>Saved games</h3>
-      {status && activeSlug && saveStorageKey(activeSlug) && <p role="status">{status}</p>}
-      {importNeeded && (
+    <section className="auto-save" aria-labelledby="cloud-sync-heading">
+      <h3 id="cloud-sync-heading">Cloud Sync</h3>
+      <p role="status">{syncMessage}</p>
+      {online && importNeeded && (
         <div>
           <p>Add guest games from this device to your account? Your existing account saves are kept.</p>
           <button type="button" onClick={() => chooseImport(true)}>Add guest games</button>
           <button type="button" onClick={() => chooseImport(false)}>Skip</button>
         </div>
       )}
-      {conflicts.map(conflict => (
+      {online && conflicts.map(conflict => (
         <div key={conflict.game.slug}>
           <p>{conflict.game.name} has different saves on this device and in the cloud.</p>
           <button type="button" onClick={() => {
