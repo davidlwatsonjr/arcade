@@ -19,3 +19,6 @@ footer a{color:#d0b9ff}
   .header-meta .access-settings{min-height:40px;padding-inline:6px;font-size:11px}
   .header-game-title{grid-area:2 / 1 / 3 / -1;border:0;padding-left:0}
 }
+
+#account-trigger{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.header-avatar{width:18px;height:18px;flex:none;border-radius:50%;object-fit:cover}

@@ -1,3 +1,4 @@
+import type { User } from 'firebase/auth';
 import { SaveAccount } from './cloud/local';
 import './pwa';
 import React, { useEffect, useState } from 'react';
@@ -96,7 +97,7 @@ const home = () => window.location.assign('/');
 // Count each actual game navigation, not React StrictMode remounts or page refreshes.
 if(activeGame){const entry=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;recordGameLaunch(activeGame.slug,localStorage,entry?.type==='reload')}
 
-const CloudSaves = cloudSavesEnabled ? React.lazy(() => import('./cloud/CloudSaves')) : null;
+const AccountPanel = cloudSavesEnabled ? React.lazy(() => import('./cloud/AccountPanel')) : null;
 
 const AutoSave = cloudSavesEnabled ? React.lazy(() => import('./cloud/AutoSave')) : null;
 
@@ -107,7 +108,11 @@ const headerActions = [
 ] as const;
 
 function App() {
-  const [account, setAccount] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [failedAvatar, setFailedAvatar] = useState<string>();
+  const account = user?.uid ?? null;
+  const avatar = user?.photoURL;
+  const accountLabel = user ? 'Profile' : 'Sign In';
   const [saveVersion, setSaveVersion] = useState(0);
   const restoreGame = React.useCallback(() => setSaveVersion(version => version + 1), []);
   const [access,setAccess]=useAccessibility();
@@ -136,7 +141,13 @@ function App() {
               className="access-settings" aria-haspopup="dialog"
               aria-expanded={panel === action.id}
               aria-controls={panel === action.id ? action.panelId : undefined}
-              onClick={() => setPanel(action.id)}>{action.label}</button>
+              onClick={() => setPanel(action.id)}>
+              {action.id === 'account' ? <>
+                {avatar && avatar !== failedAvatar && <img key={avatar} className="header-avatar"
+                  src={avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />}
+                {accountLabel}
+              </> : action.label}
+            </button>
           ))}
         </div>
       </header>
@@ -151,18 +162,18 @@ function App() {
         </AccessibilitySettings>
       )}
       {panel === 'account' && (
-        <Modal id="account-panel" title="Sign In" closeLabel="Close sign-in" onClose={closePanel}>
+        <Modal id="account-panel" title={accountLabel} closeLabel={user ? "Close profile" : "Close sign-in"} onClose={closePanel}>
           <div className="settings-dialog-body" tabIndex={0}>
-            {CloudSaves ? (
+            {AccountPanel ? (
               <React.Suspense fallback={<p role="status">Loading sign-in…</p>}>
-                <CloudSaves games={games} inGame={Boolean(activeGame)} />
+                <AccountPanel user={user} />
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
           </div>
         </Modal>
       )}
       {AutoSave && <React.Suspense fallback={null}>
-        <AutoSave games={games} activeSlug={activeGame?.slug} onAccount={setAccount} onRestore={restoreGame} />
+        <AutoSave games={games} activeSlug={activeGame?.slug} onAccount={setUser} onRestore={restoreGame} />
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><SaveAccount.Provider value={account} key={JSON.stringify([account, saveVersion])}>
         <GameComponent onBack={home} />

@@ -13,7 +13,7 @@ type Conflict = { game: Game; local: string; remote: CloudVersion };
 export default function AutoSave({ games, activeSlug, onAccount, onRestore }: {
   games: Game[];
   activeSlug?: string;
-  onAccount: (uid: string | null) => void;
+  onAccount: (user: User | null) => void;
   onRestore: () => void;
 }) {
   const [user, setUser] = useState<User | null>(null);
@@ -28,7 +28,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore }: {
     setConflicts([]);
     setStatus('');
     setUser(current);
-    onAccount(current?.uid ?? null);
+    onAccount(current);
   }), [onAccount]);
 
   useEffect(() => {
