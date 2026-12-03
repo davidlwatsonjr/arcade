@@ -107,7 +107,17 @@ const headerActions = [
   { id: 'account', label: 'Sign In', panelId: 'account-panel' },
 ] as const;
 
+function subscribeConnectivity(update: () => void) {
+  window.addEventListener('online', update);
+  window.addEventListener('offline', update);
+  return () => {
+    window.removeEventListener('online', update);
+    window.removeEventListener('offline', update);
+  };
+}
+
 function App() {
+  const online = React.useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
   const [user, setUser] = useState<User | null>(null);
   const [failedAvatar, setFailedAvatar] = useState<string>();
   const [savePanel, setSavePanel] = useState<HTMLDivElement | null>(null);
@@ -128,7 +138,7 @@ function App() {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
     setPanel(null);
-    document.getElementById(panel + '-trigger')?.focus({ preventScroll: true });
+    (document.getElementById(panel + '-trigger') ?? document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
   }
   const GameComponent = activeGame ? components[activeGame.name as PlayableGameName] : null;
 
@@ -138,7 +148,7 @@ function App() {
       <header>
         <div className="header-identity"><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
         <div className="header-meta">
-          {headerActions.map(action => (
+          {headerActions.filter(action => action.id !== 'account' || online || user).map(action => (
             <button key={action.id} type="button" id={action.id + '-trigger'}
               className="access-settings" aria-haspopup="dialog"
               aria-expanded={panel === action.id}
@@ -148,7 +158,7 @@ function App() {
                 {avatar && avatar !== failedAvatar && <img key={avatar} className="header-avatar"
                   src={avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />}
                 {accountLabel}
-                {user && saveAttention && <span className="save-indicator" role="img" aria-label="Saved games need attention" />}
+                {online && user && saveAttention && <span className="save-indicator" role="img" aria-label="Saved games need attention" />}
               </> : action.label}
             </button>
           ))}
@@ -167,9 +177,9 @@ function App() {
       {panel === 'account' && (
         <Modal id="account-panel" title={accountLabel} closeLabel={user ? "Close profile" : "Close sign-in"} onClose={closePanel}>
           <div className="settings-dialog-body" tabIndex={0}>
-            {AccountPanel ? (
+            {!online && !user ? <p role="status">You’re offline. Reconnect to sign in.</p> : AccountPanel ? (
               <React.Suspense fallback={<p role="status">Loading sign-in…</p>}>
-                <AccountPanel user={user} />
+                <AccountPanel online={online} user={user} />
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
             <div ref={setSavePanel} />
@@ -177,7 +187,7 @@ function App() {
         </Modal>
       )}
       {AutoSave && <React.Suspense fallback={null}>
-        <AutoSave panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={setUser} onRestore={restoreGame} />
+        <AutoSave online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={setUser} onRestore={restoreGame} />
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><SaveAccount.Provider value={account} key={JSON.stringify([account, saveVersion])}>
         <GameComponent onBack={home} />

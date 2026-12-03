@@ -11,7 +11,8 @@ import { saveAction } from './reconcile';
 type Game = { slug: string; name: string };
 type Conflict = { game: Game; local: string; remote: CloudVersion };
 
-export default function AutoSave({ games, activeSlug, onAccount, onRestore, panel, onAttention }: {
+export default function AutoSave({ games, activeSlug, onAccount, onRestore, panel, onAttention, online }: {
+  online: boolean;
   panel: HTMLDivElement | null;
   onAttention: (needed: boolean) => void;
   games: Game[];
@@ -36,7 +37,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
   }), [onAccount]);
 
   useEffect(() => {
-    if (!user || !apiUrl) return;
+    if (!user || !apiUrl || !online) return;
     const uid = user.uid;
     const api = cloudSaves(apiUrl, () => user.getIdToken());
     const importKey = accountKey(uid, 'import-decision');
@@ -50,7 +51,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
     let running = false;
     let queued = false;
     let timer: ReturnType<typeof setTimeout>;
-    const current = () => !stopped && arcadeAuth().currentUser?.uid === uid;
+    const current = () => !stopped && navigator.onLine && arcadeAuth().currentUser?.uid === uid;
     const schedule = (delay = 2000) => {
       clearTimeout(timer);
       timer = setTimeout(() => void sync(), delay);
@@ -143,7 +144,6 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
     };
     wake.current = resume;
     window.addEventListener(saveChanged, changed);
-    window.addEventListener('online', resume);
     window.addEventListener('focus', resume);
     window.addEventListener('storage', onStorage);
     resume();
@@ -151,11 +151,10 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       stopped = true;
       clearTimeout(timer);
       window.removeEventListener(saveChanged, changed);
-      window.removeEventListener('online', resume);
       window.removeEventListener('focus', resume);
       window.removeEventListener('storage', onStorage);
     };
-  }, [activeSlug, games, onRestore, user]);
+  }, [activeSlug, games, onRestore, user, online]);
 
   function chooseImport(importGames: boolean) {
     if (!user) return;
@@ -181,7 +180,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
   const needsAttention = !!user && (importNeeded || conflicts.length > 0);
   useEffect(() => onAttention(needsAttention), [needsAttention, onAttention]);
 
-  if (!user || !panel) return null;
+  if (!online || !user || !panel) return null;
   return createPortal(
     <section className="auto-save" aria-label="Cloud autosave">
       <h3>Saved games</h3>
