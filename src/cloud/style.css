@@ -1,16 +1,8 @@
 .auto-save {
-  font-size: .875rem;
-  margin-block: .5rem;
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-top: 1px solid currentColor;
 }
-
-.auto-save:empty {
-  display: none;
-}
-
-.auto-save p {
-  margin-block: .4rem;
-}
-
-.auto-save button {
-  margin: 0 .5rem .5rem 0;
-}
+.auto-save h3 { margin: 0; font-size: 1rem; }
+.auto-save p { margin-block: .5rem; }
+.auto-save button { margin: .25rem .5rem .25rem 0; }

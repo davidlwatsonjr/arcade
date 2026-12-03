@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { arcadeAuth } from './session';
@@ -10,7 +11,9 @@ import { saveAction } from './reconcile';
 type Game = { slug: string; name: string };
 type Conflict = { game: Game; local: string; remote: CloudVersion };
 
-export default function AutoSave({ games, activeSlug, onAccount, onRestore }: {
+export default function AutoSave({ games, activeSlug, onAccount, onRestore, panel, onAttention }: {
+  panel: HTMLDivElement | null;
+  onAttention: (needed: boolean) => void;
   games: Game[];
   activeSlug?: string;
   onAccount: (user: User | null) => void;
@@ -25,6 +28,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore }: {
 
   useEffect(() => onAuthStateChanged(arcadeAuth(), current => {
     choice.current = null;
+    setImportNeeded(false);
     setConflicts([]);
     setStatus('');
     setUser(current);
@@ -168,19 +172,24 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore }: {
       onRestore();
     }
     localStorage.setItem(accountKey(user.uid, 'import-decision'), 'done');
+    panel?.closest('[role=dialog]')?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
     setImportNeeded(false);
     window.dispatchEvent(new Event(saveChanged));
     wake.current();
   }
 
-  if (!user) return null;
-  return (
+  const needsAttention = !!user && (importNeeded || conflicts.length > 0);
+  useEffect(() => onAttention(needsAttention), [needsAttention, onAttention]);
+
+  if (!user || !panel) return null;
+  return createPortal(
     <section className="auto-save" aria-label="Cloud autosave">
+      <h3>Saved games</h3>
       {status && activeSlug && saveStorageKey(activeSlug) && <p role="status">{status}</p>}
       {importNeeded && (
         <div>
-          <p>Sync guest games saved on this device? Games already saved to this account on this device keep their current copy.</p>
-          <button type="button" onClick={() => chooseImport(true)}>Sync local games</button>
+          <p>Add guest games from this device to your account? Your existing account saves are kept.</p>
+          <button type="button" onClick={() => chooseImport(true)}>Add guest games</button>
           <button type="button" onClick={() => chooseImport(false)}>Skip</button>
         </div>
       )}
@@ -197,6 +206,6 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore }: {
           }}>Use cloud save</button>
         </div>
       ))}
-    </section>
+    </section>, panel
   );
 }

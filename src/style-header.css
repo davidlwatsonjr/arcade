@@ -22,3 +22,4 @@ footer a{color:#d0b9ff}
 
 #account-trigger{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .header-avatar{width:18px;height:18px;flex:none;border-radius:50%;object-fit:cover}
+.save-indicator{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}

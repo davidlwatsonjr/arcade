@@ -110,6 +110,8 @@ const headerActions = [
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [failedAvatar, setFailedAvatar] = useState<string>();
+  const [savePanel, setSavePanel] = useState<HTMLDivElement | null>(null);
+  const [saveAttention, setSaveAttention] = useState(false);
   const account = user?.uid ?? null;
   const avatar = user?.photoURL;
   const accountLabel = user ? 'Profile' : 'Sign In';
@@ -146,6 +148,7 @@ function App() {
                 {avatar && avatar !== failedAvatar && <img key={avatar} className="header-avatar"
                   src={avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />}
                 {accountLabel}
+                {user && saveAttention && <span className="save-indicator" role="img" aria-label="Saved games need attention" />}
               </> : action.label}
             </button>
           ))}
@@ -169,11 +172,12 @@ function App() {
                 <AccountPanel user={user} />
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
+            <div ref={setSavePanel} />
           </div>
         </Modal>
       )}
       {AutoSave && <React.Suspense fallback={null}>
-        <AutoSave games={games} activeSlug={activeGame?.slug} onAccount={setUser} onRestore={restoreGame} />
+        <AutoSave panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={setUser} onRestore={restoreGame} />
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><SaveAccount.Provider value={account} key={JSON.stringify([account, saveVersion])}>
         <GameComponent onBack={home} />
