@@ -33,6 +33,12 @@ export function saveStorageKey(slug: string) {
   return Object.hasOwn(gameKeys, slug) ? gameKeys[slug] : undefined;
 }
 
+const localKeys = new Set(Object.values(gameKeys));
+export const isGameSave = (key: string) => localKeys.has(key);
+
+export class SaveConflict extends Error {}
+export class SaveMissing extends Error {}
+
 export type SaveMetadata = { key: string; revision: number; updatedAt: string };
 
 function serializeSave(storageKey: string, json: string) {
@@ -66,7 +72,11 @@ export function cloudSaves(url: string, getToken: () => Promise<string>) {
       signal: AbortSignal.timeout(20_000),
     });
     if (response.status === 409) {
-      throw new Error('This cloud save changed on another device. Refresh cloud saves and try again.');
+      throw new SaveConflict('This cloud save changed on another device. Refresh cloud saves and try again.');
+    }
+    if (response.status === 404 && method === 'GET' &&
+        (await response.json().catch(() => null))?.error === 'save_not_found') {
+      throw new SaveMissing();
     }
     if (!response.ok) {
       throw new Error('Cloud saves are temporarily unavailable. Your local games are still available.');

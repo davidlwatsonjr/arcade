@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { initializeApp } from 'firebase/app';
+import { arcadeAuth } from './session';
+import { accountKey, rememberCloud, saveChanged } from './local';
 import {
-  getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut,
+  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut,
   type User,
 } from 'firebase/auth';
 import { cloudSaves, readSave, saveStorageKey, type SaveMetadata } from './saves';
 
-import { firebaseConfig, apiUrl } from './config';
+import { apiUrl } from './config';
 import './style.css';
 
 export default function CloudSaves({ games, inGame }: { games: { slug: string; name: string }[]; inGame: boolean }) {
-  const [auth] = useState(() => getAuth(initializeApp(firebaseConfig, 'arcade-cloud')));
+  const [auth] = useState(arcadeAuth);
   const [user, setUser] = useState<User | null>();
   const [saves, setSaves] = useState<SaveMetadata[]>();
   const [slug, setSlug] = useState('');
@@ -53,28 +54,34 @@ export default function CloudSaves({ games, inGame }: { games: { slug: string; n
   async function transfer(action: 'backup' | 'restore') {
     if (!user || !apiUrl || !storageKey) return;
     const api = cloudSaves(apiUrl, () => user.getIdToken());
-    const local = localStorage.getItem(storageKey);
+    const location = accountKey(user.uid, storageKey);
+    const local = localStorage.getItem(location);
     if (action === 'backup') {
       if (local === null) throw new Error('Play this game on this device to create a local save first.');
       const saved = await api.put(slug, cloudSave?.revision ?? 0, storageKey, local);
       if (auth.currentUser?.uid !== user.uid) return;
+      rememberCloud(user.uid, storageKey, { revision: saved.revision, json: local });
+      window.dispatchEvent(new Event(saveChanged));
       setSaves(current => [...(current ?? []).filter(save => save.key !== saved.key), saved]);
       setMessage('Game backed up to your Google account.');
       return;
     }
     const saved = await api.get(slug);
     if (auth.currentUser?.uid !== user.uid) return;
-    if (saved.revision !== cloudSave?.revision || localStorage.getItem(storageKey) !== local) {
+    if (saved.revision !== cloudSave?.revision || localStorage.getItem(location) !== local) {
       throw new Error('The save changed while restoring. Refresh cloud saves and try again.');
     }
-    localStorage.setItem(storageKey, readSave(saved.value, storageKey));
+    const json = readSave(saved.value, storageKey);
+    localStorage.setItem(location, json);
+    rememberCloud(user.uid, storageKey, { revision: saved.revision, json });
+    window.dispatchEvent(new Event(saveChanged));
     setMessage('Game restored on this device. Open the game to continue.');
   }
 
   return (
     <section className="cloud-saves" aria-label="Cloud saves">
       <h2>Cloud saves</h2>
-      <p>Back up a game and restore it on another device with the same Google account.</p>
+      <p>Arcade syncs supported games automatically when you sign in.</p>
       <fieldset disabled={busy || user === undefined}>
         {user ? (
           <>
@@ -85,7 +92,7 @@ export default function CloudSaves({ games, inGame }: { games: { slug: string; n
                 setMessage('Signed out.');
               })}>Sign out</button>
             </div>
-            {inGame ? <p>Manage backups and restores in the <a href="/#sign-in">lobby</a>.</p> : <>
+            {inGame ? <p>Manual backups and restores are available in the <a href="/#sign-in">lobby</a>.</p> : <>
               <label>
                 Game
                 <select value={slug} onChange={event => {

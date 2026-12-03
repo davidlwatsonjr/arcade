@@ -1,3 +1,4 @@
+import { SaveAccount } from './cloud/local';
 import './pwa';
 import React, { useEffect, useState } from 'react';
 import catalog from './game-catalog.json';
@@ -97,6 +98,8 @@ if(activeGame){const entry=performance.getEntriesByType('navigation')[0] as Perf
 
 const CloudSaves = cloudSavesEnabled ? React.lazy(() => import('./cloud/CloudSaves')) : null;
 
+const AutoSave = cloudSavesEnabled ? React.lazy(() => import('./cloud/AutoSave')) : null;
+
 const headerActions = [
   { id: 'help', label: 'How to Play', panelId: 'help-panel' },
   { id: 'settings', label: 'Settings', panelId: 'access-panel' },
@@ -104,6 +107,9 @@ const headerActions = [
 ] as const;
 
 function App() {
+  const [account, setAccount] = useState<string | null>(null);
+  const [saveVersion, setSaveVersion] = useState(0);
+  const restoreGame = React.useCallback(() => setSaveVersion(version => version + 1), []);
   const [access,setAccess]=useAccessibility();
   useBoardKeyboard();
   useEffect(()=>{document.documentElement.dataset.activeGame=activeGame?.slug||''},[]);
@@ -155,7 +161,12 @@ function App() {
           </div>
         </Modal>
       )}
-      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><GameComponent onBack={home} /></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
+      {AutoSave && <React.Suspense fallback={null}>
+        <AutoSave games={games} activeSlug={activeGame?.slug} onAccount={setAccount} onRestore={restoreGame} />
+      </React.Suspense>}
+      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><SaveAccount.Provider value={account} key={JSON.stringify([account, saveVersion])}>
+        <GameComponent onBack={home} />
+      </SaveAccount.Provider></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">
             <div className="eyebrow">WELCOME TO THE ARCADE</div>
@@ -165,7 +176,7 @@ function App() {
               <strong>{games.length}</strong> games in the library <span>·</span> <strong>{playableCount}</strong> ready to play
             </div>
           </section>
-          <Lobby games={games} />
+          <SaveAccount.Provider value={account}><Lobby games={games} /></SaveAccount.Provider>
         </main>
       )}
       <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE V0.14</footer>

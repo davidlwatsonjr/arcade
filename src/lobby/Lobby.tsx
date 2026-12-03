@@ -1,5 +1,6 @@
-import {useEffect,useState} from 'react';
+import {useContext,useEffect,useState} from 'react';
 import './style.css';
+import {gameStorageKey, SaveAccount, saveChanged} from '../cloud/local';
 import {GameTile} from './GameTile';
 import {inProgressSlugs} from './progress';
 import {readPlayCounts} from './playStats';
@@ -10,8 +11,21 @@ export function Lobby({games}:{games:Game[]}){
  const [order,setOrder]=usePersistentState<Order>('arcade:lobby:order','alphabetical');
  const [counts,setCounts]=useState(()=>readPlayCounts(localStorage));
  const [pins,setPins]=usePersistentState<string[]>('arcade:lobby:pins',[]);
- const [progress,setProgress]=useState<string[]>(()=>inProgressSlugs(localStorage,games.map(g=>g.slug)));
- useEffect(()=>{const refresh=()=>{setProgress(inProgressSlugs(localStorage,games.map(g=>g.slug)));setCounts(readPlayCounts(localStorage))};window.addEventListener('storage',refresh);window.addEventListener('pageshow',refresh);return()=>{window.removeEventListener('storage',refresh);window.removeEventListener('pageshow',refresh)}},[games]);
+ const account = useContext(SaveAccount);
+ const readProgress = () => inProgressSlugs({
+   getItem: key => localStorage.getItem(gameStorageKey(account, key)),
+ }, games.map(game => game.slug));
+ const [progress,setProgress]=useState(readProgress);
+ useEffect(() => {
+   function refresh() {
+     setProgress(readProgress());
+     setCounts(readPlayCounts(localStorage));
+   }
+   refresh();
+   const events = ['storage', 'pageshow', saveChanged];
+   events.forEach(event => window.addEventListener(event, refresh));
+   return () => events.forEach(event => window.removeEventListener(event, refresh));
+ }, [account, games]);
  const groups=organize(games,pins,order,progress,counts);
  return <section className="lobby" aria-label="Game library">
  <div className="lobby-toolbar"><fieldset><legend>View</legend><button type="button" aria-pressed={layout==='grid'} onClick={()=>setLayout('grid')}>▦ Grid</button><button type="button" aria-pressed={layout==='list'} onClick={()=>setLayout('list')}>☰ List</button></fieldset><fieldset><legend>Arrange All Games by</legend><button type="button" aria-pressed={order==='alphabetical'} onClick={()=>setOrder('alphabetical')}>A–Z</button><button type="button" aria-pressed={order==='category'} onClick={()=>setOrder('category')}>Category</button><button type="button" aria-pressed={order==='most-played'} onClick={()=>setOrder('most-played')}>Most Played</button></fieldset></div>

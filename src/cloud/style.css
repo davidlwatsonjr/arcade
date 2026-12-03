@@ -20,3 +20,20 @@
 .cloud-saves select {
   max-inline-size: 100%;
 }
+
+.auto-save {
+  font-size: .875rem;
+  margin-block: .5rem;
+}
+
+.auto-save:empty {
+  display: none;
+}
+
+.auto-save p {
+  margin-block: .4rem;
+}
+
+.auto-save button {
+  margin: 0 .5rem .5rem 0;
+}
