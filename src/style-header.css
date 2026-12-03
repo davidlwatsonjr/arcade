@@ -23,3 +23,39 @@ footer a{color:#d0b9ff}
 #account-trigger{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 .header-avatar{width:18px;height:18px;flex:none;border-radius:50%;object-fit:cover}
 .save-indicator{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+
+.header-meta .account-slot {
+  box-sizing: border-box;
+  inline-size: 114px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.header-meta .account-pending {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+  cursor: default;
+}
+.account-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .account-spinner { animation: account-spin .8s linear infinite; }
+}
+@keyframes account-spin { to { transform: rotate(1turn); } }
+@media (max-width: 600px) {
+  .header-meta .account-slot { inline-size: 87px; }
+}
+.account-status-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

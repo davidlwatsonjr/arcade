@@ -118,7 +118,14 @@ function subscribeConnectivity(update: () => void) {
 
 function App() {
   const online = React.useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null | undefined>(AutoSave ? undefined : null);
+  const checkingSession = user === undefined;
+  const [showSessionSpinner, setShowSessionSpinner] = useState(false);
+  useEffect(() => {
+    if (!checkingSession) return;
+    const timer = window.setTimeout(() => setShowSessionSpinner(true), 500);
+    return () => window.clearTimeout(timer);
+  }, [checkingSession]);
   const [failedAvatar, setFailedAvatar] = useState<string>();
   const [savePanel, setSavePanel] = useState<HTMLDivElement | null>(null);
   const [saveAttention, setSaveAttention] = useState(false);
@@ -148,9 +155,17 @@ function App() {
       <header>
         <div className="header-identity"><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
         <div className="header-meta">
-          {headerActions.filter(action => action.id !== 'account' || online || user).map(action => (
+          {headerActions.filter(action => action.id !== 'account' || checkingSession || online || user).map(action => (
+            action.id === 'account' && checkingSession ? (
+              <span key={action.id} className="access-settings account-slot account-pending" role="status">
+                {showSessionSpinner && <>
+                  <span className="account-spinner" aria-hidden="true" />
+                  <span className="account-status-text">Checking sign-in status</span>
+                </>}
+              </span>
+            ) : (
             <button key={action.id} type="button" id={action.id + '-trigger'}
-              className="access-settings" aria-haspopup="dialog"
+              className={action.id === 'account' ? "access-settings account-slot" : "access-settings"} aria-haspopup="dialog"
               aria-expanded={panel === action.id}
               aria-controls={panel === action.id ? action.panelId : undefined}
               onClick={() => setPanel(action.id)}>
@@ -161,7 +176,7 @@ function App() {
                 {online && user && saveAttention && <span className="save-indicator" role="img" aria-label="Saved games need attention" />}
               </> : action.label}
             </button>
-          ))}
+          )))}
         </div>
       </header>
       {panel === 'help' && (
@@ -175,11 +190,11 @@ function App() {
         </AccessibilitySettings>
       )}
       {panel === 'account' && (
-        <Modal id="account-panel" title={accountLabel} closeLabel={user ? "Close profile" : "Close sign-in"} onClose={closePanel}>
+        <Modal id="account-panel" title={checkingSession ? "Account" : accountLabel} closeLabel={user ? "Close profile" : "Close sign-in"} onClose={closePanel}>
           <div className="settings-dialog-body" tabIndex={0}>
-            {!online && !user ? <p role="status">You’re offline. Reconnect to sign in.</p> : AccountPanel ? (
+            {checkingSession ? <p role="status">Checking sign-in status…</p> : !online && !user ? <p role="status">You’re offline. Reconnect to sign in.</p> : AccountPanel ? (
               <React.Suspense fallback={<p role="status">Loading sign-in…</p>}>
-                <AccountPanel online={online} user={user} />
+                <AccountPanel online={online} user={user ?? null} />
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
             <div ref={setSavePanel} />
