@@ -1,6 +1,6 @@
 import {useContext,useEffect,useState} from 'react';
 import './style.css';
-import {gameStorageKey, SaveAccount, saveChanged} from '../cloud/local';
+import {gameStorageKey, SaveAccount, saveChanged, saveRestored} from '../cloud/local';
 import {GameTile} from './GameTile';
 import {inProgressSlugs} from './progress';
 import {readPlayCounts} from './playStats';
@@ -22,7 +22,7 @@ export function Lobby({games}:{games:Game[]}){
      setCounts(readPlayCounts(localStorage));
    }
    refresh();
-   const events = ['storage', 'pageshow', saveChanged];
+   const events = ['storage', 'pageshow', saveChanged, saveRestored];
    events.forEach(event => window.addEventListener(event, refresh));
    return () => events.forEach(event => window.removeEventListener(event, refresh));
  }, [account, games]);

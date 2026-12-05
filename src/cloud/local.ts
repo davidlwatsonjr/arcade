@@ -3,6 +3,7 @@ import { isGameSave } from './saves';
 
 export const SaveAccount = createContext<string | null>(null);
 export const saveChanged = 'arcade:save-changed';
+export const saveRestored = 'arcade:save-restored';
 
 export function accountKey(uid: string, key: string) {
   return 'arcade:account:' + encodeURIComponent(uid) + ':' + key;

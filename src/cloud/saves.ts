@@ -85,6 +85,7 @@ export function cloudSaves(url: string, getToken: () => Promise<string>) {
   }
 
   return {
+    list: () => request<{ saves: SaveMetadata[] }>('', 'GET'),
     get: (slug: string) => request<SaveMetadata & { value: unknown }>('/game-' + slug, 'GET'),
     put: (slug: string, revision: number, storageKey: string, json: string) =>
       request<SaveMetadata>('/game-' + slug, 'PUT', {

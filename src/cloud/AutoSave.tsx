@@ -5,7 +5,7 @@ import { arcadeAuth } from './session';
 import { apiUrl } from './config';
 import './style.css';
 import { cloudSaves, readSave, saveStorageKey, SaveMissing, SaveConflict } from './saves';
-import { accountKey, cloudVersion, rememberCloud, saveChanged, type CloudVersion } from './local';
+import { accountKey, cloudVersion, rememberCloud, saveChanged, saveRestored, type CloudVersion } from './local';
 import { saveAction } from './reconcile';
 
 type Game = { slug: string; name: string };
@@ -69,6 +69,15 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       let raced = false;
       try {
         setStatus('syncing');
+        let cloudRevisions: Map<string, number> | undefined;
+        if (!activeSlug) {
+          try {
+            const { saves } = await api.list();
+            cloudRevisions = new Map(saves.map(save => [save.key, save.revision]));
+          } catch {
+            failed = true;
+          }
+        }
         for (const game of games) {
           if (!current()) return;
           const key = saveStorageKey(game.slug);
@@ -76,7 +85,12 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
           const location = accountKey(uid, key);
           const local = localStorage.getItem(location);
           const baseline = cloudVersion(uid, key);
-          if (game.slug !== activeSlug && (local === null || local === baseline.json)) continue;
+          const localChanged = local !== null && local !== baseline.json;
+          const listedRevision = cloudRevisions?.get('game-' + game.slug);
+          const cloudChanged = cloudRevisions !== undefined &&
+            (listedRevision ?? 0) !== baseline.revision;
+          const localMissing = local === null && listedRevision !== undefined;
+          if (game.slug !== activeSlug && !localChanged && !cloudChanged && !localMissing) continue;
           try {
             let remote: CloudVersion;
             try {
@@ -117,7 +131,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
                 if (game.slug === activeSlug) onRestore();
               }
               rememberCloud(uid, key, remote);
-              if (action === 'download') window.dispatchEvent(new Event(saveChanged));
+              if (action === 'download') window.dispatchEvent(new Event(saveRestored));
             }
           } catch (error) {
             if (error instanceof SaveConflict) raced = true;
@@ -161,9 +175,17 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
         return key && event.key === accountKey(uid, key);
       })) changed();
     };
+    const onVisibility = () => {
+      if (!activeSlug && document.visibilityState === 'visible') resume();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!activeSlug && event.persisted) resume();
+    };
     wake.current = resume;
     window.addEventListener(saveChanged, changed);
     window.addEventListener('focus', resume);
+    window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('storage', onStorage);
     resume();
     return () => {
@@ -171,6 +193,8 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       clearTimeout(timer);
       window.removeEventListener(saveChanged, changed);
       window.removeEventListener('focus', resume);
+      window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('storage', onStorage);
     };
   }, [activeSlug, games, onRestore, user, online]);
