@@ -84,13 +84,19 @@ export function cloudSaves(url: string, getToken: () => Promise<string>) {
     return response.json();
   }
 
+  const get = (key: string) => request<SaveMetadata & { value: unknown }>('/' + key, 'GET');
+  const put = (key: string, revision: number, storageKey: string, json: string) =>
+    request<SaveMetadata>('/' + key, 'PUT', {
+      baseRevision: revision,
+      value: serializeSave(storageKey, json),
+    });
+
   return {
+    getEntry: get,
+    putEntry: put,
     list: () => request<{ saves: SaveMetadata[] }>('', 'GET'),
-    get: (slug: string) => request<SaveMetadata & { value: unknown }>('/game-' + slug, 'GET'),
+    get: (slug: string) => get('game-' + slug),
     put: (slug: string, revision: number, storageKey: string, json: string) =>
-      request<SaveMetadata>('/game-' + slug, 'PUT', {
-        baseRevision: revision,
-        value: serializeSave(storageKey, json),
-      }),
+      put('game-' + slug, revision, storageKey, json),
   };
 }

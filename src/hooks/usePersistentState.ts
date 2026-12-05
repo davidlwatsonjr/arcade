@@ -14,15 +14,6 @@ export function usePersistentState<T>(key: string, initial: T | (() => T)) {
   });
   const initialValue = useRef(value);
   useEffect(() => {
-    const sync=(event:Event)=>{
-      const changed=(event as CustomEvent<{key?:string}>).detail?.key;
-      if(changed!==key)return;
-      try{const raw=window.localStorage.getItem(storageKey);if(raw!==null)setValue(current=>JSON.stringify(current)===raw?current:JSON.parse(raw) as T)}catch{}
-    };
-    window.addEventListener('arcade:setting-change',sync);
-    return ()=>window.removeEventListener('arcade:setting-change',sync);
-  },[key, storageKey]);
-  useEffect(() => {
     try {
       if (storageKey !== key && value === initialValue.current) return;
       const json = JSON.stringify(value);

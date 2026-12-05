@@ -1,3 +1,4 @@
+import { useProfileState } from '../../hooks/useProfileState';
 import './style.css';
 import {useEffect,useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
@@ -5,7 +6,7 @@ import {levels,fresh,enter,history,hint,peers,type Level,type State} from './eng
 const time=(n:number)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 export function Sudoku({onBack}:{onBack:()=>void}){
  const [s,set]=usePersistentState<State>('arcade:sudoku:v1',()=>fresh());
- const [selected,select]=useState(0),[pencil,setPencil]=useState(false),[check,setCheck]=usePersistentState('arcade:sudoku:check',true),[message,setMessage]=useState('');
+ const [selected,select]=useState(0),[pencil,setPencil]=useState(false),[check,setCheck]=useProfileState('arcade:sudoku:check',true),[message,setMessage]=useState('');
  useEffect(()=>{if(s.won)return;const id=setInterval(()=>{if(!document.hidden)set(x=>({...x,seconds:x.seconds+1}))},1000);return()=>clearInterval(id)},[s.won,set]);
  function input(n:number){set(x=>enter(x,selected,n,pencil));setMessage('')}
  useEffect(()=>{function key(e:KeyboardEvent){if(!(e.target as HTMLElement).closest('.sudoku-board'))return;if(/^[1-9]$/.test(e.key)){input(Number(e.key));e.preventDefault()}else if(['Delete','Backspace','0'].includes(e.key)){input(0);e.preventDefault()}else if(e.key.startsWith('Arrow')){const delta=e.key==='ArrowUp'?-9:e.key==='ArrowDown'?9:e.key==='ArrowLeft'?-1:1;const next=Math.max(0,Math.min(80,selected+delta));select(next);document.querySelector<HTMLElement>('[data-sudoku-index="'+next+'"]')?.focus();e.preventDefault()}}window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[selected,pencil]);

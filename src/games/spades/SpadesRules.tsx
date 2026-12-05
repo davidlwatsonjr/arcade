@@ -1,8 +1,8 @@
+import { useProfileState } from '../../hooks/useProfileState';
 import { earlySpadeLeadsKey } from './settings';
 
 export function SpadesRules() {
-  let earlySpadeLeads = false;
-  try { earlySpadeLeads = localStorage.getItem(earlySpadeLeadsKey) === 'true'; } catch {}
+  const [earlySpadeLeads] = useProfileState(earlySpadeLeadsKey, false);
   return (
     <>
       <h3>Rules &amp; scoring</h3>

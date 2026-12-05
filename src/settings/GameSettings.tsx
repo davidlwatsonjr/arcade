@@ -1,5 +1,6 @@
 import {CustomSelect} from '../components/CustomSelect';
-import {useEffect,useState} from 'react';
+import {useState,useSyncExternalStore} from 'react';
+import {overridesKey, readProfileSetting, subscribeProfile, writeProfileSetting} from '../cloud/profile';
 import type {Game} from '../lobby/organize';
 import {earlySpadeLeadsKey} from '../games/spades/settings';
 const choices=[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}];
@@ -8,15 +9,13 @@ const names:Record<string,string>={'tic-tac-toe':'arcade.tictactoe.difficulty.v1
 const computerGames=new Set(['spades','tonk','dominoes','chess','checkers','backgammon','chinese-checkers','hearts','blackjack','uno','go-fish','gin-rummy','euchre','cribbage','battleship','mancala','farkle','reversi']);
 const cardGames=new Set(['spades','tonk','hearts','solitaire','blackjack','uno','go-fish','gin-rummy','euchre','cribbage','spider-solitaire','freecell-solitaire']);
 export type GameOverrides=Record<string,{speed?:GameSettingsValue,drag?:boolean}>;
-const overridesKey='arcade:game-overrides:v1';
-export function getOverrides():GameOverrides{try{const data=JSON.parse(localStorage.getItem(overridesKey)||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?data:{}}catch{return {}}}
-function saved<T>(key:string,fallback:T):T{try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw) as T}catch{return fallback}}
-function updateSaved(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));window.dispatchEvent(new CustomEvent('arcade:setting-change',{detail:{key}}))}catch{}}
+function getOverrides():GameOverrides{try{const data=JSON.parse(readProfileSetting(overridesKey)||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?data:{}}catch{return {}}}
+function saved<T>(key:string,fallback:T):T{try{const raw=readProfileSetting(key);return raw===null?fallback:JSON.parse(raw) as T}catch{return fallback}}
+function updateSaved(key:string,value:unknown){writeProfileSetting(key,value,undefined)}
 export function GameSettings({games,activeSlug}:{games:Game[],activeSlug?:string}){
  const options=games.map(({slug,name})=>({value:slug,label:name})).sort((a,b)=>a.label.localeCompare(b.label));
  const [slug,setSlug]=useState(()=>activeSlug??options[0]?.value??'');
- const [,refresh]=useState(0);
- useEffect(()=>{const update=()=>refresh(x=>x+1);window.addEventListener('arcade:setting-change',update);return()=>window.removeEventListener('arcade:setting-change',update)},[]);
+ useSyncExternalStore(subscribeProfile, () => JSON.stringify([...Object.values(names), overridesKey, earlySpadeLeadsKey].map(key => readProfileSetting(key))));
  const selected=games.find(g=>g.slug===slug);
  const current=getOverrides()[slug]||{};
  const setOverride=(patch:Partial<typeof current>)=>{const all=getOverrides();updateSaved(overridesKey,{...all,[slug]:{...current,...patch}})};
@@ -35,6 +34,6 @@ export function GameSettings({games,activeSlug}:{games:Game[],activeSlug?:string
   options={[{value:'default',label:'Use general setting'},{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>}
  {cardGames.has(slug)&&<label><input type="checkbox" checked={current.drag!==false} onChange={e=>setOverride({drag:e.target.checked})}/> Enable dragging in {selected?.name}</label>}
  {!computerGames.has(slug)&&!cardGames.has(slug)&&!['tic-tac-toe','ultimate-tic-tac-toe','snake','sudoku','sum-logic'].includes(slug)&&<p>No additional game-specific options yet.</p>}
- <p className="settings-note">Changes are saved on this device. Some options apply on the next move or new round.</p>
+ <p className="settings-note">Some options apply on the next move or new round.</p>
  </fieldset>
 }

@@ -3,14 +3,15 @@ import './style.css';
 import {gameStorageKey, SaveAccount, saveChanged, saveRestored} from '../cloud/local';
 import {GameTile} from './GameTile';
 import {inProgressSlugs} from './progress';
-import {readPlayCounts} from './playStats';
-import {usePersistentState} from '../hooks/usePersistentState';
+import {statsKey, readPlayCounts} from './playStats';
+import {useProfileState} from '../hooks/useProfileState';
 import {organize,togglePin,type Game,type Layout,type Order} from './organize';
 export function Lobby({games}:{games:Game[]}){
- const [layout,setLayout]=usePersistentState<Layout>('arcade:lobby:layout','grid');
- const [order,setOrder]=usePersistentState<Order>('arcade:lobby:order','alphabetical');
- const [counts,setCounts]=useState(()=>readPlayCounts(localStorage));
- const [pins,setPins]=usePersistentState<string[]>('arcade:lobby:pins',[]);
+ const [layout,setLayout]=useProfileState<Layout>('arcade:lobby:layout','grid');
+ const [order,setOrder]=useProfileState<Order>('arcade:lobby:order','alphabetical');
+ const [savedCounts]=useProfileState(statsKey, {});
+ const counts=readPlayCounts({getItem:()=>JSON.stringify(savedCounts)});
+ const [pins,setPins]=useProfileState<string[]>('arcade:lobby:pins',[]);
  const account = useContext(SaveAccount);
  const readProgress = () => inProgressSlugs({
    getItem: key => localStorage.getItem(gameStorageKey(account, key)),
@@ -19,7 +20,6 @@ export function Lobby({games}:{games:Game[]}){
  useEffect(() => {
    function refresh() {
      setProgress(readProgress());
-     setCounts(readPlayCounts(localStorage));
    }
    refresh();
    const events = ['storage', 'pageshow', saveChanged, saveRestored];

@@ -7,6 +7,7 @@ import './style.css';
 import { cloudSaves, readSave, saveStorageKey, SaveMissing, SaveConflict } from './saves';
 import { accountKey, cloudVersion, rememberCloud, saveChanged, saveRestored, type CloudVersion } from './local';
 import { saveAction } from './reconcile';
+import { mergeProfile, profileChanged, profileKey, readProfile } from './profile';
 
 type Game = { slug: string; name: string };
 type SyncStatus = 'syncing' | 'up-to-date' | 'retrying';
@@ -50,6 +51,8 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
     });
     setImportNeeded(!localStorage.getItem(importKey) && hasGuestSaves);
 
+    const profileLocation = accountKey(uid, profileKey);
+    let refreshProfile = true;
     let stopped = false;
     let running = false;
     let queued = false;
@@ -59,6 +62,50 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       clearTimeout(timer);
       timer = setTimeout(() => void sync(), delay);
     };
+
+    async function syncProfile(listed?: Map<string, number>) {
+      const known = cloudVersion(uid, profileKey);
+      const dirty = localStorage.getItem(profileLocation) !== known.json;
+      const remoteChanged = listed && (listed.get(profileKey) ?? 0) !== known.revision;
+      if (!dirty && !(listed ? remoteChanged : refreshProfile)) return;
+      refreshProfile = false;
+      let revision = 0;
+      let remoteJson: string | null = null;
+      try {
+        const entry = await api.getEntry(profileKey);
+        revision = entry.revision;
+        remoteJson = readSave(entry.value, profileKey);
+      } catch (error) {
+        if (!(error instanceof SaveMissing)) throw error;
+      }
+      if (!current()) return;
+      if (cloudVersion(uid, profileKey).json !== known.json ||
+          cloudVersion(uid, profileKey).revision !== known.revision) throw new SaveConflict();
+      const snapshot = localStorage.getItem(profileLocation);
+      const local = readProfile(snapshot);
+      const remote = readProfile(remoteJson);
+      const baseline = known.json ? readProfile(known.json).settings :
+        JSON.parse(localStorage.getItem(accountKey(uid, profileKey + ':initial')) ?? '{}');
+      const merged = mergeProfile(local, remote, baseline, known.revision === 0);
+      const mergedJson = JSON.stringify(merged);
+      const shouldUpload = mergedJson !== JSON.stringify(remote);
+      if (shouldUpload) {
+        const saved = await api.putEntry(profileKey, revision, profileKey, mergedJson);
+        if (!current()) return;
+        if (cloudVersion(uid, profileKey).json !== known.json ||
+            cloudVersion(uid, profileKey).revision !== known.revision) throw new SaveConflict();
+        revision = saved.revision;
+      }
+      const latest = localStorage.getItem(profileLocation);
+      const next = latest === snapshot ? mergedJson :
+        JSON.stringify(mergeProfile(readProfile(latest), merged, local.settings, false));
+      if (next !== latest && (revision || latest !== null)) {
+        localStorage.setItem(profileLocation, next);
+        window.dispatchEvent(new Event(profileChanged));
+      }
+      rememberCloud(uid, profileKey, { revision, json: revision || snapshot !== null ? mergedJson : null });
+      if (next !== mergedJson) queued = true;
+    }
 
     async function sync() {
       if (!current()) return;
@@ -77,6 +124,14 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
           } catch {
             failed = true;
           }
+        }
+        if (!current()) return;
+        try {
+          await syncProfile(cloudRevisions);
+        } catch (error) {
+          refreshProfile = true;
+          if (error instanceof SaveConflict) raced = true;
+          else failed = true;
         }
         for (const game of games) {
           if (!current()) return;
@@ -164,13 +219,14 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       else schedule();
     };
     const resume = () => {
+      refreshProfile = true;
       setStatus('syncing');
       schedule(0);
     };
     const onStorage = (event: StorageEvent) => {
       const activeKey = activeSlug && saveStorageKey(activeSlug);
       if (activeKey && event.key === accountKey(uid, activeKey)) onRestore();
-      if (event.key === null || games.some(game => {
+      if (event.key === null || event.key === profileLocation || games.some(game => {
         const key = saveStorageKey(game.slug);
         return key && event.key === accountKey(uid, key);
       })) changed();

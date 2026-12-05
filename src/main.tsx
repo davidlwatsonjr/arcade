@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { SaveAccount } from './cloud/local';
+import { setProfileAccount, writeProfileSetting } from './cloud/profile';
 import './pwa';
 import React, { useEffect, useState } from 'react';
 import catalog from './game-catalog.json';
@@ -7,7 +8,7 @@ import { Modal } from './components/Modal';
 import { GameHelp } from './components/GameHelp';
 import { cloudSavesEnabled } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
-import {recordGameLaunch} from './lobby/playStats';
+import { recordGameLaunch, statsKey, type PlayCounts } from './lobby/playStats';
 import { GameTile } from './lobby/GameTile';
 import { GameSettings } from './settings/GameSettings';
 import { createRoot } from 'react-dom/client';
@@ -94,8 +95,6 @@ const playableCount = games.length;
 const route = window.location.pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '');
 const activeGame = games.find(g => route === '/games/' + g.slug);
 const home = () => window.location.assign('/');
-// Count each actual game navigation, not React StrictMode remounts or page refreshes.
-if(activeGame){const entry=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;recordGameLaunch(activeGame.slug,localStorage,entry?.type==='reload')}
 
 const AccountPanel = cloudSavesEnabled ? React.lazy(() => import('./cloud/AccountPanel')) : null;
 
@@ -120,6 +119,26 @@ function App() {
   const online = React.useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
   const [user, setUser] = useState<User | null | undefined>(AutoSave ? undefined : null);
   const checkingSession = user === undefined;
+  const updateAccount = React.useCallback((next: User | null) => {
+    try { setProfileAccount(next?.uid ?? null); }
+    catch (error) { console.warn('Unable to load Arcade profile settings', error); }
+    setUser(next);
+  }, []);
+  const countedLaunch = React.useRef(false);
+  useEffect(() => {
+    if (checkingSession || !activeGame || countedLaunch.current) return;
+    countedLaunch.current = true;
+    const entry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (entry?.type === 'reload') return;
+    const { slug } = activeGame;
+    if (user) {
+      writeProfileSetting<PlayCounts>(statsKey, counts => ({
+        ...counts, [slug]: Math.min(Number.MAX_SAFE_INTEGER, (counts[slug] ?? 0) + 1),
+      }), {}, user.uid);
+    } else {
+      recordGameLaunch(slug, localStorage);
+    }
+  }, [checkingSession, user]);
   const [showSessionSpinner, setShowSessionSpinner] = useState(false);
   useEffect(() => {
     if (!checkingSession) return;
@@ -134,7 +153,7 @@ function App() {
   const accountLabel = user ? 'Profile' : 'Sign In';
   const [saveVersion, setSaveVersion] = useState(0);
   const restoreGame = React.useCallback(() => setSaveVersion(version => version + 1), []);
-  const [access,setAccess]=useAccessibility();
+  const [access,setAccess]=useAccessibility(account);
   useBoardKeyboard();
   useEffect(()=>{document.documentElement.dataset.activeGame=activeGame?.slug||''},[]);
   const [panel, setPanel] = useState<typeof headerActions[number]['id'] | null>(
@@ -150,7 +169,7 @@ function App() {
   const GameComponent = activeGame ? components[activeGame.name as PlayableGameName] : null;
 
   return (
-    <div className="shell">
+    <SaveAccount.Provider value={account}><div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header>
         <div className="header-identity"><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
@@ -202,11 +221,11 @@ function App() {
         </Modal>
       )}
       {AutoSave && <React.Suspense fallback={null}>
-        <AutoSave online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={setUser} onRestore={restoreGame} />
+        <AutoSave online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={updateAccount} onRestore={restoreGame} />
       </React.Suspense>}
-      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><SaveAccount.Provider value={account} key={JSON.stringify([account, saveVersion])}>
+      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><React.Fragment key={JSON.stringify([account, saveVersion])}>
         <GameComponent onBack={home} />
-      </SaveAccount.Provider></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
+      </React.Fragment></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">
             <div className="eyebrow">WELCOME TO THE ARCADE</div>
@@ -216,11 +235,11 @@ function App() {
               <strong>{games.length}</strong> games in the library <span>·</span> <strong>{playableCount}</strong> ready to play
             </div>
           </section>
-          <SaveAccount.Provider value={account}><Lobby games={games} /></SaveAccount.Provider>
+          <Lobby games={games} />
         </main>
       )}
       <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE V0.14</footer>
-    </div>
+    </div></SaveAccount.Provider>
   );
 }
 

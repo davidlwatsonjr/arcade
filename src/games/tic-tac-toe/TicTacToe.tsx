@@ -1,3 +1,4 @@
+import { useProfileState } from '../../hooks/useProfileState';
 import {CustomSelect} from '../../components/CustomSelect';
 import { useEffect } from 'react';
 import { usePersistentState } from '../../hooks/usePersistentState';
@@ -5,8 +6,8 @@ import { computerMove, outcome, type Board, type Difficulty } from './logic';
 
 export function TicTacToe({onBack}:{onBack:()=>void}) {
   const [board,setBoard]=usePersistentState<Board>('arcade.tictactoe.board.v1',()=>Array(9).fill(null));
-  const [difficulty,setDifficulty]=usePersistentState<Difficulty>('arcade.tictactoe.difficulty.v1','medium');
-  const [scores,setScores]=usePersistentState('arcade.tictactoe.scores.v1',{wins:0,losses:0,draws:0});
+  const [difficulty,setDifficulty]=useProfileState<Difficulty>('arcade.tictactoe.difficulty.v1','medium');
+  const [scores,setScores]=useProfileState('arcade.tictactoe.scores.v1',{wins:0,losses:0,draws:0});
   const result=outcome(board);
   const computerTurn=!result&&board.filter(c=>c==='X').length>board.filter(c=>c==='O').length;
   useEffect(()=>{

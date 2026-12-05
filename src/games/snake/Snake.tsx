@@ -1,6 +1,7 @@
+import { useProfileState } from '../../hooks/useProfileState';
 import {CustomSelect} from '../../components/CustomSelect';
-import {useEffect,useRef,useState} from 'react';import {usePersistentState} from '../../hooks/usePersistentState';import {SIZE,advance,fresh,steer,toggle,same,type Direction,type Game} from './engine';import './style.css';
-export function Snake({onBack}:{onBack:()=>void}){const [g,set]=useState<Game>(fresh);const [best,setBest]=usePersistentState('arcade:snake:best',0);const [speed,setSpeed]=usePersistentState('arcade:snake:speed','normal');const ref=useRef<HTMLDivElement>(null);const touch=useRef<{x:number;y:number}|null>(null);
+import {useEffect,useRef,useState} from 'react';import {SIZE,advance,fresh,steer,toggle,same,type Direction,type Game} from './engine';import './style.css';
+export function Snake({onBack}:{onBack:()=>void}){const [g,set]=useState<Game>(fresh);const [best,setBest]=useProfileState('arcade:snake:best',0);const [speed,setSpeed]=useProfileState('arcade:snake:speed','normal');const ref=useRef<HTMLDivElement>(null);const touch=useRef<{x:number;y:number}|null>(null);
 useEffect(()=>{if(g.status!=='playing')return;const id=window.setInterval(()=>set(old=>advance(old)),speed==='slow'?190:speed==='fast'?85:125);return()=>clearInterval(id)},[g.status,speed]);
 useEffect(()=>{if(g.score>best)setBest(g.score)},[g.score,best,setBest]);
 function turn(d:Direction){set(old=>steer(old,d))}

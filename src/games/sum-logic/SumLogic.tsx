@@ -1,3 +1,4 @@
+import { useProfileState } from '../../hooks/useProfileState';
 import './style.css';
 import {useEffect,useRef,useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
@@ -5,7 +6,7 @@ import {fresh,levels,mark,history,totals,deduction,type State,type Level,type Ma
 const clock=(n:number)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 export function SumLogic({onBack}:{onBack:()=>void}){
  const [s,set]=usePersistentState<State>('arcade:sum-logic:v1',()=>fresh());
- const [mode,setMode]=useState<Mark>(1),[auto,setAuto]=usePersistentState('arcade:sum-logic:auto',false),[challenge,setChallenge]=usePersistentState('arcade:sum-logic:challenge',false),[msg,setMsg]=useState('');
+ const [mode,setMode]=useState<Mark>(1),[auto,setAuto]=useProfileState('arcade:sum-logic:auto',false),[challenge,setChallenge]=useProfileState('arcade:sum-logic:challenge',false),[msg,setMsg]=useState('');
  const drag=useRef<{pointer:number,value:Mark,seen:Set<number>}|null>(null);
  const lost=challenge&&s.mistakes>=3&&!s.won;
  useEffect(()=>{if(s.won||lost)return;const t=setInterval(()=>{if(!document.hidden)set(x=>({...x,seconds:x.seconds+1}))},1000);return()=>clearInterval(t)},[s.won,lost,set]);

@@ -1,3 +1,4 @@
+import { useProfileState } from '../../hooks/useProfileState';
 import {computerDelay} from '../../accessibility/preferences';
 import {spokenCard} from '../../accessibility/cardSpeech';
 import { useCardDrag } from '../../hooks/useCardDrag';
@@ -19,7 +20,7 @@ function PlayingCard({card,enabled=false,onClick,small=false,dragProps={}}: {car
 
 export function SpadesGame({onBack}:Props) {
   const [game,setGame] = usePersistentState('arcade.spades.match.v1', () => startHand());
-  const [earlySpadeLeads] = usePersistentState(earlySpadeLeadsKey, false);
+  const [earlySpadeLeads] = useProfileState(earlySpadeLeadsKey, false);
   const [selectedBid,setSelectedBid] = useState<number | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const humanTurn = game.currentPlayer===0;
