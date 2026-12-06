@@ -21,7 +21,6 @@ function status(m:Match){
 export default function Pilot({user}:{user:User|null|undefined}){
   const [mode,setMode]=useState<'guest'|'account'>(()=>localStorage.getItem('arcade:match-mode')==='account'?'account':'guest');
   const [name,setName]=useState(()=>localStorage.getItem('arcade:match-name')??'');
-  const [key,setKey]=useState(()=>sessionStorage.getItem('arcade:match-host')??'');
   const [game,setGame]=useState('tic-tac-toe');
   const [matches,setMatches]=useState<Match[]>([]);
   const [id,select]=useState(initial.get('match')??'');
@@ -73,8 +72,7 @@ export default function Pilot({user}:{user:User|null|undefined}){
       localStorage.setItem('arcade:match-name',name);
       let next:Match;
       if(type==='create'){
-        next=await request('',{hostKey:key,name,game});
-        sessionStorage.setItem('arcade:match-host',key);
+        next=await request('',{name,game});
         localStorage.setItem('arcade:invite:'+next.id,next.invite!);
       }else{
         const signature=JSON.stringify([id,m?.revision,type,target]);
@@ -106,8 +104,7 @@ export default function Pilot({user}:{user:User|null|undefined}){
       <button onClick={()=>open('')}>My matches</button>
     </section>:invite&&id?<button disabled={!online||busy||!name.trim()} onClick={()=>void act('join')}>Join invited match</button>:<>
       <label>Game <select aria-label="Game" value={game} onChange={e=>setGame(e.target.value)}>{Object.entries(titles).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
-      <label>Pilot host code <input type="password" value={key} onChange={e=>setKey(e.target.value)}/></label>
-      <button disabled={!online||busy||!name.trim()||!key} onClick={()=>void act('create')}>Create match</button>
+      <button disabled={!online||busy||!name.trim()} onClick={()=>void act('create')}>Create match</button>
       <h2>My matches</h2>{matches.length===0&&<p>No matches yet.</p>}
       {matches.slice().sort((a,b)=>Number(status(b)==='Your turn')-Number(status(a)==='Your turn')||b.updated-a.updated).map(x=><p key={x.id}><button onClick={()=>open(x.id)}>{titles[x.game]} · {x.names.join(' vs ')} · {status(x)}</button></p>)}
     </>}
