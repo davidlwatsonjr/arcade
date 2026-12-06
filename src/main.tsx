@@ -115,12 +115,18 @@ function subscribeConnectivity(update: () => void) {
   };
 }
 
-const Pilot = import.meta.env.VITE_ARCADE_MATCH_API_URL && location.hash.startsWith('#pilot')
+const Pilot = import.meta.env.VITE_ARCADE_MATCH_API_URL
   ? React.lazy(() => import('./multiplayer/Pilot')) : null;
+
+const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug === 'connect-four';
+if (!activeGame && location.hash.startsWith('#pilot')) {
+  location.replace('/games/tic-tac-toe/' + location.hash);
+}
 
 function App() {
   const online = React.useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
   const [user, setUser] = useState<User | null | undefined>(AutoSave ? undefined : null);
+  const [inMatch, setInMatch] = useState(false);
   const checkingSession = user === undefined;
   const updateAccount = React.useCallback((next: User | null) => {
     try { setProfileAccount(next?.uid ?? null); }
@@ -226,9 +232,13 @@ function App() {
       {AutoSave && <React.Suspense fallback={null}>
         <AutoSave online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={updateAccount} onRestore={restoreGame} />
       </React.Suspense>}
-      {Pilot ? <React.Suspense fallback={<p>Opening matches…</p>}><Pilot user={user} /></React.Suspense> : GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content"><React.Fragment key={JSON.stringify([account, saveVersion])}>
+      {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content">
+        {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={null}>
+          <Pilot key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
+        </React.Suspense>}
+        <div hidden={inMatch}><React.Fragment key={JSON.stringify([account, saveVersion])}>
         <GameComponent onBack={home} />
-      </React.Fragment></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
+      </React.Fragment></div></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">
             <div className="eyebrow">WELCOME TO THE ARCADE</div>
