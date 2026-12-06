@@ -22,6 +22,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
+          VITE_ARCADE_MATCH_API_URL: "https://arcade-api-645739152644.us-east1.run.app/v1/pilot"
           # Firebase web app configuration is public and embedded in the Pages bundle.
           VITE_ARCADE_API_URL: "${{ vars.VITE_ARCADE_API_URL || 'https://arcade-api-645739152644.us-east1.run.app' }}"
           VITE_ARCADE_FIREBASE_API_KEY: "${{ vars.VITE_ARCADE_FIREBASE_API_KEY || 'AIzaSyDr7yflX_mVYBjDYhOep4uR5PpDCMyCjoI' }}"
