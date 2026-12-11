@@ -19,6 +19,13 @@ html.lobby-screensaver-open {
   color: #fff;
 }
 
+/* The idle overlay can receive focus, but its artwork is decorative. */
+.lobby-screensaver:focus,
+.lobby-screensaver .screensaver-lane:focus,
+.lobby-screensaver img:focus {
+  outline: none !important;
+}
+
 .screensaver-lane,
 .screensaver-bounce {
   position: absolute;

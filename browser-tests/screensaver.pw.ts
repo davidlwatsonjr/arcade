@@ -37,6 +37,7 @@ test('screensaver respects reduced motion and is absent on game pages', async ({
   const screensaver = page.getByRole('dialog', { name: 'Arcade screensaver' });
   await expect(screensaver).toBeVisible();
   await expect(screensaver.locator('.screensaver-lane')).toHaveCSS('animation-name', 'none');
+  await expect(screensaver).toHaveCSS('outline-style', 'none');
   await expect(screensaver.locator('button')).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(screensaver).toBeHidden();
