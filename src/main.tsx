@@ -8,6 +8,7 @@ import { Modal } from './components/Modal';
 import { GameHelp } from './components/GameHelp';
 import { cloudSavesEnabled } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
+import { LobbyScreensaver } from './lobby/LobbyScreensaver';
 import { recordGameLaunch, statsKey, type PlayCounts } from './lobby/playStats';
 import { GameTile } from './lobby/GameTile';
 import { GameSettings } from './settings/GameSettings';
@@ -249,6 +250,7 @@ function App() {
             </div>
           </section>
           <Lobby games={games} />
+          {access.screensaver && <LobbyScreensaver />}
         </main>
       )}
       <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE V0.14</footer>

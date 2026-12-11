@@ -1,0 +1,85 @@
+html.lobby-screensaver-open {
+  overflow: hidden;
+}
+
+.lobby-screensaver {
+  --screensaver-icon-size: clamp(4rem, 18vmin, 9rem);
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #090b20;
+  color: #fff;
+}
+
+.screensaver-lane,
+.screensaver-bounce {
+  position: absolute;
+  inset: 0;
+}
+
+.screensaver-lane {
+  right: var(--screensaver-icon-size);
+}
+
+.screensaver-bounce {
+  bottom: var(--screensaver-icon-size);
+}
+
+.lobby-screensaver[open] .screensaver-lane {
+  animation: screensaver-across 11s linear infinite alternate;
+}
+
+.lobby-screensaver[open] .screensaver-bounce {
+  animation: screensaver-down 7s linear infinite alternate;
+}
+
+.screensaver-bounce img {
+  position: absolute;
+  width: var(--screensaver-icon-size);
+  height: var(--screensaver-icon-size);
+}
+
+.lobby-screensaver > button {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  translate: -50% 0;
+}
+
+@keyframes screensaver-across {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes screensaver-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+.reduce-motion .lobby-screensaver[open] .screensaver-lane,
+.reduce-motion .lobby-screensaver[open] .screensaver-bounce {
+  animation: none;
+}
+
+.reduce-motion .screensaver-lane { transform: translateX(50%); }
+.reduce-motion .screensaver-bounce { transform: translateY(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-screensaver[open] .screensaver-lane {
+    animation: none;
+    transform: translateX(50%);
+  }
+
+  .lobby-screensaver[open] .screensaver-bounce {
+    animation: none;
+    transform: translateY(50%);
+  }
+}

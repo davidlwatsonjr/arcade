@@ -28,6 +28,7 @@ export function AccessibilitySettings({value,onChange,onClose,children}:{value:P
   <label><input type="checkbox" checked={value.largeText} onChange={e=>change('largeText',e.target.checked)}/> Larger text</label>
   <label><input type="checkbox" checked={value.largeTargets} onChange={e=>change('largeTargets',e.target.checked)}/> Larger controls</label>
   <label><input type="checkbox" checked={value.motion==='reduced'} onChange={e=>change('motion',e.target.checked?'reduced':'system')}/> Reduce motion (system preference always respected)</label>
+  <label><input type="checkbox" checked={value.screensaver} onChange={e=>change('screensaver',e.target.checked)}/> Lobby screensaver after 3 minutes</label>
   </fieldset><button type="button" onClick={()=>onChange(defaults)}>Restore defaults</button></>}
   {tab==='gameplay'&&<><p>Preferences shared by all games.</p><fieldset><legend>Gameplay</legend>
   <label><input type="checkbox" checked={value.drag} onChange={e=>change('drag',e.target.checked)}/> Enable card dragging</label>
