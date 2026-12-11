@@ -26,7 +26,6 @@ html.lobby-screensaver-open {
 }
 
 .screensaver-lane {
-  outline: none;
   right: var(--screensaver-icon-size);
 }
 
@@ -46,20 +45,6 @@ html.lobby-screensaver-open {
   position: absolute;
   width: var(--screensaver-icon-size);
   height: var(--screensaver-icon-size);
-}
-
-.lobby-screensaver > button {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-end: max(1rem, env(safe-area-inset-bottom));
-  translate: -50% 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.lobby-screensaver > button:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 @keyframes screensaver-across {

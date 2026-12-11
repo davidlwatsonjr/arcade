@@ -6,8 +6,6 @@ const activityEvents = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scrol
 
 export function LobbyScreensaver() {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const idleFocusRef = useRef<HTMLDivElement>(null);
-  const dismissRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const element = dialogRef.current;
@@ -30,7 +28,6 @@ export function LobbyScreensaver() {
       }
 
       dialog.showModal();
-      idleFocusRef.current?.focus({ preventScroll: true });
       root.classList.add('lobby-screensaver-open');
     }
 
@@ -42,10 +39,7 @@ export function LobbyScreensaver() {
     }
 
     function handleActivity(event: Event) {
-      const dismissClick = event.type === 'click' && event.target === dismissRef.current;
-      if (!event.isTrusted && !dismissClick) return;
-      // Let keyboard users reach the dismiss control without waking the lobby.
-      if (dialog.open && event instanceof KeyboardEvent && event.key === 'Tab') return;
+      if (!event.isTrusted) return;
 
       // A tap that wakes the screen must not activate a control underneath it.
       if (event.type === 'pointerdown' || event.type === 'keydown') suppressClick = false;
@@ -92,12 +86,11 @@ export function LobbyScreensaver() {
 
   return (
     <dialog ref={dialogRef} className="lobby-screensaver" aria-label="Arcade screensaver">
-      <div ref={idleFocusRef} className="screensaver-lane" tabIndex={-1}>
-        <div className="screensaver-bounce" aria-hidden="true">
+      <div className="screensaver-lane" aria-hidden="true">
+        <div className="screensaver-bounce">
           <img src={import.meta.env.BASE_URL + 'icon.svg'} alt="" />
         </div>
       </div>
-      <button ref={dismissRef} type="button">Return to Arcade</button>
     </dialog>
   );
 }
