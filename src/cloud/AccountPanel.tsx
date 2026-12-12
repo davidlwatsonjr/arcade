@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { arcadeAuth } from './session';
+import { emailLinkEnabled } from './config';
+
+const EmailLinkForm = emailLinkEnabled ? lazy(() => import('./EmailLinkForm')) : null;
 
 export default function AccountPanel({ user }: { user: User | null }) {
   const [busy, setBusy] = useState(false);
@@ -28,6 +31,7 @@ export default function AccountPanel({ user }: { user: User | null }) {
     <button type="button" disabled={busy} onClick={() => void changeSession()}>
       {user ? 'Sign out' : 'Sign in with Google'}
     </button>
+    {EmailLinkForm && <Suspense fallback={null}><EmailLinkForm key={user?.uid ?? 'guest'} user={user} /></Suspense>}
     <p role="status">{busy ? 'Working…' : error}</p>
   </>;
 }

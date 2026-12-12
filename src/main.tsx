@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import catalog from './game-catalog.json';
 import { Modal } from './components/Modal';
 import { GameHelp } from './components/GameHelp';
-import { cloudSavesEnabled } from './cloud/config';
+import { cloudSavesEnabled, emailLinkEnabled } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
 import { LobbyScreensaver } from './lobby/LobbyScreensaver';
 import { recordGameLaunch, statsKey, type PlayCounts } from './lobby/playStats';
@@ -126,6 +126,11 @@ const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug =
 if (!activeGame && location.hash.startsWith('#pilot')) {
   location.replace('/games/tic-tac-toe/' + location.hash);
 }
+
+const emailCallback = route === '/auth/email-link';
+const emailCallbackUrl = emailCallback ? location.href : '';
+const EmailLinkPage = emailCallback && emailLinkEnabled ? React.lazy(() => import('./cloud/EmailLinkPage')) : null;
+if (emailCallback && (location.search || location.hash)) history.replaceState(null, '', location.pathname);
 
 function App() {
   const online = React.useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
@@ -264,4 +269,13 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
+createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    {emailCallback ? EmailLinkPage ? (
+      <React.Suspense fallback={<main className="shell"><p role="status">Opening sign-in…</p></main>}>
+        <EmailLinkPage url={emailCallbackUrl} />
+      </React.Suspense>
+    ) : <main className="shell"><h1>Email link sign-in is unavailable</h1><p><a href="/#sign-in">Back to Arcade</a></p></main>
+      : <App />}
+  </React.StrictMode>,
+);

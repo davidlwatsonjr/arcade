@@ -22,6 +22,11 @@ function render(game){
 }
 await writeFile(new URL('index.html',dist),render(null));
 for(const game of catalog){const dir=new URL('games/'+game.slug+'/',dist);await mkdir(dir,{recursive:true});await writeFile(new URL('index.html',dir),render(game))}
+const callbackDir = new URL('auth/email-link/', dist);
+await mkdir(callbackDir, { recursive: true });
+await writeFile(new URL('index.html', callbackDir), template
+  .replace(/<title>[^<]*<\/title>/, '<title>Arcade sign-in</title>')
+  .replace('</head>', '<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"></head>'));
 const urls=['/',...catalog.map(gamePath)];
 await writeFile(new URL('sitemap.xml',dist),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>\n');
 await writeFile(new URL('robots.txt',dist),'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n');

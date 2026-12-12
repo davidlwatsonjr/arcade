@@ -8,3 +8,5 @@ export const apiUrl: string | undefined = import.meta.env.VITE_ARCADE_API_URL;
 export const cloudSavesEnabled = Boolean(
   firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.appId && apiUrl,
 );
+
+export const emailLinkEnabled = cloudSavesEnabled && import.meta.env.VITE_ARCADE_EMAIL_LINK_ENABLED === 'true';

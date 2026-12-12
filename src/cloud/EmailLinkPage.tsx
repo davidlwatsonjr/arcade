@@ -1,0 +1,43 @@
+import { useState, type FormEvent } from 'react';
+import { isSignInWithEmailLink } from 'firebase/auth';
+import { arcadeAuth } from './session';
+import { emailLinkError, emailLinkPurpose, finishArcadeEmailLink, rememberedLinkEmail } from './emailLink';
+
+export default function EmailLinkPage({ url }: { url: string }) {
+  const purpose = emailLinkPurpose(url);
+  const [email, setEmail] = useState(() => rememberedLinkEmail(purpose));
+  const [feedback, setFeedback] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [complete, setComplete] = useState(false);
+  const valid = isSignInWithEmailLink(arcadeAuth(), url);
+
+  async function finish(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setFeedback('');
+    try {
+      const result = await finishArcadeEmailLink(email, url);
+      if (result === 'complete') setComplete(true);
+      if (result === 'invalid') setFeedback('This link is invalid. Request a new link from Arcade.');
+      if (result === 'wrong-account') setFeedback('Sign into Arcade with the Google account that requested this link, then reopen your email link.');
+      if (result === 'already-signed-in') setFeedback('You already have an active Arcade account in this browser. Sign out first if you want to switch, then reopen your email link.');
+    } catch (error) {
+      setFeedback(emailLinkError(error, 'Could not complete email sign-in. Check your connection and try again.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <main className="shell">
+    <h1>{purpose === 'link' ? 'Add email sign-in' : 'Sign in to Arcade'}</h1>
+    {complete ? <p role="status">{purpose === 'link' ? 'Email sign-in has been added to your account.' : 'You’re signed in.'}</p>
+      : valid ? <form onSubmit={event => void finish(event)}>
+        <p>Confirm the address that received the link.</p>
+        <label>Email address <input type="email" autoComplete="email" required value={email}
+          onChange={event => setEmail(event.target.value)} disabled={busy} /></label>
+        {' '}<button className="access-settings" disabled={busy}>{busy ? 'Working…' : 'Continue'}</button>
+        {feedback && <p role="alert">{feedback}</p>}
+      </form> : <p>This sign-in link is invalid or missing. Request another link from Arcade.</p>}
+    <p><a href="/#sign-in">Back to Arcade</a></p>
+  </main>;
+}
