@@ -2,22 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
 
-type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string};
-const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four'};
-const endpoint=import.meta.env.VITE_ARCADE_MATCH_API_URL;
-function guest(){
-  let key=localStorage.getItem('arcade:match-guest');
-  if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');localStorage.setItem('arcade:match-guest',key);}
-  return key;
-}
-function status(m:Match){
-  if(m.outcome==='cancelled')return 'Cancelled';
-  if(m.outcome==='draw')return 'Draw';
-  if(m.outcome!==null)return m.outcome===m.seat?'You won':'Opponent won';
-  if(m.names.length===1)return 'Invite pending';
-  return m.turn===m.seat?'Your turn':'Waiting for opponent';
-}
-const unavailable = 'Multiplayer is currently unavailable. Please try again later.';
+import { requestMatches, status, titles, unavailable, type Match } from './client';
 
 export default function Pilot({user,game,onMatch}:{user:User|null;game:string;onMatch:(active:boolean)=>void}){
   const initial = new URLSearchParams(location.hash.slice(1));
@@ -39,11 +24,8 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
     return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
   },[]);
   const m=matches.find(x=>x.id===id);
-  const request=useCallback(async(path:string,body?:object,revision?:number,signal?:AbortSignal)=>{
-    const auth=user?'Bearer '+await user.getIdToken():'Guest '+guest();
-    const response=await fetch(endpoint+'/matches'+path,{method:body?'POST':'GET',headers:{Authorization:auth,...(revision!==undefined&&{'If-None-Match':String(revision)}),...(body&&{'Content-Type':'application/json'})},body:body&&JSON.stringify(body),signal:signal??AbortSignal.timeout(10000)});
-    const data=await response.json();if(!response.ok)throw new Error(data.error === 'not_found' ? unavailable : data.error);return data;
-  },[user]);
+  const request=useCallback((path:string,body?:object,revision?:number,signal?:AbortSignal)=>
+    requestMatches(user,path,body,revision,signal),[user]);
   useEffect(()=>{onMatch(Boolean(id));return ()=>onMatch(false);},[id,onMatch]);
   useEffect(()=>{
     if(invite || (!id && !showList))return;

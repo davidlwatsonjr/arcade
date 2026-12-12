@@ -3,3 +3,8 @@
 .match-pilot :is(input,select,button){border:1px solid #8979a7;border-radius:.5rem;padding:.6rem;background:#28243c;color:#fff;max-width:100%}
 .match-pilot button{margin:.2rem}.match-pilot a{color:#d8c8ff}
 .match-board{display:grid;gap:.25rem;max-width:28rem;margin:1rem auto}.match-board button{margin:0;aspect-ratio:1;font-weight:bold;font-size:1.3rem}.match-board button:disabled{color:#d2c8e6}
+
+.lobby-matches { margin-block: 0 1rem; }
+.lobby-matches ul { padding-inline-start: 1.5rem; }
+.lobby-matches li + li { margin-block-start: .5rem; }
+.lobby-matches a { color: inherit; }

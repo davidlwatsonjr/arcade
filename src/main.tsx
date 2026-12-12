@@ -119,6 +119,9 @@ function subscribeConnectivity(update: () => void) {
 const Pilot = import.meta.env.VITE_ARCADE_MATCH_API_URL
   ? React.lazy(() => import('./multiplayer/Pilot')) : null;
 
+const LobbyMatches = import.meta.env.VITE_ARCADE_MATCH_API_URL
+  ? React.lazy(() => import('./multiplayer/LobbyMatches')) : null;
+
 const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug === 'connect-four';
 if (!activeGame && location.hash.startsWith('#pilot')) {
   location.replace('/games/tic-tac-toe/' + location.hash);
@@ -249,6 +252,9 @@ function App() {
               <strong>{games.length}</strong> games in the library <span>·</span> <strong>{playableCount}</strong> ready to play
             </div>
           </section>
+          {LobbyMatches && online && !checkingSession && <React.Suspense fallback={null}>
+            <LobbyMatches key={account ?? 'guest'} user={user ?? null} />
+          </React.Suspense>}
           <Lobby games={games} />
           {access.screensaver && <LobbyScreensaver />}
         </main>
