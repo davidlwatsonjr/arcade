@@ -1,6 +1,8 @@
 # Arcade
 
-Mobile-first single-player arcade built with React, TypeScript, and Vite.
+Mobile-first arcade built with React, TypeScript, and Vite. Play solo or invite a friend to Tic-Tac-Toe or Connect Four.
+
+See the [product roadmap](docs/ROADMAP.md) for priorities and the [project handoff](docs/HANDOFF.md) for current status, verification, and deployment details.
 
 ## Games
 
@@ -43,7 +45,7 @@ The Settings panel offers an optional color-vision-friendly palette; symbols, su
 
 ## Architecture
 
-Each new game is self-contained under `src/games/<game>/`, with its own `engine.ts` (pure rules and AI), React view, and rule tests. The lobby in `src/main.tsx` is the only cross-game integration point. Persistent state uses the shared `src/hooks/usePersistentState.ts` hook but separate localStorage keys for every game. No backend is required.
+Each new game is self-contained under `src/games/<game>/`, with its own `engine.ts` (pure rules and AI), React view, and rule tests. `src/main.tsx` wires game routes, the lobby, settings, and optional online features. Persistent state uses the shared `src/hooks/usePersistentState.ts` hook but separate localStorage keys for every game. Solo play requires no backend. Optional cloud saves and online matches use Arcade API.
 
 Commits are grouped per game (`feat(connect-four)`, `feat(checkers)`, `feat(dominoes)`, `feat(solitaire)`, `feat(hearts)`, `feat(chess)`), followed by separate lobby integration commits. Additional fixes are committed independently.
 
@@ -63,9 +65,9 @@ Deployed on GitHub Pages at https://arcade.davidlwatsonjr.com/ from pushes to `m
 
 ## PWA and offline operation
 
-Production builds run `scripts/build-pwa.mjs`, creating 192/512 PNG icons, an Apple touch icon, and a versioned service worker that **precaches the entire built site** (HTML, JavaScript, CSS, app icons, manifest, and local assets). All gameplay, computer opponents, and saved matches run locally; Google Fonts and other external runtime resources have been removed. The app needs one successful online load to install and cache the version; complete the first online load before disconnecting. CI also runs `npm run verify:offline` to verify generated icons and every built resource is listed in the cache. Then switch to airplane mode and reload the installed app to test it.
+Production builds run `scripts/build-pwa.mjs`, creating 192/512 PNG icons, an Apple touch icon, and a versioned service worker that **precaches the entire built site** (HTML, JavaScript, CSS, app icons, manifest, and local assets). Solo gameplay, computer opponents, and local saves work offline. Online multiplayer and cloud sync require connectivity. The app needs one successful online load to install and cache the version; complete the first online load before disconnecting. CI also runs `npm run verify:offline` to verify generated icons and every built resource is listed in the cache. Then switch to airplane mode and reload the installed app to test it.
 
-After each deployment, open the app online once and wait for its new service worker to activate before relying on the updated offline version. Browser data clearing, private browsing, device storage pressure, or service-worker restrictions can remove the cache and saved localStorage. Offline support is device-specific and does not sync scores between devices. The service worker is generated at `dist/sw.js`; the source in `public/sw.js` is overwritten during the production build.
+After each deployment, open the app online once and wait for its new service worker to activate before relying on the updated offline version. Browser data clearing, private browsing, device storage pressure, or service-worker restrictions can remove the cache and saved localStorage. Offline storage is device-specific. Signed-in score sync resumes with connectivity. The service worker is generated at `dist/sw.js`; the source in `public/sw.js` is overwritten during the production build.
 
 ## Deep links and search indexing
 
