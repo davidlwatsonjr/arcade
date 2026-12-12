@@ -1,11 +1,23 @@
 import type { User } from 'firebase/auth';
 
-export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string; rematchStarted?:boolean};
+export type MatchNotification = {
+  revision: number;
+  type: 'joined' | 'moved' | 'finished' | 'resigned' | 'rematch';
+  at: number;
+};
+
+export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string; rematchStarted?:boolean; notifications?:MatchNotification[]};
 export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four'};
 const endpoint=import.meta.env.VITE_ARCADE_MATCH_API_URL;
+const guestKey = 'arcade:match-guest';
+
+export function hasMatchIdentity(user: User | null) {
+  return Boolean(user || localStorage.getItem(guestKey));
+}
+
 function guest(){
-  let key=localStorage.getItem('arcade:match-guest');
-  if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');localStorage.setItem('arcade:match-guest',key);}
+  let key=localStorage.getItem(guestKey);
+  if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');localStorage.setItem(guestKey,key);}
   return key;
 }
 export const unavailable = 'Multiplayer is currently unavailable. Please try again later.';

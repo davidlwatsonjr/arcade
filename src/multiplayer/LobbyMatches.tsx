@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { requestMatches, titles, type Match } from './client';
+import { hasMatchIdentity, requestMatches, titles, type Match } from './client';
 import './pilot.css';
 
 import { MatchList } from './MatchList';
+import { MatchNotifications } from './MatchNotifications';
 
 export default function LobbyMatches({ user }: { user: User | null }) {
   const [open, setOpen] = useState(false);
@@ -11,7 +12,7 @@ export default function LobbyMatches({ user }: { user: User | null }) {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !hasMatchIdentity(user)) return;
     let controller: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -30,24 +31,32 @@ export default function LobbyMatches({ user }: { user: User | null }) {
       } catch {
         if (!active.signal.aborted) setError(true);
       } finally {
-        if (!active.signal.aborted) timer = setTimeout(refresh, 8000);
+        if (!active.signal.aborted) timer = setTimeout(refresh, open ? 8000 : 20000);
       }
     }
 
     void refresh();
     document.addEventListener('visibilitychange', refresh);
-    return () => {
+    const unread = matches?.reduce((count, match) => count + (match.notifications?.length ?? 0), 0) ?? 0;
+  const yourTurn = matches?.filter(match => match.outcome === null && match.names.length === 2 && match.seat === match.turn).length ?? 0;
+
+  return () => {
       controller?.abort();
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [open, user]);
 
+  const unread = matches?.reduce((count, match) => count + (match.notifications?.length ?? 0), 0) ?? 0;
+  const yourTurn = matches?.filter(match => match.outcome === null && match.names.length === 2 && match.seat === match.turn).length ?? 0;
+
   return (
     <section className="lobby-matches" aria-label="Online multiplayer">
       <button className="access-settings" type="button" aria-expanded={open} aria-controls="lobby-matches"
         onClick={() => setOpen(value => !value)}>
         Multiplayer matches
+        {yourTurn > 0 && <span className="lobby-match-count"> · {yourTurn} your turn</span>}
+        {unread > 0 && <span className="lobby-match-count"> · {unread} unread</span>}
       </button>
       <div id="lobby-matches" hidden={!open}>
         {error && <p role="status">Couldn’t load multiplayer matches. Retrying…</p>}
@@ -56,7 +65,10 @@ export default function LobbyMatches({ user }: { user: User | null }) {
           Start a match with Play a friend in <a href="/games/tic-tac-toe/">Tic-Tac-Toe</a> or{' '}
           <a href="/games/connect-four/">Connect Four</a>.
         </p>}
-        {matches && <MatchList matches={matches} user={user} />}
+        {matches && <>
+          <MatchNotifications matches={matches} />
+          <MatchList matches={matches} user={user} />
+        </>}
       </div>
     </section>
   );

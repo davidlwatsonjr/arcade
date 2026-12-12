@@ -97,3 +97,26 @@ test('live viewers follow a rematch while history keeps the final board', async 
     await Promise.all(contexts.map(context => context.close()));
   }
 });
+
+test('opening an unread update clears it while your turn stays actionable', async ({ page }) => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  let unread = [{ revision: 1, type: 'moved', at: 1797090000000 }];
+  await page.addInitScript(() => localStorage.setItem('arcade:match-guest', 'a'.repeat(64)));
+  await page.route('**/v1/pilot/matches**', async route => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ type: 'markRead', through: 1 });
+      unread = [];
+    }
+    const data = match(id, { notifications: unread });
+    await route.fulfill({ json: new URL(route.request().url()).pathname.endsWith(id) ? data : [data] });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /Multiplayer matches.*1 your turn.*1 unread/ }).click();
+  await page.getByText('Match updates (1 unread)', { exact: true }).click();
+  await page.getByRole('link', { name: /Guest made a move/ }).click();
+  await expect(page.locator('.match-board')).toBeVisible();
+  await expect.poll(() => unread.length).toBe(0);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Multiplayer matches · 1 your turn', exact: true })).toBeVisible();
+});

@@ -45,3 +45,8 @@
   .match-list .match-list-rows li { grid-template-columns: minmax(0, 1fr); }
   .match-list .match-list-remove { justify-self: end; }
 }
+
+.match-notifications summary { cursor: pointer; padding-block: .65rem; }
+.match-notifications li { overflow-wrap: anywhere; }
+.match-list [data-unread="true"] .match-list-card { border-inline-start: 4px solid #c8b2ff; }
+.match-unread { font-weight: 700; }

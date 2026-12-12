@@ -56,15 +56,17 @@ export function MatchList({ matches, onOpen, user }: {
       const restarted = history?.source === matches ? history.restarted.has(match.id) : undefined;
       const opponent = match.names[match.seat === 1 ? 1 : 0];
       const activity = new Date(match.updated);
+      const unread = match.notifications?.length ?? 0;
       const content = <>
         <span className="match-list-card-title">{titles[match.game] ?? match.game}</span>
         <span className="match-list-badge">{matchStatus(match)}</span>
         <span className="match-list-detail">{opponent ? 'vs ' + opponent : 'Waiting for a player'}</span>
         <span className="match-list-detail">Updated <time dateTime={activity.toISOString()}>{formatActivity.format(activity)}</time></span>
+        {unread > 0 && <span className="match-list-detail match-unread">{unread} unread</span>}
         {match.outcome !== null && match.names.length === 2 && restarted !== undefined &&
           <span className="match-list-detail">{restarted ? 'Rematch started' : 'No rematch yet'}</span>}
       </>;
-      return <li key={match.id} data-finished={match.outcome !== null} data-restarted={restarted}>
+      return <li key={match.id} data-finished={match.outcome !== null} data-restarted={restarted} data-unread={unread > 0}>
         {onOpen
           ? <button type="button" className="match-list-card" onClick={() => onOpen(match.id)}>{content}</button>
           : <a className="match-list-card" href={'/games/' + match.game + '/#match=' + match.id}>{content}</a>}

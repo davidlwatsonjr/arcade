@@ -6,6 +6,7 @@ import { MatchRequestError, requestMatches, titles, unavailable, type Match } fr
 
 import { MatchList } from './MatchList';
 import { matchStatus, rematchId } from './matchPresentation';
+import { useReadNotifications } from './MatchNotifications';
 
 export default function Pilot({user,game,onMatch}:{user:User|null;game:string;onMatch:(active:boolean)=>void}){
   const initial = new URLSearchParams(location.hash.slice(1));
@@ -30,6 +31,7 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
   const m=matches.find(x=>x.id===id);
   const request=useCallback((path:string,body?:object,revision?:number,signal?:AbortSignal)=>
     requestMatches(user,path,body,revision,signal),[user]);
+  useReadNotifications(user, m, online);
   const open = useCallback((next: string) => {
     setCopied(false);
     select(next);
