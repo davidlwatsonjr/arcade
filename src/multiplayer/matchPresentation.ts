@@ -1,0 +1,48 @@
+import { winner, type Player } from '../games/connect-four/engine';
+import { outcome, type Cell } from '../games/tic-tac-toe/logic';
+import type { Match } from './client';
+
+export function matchStatus(match: Match) {
+  if (match.outcome === 'cancelled') return 'Invitation cancelled';
+  if (match.outcome === 'draw') return 'Draw';
+  if (match.outcome !== null) {
+    const won = match.outcome === match.seat;
+    // The existing API encodes a resignation as a winner without a winning line.
+    const cells = [null, 'X', 'O'] as const;
+    const boardWinner = match.width === 3
+      ? outcome(match.board.map(cell => cells[cell] as Cell))
+      : winner(Array.from({ length: 6 }, (_, row) => match.board.slice(row * 7, row * 7 + 7) as Player[]));
+    if (boardWinner === null || boardWinner === 0) {
+      return won ? 'You won by resignation' : 'You resigned';
+    }
+    return won ? 'You won' : 'You lost';
+  }
+  if (match.names.length === 1) return 'Invitation pending';
+  return match.turn === match.seat ? 'Your turn' : 'Waiting for opponent';
+}
+
+export function groupMatches(matches: readonly Match[]) {
+  const groups: Record<'Your turn' | 'Waiting' | 'Finished', Match[]> = {
+    'Your turn': [], Waiting: [], Finished: [],
+  };
+  for (const match of [...matches].sort((a, b) => b.updated - a.updated || a.id.localeCompare(b.id))) {
+    const group = match.outcome !== null ? 'Finished'
+      : match.names.length === 2 && match.seat === match.turn ? 'Your turn' : 'Waiting';
+    groups[group].push(match);
+  }
+  return groups;
+}
+
+export async function findRematches(matches: readonly Match[]) {
+  const matchIds = new Set(matches.map(match => match.id));
+  const encoder = new TextEncoder();
+  const previousIds = await Promise.all(matches.filter(match => match.outcome !== null && match.names.length === 2)
+    .map(async match => {
+      // Mirror the API's deterministic rematch ID so existing match history needs no migration.
+      const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode('rematch:' + match.id)), 0, 16);
+      const hash = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      const nextId = [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20)].join('-');
+      return matchIds.has(nextId) ? match.id : null;
+    }));
+  return new Set(previousIds);
+}

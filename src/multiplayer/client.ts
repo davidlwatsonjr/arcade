@@ -8,13 +8,6 @@ function guest(){
   if(!key){key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');localStorage.setItem('arcade:match-guest',key);}
   return key;
 }
-export function status(m:Match){
-  if(m.outcome==='cancelled')return 'Cancelled';
-  if(m.outcome==='draw')return 'Draw';
-  if(m.outcome!==null)return m.outcome===m.seat?'You won':'Opponent won';
-  if(m.names.length===1)return 'Invite pending';
-  return m.turn===m.seat?'Your turn':'Waiting for opponent';
-}
 export const unavailable = 'Multiplayer is currently unavailable. Please try again later.';
 
 export async function requestMatches(

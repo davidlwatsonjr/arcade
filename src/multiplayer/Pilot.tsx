@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
 
-import { requestMatches, status, titles, unavailable, type Match } from './client';
+import { requestMatches, titles, unavailable, type Match } from './client';
+
+import { MatchList } from './MatchList';
+import { matchStatus } from './matchPresentation';
 
 export default function Pilot({user,game,onMatch}:{user:User|null;game:string;onMatch:(active:boolean)=>void}){
   const initial = new URLSearchParams(location.hash.slice(1));
@@ -71,7 +74,7 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
         retry.current=null;
       }
       if(next.game!==game){location.replace('/games/'+next.game+'/#match='+next.id);return;}
-      setMatches(old=>[next,...old.filter(x=>x.id!==next.id)]);open(next.id);
+      setMatches(old=>(old.find(x=>x.id===next.id)?.revision??-1)>next.revision ? old : [next,...old.filter(x=>x.id!==next.id)]);open(next.id);
     }catch(e){setError(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
     finally{setBusy(false);}
   }
@@ -84,7 +87,7 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
   if(!online && !id)return null;
   return <section className="match-pilot" aria-label="Multiplayer">
     {!online?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>}
-    {m?<section><h2>{titles[m.game]}</h2><p>{m.names.join(' vs ')} · {status(m)}</p>
+    {m?<section><h2>{titles[m.game]}</h2><p>{m.names.join(' vs ')} · <span role="status">{matchStatus(m)}</span></p>
       {m.names.length===1 && !m.outcome && link&&<><label>Invite link <input readOnly value={link} onFocus={e=>e.target.select()}/></label><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopied(true);}catch{setError('Select and copy the invite link above.');}}}>{copied?'Copied':'Copy invite link'}</button></>}
       <div className={m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
         {m.board.map((cell,i)=><button key={i} className={m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
@@ -100,7 +103,8 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
     {!invite && <button disabled={busy} onClick={()=>{open('');setShowList(id?true:!showList);setLoaded(false);}}>{showList&&!id?'Hide matches':'My matches'}</button>}
     {id && <button disabled={busy} onClick={()=>{open('');setShowList(false);}}>Back to solo</button>}
     {showList&&!id&&<section aria-label="My matches">{loaded&&matches.length===0&&<p>No matches yet.</p>}
-      {matches.slice().sort((a,b)=>Number(status(b)==='Your turn')-Number(status(a)==='Your turn')||b.updated-a.updated).map(x=><p key={x.id}><button onClick={()=>open(x.id)}>{x.names.join(' vs ')} · {status(x)}</button></p>)}
+      {!loaded && !error && <p role="status">Loading matches…</p>}
+      {loaded && <MatchList matches={matches} onOpen={open} />}
     </section>}
   </section>;
 }

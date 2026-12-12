@@ -8,3 +8,28 @@
 .lobby-matches ul { padding-inline-start: 1.5rem; }
 .lobby-matches li + li { margin-block-start: .5rem; }
 .lobby-matches a { color: inherit; }
+
+.match-list { display: grid; gap: .85rem; margin-block: .65rem; text-align: start; }
+.match-list h2, .match-list summary { margin: 0 0 .4rem; font-size: 1rem; font-weight: 700; }
+.match-list summary { cursor: pointer; padding-block: .6rem; min-height: 44px; }
+.match-list .match-list-rows { display: grid; gap: .48rem; list-style: none; margin: 0; padding: 0; }
+.match-list .match-list-rows li { margin: 0; }
+.match-list .match-list-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .24rem .6rem;
+  padding: .65rem .8rem; margin: 0; width: 100%; text-align: start;
+  text-decoration: none; border: 1px solid #8979a7; border-radius: .65rem;
+  background: #28243c; color: #fff; overflow-wrap: anywhere;
+}
+.match-list .match-list-card:hover { border-color: #d8c8ff; background: #332b50; }
+.match-list-card-title { font-weight: 700; align-self: center; }
+.match-list-badge {
+  align-self: start; justify-self: end; border: 1px solid #b29dd9;
+  border-radius: 1rem; padding: .12rem .5rem; font-size: .8rem; max-width: 100%;
+}
+.match-list-detail { grid-column: 1 / -1; font-size: .85rem; color: #e0d7f6; }
+.match-list [data-finished="true"] .match-list-card { background: #1d1c2f; }
+.match-list [data-restarted="false"] .match-list-card { border-style: dashed; }
+@media (max-width: 350px) {
+  .match-list .match-list-card { grid-template-columns: minmax(0, 1fr); }
+  .match-list-badge { justify-self: start; }
+}
