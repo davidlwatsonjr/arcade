@@ -1,39 +1,97 @@
 # Arcade — Unified Product Roadmap
 
-Updated December 12, 2026. Priorities below are a proposed working order. The two-game multiplayer release is the current focus.
+Updated December 12, 2026. The numbered phases are the implementation order. Phases 1 and 2 are the authorized work. Phase 3 onward requires explicit approval before implementation.
 
-## Now — Verify multiplayer in production
+## 1. Existing multiplayer production validation and stabilization — Critical
 
-- Finish two-device browser acceptance for Tic-Tac-Toe and Connect Four. From two fresh browser profiles or phones, use Play a friend, join by link, exchange moves, finish and rematch. Repeat with a signed-in host and a guest. Confirm refresh and reconnect restore the correct seat and that two simultaneous matches coexist with a solo save.
-- Confirm that mobile and keyboard players can identify whose turn it is and reach the invite controls. Measure foreground move delivery and reconnect separately from Cloud Run cold starts. Use the earlier targets as starting points, with p95 under one second for a foreground opponent update and two seconds to restore the board after reconnect on a healthy connection.
-- Review match access, invite reuse, concurrent joins, retries and stale moves before expanding. Record results and any open issues in the handoff.
+- **Status.** In progress. Both titles passed production guest play and API checks. See the handoff for the evidence and remaining checks.
+- **Scope.** Tic-Tac-Toe and Connect Four, guest and Google identity, account recovery, reconnect, overlapping matches alongside a solo save, rematches, mobile and keyboard usability, live stability.
+- **Dependencies.** GitHub Pages, Cloud Run, Firebase Authentication, Firestore, a signed-in test account and a physical phone for final acceptance.
+- **Acceptance.** Two isolated sessions can create, join, move, finish, rematch and reconnect with the correct seat, board and turn. A Google user can recover the same match in a fresh browser. Separate identities see their own matches. Verify competing joins, stale commands, retries and invite reuse. Record physical-device and keyboard behavior, request volume, error rates and warm/cold latency.
+- **Outstanding decisions.** Confirm monitoring thresholds and expected traffic. Starting targets are foreground opponent updates below one second at p95 and reconnect below two seconds on a healthy connection, with cold starts measured separately.
+- **Completion gate.** Evidence covers both titles and identity modes, real-phone reconnect and stability targets. Resolve release-blocking regressions or record an approved exception.
 
-## Shipped — Resume matches from the lobby
+## 2. Match list visualization and completed states — High
 
-- Multiplayer matches lists both supported games under Your turn, Waiting and Finished. The list refreshes while open and visible. A match link opens its game directly. Solo In Progress remains separate.
+- **Status.** Complete. Deployed through GitHub Pages and checked in production. The handoff links the release and test evidence.
+- **Scope.** Reuse one match list across lobby and game pages. Prioritize Your turn, then Waiting, then collapsible Finished. Sort each group by latest activity. Show game, opponent, activity time, and status or result.
+- **Dependencies.** Existing authorized match-list response and its board, seat, outcome, timestamp and deterministic rematch ID. Keep the lobby list separate from solo In Progress and keep on-demand refresh.
+- **Acceptance.** Both surfaces show equivalent states and support keyboard and narrow screens. Wins, losses, draws, resignations and invitation cancellations use explicit text. The completed card shows whether a rematch started. The rematch appears as its own active entry and the old result remains in Finished.
+- **Outstanding decisions.** Revisit default history disclosure or count after real-world use. Future API formats should carry explicit result reasons and rematch relationships where the current two-player derivation cannot apply.
+- **Completion gate.** Regression tests cover both surfaces, ordering and history, automated accessibility passes, and the deployed lobby and per-game controls are verified.
 
-## Next — Harden match lifecycle and recovery
-- Verify the existing 48-hour invite expiry and host cancellation, then define match inactivity and cleanup, guest recovery expectations, and service limits. Keep Google sign-in optional and guest identity separate from profile and cloud saves. Preserve the in-game Play a friend entry and one nickname per browser.
-- Keep a parallel maintenance lane for mobile and keyboard regressions, offline/reconnect behavior, save conflict handling, Spades layout and rules, and the lobby screensaver. Prioritize confirmed regressions ahead of new features.
+## 3. Match removal, resignation and lifecycle management — High
 
-## Next — Add email magic-link sign-in
+- **Status.** Planned. Existing host cancellation, resignation and 48-hour invitation expiry belong to the current API.
+- **Scope.** Hide a completed match for the requesting player only. For an active match require explicit Resign & remove confirmation, update the opponent's result and visibility, and support cancellation of an unaccepted invitation. Keep shared history.
+- **Dependencies.** Phase 2, participant authorization, Firestore transaction and idempotency patterns.
+- **Acceptance.** Guest and account owners can remove their own entries. Opponents keep their visibility and result. Confirm, cancel, stale requests, races, equivalent retries and refresh all preserve durable state and correct authorization.
+- **Outstanding decisions.** Decide archive recovery, inactive-match expiry display and record retention. Review the existing 30-day inactivity cutoff, quotas and cleanup.
+- **Completion gate.** Production verifies authorized hide and resign flows, with transactional and retry coverage.
 
-Add optional email magic-link sign-in after the current signed-in recovery and reconnect checks. Prioritize it before expanding multiplayer to Reversi. Keep Google sign-in available and keep accounts optional for solo and invite-based multiplayer.
+## 4. In-app notifications and action-required indicators — High
 
-- Use the existing Firebase Authentication project and Profile entry point. Offer “Email me a sign-in link” alongside Google. Once signed in, use the existing Firebase UID and ID-token flow for cloud saves, preferences and account-owned matches. Guest matches stay tied to the browser unless a separate migration is designed.
-- Use Firebase’s web email-link flow with a dedicated HTTPS completion route served by GitHub Pages and an authorized Arcade domain. Enable Email/Password and passwordless Email link in Firebase as required by the provider. The Arcade UI should offer only the link flow for email. Confirm plan limits and delivery before rollout.
-- On completion, use the locally remembered email where available and ask the player to re-enter it when opening the link on another browser or device. Keep the email out of the link URL, remove the action parameters after use, and handle invalid, expired or used links with a clear resend path. Check browser and installed-PWA behavior on mobile.
-- Verify how existing Google users add email-link sign-in while retaining the same Firebase UID. Test provider linking and account conflicts in staging before rollout. Never merge saves or matches by email address alone. Verify a game saved on one device and an account-owned match can be resumed on another, including Google-to-email sign-in for a linked account.
+- **Status.** Planned.
+- **Scope.** Shared multiplayer events for opponent moves, joins, resignations, terminal results, invitations and rematch requests where applicable. Add unread counts, match highlights and direct navigation. Track unread events separately from matches needing a turn or response.
+- **Dependencies.** Phases 2 and 3 and reliable authorized event/revision data. Guest support uses browser-bound identities. Google accounts already provide cross-device identity.
+- **Acceptance.** Deduplicate by stable event/revision, suppress own actions and synchronize authenticated read state across devices. Verify multiple simultaneous matches, reconnect, mobile, keyboard and assistive navigation. Avoid redundant polling and measure cost and delivery latency.
+- **Outstanding decisions.** Define invitation and rematch request semantics, read acknowledgement, badge prominence and retention.
+- **Completion gate.** Live evidence confirms correct delivery and read-state recovery for guests and accounts under retries and multiple matches.
 
-[Firebase web email-link guide](https://firebase.google.com/docs/auth/web/email-link-auth) · [Firebase Auth limits](https://firebase.google.com/docs/auth/limits)
+## 5. Magic-link authentication and cross-device recovery — High
 
-## Later — Expand one capability at a time
+- **Status.** Planned. Google sign-in and cloud sync exist.
+- **Scope.** Add Email me a sign-in link alongside Google in Profile using Firebase web email-link sign-in. Retain optional guest play, existing Firebase UID and token handling for saves, preferences and account-owned matches. Guest matches remain browser-bound.
+- **Dependencies.** Phase 1 account recovery baseline, a dedicated HTTPS completion route on GitHub Pages, Arcade's authorized domain, Firebase Email/Password and passwordless Email link settings, delivery and plan-quota check. Arcade presents the link flow for email.
+- **Acceptance.** Support same-browser completion and email re-entry on another device. Keep email out of the URL, remove action parameters, handle expired or used links and offer resend. Check mobile browser and installed PWA. Demonstrate recovery of saves and account-owned matches across devices and linked Google/email sign-in with the same UID. Keep conflicts explicit and avoid merging by email address alone.
+- **Outstanding decisions.** Verify provider linking behavior and conflicts in staging. Decide callback details, send limits and whether guest migration merits a separate project.
+- **Completion gate.** Linked-account and cross-device tests pass before production rollout. See [Firebase email-link setup](https://firebase.google.com/docs/auth/web/email-link-auth) and [Firebase Auth limits](https://firebase.google.com/docs/auth/limits).
 
-- Public-board games. Start with Reversi to exercise forced passes. Consider Mancala and Ultimate Tic-Tac-Toe next, then Checkers, Chess and Chinese Checkers. Backgammon, Farkle and Yahtzee add server-controlled randomness and turn sequences.
-- Private state and group play. Use Uno to prove variable seats and private hands, then Spades for fixed partnerships. Consider explicit two-human-plus-bots tables after full-human play works. Battleship, Dominoes, Go Fish, Hearts, Euchre, Gin Rummy, Tonk, Cribbage and Blackjack reuse pieces of that work. Keep hidden cards, fleets and rolls under server control with seat-specific views.
-- Asynchronous challenges. Consider shared puzzles for Sudoku, Sum Logic and Wordle, shared deals for Solitaire, Spider Solitaire and FreeCell, and a same-seed score challenge for Snake.
-- Revisit public matchmaking, rankings, chat, notifications and real-time Snake only if use of private matches supports the added scope. Consider a shared screensaver implementation separately if multiple sites need coordinated updates and a versioned dependency is justified.
+## 6. Browser push notifications — Medium
 
-## Working agreement
+- **Status.** Planned.
+- **Scope.** Optional browser push and notification preferences, explicit permission opt-in, subscription management, deep links and device-level unsubscribe.
+- **Dependencies.** Stable Phase 4 in-app notifications and coordinated Phase 5 identity/recovery behavior.
+- **Acceptance.** Supported opted-in browsers receive relevant events once, route to the correct match and honor mute, subscription cleanup and permission changes. Other users retain in-app delivery.
+- **Outstanding decisions.** Select push transport, browser/PWA support, privacy defaults and rebinding behavior. Email notifications remain a low-priority consideration.
+- **Completion gate.** Opt-in, unsubscribe, multi-device routing and graceful permission fallback pass live.
 
-Keep this roadmap current when priorities or release gates change. Keep the handoff current when shipping, changing configuration, or learning something from a live check. Record the release or test evidence along with the next concrete action. The earlier multiplayer implementation plan in the project archive retains the detailed per-game matrix and original architecture proposals. The [project handoff](https://github.com/davidlwatsonjr/arcade/blob/main/docs/HANDOFF.md) records the implementation and current production evidence.
+## 7. Expand multiplayer to additional two-player games — Medium
+
+- **Status.** Planned. Reversi is first.
+- **Scope.** Reversi forced passes first, then consider Mancala, Ultimate Tic-Tac-Toe, Checkers, Chess and Chinese Checkers. Backgammon, Farkle and Yahtzee add server-owned randomness and turn sequencing.
+- **Dependencies.** Stable Phase 1 and reusable match UX, lifecycle, and in-app notifications from Phases 2–4. Phase 5 remains ahead in delivery order. Browser push is independent of adding a game.
+- **Acceptance.** A new game integrates with server authority, reconnect, invites, lists, lifecycle and tests without separate match-management logic.
+- **Outstanding decisions.** Select subsequent titles by demand and rules complexity. Define shared rule API and RNG where needed.
+- **Completion gate.** Reversi's full production workflow and forced-pass rules pass. Use the same gate per additional title.
+
+## 8. Private game state and multiplayer tables — Medium
+
+- **Status.** Planned.
+- **Scope.** Use Uno to prove variable seats and private hands, then Spades for fixed partnerships. Consider explicit two-human-plus-bots tables after full-human play. Battleship, Dominoes, Go Fish, Hearts, Euchre, Gin Rummy, Tonk, Cribbage and Blackjack reuse capabilities.
+- **Dependencies.** Phase 7 extension model, server-only hidden state, seat-specific views and server-controlled cards, fleets and rolls.
+- **Acceptance.** Players see only permitted state through play, reconnect, history and errors. Table seats, turn rules and partnerships stay consistent through retries and concurrent actions.
+- **Outstanding decisions.** Define seat assignment, disconnect behavior, bots and visibility rules per title.
+- **Completion gate.** Private-view tests and full live table workflow pass for the first title before broader rollout.
+
+## 9. Asynchronous challenges — Low
+
+- **Status.** Considered.
+- **Scope.** Shared puzzles for Sudoku, Sum Logic and Wordle, shared deals for Solitaire, Spider Solitaire and FreeCell, same-seed score challenges for Snake.
+- **Dependencies.** Stable share links, reproducible versioned puzzles or seeds, and scoring rules.
+- **Acceptance.** Participants get comparable challenges, can resume independently, and receive spoiler-safe results where applicable.
+- **Outstanding decisions.** Choose the first format and policy for hints, attempts, scoring and retention.
+- **Completion gate.** The first challenge reproduces correctly across devices and publishes only intended results.
+
+## 10. Public matchmaking, rankings and other enhancements — Low
+
+- **Status.** Considered.
+- **Scope.** Public matchmaking, rankings, chat, email notifications and real-time Snake when demand supports them. Consider a versioned shared screensaver and an occasional decorative pixel-art sprite behind the lobby header, preserving legibility and reduced-motion behavior.
+- **Dependencies.** Stable private multiplayer and demonstrated usage. Public features also need abuse controls and cost review.
+- **Acceptance.** Validate discovery, moderation and fairness for each approved feature. Decorative polish preserves accessibility, readability and performance.
+- **Outstanding decisions.** Decide demand thresholds, moderation, ranking model, and whether a shared screensaver dependency is justified.
+- **Completion gate.** Approve each experiment and release separately after impact and maintenance costs are understood.
+
+## Continuous work
+
+Fix regressions and review accessibility, security, offline/reconnect behavior, save conflicts and performance throughout. Preserve optional authentication, browser-local guest identity, in-game Play a friend and one nickname per browser. Keep Spades layout and rules and the lobby screensaver in the maintenance lane. Keep release evidence and the exact next action in the [handoff](HANDOFF.md). The earlier multiplayer implementation plan retains the detailed game matrix and architecture proposals.
