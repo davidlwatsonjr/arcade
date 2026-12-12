@@ -56,7 +56,7 @@ export default function LobbyMatches({ user }: { user: User | null }) {
           Start a match with Play a friend in <a href="/games/tic-tac-toe/">Tic-Tac-Toe</a> or{' '}
           <a href="/games/connect-four/">Connect Four</a>.
         </p>}
-        {matches && <MatchList matches={matches} />}
+        {matches && <MatchList matches={matches} user={user} />}
       </div>
     </section>
   );

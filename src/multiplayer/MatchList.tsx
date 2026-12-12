@@ -1,10 +1,47 @@
 import { useEffect, useState } from 'react';
-import { titles, type Match } from './client';
+import type { User } from 'firebase/auth';
+import { requestMatches, titles, type Match } from './client';
 import { findRematches, groupMatches, matchStatus } from './matchPresentation';
 
 const formatActivity = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export function MatchList({ matches, onOpen }: { matches: readonly Match[]; onOpen?: (id: string) => void }) {
+export function MatchList({ matches, onOpen, user }: {
+  matches: readonly Match[];
+  onOpen?: (id: string) => void;
+  user: User | null;
+}) {
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [removing, setRemoving] = useState<string>();
+  const [result, setResult] = useState('');
+  const visible = matches.filter(match => !hiddenIds.has(match.id));
+
+  async function remove(match: Match) {
+    const active = match.outcome === null;
+    if (active) {
+      const message = match.names.length === 1
+        ? 'Cancel this invitation and remove it from your list?'
+        : 'Resign and remove this match from your list? Your opponent will see the result.';
+      if (!window.confirm(message)) return;
+    }
+
+    setRemoving(match.id);
+    setResult('');
+    try {
+      await requestMatches(user, '/' + match.id, {
+        type: 'remove',
+        actionId: crypto.randomUUID(),
+        revision: match.revision,
+        confirmActive: active,
+      });
+      setHiddenIds(previous => new Set(previous).add(match.id));
+      setResult('Match removed from your list.');
+    } catch (error) {
+      setResult(error instanceof Error ? error.message : 'Could not remove the match. Try again.');
+    } finally {
+      setRemoving(undefined);
+    }
+  }
+
   const [history, setHistory] = useState<{ source: readonly Match[]; restarted: Set<string | null> }>();
   useEffect(() => {
     let current = true;
@@ -31,12 +68,19 @@ export function MatchList({ matches, onOpen }: { matches: readonly Match[]; onOp
         {onOpen
           ? <button type="button" className="match-list-card" onClick={() => onOpen(match.id)}>{content}</button>
           : <a className="match-list-card" href={'/games/' + match.game + '/#match=' + match.id}>{content}</a>}
+        <button type="button" className="access-settings match-list-remove" disabled={removing !== undefined}
+          aria-label={'Remove ' + (titles[match.game] ?? match.game) + (opponent ? ' match with ' + opponent : ' invitation')}
+          onClick={() => void remove(match)}>
+          {removing === match.id ? 'Removing…' : 'Remove'}
+        </button>
       </li>;
     })}</ul>;
   }
 
-  const groups = groupMatches(matches);
+  const groups = groupMatches(visible);
   return <div className="match-list">
+    {result && <p role="status">{result}</p>}
+    {visible.length === 0 && matches.length > 0 && <p>No matches to display.</p>}
     {(['Your turn', 'Waiting'] as const).map(label => groups[label].length > 0 && <section key={label}>
       <h2>{label} <span>({groups[label].length})</span></h2>
       {rows(groups[label])}

@@ -1,6 +1,6 @@
 import type { User } from 'firebase/auth';
 
-export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string};
+export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string; rematchStarted?:boolean};
 export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four'};
 const endpoint=import.meta.env.VITE_ARCADE_MATCH_API_URL;
 function guest(){

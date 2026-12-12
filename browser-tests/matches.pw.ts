@@ -44,7 +44,7 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
   await expect(lobby.getByText('Updated', { exact: false }).first()).toBeVisible();
   expect((await new AxeBuilder({ page }).include('#lobby-matches').analyze()).violations).toEqual([]);
 
-  await lobby.getByRole('link', { name: /Rematch opponent/ }).click();
+  await lobby.getByRole('link', { name: /^Tic-Tac-Toe Your turn vs Rematch opponent/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
   await page.getByRole('button', { name: 'My matches', exact: true }).click();
   const perGame = page.getByRole('region', { name: 'My matches' });
@@ -52,7 +52,7 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
   await expect(perGame.getByText('Connect Four')).toHaveCount(0);
   await perGame.getByText('Finished (3)', { exact: true }).click();
   await expect(perGame.getByText('Rematch started', { exact: true })).toBeVisible();
-  await perGame.getByRole('button', { name: /Rematch opponent/ }).click();
+  await perGame.getByRole('button', { name: /^Tic-Tac-Toe Your turn vs Rematch opponent/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
 });
 

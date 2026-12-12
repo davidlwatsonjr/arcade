@@ -147,7 +147,7 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
     {id && <button disabled={busy} onClick={()=>{open('');setShowList(false);}}>Back to solo</button>}
     {showList&&!id&&<section aria-label="My matches">{loaded&&matches.length===0&&<p>No matches yet.</p>}
       {!loaded && !error && <p role="status">Loading matches…</p>}
-      {loaded && <MatchList matches={matches} onOpen={open} />}
+      {loaded && <MatchList matches={matches} user={user} onOpen={open} />}
     </section>}
   </section>;
 }
