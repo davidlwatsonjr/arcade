@@ -44,6 +44,6 @@ export async function rematchId(matchId: string) {
 export async function findRematches(matches: readonly Match[]) {
   const matchIds = new Set(matches.map(match => match.id));
   const previousIds = await Promise.all(matches.filter(match => match.outcome !== null && match.names.length === 2)
-    .map(async match => matchIds.has(await rematchId(match.id)) ? match.id : null));
+    .map(async match => (match.rematchStarted ?? matchIds.has(await rematchId(match.id))) ? match.id : null));
   return new Set(previousIds);
 }
