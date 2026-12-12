@@ -1,6 +1,6 @@
 # Arcade — Project Handoff and Current Status
 
-Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities, dependencies and release gates. Phases 3 through 6 are approved in sequence. Phase 3 is paused at the manual API release.
+Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities, dependencies and release gates. Phases 3 through 6 are approved in sequence. Phase 3 is live and production-verified.
 
 ## Phase 1 evidence
 
@@ -18,7 +18,7 @@ Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities
 
 Phase 3 removal, resignation and invitation cancellation passed local browser testing. Ten API tests passed, including cancellation, per-player visibility, stale revisions and repeated requests. The frontend build and offline checks passed. Hiding is per player and preserves the opponent’s history and rematch markers. Hidden matches remain reachable by existing direct links for participants. Restore and retention policy remain open.
 
-Run the manual API workflow from main, verify the removal flow in production, then cherry-pick the staged frontend commit onto frontend main and verify the Pages release. Phase 4 resumes after this gate. Phases 4 through 6 have no implementation changes yet. [API deployment](https://github.com/davidlwatsonjr/arcade-api/actions/workflows/deploy.yml) · [Staged frontend](https://github.com/davidlwatsonjr/arcade/tree/phase-3-match-lifecycle)
+The automatic API rollout and the Pages deployment succeeded. Production smoke tests verified confirmation, resignation, retry, per-player visibility, and invitation cancellation. Phase 4 in-app notifications is the next implementation phase. [Automatic API run](https://github.com/davidlwatsonjr/arcade-api/actions/runs/49021863121) · [Pages release](https://github.com/davidlwatsonjr/arcade/actions/runs/49022083678)
 
 ## Test evidence
 
@@ -30,6 +30,6 @@ Run the manual API workflow from main, verify the removal flow in production, th
 - Guests use browser-local identity and one nickname. Signed-in players use the Firebase UID. Clearing browser storage can remove access to guest matches. Both titles use Play a friend and private invitation links. Match detail uses conditional HTTPS reads with a bounded server-side listener. Match mutations use Firestore transactions.
 - Lobby screensaver activates after three minutes. Keyboard and pointer activity dismiss it. The first dismissing tap is consumed. Mobile browser chrome matches the app background. [Screensaver source](https://github.com/davidlwatsonjr/arcade/blob/main/src/lobby/LobbyScreensaver.tsx)
 - Arcade frontend uses React, TypeScript and Vite. Code lives in src/games, src/lobby, src/cloud and src/multiplayer. Use npm install, npm test, npm run build, npm run verify:offline and npm run test:a11y with Chromium installed. CI sets VITE_ARCADE_MATCH_API_URL for the match-list browser test. GitHub Pages deploys frontend main. Verify on a fresh online load because the PWA can cache an earlier release. [Frontend workflow](https://github.com/davidlwatsonjr/arcade/actions/workflows/deploy.yml)
-- The private Arcade API repository deploys manually to Cloud Run in us-east1. Use npm run check for API validation. The deployment sets PILOT_ENABLED=true for /v1/pilot. Existing auth/CORS and Firestore setup remain in use. [API workflow](https://github.com/davidlwatsonjr/arcade-api/actions/workflows/deploy.yml)
+- The private Arcade API repository deploys to Cloud Run in us-east1 on pushes to main. Manual workflow dispatch remains available. Deployments share one concurrency group and retain the production environment. Use npm run check for API validation. The deployment sets PILOT_ENABLED=true for /v1/pilot. Existing auth/CORS and Firestore setup remain in use. [API workflow](https://github.com/davidlwatsonjr/arcade-api/actions/workflows/deploy.yml)
 
 Keep roadmap and handoff in GitHub and Projects/Arcade aligned. Keep earlier architecture documents as decision history. Record locally verified, production verified and pending work separately.
