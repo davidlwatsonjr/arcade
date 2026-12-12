@@ -10,6 +10,12 @@ function guest(){
 }
 export const unavailable = 'Multiplayer is currently unavailable. Please try again later.';
 
+export class MatchRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function requestMatches(
   user: User | null,
   path: string,
@@ -29,6 +35,6 @@ export async function requestMatches(
     signal: signal ?? AbortSignal.timeout(10000),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error === 'not_found' ? unavailable : data.error);
+  if (!response.ok) throw new MatchRequestError(data.error === 'not_found' ? unavailable : data.error, response.status);
   return data;
 }

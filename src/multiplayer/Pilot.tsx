@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
 
-import { requestMatches, titles, unavailable, type Match } from './client';
+import { MatchRequestError, requestMatches, titles, unavailable, type Match } from './client';
 
 import { MatchList } from './MatchList';
-import { matchStatus } from './matchPresentation';
+import { matchStatus, rematchId } from './matchPresentation';
 
 export default function Pilot({user,game,onMatch}:{user:User|null;game:string;onMatch:(active:boolean)=>void}){
   const initial = new URLSearchParams(location.hash.slice(1));
@@ -18,6 +18,7 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
   const [matches,setMatches]=useState<Match[]>([]);
   const [id,select]=useState(initial.get('match')??'');
   const [invite,setInvite]=useState(initial.get('invite')??'');
+  const [successor, setSuccessor] = useState<{ previous: string; match: Match }>();
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
   const retry=useRef<{signature:string;actionId:string}|null>(null);
   const [online,setOnline]=useState(navigator.onLine);
@@ -29,36 +30,74 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
   const m=matches.find(x=>x.id===id);
   const request=useCallback((path:string,body?:object,revision?:number,signal?:AbortSignal)=>
     requestMatches(user,path,body,revision,signal),[user]);
+  const open = useCallback((next: string) => {
+    setCopied(false);
+    select(next);
+    setInvite('');
+    setError('');
+    setAskName(false);
+    setSuccessor(undefined);
+    history.replaceState(null, '', location.pathname + (next ? '#match=' + next : ''));
+  }, []);
   useEffect(()=>{onMatch(Boolean(id));return ()=>onMatch(false);},[id,onMatch]);
   useEffect(()=>{
     if(invite || (!id && !showList))return;
     let done=false,timer:ReturnType<typeof setTimeout>,revision:number|undefined;
     let controller:AbortController|undefined;
+    let watchedLive = false;
+    let completed: Match | undefined;
+    let nextId: string | undefined;
+    let foundSuccessor = false;
     async function poll(){
+      if (foundSuccessor) return;
       clearTimeout(timer);
       controller?.abort();
       const active=new AbortController();controller=active;
       let interval=id?1500:8000;
       if(document.hidden || !navigator.onLine){if(!done)timer=setTimeout(poll,3000);return;}
       try{if(id && !invite){
-          const match=await request('/'+id,undefined,revision,active.signal) as Match;
+          const match = completed ?? await request('/' + id, undefined, revision, active.signal) as Match;
+          if (done || active.signal.aborted) return;
           if(!done && !active.signal.aborted && match.game!==game){
             location.replace('/games/'+match.game+'/'+location.hash);return;
           }
           revision=match.revision;
-          interval=match.outcome===null?100:8000;
-          if(!done && !active.signal.aborted)setMatches(old=>(old.find(x=>x.id===id)?.revision??-1)>match.revision?old:[match,...old.filter(x=>x.id!==id)]);
+          if (match.outcome === null) watchedLive = true;
+          else completed = match;
+          interval = completed ? (watchedLive ? 2000 : 8000) : 100;
+          setMatches(old => (old.find(x => x.id === id)?.revision ?? -1) > match.revision
+            ? old : [match, ...old.filter(x => x.id !== id)]);
+          if (completed && match.names.length === 2) {
+            nextId ??= await rematchId(id);
+            const next: Match | null = await request('/' + nextId, undefined, undefined, active.signal)
+              .catch(error => {
+                // A finished match can be open before either player starts its successor.
+                if (error instanceof MatchRequestError && error.status === 404) return null;
+                throw error;
+              });
+            if (done || active.signal.aborted) return;
+            if (next) {
+              foundSuccessor = true;
+              if (watchedLive && next.outcome === null) {
+                setMatches(old => (old.find(x => x.id === next.id)?.revision ?? -1) > next.revision
+                  ? old : [next, ...old.filter(x => x.id !== next.id)]);
+                open(next.id);
+              } else {
+                setSuccessor({ previous: id, match: next });
+              }
+              return;
+            }
+          }
         } else {
           const list:Match[]=await request('',undefined,undefined,active.signal);if(!done && !active.signal.aborted){setMatches(list.filter(x=>x.game===game));setLoaded(true);}
         }
         if(!done)setError(old=>(old.startsWith('Could not refresh') || old===unavailable)?'':old);}
       catch(e){if(!done && !active.signal.aborted)setError(e instanceof Error && e.message===unavailable ? unavailable : 'Could not refresh matches. Reconnecting…');}
-      finally{if(!done && !active.signal.aborted)timer=setTimeout(poll,interval);}
+      finally{if(!done && !active.signal.aborted && !foundSuccessor)timer=setTimeout(poll,interval);}
     }
     void poll();window.addEventListener('online',poll);document.addEventListener('visibilitychange',poll);
     return()=>{done=true;controller?.abort();clearTimeout(timer);window.removeEventListener('online',poll);document.removeEventListener('visibilitychange',poll);};
-  },[request,id,invite,showList,game]);
-  function open(next:string){setCopied(false);select(next);setInvite('');setError('');setAskName(false);history.replaceState(null,'',location.pathname+(next?'#match='+next:''));}
+  },[request,id,invite,showList,game,open]);
   async function act(type:string,target?:number){
     if(busy)return;setBusy(true);setError('');
     try{
@@ -95,7 +134,11 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
           onClick={()=>void act('move',m.width===3?i:i%m.width)}>{m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>
       {!m.outcome&&<button disabled={!online||busy} onClick={()=>{if(confirm('End this match?'))void act('resign');}}>Resign</button>}
-      {m.outcome!==null&&m.names.length===2&&<button disabled={!online||busy} onClick={()=>void act('rematch')}>Rematch</button>}
+      {m.outcome !== null && m.names.length === 2 && (
+        successor?.previous === id
+          ? <button disabled={!online || busy} onClick={() => open(successor.match.id)}>Open rematch</button>
+          : <button disabled={!online || busy} onClick={() => void act('rematch')}>Rematch</button>
+      )}
     </section>:id&&!invite?<p role="status">{!error && 'Opening match…'}</p>:<>
       {(askName || (invite && !user && !name)) && !user && <label>Nickname <input autoFocus maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>{setAskName(true);setNickname(e.target.value);}} onKeyDown={e=>{if(e.key==='Enter' && name)start();}}/></label>}
       <button disabled={!online||busy||(askName&&!name)} onClick={start}>{invite?'Join match':askName?'Create match':'Play a friend'}</button>

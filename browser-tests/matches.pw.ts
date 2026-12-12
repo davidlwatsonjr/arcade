@@ -55,3 +55,45 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
   await perGame.getByRole('button', { name: /Rematch opponent/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
 });
+
+test('live viewers follow a rematch while history keeps the final board', async ({ browser, baseURL }) => {
+  const oldId = '00000000-0000-4000-8000-000000000001';
+  const hash = createHash('sha256').update('rematch:' + oldId).digest('hex').slice(0, 32);
+  const nextId = hash.replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5');
+  let previous = match(oldId);
+  let next: ReturnType<typeof match> | undefined;
+  const contexts = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ baseURL, serviceWorkers: "block" })));
+  try {
+    const pages = await Promise.all(contexts.map(async context => {
+      await context.route('**/v1/pilot/matches**', async route => {
+        const id = new URL(route.request().url()).pathname.split('/matches/')[1];
+        if (route.request().method() === 'POST') {
+          next = match(nextId, { names: ['Guest', 'Host'], seat: 2 });
+          await route.fulfill({ json: next });
+        } else if (id === nextId && !next) {
+          await route.fulfill({ status: 404, json: { error: 'Match unavailable.' } });
+        } else {
+          await route.fulfill({ json: id === oldId ? previous : id === nextId ? next : next ? [previous, next] : [previous] });
+        }
+      });
+      return context.newPage();
+    }));
+    const [starter, viewer, historyPage] = pages;
+    const url = '/games/tic-tac-toe/#match=' + oldId;
+    await Promise.all([starter.goto(url), viewer.goto(url)]);
+    await Promise.all([starter, viewer].map(page => expect(page.locator('.match-board button').first()).toBeEnabled()));
+    previous = match(oldId, { outcome: 1, revision: 2, board: [1, 1, 1, 2, 2, 0, 0, 0, 0] });
+    await expect(viewer.getByText('You won', { exact: true })).toBeVisible();
+    await starter.getByRole('button', { name: 'Rematch', exact: true }).click();
+    await expect(viewer).toHaveURL(new RegExp(nextId + '$'));
+    await expect(viewer.locator('.match-board button').first()).toHaveAttribute('aria-label', /empty/);
+
+    await historyPage.goto(url);
+    await expect(historyPage.getByText('You won', { exact: true })).toBeVisible();
+    await expect(historyPage).toHaveURL(new RegExp(oldId + '$'));
+    await historyPage.getByRole('button', { name: 'Open rematch', exact: true }).click();
+    await expect(historyPage).toHaveURL(new RegExp(nextId + '$'));
+  } finally {
+    await Promise.all(contexts.map(context => context.close()));
+  }
+});

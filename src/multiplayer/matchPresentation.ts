@@ -33,16 +33,17 @@ export function groupMatches(matches: readonly Match[]) {
   return groups;
 }
 
+// The API gives each completed match one deterministic successor.
+export async function rematchId(matchId: string) {
+  const encoded = new TextEncoder().encode('rematch:' + matchId);
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', encoded), 0, 16);
+  const hash = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20)].join('-');
+}
+
 export async function findRematches(matches: readonly Match[]) {
   const matchIds = new Set(matches.map(match => match.id));
-  const encoder = new TextEncoder();
   const previousIds = await Promise.all(matches.filter(match => match.outcome !== null && match.names.length === 2)
-    .map(async match => {
-      // Mirror the API's deterministic rematch ID so existing match history needs no migration.
-      const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode('rematch:' + match.id)), 0, 16);
-      const hash = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-      const nextId = [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20)].join('-');
-      return matchIds.has(nextId) ? match.id : null;
-    }));
+    .map(async match => matchIds.has(await rematchId(match.id)) ? match.id : null));
   return new Set(previousIds);
 }
