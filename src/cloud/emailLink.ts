@@ -1,0 +1,76 @@
+import {
+  EmailAuthProvider, isSignInWithEmailLink, linkWithCredential, sendSignInLinkToEmail,
+  signInWithEmailLink, type User,
+} from 'firebase/auth';
+import { arcadeAuth } from './session';
+
+const route = '/auth/email-link/';
+const storedEmailKey = 'arcade:email-link';
+export type EmailLinkPurpose = 'sign-in' | 'link';
+
+export function emailLinkPurpose(url: string): EmailLinkPurpose {
+  return new URL(url).searchParams.get('intent') === 'link' ? 'link' : 'sign-in';
+}
+
+export function rememberedLinkEmail(purpose: EmailLinkPurpose) {
+  try { return localStorage.getItem(storedEmailKey + ':' + purpose) ?? ''; }
+  catch { return ''; }
+}
+
+export async function sendArcadeEmailLink(email: string, purpose: EmailLinkPurpose) {
+  const address = email.trim();
+  const auth = arcadeAuth();
+  const url = new URL(route, location.origin);
+  if (purpose === 'link') {
+    if (!canLinkEmail(auth.currentUser, address)) throw new Error('Account unavailable');
+    url.searchParams.set('intent', 'link');
+  }
+
+  await sendSignInLinkToEmail(auth, address, { url: url.href, handleCodeInApp: true });
+  try { localStorage.setItem(storedEmailKey + ':' + purpose, address); }
+  catch { /* The completion form can ask for the address again. */ }
+}
+
+export function canLinkEmail(user: User | null, email: string): user is User {
+  return Boolean(user?.emailVerified && user.email &&
+    user.email.toLowerCase() === email.trim().toLowerCase());
+}
+
+export async function finishArcadeEmailLink(email: string, url: string) {
+  const auth = arcadeAuth();
+  const purpose = emailLinkPurpose(url);
+  const address = email.trim();
+  if (!isSignInWithEmailLink(auth, url)) return 'invalid';
+  await auth.authStateReady();
+  if (purpose === 'link') {
+    if (!canLinkEmail(auth.currentUser, address)) return 'wrong-account';
+    await linkWithCredential(auth.currentUser, EmailAuthProvider.credentialWithLink(address, url));
+  } else {
+    if (auth.currentUser) return 'already-signed-in';
+    await signInWithEmailLink(auth, address, url);
+  }
+  try { localStorage.removeItem(storedEmailKey + ':' + purpose); }
+  catch { /* Local storage is optional for the email-link flow. */ }
+  return 'complete';
+}
+
+export function emailLinkError(error: unknown, fallback: string) {
+  const code = (error as { code?: string } | null)?.code;
+  switch (code) {
+    case 'auth/invalid-action-code':
+    case 'auth/expired-action-code':
+      return 'This link expired or was already used. Request a new sign-in link.';
+    case 'auth/invalid-email':
+    case 'auth/invalid-credential':
+      return 'Enter the email address that received the link, or request a new link.';
+    case 'auth/credential-already-in-use':
+    case 'auth/email-already-in-use':
+    case 'auth/account-exists-with-different-credential':
+      return 'This email belongs to an existing account. Sign in with your original method and add the link from Profile.';
+    case 'auth/too-many-requests':
+    case 'auth/quota-exceeded':
+      return 'There have been too many requests. Please try again later.';
+    default:
+      return fallback;
+  }
+}
