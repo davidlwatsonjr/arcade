@@ -4,7 +4,7 @@ Updated December 12, 2026. The numbered phases are the implementation order. Pha
 
 ## 1. Existing multiplayer production validation and stabilization — Critical
 
-- **Status.** In progress. Both titles passed production guest play and API checks. See the handoff for the evidence and remaining checks.
+- **Status.** Google account recovery and physical-phone reconnect passed for both titles. The rematch handoff finding was addressed. Representative production monitoring remains open. See the handoff for release evidence.
 - **Scope.** Tic-Tac-Toe and Connect Four, guest and Google identity, account recovery, reconnect, overlapping matches alongside a solo save, rematches, mobile and keyboard usability, live stability.
 - **Dependencies.** GitHub Pages, Cloud Run, Firebase Authentication, Firestore, a signed-in test account and a physical phone for final acceptance.
 - **Acceptance.** Two isolated sessions can create, join, move, finish, rematch and reconnect with the correct seat, board and turn. A Google user can recover the same match in a fresh browser. Separate identities see their own matches. Verify competing joins, stale commands, retries and invite reuse. Record physical-device and keyboard behavior, request volume, error rates and warm/cold latency.
