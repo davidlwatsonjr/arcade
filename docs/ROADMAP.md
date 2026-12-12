@@ -31,7 +31,7 @@ Updated December 12, 2026. The numbered phases are the implementation order. Pha
 
 ## 4. In-app notifications and action-required indicators — High
 
-- **Status.** Planned.
+- **Status.** Live. Guest notification flow verified in production. Signed-in read-state synchronization is covered by local transaction tests and awaits a two-device production check.
 - **Scope.** Shared multiplayer events for opponent moves, joins, resignations, terminal results, invitations and rematch requests where applicable. Add unread counts, match highlights and direct navigation. Track unread events separately from matches needing a turn or response.
 - **Dependencies.** Phases 2 and 3 and reliable authorized event/revision data. Guest support uses browser-bound identities. Google accounts already provide cross-device identity.
 - **Acceptance.** Deduplicate by stable event/revision, suppress own actions and synchronize authenticated read state across devices. Verify multiple simultaneous matches, reconnect, mobile, keyboard and assistive navigation. Avoid redundant polling and measure cost and delivery latency.
@@ -40,7 +40,7 @@ Updated December 12, 2026. The numbered phases are the implementation order. Pha
 
 ## 5. Magic-link authentication and cross-device recovery — High
 
-- **Status.** Planned. Google sign-in and cloud sync exist.
+- **Status.** Staged and locally tested. Firebase passwordless email-link settings and a real delivery and account-linking check are required before production activation.
 - **Scope.** Add Email me a sign-in link alongside Google in Profile using Firebase web email-link sign-in. Retain optional guest play, existing Firebase UID and token handling for saves, preferences and account-owned matches. Guest matches remain browser-bound.
 - **Dependencies.** Phase 1 account recovery baseline, a dedicated HTTPS completion route on GitHub Pages, Arcade's authorized domain, Firebase Email/Password and passwordless Email link settings, delivery and plan-quota check. Arcade presents the link flow for email.
 - **Acceptance.** Support same-browser completion and email re-entry on another device. Keep email out of the URL, remove action parameters, handle expired or used links and offer resend. Check mobile browser and installed PWA. Demonstrate recovery of saves and account-owned matches across devices and linked Google/email sign-in with the same UID. Keep conflicts explicit and avoid merging by email address alone.

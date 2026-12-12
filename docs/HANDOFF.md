@@ -18,11 +18,21 @@ Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities
 
 Phase 3 removal, resignation and invitation cancellation passed local browser testing. Ten API tests passed, including cancellation, per-player visibility, stale revisions and repeated requests. The frontend build and offline checks passed. Hiding is per player and preserves the opponent’s history and rematch markers. Hidden matches remain reachable by existing direct links for participants. Restore and retention policy remain open.
 
-The automatic API rollout and the Pages deployment succeeded. Production smoke tests verified confirmation, resignation, retry, per-player visibility, and invitation cancellation. Phase 4 in-app notifications is the next implementation phase. [Automatic API run](https://github.com/davidlwatsonjr/arcade-api/actions/runs/49021863121) · [Pages release](https://github.com/davidlwatsonjr/arcade/actions/runs/49022083678)
+The automatic API rollout and the Pages deployment succeeded. Production smoke tests verified confirmation, resignation, retry, per-player visibility, and invitation cancellation. Phase 4 in-app notifications is live. Phase 5 is staged at the Firebase activation gate. [Automatic API run](https://github.com/davidlwatsonjr/arcade-api/actions/runs/49021863121) · [Pages release](https://github.com/davidlwatsonjr/arcade/actions/runs/49022083678)
 
 ## Test evidence
 
 - Local Phase 2 checks passed production build and offline verification, 189 frontend unit tests, all 20 browser tests and the targeted match-list axe scan. One earlier run timed out in the existing Chess AI test under concurrent load, then passed on rerun. The broader accessibility audit still reports its existing baseline findings. The API suite passed all seven tests. The [Phase 2 Pages deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49016436806) passed build, CI and deploy. Live Chromium at mobile width verified the lobby and game lists, collapsible history, both resignation labels, rematch status and direct navigation. Phase 2 is complete.
+
+## Phase 4 release and Phase 5 gate
+
+Production API and browser checks covered opponent move and join events, read acknowledgement, and turn counts. The live API also passed resignations, rematch events and retry deduplication. Local Firestore transaction tests verified that read state persists without incrementing the board revision. Signed-in cross-device read state still needs a live two-device check.
+
+The multiplayer lobby shows unread updates separately from matches that need a turn. Opening the relevant board acknowledges visible updates through the current event revision. Recipient visibility and read state are stored server-side. The lobby refreshes every eight seconds while expanded and every 20 seconds while collapsed for known players. Each match keeps its 16 most recent events. Guest browser identity stays local. Shared invitation URLs still travel outside Arcade and have no recipient account until accepted. Rematches notify the opponent when the new round starts.
+
+The email-link frontend is staged with the feature disabled by default. Local tests with mocked Firebase behavior cover link requests, expired links, email entry in a fresh browser, and linking to the verified active account through the Firebase SDK. A Firebase project admin must confirm or enable Email/Password and Email link (passwordless sign-in) and verify the Arcade authorized domain. Enable the VITE_ARCADE_EMAIL_LINK_ENABLED build flag when ready for controlled production validation. Verify same-account UID and save/match recovery before broad rollout. Phase 6 browser push remains queued behind that gate.
+
+[API deployment](https://github.com/davidlwatsonjr/arcade-api/actions/runs/49022927206) · [Pages deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49023309038) · [Staged email-link implementation](https://github.com/davidlwatsonjr/arcade/tree/phase-5-email-link)
 
 ## Existing product and operations
 
