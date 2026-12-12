@@ -1,6 +1,6 @@
 # Arcade — Project Handoff and Current Status
 
-Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities, dependencies and release gates. The current authorization ends at Phase 2. Future phases are planning only until explicitly approved.
+Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities, dependencies and release gates. Phases 3 through 6 are approved in sequence. Phase 3 is paused at the manual API release.
 
 ## Phase 1 evidence
 
@@ -14,7 +14,11 @@ Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities
 
 - The lobby's Multiplayer matches control and the game's My matches control share MatchList. Your turn appears first, then Waiting, with a collapsible Finished section. Each sorts newest first and shows the title, opponent, result or turn, and local activity timestamp. A rematch opens as a separate active match while the prior result remains in Finished.
 - Existing API data supports the change without schema migration or new endpoints. The presentation uses the two existing rules engines to distinguish a scored win from resignation and matches the API's deterministic successor ID to mark “Rematch started.” The Phase 2 regression covers this existing contract. Future expansion to other result or rematch models should supply explicit server metadata.
-- Phase 3 and later remain planning only. Resume with representative production monitoring and obtain explicit approval before implementing Phase 3.
+## Phase 3 release status
+
+Phase 3 removal, resignation and invitation cancellation passed local browser testing. Ten API tests passed, including cancellation, per-player visibility, stale revisions and repeated requests. The frontend build and offline checks passed. Hiding is per player and preserves the opponent’s history and rematch markers. Hidden matches remain reachable by existing direct links for participants. Restore and retention policy remain open.
+
+Run the manual API workflow from main, verify the removal flow in production, then cherry-pick the staged frontend commit onto frontend main and verify the Pages release. Phase 4 resumes after this gate. Phases 4 through 6 have no implementation changes yet. [API deployment](https://github.com/davidlwatsonjr/arcade-api/actions/workflows/deploy.yml) · [Staged frontend](https://github.com/davidlwatsonjr/arcade/tree/phase-3-match-lifecycle)
 
 ## Test evidence
 

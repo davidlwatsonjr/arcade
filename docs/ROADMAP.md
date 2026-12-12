@@ -1,6 +1,6 @@
 # Arcade — Unified Product Roadmap
 
-Updated December 12, 2026. The numbered phases are the implementation order. Phases 1 and 2 are the authorized work. Phase 3 onward requires explicit approval before implementation.
+Updated December 12, 2026. The numbered phases are the implementation order. Phases 3 through 6 are approved to proceed in sequence. Phase 3 is paused at the manual API release.
 
 ## 1. Existing multiplayer production validation and stabilization — Critical
 
@@ -22,7 +22,7 @@ Updated December 12, 2026. The numbered phases are the implementation order. Pha
 
 ## 3. Match removal, resignation and lifecycle management — High
 
-- **Status.** Planned. Existing host cancellation, resignation and 48-hour invitation expiry belong to the current API.
+- **Status.** Implemented and locally verified. The API is on main and awaits manual Cloud Run deployment. The frontend is staged on phase-3-match-lifecycle until that deploy is verified.
 - **Scope.** Hide a completed match for the requesting player only. For an active match require explicit Resign & remove confirmation, update the opponent's result and visibility, and support cancellation of an unaccepted invitation. Keep shared history.
 - **Dependencies.** Phase 2, participant authorization, Firestore transaction and idempotency patterns.
 - **Acceptance.** Guest and account owners can remove their own entries. Opponents keep their visibility and result. Confirm, cancel, stale requests, races, equivalent retries and refresh all preserve durable state and correct authorization.
