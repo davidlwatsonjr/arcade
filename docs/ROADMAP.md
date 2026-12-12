@@ -16,6 +16,17 @@ Updated December 12, 2026. Priorities below are a proposed working order. The tw
 - Verify the existing 48-hour invite expiry and host cancellation, then define match inactivity and cleanup, guest recovery expectations, and service limits. Keep Google sign-in optional and guest identity separate from profile and cloud saves. Preserve the in-game Play a friend entry and one nickname per browser.
 - Keep a parallel maintenance lane for mobile and keyboard regressions, offline/reconnect behavior, save conflict handling, Spades layout and rules, and the lobby screensaver. Prioritize confirmed regressions ahead of new features.
 
+## Next — Add email magic-link sign-in
+
+Add optional email magic-link sign-in after the current signed-in recovery and reconnect checks. Prioritize it before expanding multiplayer to Reversi. Keep Google sign-in available and keep accounts optional for solo and invite-based multiplayer.
+
+- Use the existing Firebase Authentication project and Profile entry point. Offer “Email me a sign-in link” alongside Google. Once signed in, use the existing Firebase UID and ID-token flow for cloud saves, preferences and account-owned matches. Guest matches stay tied to the browser unless a separate migration is designed.
+- Use Firebase’s web email-link flow with a dedicated HTTPS completion route served by GitHub Pages and an authorized Arcade domain. Enable Email/Password and passwordless Email link in Firebase as required by the provider. The Arcade UI should offer only the link flow for email. Confirm plan limits and delivery before rollout.
+- On completion, use the locally remembered email where available and ask the player to re-enter it when opening the link on another browser or device. Keep the email out of the link URL, remove the action parameters after use, and handle invalid, expired or used links with a clear resend path. Check browser and installed-PWA behavior on mobile.
+- Verify how existing Google users add email-link sign-in while retaining the same Firebase UID. Test provider linking and account conflicts in staging before rollout. Never merge saves or matches by email address alone. Verify a game saved on one device and an account-owned match can be resumed on another, including Google-to-email sign-in for a linked account.
+
+[Firebase web email-link guide](https://firebase.google.com/docs/auth/web/email-link-auth) · [Firebase Auth limits](https://firebase.google.com/docs/auth/limits)
+
 ## Later — Expand one capability at a time
 
 - Public-board games. Start with Reversi to exercise forced passes. Consider Mancala and Ultimate Tic-Tac-Toe next, then Checkers, Chess and Chinese Checkers. Backgammon, Farkle and Yahtzee add server-controlled randomness and turn sequences.

@@ -16,12 +16,16 @@ The [frontend release](https://github.com/davidlwatsonjr/arcade/actions/runs/489
 
 Open the live [Tic-Tac-Toe page](https://arcade.davidlwatsonjr.com/games/tic-tac-toe/) and [Connect Four page](https://arcade.davidlwatsonjr.com/games/connect-four/) on two devices or isolated browser profiles. Create private matches, verify each side sees the correct board and turn, then reload and rematch. Record release, browser/device, identity type, results and any failure. Keep solo saves and multiplayer test data independent.
 
+## Planned authentication work
+
+Email magic links are planned as an optional Firebase sign-in method alongside Google. Validate account linking and cross-device recovery before release. The roadmap contains the implementation and acceptance details. See the [authentication roadmap](ROADMAP.md#next--add-email-magic-link-sign-in).
+
 ## Repositories and operations
 
 - [Arcade frontend](https://github.com/davidlwatsonjr/arcade) uses React, TypeScript and Vite. Game rules and UI live in src/games, lobby in src/lobby, sync in src/cloud and multiplayer in src/multiplayer. Build with npm install, npm test, npm run build and npm run verify:offline. For Playwright checks, install Chromium with npx playwright install chromium and run npm run test:a11y.
 - GitHub Pages deploys frontend main. Confirm the exact workflow run and test a fresh online load when verifying a release served by the PWA. Use [frontend deployment history](https://github.com/davidlwatsonjr/arcade/actions/workflows/deploy.yml).
 - The private [Arcade API repository](https://github.com/davidlwatsonjr/arcade-api) uses Cloud Run in us-east1, Firebase token verification and Firestore. API checks run with npm run check. Production release is manual from main. The workflow sets PILOT_ENABLED=true for the current /v1/pilot routes. Use [API deployment workflow](https://github.com/davidlwatsonjr/arcade-api/actions/workflows/deploy.yml).
-- Match updates use Firestore transactions. The open match reads through conditional HTTPS requests with a bounded server-side listener. Guest identity lives in browser local storage, so clearing that storage can remove access to guest matches. A cross-game match lobby, production latency and cost measurements, and invitation lifecycle policies remain roadmap work.
+- Match updates use Firestore transactions. The open match reads through conditional HTTPS requests with a bounded server-side listener. Guest identity lives in browser local storage, so clearing that storage can remove access to guest matches. Production latency and cost measurements and invitation lifecycle policies remain roadmap work.
 
 ## Keep the project resumable
 
