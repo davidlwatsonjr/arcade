@@ -7,6 +7,8 @@ export function matchStatus(match: Match) {
   if (match.outcome === 'draw') return 'Draw';
   if (match.outcome !== null) {
     const won = match.outcome === match.seat;
+    if (match.finishReason === 'resigned') return won ? 'You won by resignation' : 'You resigned';
+    if (match.finishReason === 'played') return won ? 'You won' : 'You lost';
     // The existing API encodes a resignation as a winner without a winning line.
     const cells = [null, 'X', 'O'] as const;
     const boardWinner = match.width === 3

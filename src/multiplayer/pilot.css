@@ -50,3 +50,11 @@
 .match-notifications li { overflow-wrap: anywhere; }
 .match-list [data-unread="true"] .match-list-card { border-inline-start: 4px solid #c8b2ff; }
 .match-unread { font-weight: 700; }
+
+.match-board.reversi-match-grid{width:min(100%,28rem);gap:3px}
+.match-board .reversi-match-cell{padding:0;min-width:0;min-height:0;aspect-ratio:1;border-radius:5px;display:grid;place-items:center}
+.match-board .reversi-match-cell:disabled{opacity:1}
+.reversi-match-cell span{display:block;width:73%;aspect-ratio:1;border-radius:50%}
+.reversi-match-cell.p1 span{background:#c7a4ff}
+.reversi-match-cell.p2 span{background:#f7d272}
+.reversi-match-cell.p0:not(:disabled) span{width:23%;background:#b9a2d5}

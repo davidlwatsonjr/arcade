@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
+import { legal } from '../games/reversi/engine';
 
 import { MatchRequestError, requestMatches, titles, unavailable, type Match } from './client';
 
@@ -125,15 +126,19 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
     if(!name){setAskName(true);return;}
     void act(invite?'join':'create');
   }
+  const reversi = m?.game === 'reversi';
+  const discBoard = reversi && m ? m.board.map(cell => cell === 2 ? -1 : cell) : [];
+  const legalCells = reversi && m ? new Set(legal(discBoard, m.turn === 1 ? 1 : -1)) : new Set<number>();
   if(!online && !id)return null;
   return <section className="match-pilot" aria-label="Multiplayer">
     {!online?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>}
     {m?<section><h2>{titles[m.game]}</h2><p>{m.names.join(' vs ')} · <span role="status">{matchStatus(m)}</span></p>
       {m.names.length===1 && !m.outcome && link&&<><label>Invite link <input readOnly value={link} onFocus={e=>e.target.select()}/></label><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopied(true);}catch{setError('Select and copy the invite link above.');}}}>{copied?'Copied':'Copy invite link'}</button></>}
-      <div className={m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
-        {m.board.map((cell,i)=><button key={i} className={m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
-          disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(m.width===3?!!cell:!!m.board[i%m.width])}
-          onClick={()=>void act('move',m.width===3?i:i%m.width)}>{m.width===7?<span/>:['·','X','O'][cell]}</button>)}
+      {reversi && <p>Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length} · You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
+      <div className={reversi ? "match-board reversi-match-grid" : m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
+        {m.board.map((cell,i)=><button key={i} className={reversi ? "reversi-match-cell p"+cell : m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((reversi ? ['empty','lavender disc','gold disc'] : m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
+          disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
+          onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>
       {!m.outcome&&<button disabled={!online||busy} onClick={()=>{if(confirm('End this match?'))void act('resign');}}>Resign</button>}
       {m.outcome !== null && m.names.length === 2 && (

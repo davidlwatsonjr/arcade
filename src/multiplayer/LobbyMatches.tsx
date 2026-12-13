@@ -62,8 +62,8 @@ export default function LobbyMatches({ user }: { user: User | null }) {
         {error && <p role="status">Couldn’t load multiplayer matches. Retrying…</p>}
         {!matches && !error && <p role="status">Loading matches…</p>}
         {matches?.length === 0 && !error && <p>
-          Start a match with Play a friend in <a href="/games/tic-tac-toe/">Tic-Tac-Toe</a> or{' '}
-          <a href="/games/connect-four/">Connect Four</a>.
+          Start a match with Play a friend in <a href="/games/tic-tac-toe/">Tic-Tac-Toe</a>,{' '}
+          <a href="/games/connect-four/">Connect Four</a> or <a href="/games/reversi/">Reversi</a>.
         </p>}
         {matches && <>
           <MatchNotifications matches={matches} />

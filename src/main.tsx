@@ -122,7 +122,7 @@ const Pilot = matchApiUrl
 const LobbyMatches = matchApiUrl
   ? React.lazy(() => import('./multiplayer/LobbyMatches')) : null;
 
-const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug === 'connect-four';
+const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug === 'connect-four' || activeGame?.slug === 'reversi';
 if (!activeGame && location.hash.startsWith('#pilot')) {
   location.replace('/games/tic-tac-toe/' + location.hash);
 }
