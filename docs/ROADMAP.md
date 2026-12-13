@@ -1,22 +1,22 @@
 # Arcade — Active Product Roadmap
 
-The numbers below are the proposed order for remaining work. Completed releases and production evidence are recorded in the [handoff](HANDOFF.md).
+The numbers below identify the current release sequence. Completed releases and production evidence are recorded in the [handoff](HANDOFF.md).
 
 ## 1. Verify account recovery and notification sync — High
 
-- **Status.** Google recovery, phone reconnect, real email-link delivery and guest notifications passed. The remaining work is authenticated acceptance on the dedicated backend.
+- **Status.** Complete. The owner verified linked Google and email sign-in, recovery of existing saves and matches in a fresh browser, and signed-in notification read-state sync on the dedicated backend.
 - **Scope.** Link email sign-in to an existing Google account, then sign in with email in a fresh browser. Verify the same Firebase UID, saves, preferences and account-owned matches. Open a notification on one device and verify it clears on the other while any pending turn stays visible. Include two simultaneous matches and one mobile browser or installed PWA.
 - **Completion gate.** Record same-account recovery and signed-in read-state sync in production. Track any fixes before enabling browser push.
 
 ## 2. All Games fuzzy search — Medium
 
-- **Status.** Planned. This can run alongside Phase 1 and should ship before the catalog grows.
+- **Status.** Planned. Next in the release sequence.
 - **Scope.** Filter game titles as the user types. Match partial names, ignore case and punctuation, and tolerate common typos. Preserve the selected sort and grid or list layout. Clearing the query restores the full catalog. Pinned, In Progress and multiplayer retain their existing scope.
 - **Completion gate.** Verify representative queries, a useful no-results state, clear behavior, mobile layout, keyboard use and offline operation.
 
 ## 3. Browser push notifications — Medium
 
-- **Status.** Planned after Phase 1.
+- **Status.** Planned. Phase 1 acceptance is complete.
 - **Scope.** Add explicit opt-in, match deep links, mute preferences and device-level subscription management. Keep in-app notifications available across permission states.
 - **Decisions.** Select transport, supported browsers and installed-PWA behavior, privacy defaults and subscription rebinding.
 - **Completion gate.** Verify delivery and deduplication, unsubscribe, multi-device routing and graceful handling of denied or revoked permissions in production.
