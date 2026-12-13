@@ -15,7 +15,7 @@ export function useAccessibility(account: string | null) {
  return [value,setValue] as const}
 import { Modal } from '../components/Modal';
 type SettingsTab='appearance'|'gameplay'|'games';
-export function AccessibilitySettings({value,onChange,onClose,children}:{value:Preferences,onChange:(p:Preferences)=>void,onClose:()=>void,children?:ReactNode}){
+export function AccessibilitySettings({value,onChange,onClose,children,notifications}:{value:Preferences,onChange:(p:Preferences)=>void,onClose:()=>void,children?:ReactNode,notifications?:ReactNode}){
  const [tab,setTab]=useState<SettingsTab>('appearance');
  function change<K extends keyof Preferences>(key:K,v:Preferences[K]){onChange({...value,[key]:v})}
  const tabs:[SettingsTab,string][]=[['appearance','Appearance'],['gameplay','Gameplay'],['games','Game Settings']];
@@ -35,7 +35,7 @@ export function AccessibilitySettings({value,onChange,onClose,children}:{value:P
   <label><input type="checkbox" checked={value.announcements} onChange={e=>change('announcements',e.target.checked)}/> Additional game announcements</label>
   <label><input type="checkbox" checked={value.timers} onChange={e=>change('timers',e.target.checked)}/> Show running game timers</label>
   <CustomSelect label="Computer speed" value={value.speed} onChange={next=>change('speed',next as Preferences['speed'])} options={[{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>
-  </fieldset></>}
+  </fieldset>{notifications}</>}
   {tab==='games'&&children}
   </div>
  </Modal>

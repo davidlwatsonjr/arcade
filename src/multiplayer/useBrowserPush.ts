@@ -60,9 +60,14 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
         setBinding(null);
         return;
       }
-      if (explicit && await Notification.requestPermission() !== 'granted') {
-        setMessage('Notifications are blocked. You can allow them in your browser settings.');
-        return;
+      if (explicit) {
+        const permission = await Notification.requestPermission().catch(() => Notification.permission);
+        if (permission !== 'granted') {
+          setMessage(permission === 'denied'
+            ? 'Notifications are blocked. You can allow them in your browser settings.'
+            : 'Browser notifications are off.');
+          return;
+        }
       }
       const token = await getRegistration();
       if (previous && previous.token !== token) await configurePush(user, 'disable', previous.token);

@@ -224,16 +224,16 @@ function App() {
         </Modal>
       )}
       {panel === 'settings' && (
-        <AccessibilitySettings value={access} onChange={setAccess} onClose={closePanel}>
-          <GameSettings games={games} activeSlug={activeGame?.slug} />
-          {push.available && !checkingSession && <section aria-label="Browser notifications">
+        <AccessibilitySettings value={access} onChange={setAccess} onClose={closePanel}
+          notifications={push.available && !checkingSession && <section aria-label="Browser notifications">
             <h3>Browser notifications</h3>
             <p>Get match updates on this browser when Arcade is in the background.</p>
             <button type="button" disabled={push.busy || !online} onClick={push.toggle}>
               {push.enabled ? 'Turn off on this browser' : 'Turn on for this browser'}
             </button>
             {push.message && <p role="status">{push.message}</p>}
-          </section>}
+          </section>}>
+          <GameSettings games={games} activeSlug={activeGame?.slug} />
         </AccessibilitySettings>
       )}
       {panel === 'account' && (

@@ -24,6 +24,9 @@ export function createPushService(db, messaging, origin) {
       try {
         await messaging.send({ token, data: { service: 'arcade' } }, true);
       } catch (error) {
+        if (invalidRegistration.has(error.code) || error.code === 'messaging/invalid-argument') {
+          reject(400, 'This browser’s notification registration is invalid.');
+        }
         console.warn('Arcade push registration check failed', error.code);
         reject(503, 'Browser push is temporarily unavailable.');
       }
