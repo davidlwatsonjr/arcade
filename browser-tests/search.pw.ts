@@ -1,0 +1,21 @@
+import { expect, test } from '@playwright/test';
+
+test('All Games search filters locally and clears on mobile', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto('/');
+  const catalog = page.getByRole('region', { name: 'All Games' });
+  const search = catalog.getByRole('searchbox', { name: 'Search games' });
+  await context.setOffline(true);
+  await search.fill('conect fuor');
+  await expect(catalog.getByRole('heading', { name: 'Connect Four' })).toBeVisible();
+  await expect(catalog.getByRole('heading', { name: 'Reversi' })).toHaveCount(0);
+  await search.fill('zzzzzz');
+  await expect(catalog.getByText('No games match your search.')).toBeVisible();
+  await search.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(catalog.getByRole('heading', { name: 'Reversi' })).toBeVisible();
+  await context.close();
+});

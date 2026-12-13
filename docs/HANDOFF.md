@@ -4,7 +4,11 @@ Use the [active roadmap](ROADMAP.md) for the current execution order. Its number
 
 ## Current restart point
 
-Start with Phase 1 in the active roadmap. Verify linked Google and email-link recovery across browsers and signed-in notification read-state sync across devices. All Games fuzzy search can run in parallel. The account checks are complete. All Games fuzzy search is next on the active roadmap, with browser push ready for planning.
+Phase 2 fuzzy title search shipped in [Pages run 49074187625](https://github.com/davidlwatsonjr/arcade/actions/runs/49074187625). The mobile browser check covered offline filtering, the empty state and keyboard clearing.
+
+Phase 3 browser push awaits the dedicated Firebase project's public Web Push certificate and verification of Cloud Messaging send access for the Cloud Run runtime.
+
+Phase 4 Reversi server rules are on main. [API run 49074281079](https://github.com/davidlwatsonjr/arcade/actions/runs/49074281079) passed tests and skipped deployment. Dispatch Test and deploy Arcade API on main, verify a guest can create a Reversi match, and release the Reversi frontend from the local arcade-reversi-frontend branch. Verify guest and signed-in play, reconnect, finished results and rematch in production.
 
 Phase 1 production API acceptance passed on the dedicated project. Two independent Firebase sign-ins for a disposable account recovered the same UID, save and two matches. Reading one match's update in one session cleared that unread event in the other, preserved the Your turn state, and left the second match unread. The owner confirmed the real Google-to-email-link flow, recovery in a fresh browser, and the two-browser unread indicator check passed. Phase 1 is complete.
 
