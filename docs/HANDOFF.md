@@ -36,6 +36,10 @@ For live acceptance, open Profile while signed in with Google and select Add ema
 
 [API deployment](https://github.com/davidlwatsonjr/arcade-api/actions/runs/49022927206) · [Pages deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49023309038) · [Staged email-link implementation](https://github.com/davidlwatsonjr/arcade/tree/phase-5-email-link)
 
+## Game discovery backlog
+
+All Games fuzzy search is a medium-priority feature and can be implemented independently of multiplayer work. Start with an instant, title-only filter over the local catalog. Searchable tags are a lower-priority follow-up once the base search is verified. See the [roadmap](ROADMAP.md#game-discovery) for scope and acceptance criteria.
+
 ## Existing product and operations
 
 - Arcade has 29 solo games, static game routes, a grid/list lobby with pins and solo In Progress, and an offline PWA after the first online load. Supported games autosave. Optional Google Profile syncs eligible saves, preferences, pins, and play/score records. Local and account saves stay separate unless explicitly imported. [Arcade README](https://github.com/davidlwatsonjr/arcade#optional-cloud-saves)

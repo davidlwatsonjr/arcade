@@ -92,6 +92,22 @@ Updated December 12, 2026. The numbered phases are the implementation order. Pha
 - **Outstanding decisions.** Decide demand thresholds, moderation, ranking model, and whether a shared screensaver dependency is justified.
 - **Completion gate.** Approve each experiment and release separately after impact and maintenance costs are understood.
 
+## Game discovery
+
+This work can run alongside Phase 5 acceptance and Phase 6 planning. Schedule All Games search before expanding the game catalog.
+
+### All Games fuzzy search — Medium, planned
+
+Add a search field above All Games that filters immediately as players type, with no submit step. Start with game titles. Match partial titles, ignore case and punctuation, and tolerate common misspellings. Keep the selected sort and grid/list layout. Clearing the search restores the full list. Pinned, In Progress, and multiplayer matches keep their existing scope.
+
+**Acceptance.** Verify partial, punctuation-free, and mistyped queries, a useful empty state, and clearing the search on mobile and by keyboard. The search should work offline against the existing local catalog.
+
+### Searchable game tags — Low, follow-up after search
+
+Add a small curated vocabulary to the game catalog for searches such as “trick-taking,” “word,” “strategy,” or “two-player.” Include tags in the same search and give direct title matches priority if relevance ordering is added. Start with terms people use to find games. Visible tag filters can be considered separately if players need them.
+
+**Acceptance.** Verify a tag can find several relevant games, games without tags are still searchable by title, and exact and fuzzy title searches still work.
+
 ## Continuous work
 
 Fix regressions and review accessibility, security, offline/reconnect behavior, save conflicts and performance throughout. Preserve optional authentication, browser-local guest identity, in-game Play a friend and one nickname per browser. Keep Spades layout and rules and the lobby screensaver in the maintenance lane. Keep release evidence and the exact next action in the [handoff](HANDOFF.md). The earlier multiplayer implementation plan retains the detailed game matrix and architecture proposals.
