@@ -26,14 +26,12 @@ jobs:
       - run: npm run build
         env:
           VITE_ARCADE_EMAIL_LINK_ENABLED: "${{ vars.VITE_ARCADE_EMAIL_LINK_ENABLED || 'true' }}"
-          # Select the entire backend together so Firebase tokens and API endpoints match.
-          # Firebase web app configuration is public and embedded in the Pages bundle.
-          VITE_ARCADE_MATCH_API_URL: "${{ vars.ARCADE_BACKEND_PROJECT == 'davidlwatsonjr-arcade' && 'https://arcade-api-82074668769.us-east1.run.app/v1/pilot' || 'https://arcade-api-645739152644.us-east1.run.app/v1/pilot' }}"
-          VITE_ARCADE_API_URL: "${{ vars.ARCADE_BACKEND_PROJECT == 'davidlwatsonjr-arcade' && 'https://arcade-api-82074668769.us-east1.run.app' || vars.VITE_ARCADE_API_URL || 'https://arcade-api-645739152644.us-east1.run.app' }}"
-          VITE_ARCADE_FIREBASE_API_KEY: "${{ vars.ARCADE_BACKEND_PROJECT == 'davidlwatsonjr-arcade' && 'AIzaSyDLJu04LATPGy06MgB7Z11JXjgYNEbzlQ4' || vars.VITE_ARCADE_FIREBASE_API_KEY || 'AIzaSyDr7yflX_mVYBjDYhOep4uR5PpDCMyCjoI' }}"
-          VITE_ARCADE_FIREBASE_PROJECT_ID: "${{ vars.ARCADE_BACKEND_PROJECT == 'davidlwatsonjr-arcade' && 'davidlwatsonjr-arcade' || vars.VITE_ARCADE_FIREBASE_PROJECT_ID || 'davidlwatsonjr' }}"
-          VITE_ARCADE_FIREBASE_AUTH_DOMAIN: "${{ vars.ARCADE_BACKEND_PROJECT == 'davidlwatsonjr-arcade' && 'davidlwatsonjr-arcade.firebaseapp.com' || vars.VITE_ARCADE_FIREBASE_AUTH_DOMAIN || 'davidlwatsonjr.firebaseapp.com' }}"
-          VITE_ARCADE_FIREBASE_APP_ID: "${{ vars.ARCADE_BACKEND_PROJECT == 'davidlwatsonjr-arcade' && '1:82074668769:web:96f2ff40e933678b0db1a0' || vars.VITE_ARCADE_FIREBASE_APP_ID || '1:645739152644:web:63df6a1451b64c3245fc51' }}"
+          # Public Firebase web app configuration for Arcade's dedicated project.
+          VITE_ARCADE_API_URL: "https://arcade-api-82074668769.us-east1.run.app"
+          VITE_ARCADE_FIREBASE_API_KEY: "AIzaSyDLJu04LATPGy06MgB7Z11JXjgYNEbzlQ4"
+          VITE_ARCADE_FIREBASE_PROJECT_ID: "davidlwatsonjr-arcade"
+          VITE_ARCADE_FIREBASE_AUTH_DOMAIN: "davidlwatsonjr-arcade.firebaseapp.com"
+          VITE_ARCADE_FIREBASE_APP_ID: "1:82074668769:web:96f2ff40e933678b0db1a0"
       - run: npm run verify:offline
       - run: npx playwright install --with-deps chromium
       - run: npm run test:a11y

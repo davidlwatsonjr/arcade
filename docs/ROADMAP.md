@@ -40,12 +40,12 @@ Updated December 12, 2026. The numbered phases are the implementation order. Pha
 
 ## 5. Magic-link authentication and cross-device recovery — High
 
-- **Status.** Live for production acceptance. The project admin confirmed Firebase settings. Live UI and callback checks passed with mocked Firebase responses. Real email delivery, Google-account linking and cross-device recovery remain open.
+- **Status.** Live. Real email delivery and sign-in passed in the dedicated Firebase project. Google-account linking and cross-device recovery remain open.
 - **Scope.** Add Email me a sign-in link alongside Google in Profile using Firebase web email-link sign-in. Retain optional guest play, existing Firebase UID and token handling for saves, preferences and account-owned matches. Guest matches remain browser-bound.
 - **Dependencies.** Phase 1 account recovery baseline, a dedicated HTTPS completion route on GitHub Pages, Arcade's authorized domain, Firebase Email/Password and passwordless Email link settings, delivery and plan-quota check. Arcade presents the link flow for email.
 - **Acceptance.** Support same-browser completion and email re-entry on another device. Keep email out of the URL, remove action parameters, handle expired or used links and offer resend. Check mobile browser and installed PWA. Demonstrate recovery of saves and account-owned matches across devices and linked Google/email sign-in with the same UID. Keep conflicts explicit and avoid merging by email address alone.
 - **Outstanding decisions.** Verify provider linking behavior and conflicts in staging. Decide callback details, send limits and whether guest migration merits a separate project.
-- **Completion gate.** Linked-account and cross-device tests pass before production rollout. See [Firebase email-link setup](https://firebase.google.com/docs/auth/web/email-link-auth) and [Firebase Auth limits](https://firebase.google.com/docs/auth/limits).
+- **Completion gate.** Linked-account and cross-device tests pass before closing the phase. See [Firebase email-link setup](https://firebase.google.com/docs/auth/web/email-link-auth) and [Firebase Auth limits](https://firebase.google.com/docs/auth/limits).
 
 ## 6. Browser push notifications — Medium
 
