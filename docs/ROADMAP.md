@@ -18,7 +18,7 @@ The numbers below identify the current release sequence. Completed releases and 
 ## 3. Private game state and multiplayer tables — Medium
 
 - **Status.** Planned after the two-player extension model is proven.
-- **Scope.** Start with Uno for variable seats and private hands, then Spades for partnerships. Decide table seating, disconnect behavior and bots. Consider two-human-plus-bots after full-human play works. Battleship, Dominoes, Go Fish, Hearts, Euchre, Gin Rummy, Tonk, Cribbage and Blackjack can reuse the resulting capabilities.
+- **Scope.** Start with Uno for variable seats and private hands, then Spades for partnerships. Decide table seating, disconnect behavior and bots. Consider two-human-plus-bots after full-human play works. Battleship, Dominoes, Go Fish, Hearts, Euchre, Gin Rummy, Tonk, Cribbage and Blackjack can reuse the resulting capabilities. Rock, Paper, Scissors is planned for solo play against the computer and online one-on-one play with optional sign-in. Solo play can ship independently. Online rounds require server-owned private choices. Each choice locks on submission and both are revealed only after both players lock in.
 - **Completion gate.** Validate server-owned hidden state, seat-specific views, concurrent actions and the first full live table workflow before expanding.
 
 ## 4. Searchable game tags — Low
