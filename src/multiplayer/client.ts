@@ -1,4 +1,5 @@
 import type { User } from 'firebase/auth';
+import { matchApiUrl } from '../cloud/config';
 
 export type MatchNotification = {
   revision: number;
@@ -8,7 +9,6 @@ export type MatchNotification = {
 
 export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string; rematchStarted?:boolean; notifications?:MatchNotification[]};
 export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four'};
-const endpoint=import.meta.env.VITE_ARCADE_MATCH_API_URL;
 const guestKey = 'arcade:match-guest';
 
 export function hasMatchIdentity(user: User | null) {
@@ -36,7 +36,7 @@ export async function requestMatches(
   signal?: AbortSignal,
 ) {
   const authorization = user ? 'Bearer ' + await user.getIdToken() : 'Guest ' + guest();
-  const response = await fetch(endpoint + '/matches' + path, {
+  const response = await fetch(matchApiUrl + '/matches' + path, {
     method: body ? 'POST' : 'GET',
     headers: {
       Authorization: authorization,

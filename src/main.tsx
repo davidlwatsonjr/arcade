@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import catalog from './game-catalog.json';
 import { Modal } from './components/Modal';
 import { GameHelp } from './components/GameHelp';
-import { cloudSavesEnabled, emailLinkEnabled } from './cloud/config';
+import { cloudSavesEnabled, emailLinkEnabled, matchApiUrl } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
 import { LobbyScreensaver } from './lobby/LobbyScreensaver';
 import { recordGameLaunch, statsKey, type PlayCounts } from './lobby/playStats';
@@ -116,10 +116,10 @@ function subscribeConnectivity(update: () => void) {
   };
 }
 
-const Pilot = import.meta.env.VITE_ARCADE_MATCH_API_URL
+const Pilot = matchApiUrl
   ? React.lazy(() => import('./multiplayer/Pilot')) : null;
 
-const LobbyMatches = import.meta.env.VITE_ARCADE_MATCH_API_URL
+const LobbyMatches = matchApiUrl
   ? React.lazy(() => import('./multiplayer/LobbyMatches')) : null;
 
 const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug === 'connect-four';
