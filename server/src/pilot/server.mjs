@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { change, digest, listMatches, newMatch, recordMatchEvent, reject, rematchId, view } from './matches.mjs';
 
-export function matchHandler(store, origin, verifyAccount) {
+export function matchHandler(store, origin, verifyAccount, push) {
   return async(req,res)=>{
     function send(status,value){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(value));}
     try {
@@ -16,6 +16,24 @@ export function matchHandler(store, origin, verifyAccount) {
       else if(auth.startsWith('Bearer ') && verifyAccount) uid='account-'+await verifyAccount(auth.slice(7));
       else reject(401,'Player identity unavailable.');
       const path=new URL(req.url,'http://localhost').pathname.replace(/^\/v1\/pilot/, '');
+      const pushRoute = Boolean(push && path === '/push');
+      async function sendMatch(result, notify) {
+        const match = push ? result.match : result;
+        if (push && result.changed && notify && match.events?.at(-1)?.revision === match.revision) {
+          let deadline;
+          try {
+            await Promise.race([
+              push.notify(match, uid),
+              new Promise(resolve => { deadline = setTimeout(resolve, 1500); }),
+            ]);
+          } catch (error) {
+            console.warn('Arcade push delivery failed', error.code);
+          } finally {
+            clearTimeout(deadline);
+          }
+        }
+        send(200, view(match, uid));
+      }
       if(path==='/matches' && req.method==='GET') return send(200,listMatches(await store.list(uid),uid));
       const route=/^\/matches\/([a-f0-9-]{36})$/.exec(path);
       if(route && req.method==='GET'){
@@ -33,11 +51,12 @@ export function matchHandler(store, origin, verifyAccount) {
         },()=>{cleanup();if(!res.destroyed && !res.writableEnded)send(503,{error:'Refresh unavailable.'});});
         return;
       }
-      if(req.method!=='POST'||(!route && path!=='/matches')) reject(404,'Unavailable.');
+      if(req.method!=='POST'||(!route && path!=='/matches' && !pushRoute)) reject(404,'Unavailable.');
       let body='';
       for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>4096)reject(413,'Request too large.');}
       let a;try{a=JSON.parse(body)}catch{reject(400,'Invalid request.');}
       if(!a || typeof a!=='object')reject(400,'Invalid request.');
+      if(pushRoute){await push.configure(uid,a);return send(200,{ok:true});}
       if(!route){
         const invite=randomBytes(24).toString('hex');
         const m=newMatch(a.game,uid,a.name,invite);
@@ -51,10 +70,9 @@ export function matchHandler(store, origin, verifyAccount) {
         next.id=rematchId(old.id);
         next.seats=[...old.seats].reverse();next.names=[...old.names].reverse();next.invite=null;
         recordMatchEvent(next, uid, 'rematch');
-        const result=await store.rematch(next);return send(200,view(result,uid));
+        return await sendMatch(await store.rematch(next, Boolean(push)), true);
       }
-      const updated=await store.update(route[1],m=>change(m,uid,a));
-      send(200,view(updated,uid));
+      await sendMatch(await store.update(route[1],m=>change(m,uid,a),Boolean(push)), a.type!=='markRead');
     } catch(e){send(e.status??500,{error:e.status?e.message:'Match service unavailable.'});}
   };
 }

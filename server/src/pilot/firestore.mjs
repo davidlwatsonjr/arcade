@@ -3,8 +3,9 @@ export function createMatchStore(db){
   const matches=db.collection('arcadePilotMatches');
   const read=s=>{if(!s.exists)reject(404,'Match unavailable.');return s.data();};
   return {watch:(id,next,fail)=>matches.doc(id).onSnapshot(s=>s.exists?next(s.data()):fail(),fail),get:async id=>read(await matches.doc(id).get()),list:async uid=>(await matches.where('seats','array-contains',uid).get()).docs.map(d=>d.data()),
-    rematch:m=>db.runTransaction(async tx=>{const ref=matches.doc(m.id),s=await tx.get(ref);if(s.exists)return s.data();tx.create(ref,m);return m;}),
-    create:m=>matches.doc(m.id).create(m),update:(id,change)=>db.runTransaction(async tx=>{
+    rematch:(m,track=false)=>db.runTransaction(async tx=>{const ref=matches.doc(m.id),s=await tx.get(ref);if(s.exists)return track ? {match:s.data(), changed:false} : s.data();
+      tx.create(ref,m);return track ? {match:m, changed:true} : m;}),
+    create:m=>matches.doc(m.id).create(m),update:(id,change,track=false)=>db.runTransaction(async tx=>{
       const ref=matches.doc(id), before=read(await tx.get(ref)), revision=before.revision, readThrough=before.readThrough, m=change(before);
       if(m.revision!==revision || m.readThrough!==readThrough)tx.set(ref,m);return m;
     })};
