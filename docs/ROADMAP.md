@@ -4,7 +4,7 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## 1. Browser push notifications — Medium
 
-- **Status.** Implemented and deployed. Local tests cover routing and opt-out, and the browser denial check passed. Production acceptance is open because the automated browser could not grant notification permission.
+- **Status.** Implemented and deployed. Local tests cover routing and opt-out, and the browser denial check passed. Real-device opt-in passed after the Cloud Run runtime received Firebase Cloud Messaging permission. Background delivery, click-through and multi-device unsubscribe remain open.
 - **Scope.** Add explicit opt-in, match deep links, mute preferences and device-level subscription management. Keep in-app notifications available across permission states.
 - **Decisions.** Firebase Cloud Messaging with a dedicated service worker, generic notification text and per-browser opt-in. Keep in-app match updates as the fallback. Supported browser and installed-PWA delivery remain subject to acceptance.
 - **Completion gate.** Verify delivery and deduplication, unsubscribe, multi-device routing and graceful handling of denied or revoked permissions in production.
