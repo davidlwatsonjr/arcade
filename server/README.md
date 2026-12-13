@@ -13,7 +13,7 @@ Tests use local fixtures. To run the real server, set FIREBASE_PROJECT_ID to the
 
 ## Deploy the dedicated API
 
-The [API workflow](../.github/workflows/deploy-api.yml) checks server changes and deploys the server directory to Cloud Run in us-east1 in the davidlwatsonjr-arcade project. Configure these variables in the arcade-api-production GitHub environment or the Arcade repository.
+The [API workflow](../.github/workflows/deploy-api.yml) checks server changes and deploys the server directory to Cloud Run in us-east1 in the davidlwatsonjr-arcade project. Configure these variables as GitHub Actions repository variables in the Arcade repository.
 
 - GCP_WORKLOAD_IDENTITY_PROVIDER
 - GCP_DEPLOY_SERVICE_ACCOUNT
