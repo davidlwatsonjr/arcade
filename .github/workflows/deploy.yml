@@ -27,6 +27,8 @@ jobs:
         env:
           VITE_ARCADE_EMAIL_LINK_ENABLED: "${{ vars.VITE_ARCADE_EMAIL_LINK_ENABLED || 'true' }}"
           # Public Firebase web app configuration for Arcade's dedicated project.
+          VITE_ARCADE_FIREBASE_SENDER_ID: "82074668769"
+          VITE_ARCADE_PUSH_PUBLIC_KEY: "BOghE7tPJ_rbO5CN8XbTe8Gef-k1OUbCZRcYlhvqa6iDV5khksbjzC6ReQOEfKiFjm2f0c5B7tQHgU4Qx952GP8"
           VITE_ARCADE_API_URL: "https://arcade-api-82074668769.us-east1.run.app"
           VITE_ARCADE_FIREBASE_API_KEY: "AIzaSyDLJu04LATPGy06MgB7Z11JXjgYNEbzlQ4"
           VITE_ARCADE_FIREBASE_PROJECT_ID: "davidlwatsonjr-arcade"

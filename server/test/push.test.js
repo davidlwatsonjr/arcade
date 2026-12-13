@@ -30,7 +30,7 @@ test('push validates opt-in, targets only the opponent’s subscribed devices, a
   const match = { id: 'match', game: 'reversi', seats: ['one','two'], events: [{ actor: 'one' }] };
   await service.notify(match, 'one');
   assert.deepEqual(sent.map(x => x.message.token), [second, third]);
-  assert.equal(sent[0].message.webpush.fcmOptions.link, 'https://arcade.example/games/reversi/#match=match');
+  assert.equal(sent[0].message.data.url, 'https://arcade.example/games/reversi/#match=match');
   await service.configure('guest', { type: 'disable', token: second });
   sent.length = 0;
   await service.notify(match, 'one');

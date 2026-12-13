@@ -35,8 +35,16 @@ export async function requestMatches(
   revision?: number,
   signal?: AbortSignal,
 ) {
+  return requestPilot(user, '/matches' + path, body, revision, signal);
+}
+
+export async function configurePush(user: User | null, type: 'enable' | 'disable', token: string) {
+  await requestPilot(user, '/push', { type, token });
+}
+
+async function requestPilot(user: User | null, path: string, body?: object, revision?: number, signal?: AbortSignal) {
   const authorization = user ? 'Bearer ' + await user.getIdToken() : 'Guest ' + guest();
-  const response = await fetch(matchApiUrl + '/matches' + path, {
+  const response = await fetch(matchApiUrl + path, {
     method: body ? 'POST' : 'GET',
     headers: {
       Authorization: authorization,

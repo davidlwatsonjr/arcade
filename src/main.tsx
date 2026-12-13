@@ -1,3 +1,4 @@
+import { useBrowserPush } from './multiplayer/useBrowserPush';
 import type { User } from 'firebase/auth';
 import { SaveAccount } from './cloud/local';
 import { setProfileAccount, writeProfileSetting } from './cloud/profile';
@@ -167,6 +168,7 @@ function App() {
   const [savePanel, setSavePanel] = useState<HTMLDivElement | null>(null);
   const [saveAttention, setSaveAttention] = useState(false);
   const account = user?.uid ?? null;
+  const push = useBrowserPush(user ?? null, online, checkingSession);
   const avatar = user?.photoURL;
   const accountLabel = user ? 'Profile' : 'Sign In';
   const [saveVersion, setSaveVersion] = useState(0);
@@ -224,6 +226,14 @@ function App() {
       {panel === 'settings' && (
         <AccessibilitySettings value={access} onChange={setAccess} onClose={closePanel}>
           <GameSettings games={games} activeSlug={activeGame?.slug} />
+          {push.available && !checkingSession && <section aria-label="Browser notifications">
+            <h3>Browser notifications</h3>
+            <p>Get match updates on this browser when Arcade is in the background.</p>
+            <button type="button" disabled={push.busy || !online} onClick={push.toggle}>
+              {push.enabled ? 'Turn off on this browser' : 'Turn on for this browser'}
+            </button>
+            {push.message && <p role="status">{push.message}</p>}
+          </section>}
         </AccessibilitySettings>
       )}
       {panel === 'account' && (

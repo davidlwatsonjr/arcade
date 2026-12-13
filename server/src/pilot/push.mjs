@@ -41,12 +41,8 @@ export function createPushService(db, messaging, origin) {
           if (Date.now() - updated >= deviceAge) return;
           await messaging.send({
             token,
-            notification: { title: 'Arcade', body: 'There’s an update in one of your matches.' },
-            webpush: {
-              fcmOptions: { link: url },
-              headers: { TTL: '3600' },
-              notification: { tag: 'arcade-' + match.id, icon: '/icon-192.png' },
-            },
+            data: { url },
+            webpush: { headers: { TTL: '3600' } },
           });
         } catch (error) {
           if (invalidRegistration.has(error.code)) {

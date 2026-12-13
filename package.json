@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/build-seo.mjs && node scripts/build-pwa.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/build-seo.mjs && node scripts/build-push-worker.mjs && node scripts/build-pwa.mjs",
     "preview": "vite preview",
     "test": "vitest run --exclude \"server/**\"",
     "verify:offline": "node scripts/verify-offline.mjs",
