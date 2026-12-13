@@ -4,7 +4,11 @@ Use the [active roadmap](ROADMAP.md) for the current execution order. Its number
 
 ## Current restart point
 
-Browser push is next. The public Web Push certificate is available. Verify Cloud Run can send via Firebase Cloud Messaging, then implement opt-in and validate delivery. Signed-in Reversi recovery can run in parallel.
+Browser push is implemented and deployed. Use **Settings → Gameplay → Browser notifications** to opt in or out. Automatic Cloud Run deployment on a main push succeeded in [run 49078333992](https://github.com/davidlwatsonjr/arcade/actions/runs/49078333992), and the Pages release succeeded in [run 49078334065](https://github.com/davidlwatsonjr/arcade/actions/runs/49078334065). The 194 frontend tests, 15 API tests, production build, offline verification and local browser permission-denial check passed. Keep Phase 2 paused while production push acceptance is open.
+
+To resume Phase 1, opt in with a supported browser on a real device, background Arcade, and have an opponent join or move. Check that the notification opens the correct match. Repeat with two opted-in devices for the same signed-in account, one opted-out device and revoked browser permission. Check that retries do not create extra notices and in-app updates remain visible. If registration cannot reach Firebase, confirm notification permission and service worker support. The live API accepted opt-out. A validate-only request with a deliberately invalid registration returned HTTP 503, so Cloud Messaging send access is unconfirmed. For registration failures, inspect the Cloud Run log entry Arcade push registration check failed, then check the Arcade project’s Cloud Messaging API and the Cloud Run runtime account’s `cloudmessaging.messages.create` permission.
+
+Push is best effort. Only committed opponent events trigger it, and the notification tag groups updates to the same match. A brief push deadline protects the move response. The in-app event remains the source of truth if delivery fails. Firestore stores registrations by token digest. Sign-out and opt-out remove the binding when online, and the backend ignores registrations older than 30 days. Token values must stay out of application logs.
 
 ## Recently shipped and verified
 
