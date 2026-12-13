@@ -1,8 +1,12 @@
 # Arcade — Project Handoff and Current Status
 
-Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities, dependencies and release gates. Phases 3 through 6 are approved in sequence. Phase 3 is live and production-verified.
+Use the [active roadmap](ROADMAP.md) for the current execution order. Its numbering starts with remaining work. This handoff retains completed release and test evidence under the original phase numbers.
 
-## Phase 1 evidence
+## Current restart point
+
+Start with Phase 1 in the active roadmap. Verify linked Google and email-link recovery across browsers and signed-in notification read-state sync across devices. All Games fuzzy search can run in parallel. Browser push follows the account checks.
+
+## Original Phase 1 evidence
 
 - Production verified on December 12 in two isolated guest browsers and through the live API. Both Tic-Tac-Toe and Connect Four passed creation, invitation, join, moves through a win, reload and seat recovery, rematch, and resign. Guest lists returned HTTP 200 and each participant could list both game titles. The previous release was [48940122578](https://github.com/davidlwatsonjr/arcade/actions/runs/48940122578).
 - Additional production verification used two 390px mobile-emulated Chromium contexts with both matches open at the same time. The guest went offline before an opponent move and regained an enabled board after reconnect in 431 ms in Tic-Tac-Toe and 299 ms in Connect Four. These are two observations. A keyboard Enter check opened the lobby list and found both titles. A later production smoke check reopened a saved solo Tic-Tac-Toe board while two live matches were active.
@@ -10,11 +14,11 @@ Updated December 12, 2026. The [numbered roadmap](ROADMAP.md) defines priorities
 - The manual run found that other devices stayed on the completed board when one player started a rematch. The fix advances live viewers to the active rematch. Completed history remains accessible and offers Open rematch. Production browser checks covered both games and a second tab for the same player. [Rematch deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49020516054)
 - Representative production latency, error-rate and cost measurements remain open. A production contention check passed for competing joins, invite reuse, participant visibility, equivalent retries, stale moves and pending invitation cancellation. A local rule check passed immediately before and after the 48-hour invite expiry. The elapsed-time boundary has no live measurement.
 
-## Phase 2 implementation
+## Original Phase 2 implementation
 
 - The lobby's Multiplayer matches control and the game's My matches control share MatchList. Your turn appears first, then Waiting, with a collapsible Finished section. Each sorts newest first and shows the title, opponent, result or turn, and local activity timestamp. A rematch opens as a separate active match while the prior result remains in Finished.
 - Existing API data supports the change without schema migration or new endpoints. The presentation uses the two existing rules engines to distinguish a scored win from resignation and matches the API's deterministic successor ID to mark “Rematch started.” The Phase 2 regression covers this existing contract. Future expansion to other result or rematch models should supply explicit server metadata.
-## Phase 3 release status
+## Original Phase 3 release status
 
 Phase 3 removal, resignation and invitation cancellation passed local browser testing. Ten API tests passed, including cancellation, per-player visibility, stale revisions and repeated requests. The frontend build and offline checks passed. Hiding is per player and preserves the opponent’s history and rematch markers. Hidden matches remain reachable by existing direct links for participants. Restore and retention policy remain open.
 
@@ -24,13 +28,13 @@ The automatic API rollout and the Pages deployment succeeded. Production smoke t
 
 - Local Phase 2 checks passed production build and offline verification, 189 frontend unit tests, all 20 browser tests and the targeted match-list axe scan. One earlier run timed out in the existing Chess AI test under concurrent load, then passed on rerun. The broader accessibility audit still reports its existing baseline findings. The API suite passed all seven tests. The [Phase 2 Pages deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49016436806) passed build, CI and deploy. Live Chromium at mobile width verified the lobby and game lists, collapsible history, both resignation labels, rematch status and direct navigation. Phase 2 is complete.
 
-## Phase 4 release and Phase 5 gate
+## Original Phase 4 and 5 release evidence
 
 Production API and browser checks covered opponent move and join events, read acknowledgement, and turn counts. The live API also passed resignations, rematch events and retry deduplication. Local Firestore transaction tests verified that read state persists without incrementing the board revision. Signed-in cross-device read state still needs a live two-device check.
 
 The multiplayer lobby shows unread updates separately from matches that need a turn. Opening the relevant board acknowledges visible updates through the current event revision. Recipient visibility and read state are stored server-side. The lobby refreshes every eight seconds while expanded and every 20 seconds while collapsed for known players. Each match keeps its 16 most recent events. Guest browser identity stays local. Shared invitation URLs still travel outside Arcade and have no recipient account until accepted. Rematches notify the opponent when the new round starts.
 
-The Firebase settings were confirmed and the production build now defaults VITE_ARCADE_EMAIL_LINK_ENABLED to true. A repository variable set to false disables the feature on the next Pages build. The live sign-in form and callback passed browser checks with mocked Firebase responses, including fresh-browser email entry and expired-link handling. Real email delivery and sign-in were confirmed in the dedicated project. Same-account linking and cross-device recovery of existing cloud saves and multiplayer matches still need sign-off. Phase 6 browser push remains queued behind that gate. [Email-link deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49024173348)
+The Firebase settings were confirmed and the production build now defaults VITE_ARCADE_EMAIL_LINK_ENABLED to true. A repository variable set to false disables the feature on the next Pages build. The live sign-in form and callback passed browser checks with mocked Firebase responses, including fresh-browser email entry and expired-link handling. Real email delivery and sign-in were confirmed in the dedicated project. Same-account linking and cross-device recovery of existing cloud saves and multiplayer matches still need sign-off. Browser push remains queued behind the account acceptance checks. [Email-link deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49024173348)
 
 For live acceptance, open Profile while signed in with Google and select Add email sign-in. Open the email link in that signed-in browser to link it to the existing account. Then open a fresh browser, choose Email me a sign-in link, complete sign-in and confirm the same saves and matches are present. Record the result without sharing the email link.
 
