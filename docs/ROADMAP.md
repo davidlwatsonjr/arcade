@@ -16,14 +16,14 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## 3. Browser push notifications — Medium
 
-- **Status.** Awaiting Cloud Messaging setup. Retrieve the public Web Push certificate for the dedicated Firebase project and verify that the Cloud Run runtime can send via FCM.
+- **Status.** The public Web Push certificate is available. Cloud Run send access, implementation and delivery verification are pending.
 - **Scope.** Add explicit opt-in, match deep links, mute preferences and device-level subscription management. Keep in-app notifications available across permission states.
 - **Decisions.** Select transport, supported browsers and installed-PWA behavior, privacy defaults and subscription rebinding.
 - **Completion gate.** Verify delivery and deduplication, unsubscribe, multi-device routing and graceful handling of denied or revoked permissions in production.
 
 ## 4. Expand two-player multiplayer — Medium
 
-- **Status.** Reversi server rules are on main and passed 14 API tests. The push workflow skipped deployment. Run the API workflow on main, verify match creation, and release the frontend after that check.
+- **Status.** Reversi API deployed. A 60-move production guest match passed, including forced pass, scoring, reload and rematch. The frontend is on main. Signed-in browser recovery remains to be verified.
 - **Scope.** Reuse server authority, invites, match lists, lifecycle, reconnect and notifications. Consider Mancala, Ultimate Tic-Tac-Toe, Checkers, Chess and Chinese Checkers next. Backgammon, Farkle and Yahtzee need server-owned randomness and turn sequencing.
 - **Completion gate.** Reversi passes rules and full production workflow checks. Apply the same gate to later games.
 
