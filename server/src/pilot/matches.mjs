@@ -1,4 +1,5 @@
 import { randomUUID, createHash } from 'node:crypto';
+import { openingBoard, playReversi } from './reversi.mjs';
 
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export function reject(status, message) { throw Object.assign(new Error(message), { status }); }
@@ -17,9 +18,9 @@ export function listMatches(matches, uid) {
   }));
 }
 export function newMatch(game, uid, name, invite) {
-  if (!['tic-tac-toe','connect-four'].includes(game)) reject(400,'Choose a supported game.');
-  const width = game === 'connect-four' ? 7 : 3;
-  return { id: randomUUID(), game, width, board: Array(width === 7 ? 42 : 9).fill(0),
+  if (!['tic-tac-toe','connect-four','reversi'].includes(game)) reject(400,'Choose a supported game.');
+  const width = game === 'reversi' ? 8 : game === 'connect-four' ? 7 : 3;
+  return { id: randomUUID(), game, width, board: game === 'reversi' ? openingBoard() : Array(width === 7 ? 42 : 9).fill(0),
     seats: [uid], names: [nickname(name)], invite: digest(invite), turn: 1, outcome: null,
     revision: 0, receipts: [], created: Date.now(), updated: Date.now() };
 }
@@ -72,7 +73,10 @@ export function change(m, uid, action) {
         m.outcome = m.seats.length === 1 ? 'cancelled' : 3 - seat;
         m.invite = null;
         m.updated = Date.now();
-        if (m.seats.length === 2) event = 'resigned';
+        if (m.seats.length === 2) {
+          m.finishReason = 'resigned';
+          event = 'resigned';
+        }
       }
       (m.hiddenFor ??= []).push(uid);
       m.receipts.push(uid + ':' + action.actionId);
@@ -83,28 +87,35 @@ export function change(m, uid, action) {
     if (m.outcome !== null || Date.now()-m.updated > 30*day) reject(409,'This match has ended.');
     if (action.type === 'resign') {
       m.outcome = m.seats.length === 1 ? 'cancelled' : 3-seat;
-      if (m.seats.length === 2) event = 'resigned';
+      if (m.seats.length === 2) {
+        m.finishReason = 'resigned';
+        event = 'resigned';
+      }
     }
     else {
       if (action.type !== 'move' || m.seats.length !== 2 || seat !== m.turn) reject(409,'Wait for your turn.');
-      const w=m.width, target=action.target;
-      if (!Number.isInteger(target) || target<0 || target >= (w===3 ? 9 : w)) reject(400,'Invalid move.');
-      let cell=target;
-      if(w===7) while(cell+w<m.board.length && !m.board[cell+w]) cell+=w;
-      if(m.board[cell]) reject(409,'That move is unavailable.');
-      m.board[cell]=seat;
-      for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
-        let run=1;
-        for(const sign of [-1,1]) {
-          let x=cell%w+dx*sign,y=Math.floor(cell/w)+dy*sign;
-          while(x>=0 && x<w && y>=0 && y<m.board.length/w && m.board[y*w+x]===seat){
-            run++; x+=dx*sign; y+=dy*sign;
+      if (m.game === 'reversi') {
+        if (!playReversi(m, action.target, seat)) reject(409, 'That move is unavailable.');
+      } else {
+        const w=m.width, target=action.target;
+        if (!Number.isInteger(target) || target<0 || target >= (w===3 ? 9 : w)) reject(400,'Invalid move.');
+        let cell=target;
+        if(w===7) while(cell+w<m.board.length && !m.board[cell+w]) cell+=w;
+        if(m.board[cell]) reject(409,'That move is unavailable.');
+        m.board[cell]=seat;
+        for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
+          let run=1;
+          for(const sign of [-1,1]) {
+            let x=cell%w+dx*sign,y=Math.floor(cell/w)+dy*sign;
+            while(x>=0 && x<w && y>=0 && y<m.board.length/w && m.board[y*w+x]===seat){
+              run++; x+=dx*sign; y+=dy*sign;
+            }
           }
+          if(run >= (w===3 ? 3 : 4)) m.outcome=seat;
         }
-        if(run >= (w===3 ? 3 : 4)) m.outcome=seat;
+        if(m.outcome===null && m.board.every(Boolean)) m.outcome='draw';
+        m.turn=3-seat;
       }
-      if(m.outcome===null && m.board.every(Boolean)) m.outcome='draw';
-      m.turn=3-seat;
       event = m.outcome === null ? 'moved' : 'finished';
     }
     m.receipts.push(uid + ':' + action.actionId);
