@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // EXAMPLE ONLY; never apply to a shared Firestore database.
+    // API uses Admin SDK, authenticates Firebase ID tokens and scopes user saves.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

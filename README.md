@@ -49,6 +49,8 @@ Each new game is self-contained under `src/games/<game>/`, with its own `engine.
 
 Commits are grouped per game (`feat(connect-four)`, `feat(checkers)`, `feat(dominoes)`, `feat(solitaire)`, `feat(hearts)`, `feat(chess)`), followed by separate lobby integration commits. Additional fixes are committed independently.
 
+The Cloud Run API lives in [server](server/README.md), with independent checks and deployment.
+
 ## Local development
 
 ```sh

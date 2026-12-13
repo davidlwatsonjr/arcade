@@ -1,0 +1,60 @@
+import { randomBytes } from 'node:crypto';
+import { change, digest, listMatches, newMatch, recordMatchEvent, reject, rematchId, view } from './matches.mjs';
+
+export function matchHandler(store, origin, verifyAccount) {
+  return async(req,res)=>{
+    function send(status,value){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(value));}
+    try {
+      if(req.headers.origin && req.headers.origin!==origin) reject(403,'Origin unavailable.');
+      res.setHeader('Access-Control-Allow-Origin',origin);
+      res.setHeader('Access-Control-Allow-Headers','Authorization,Content-Type,If-None-Match');
+      res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');
+      if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
+      const auth=req.headers.authorization??'';
+      let uid;
+      if(/^Guest [a-f0-9]{64}$/.test(auth)) uid='guest-'+digest(auth.slice(6));
+      else if(auth.startsWith('Bearer ') && verifyAccount) uid='account-'+await verifyAccount(auth.slice(7));
+      else reject(401,'Player identity unavailable.');
+      const path=new URL(req.url,'http://localhost').pathname.replace(/^\/v1\/pilot/, '');
+      if(path==='/matches' && req.method==='GET') return send(200,listMatches(await store.list(uid),uid));
+      const route=/^\/matches\/([a-f0-9-]{36})$/.exec(path);
+      if(route && req.method==='GET'){
+        const id=route[1], current=view(await store.get(id),uid);
+        const since=req.headers['if-none-match'];
+        if(since!==String(current.revision) || !store.watch) return send(200,current);
+        // A bounded wait closes on change, disconnect, or timeout. Revalidate seat on every response.
+        let stop=()=>{}, timer;
+        const cleanup=()=>{clearTimeout(timer);stop();};
+        res.once('close',cleanup);
+        timer=setTimeout(()=>{cleanup();send(200,current);},20000);
+        stop=store.watch(id,m=>{
+          if(res.destroyed || res.writableEnded || m.revision===current.revision)return;
+          cleanup();send(200,view(m,uid));
+        },()=>{cleanup();if(!res.destroyed && !res.writableEnded)send(503,{error:'Refresh unavailable.'});});
+        return;
+      }
+      if(req.method!=='POST'||(!route && path!=='/matches')) reject(404,'Unavailable.');
+      let body='';
+      for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>4096)reject(413,'Request too large.');}
+      let a;try{a=JSON.parse(body)}catch{reject(400,'Invalid request.');}
+      if(!a || typeof a!=='object')reject(400,'Invalid request.');
+      if(!route){
+        const invite=randomBytes(24).toString('hex');
+        const m=newMatch(a.game,uid,a.name,invite);
+        await store.create(m);return send(201,{...view(m,uid),invite});
+      }
+      if(a.type==='rematch'){
+        const old=await store.get(route[1]);view(old,uid);
+        if(old.outcome===null || old.seats.length!==2)reject(409,'Finish the match first.');
+        const next=newMatch(old.game,uid,old.names[old.seats.indexOf(uid)],'');
+        // One rematch for each completed match, including simultaneous requests.
+        next.id=rematchId(old.id);
+        next.seats=[...old.seats].reverse();next.names=[...old.names].reverse();next.invite=null;
+        recordMatchEvent(next, uid, 'rematch');
+        const result=await store.rematch(next);return send(200,view(result,uid));
+      }
+      const updated=await store.update(route[1],m=>change(m,uid,a));
+      send(200,view(updated,uid));
+    } catch(e){send(e.status??500,{error:e.status?e.message:'Match service unavailable.'});}
+  };
+}

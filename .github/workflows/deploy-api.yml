@@ -1,0 +1,75 @@
+name: Test and deploy Arcade API
+
+on:
+  pull_request:
+    paths:
+      - 'server/**'
+      - '.github/workflows/deploy-api.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run check
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.ARCADE_API_DEPLOY_ENABLED == 'true'))
+    needs: test
+    runs-on: ubuntu-latest
+    environment: arcade-api-production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: arcade-api-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify deployment settings
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          RUNTIME_SA: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+        run: |
+          for name in WIF_PROVIDER DEPLOY_SA RUNTIME_SA; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing deployment configuration: $name" >&2
+              exit 1
+            fi
+          done
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: davidlwatsonjr-arcade
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Deploy to Cloud Run
+        env:
+          RUNTIME_SA: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+        run: |
+          gcloud run deploy arcade-api \
+            --project=davidlwatsonjr-arcade \
+            --region=us-east1 \
+            --source=server \
+            --service-account="$RUNTIME_SA" \
+            --allow-unauthenticated \
+            --min-instances=0 --max-instances=2 \
+            --concurrency=40 --memory=512Mi \
+            --update-env-vars="PILOT_ENABLED=true,FIREBASE_PROJECT_ID=davidlwatsonjr-arcade,CORS_ORIGINS=https://arcade.davidlwatsonjr.com"
