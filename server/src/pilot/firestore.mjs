@@ -7,6 +7,8 @@ export function createMatchStore(db){
       tx.create(ref,m);return track ? {match:m, changed:true} : m;}),
     create:m=>matches.doc(m.id).create(m),update:(id,change,track=false)=>db.runTransaction(async tx=>{
       const ref=matches.doc(id), before=read(await tx.get(ref)), revision=before.revision, readThrough=before.readThrough, m=change(before);
-      if(m.revision!==revision || m.readThrough!==readThrough)tx.set(ref,m);return m;
+      const changed=m.revision!==revision;
+      if(changed || m.readThrough!==readThrough)tx.set(ref,m);
+      return track ? {match:m,changed} : m;
     })};
 }

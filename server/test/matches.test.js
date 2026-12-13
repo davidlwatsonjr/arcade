@@ -138,3 +138,27 @@ test('notification reads persist in a Firestore transaction without changing the
   assert.equal(stored.revision, game.revision);
   assert.deepEqual(view(stored, 'account-host').notifications, []);
 });
+
+test('push-enabled match writes return the committed match and only flag new revisions', async () => {
+  const { createMatchStore } = await import('../src/pilot/firestore.mjs');
+  let stored = newMatch('tic-tac-toe', 'host', 'Host', 'invite');
+  const store = createMatchStore({
+    collection: () => ({ doc: () => ({}) }),
+    runTransaction: fn => fn({
+      get: async () => ({ exists: true, data: () => structuredClone(stored) }),
+      set: (_ref, match) => { stored = structuredClone(match); },
+    }),
+  });
+  const join = { type: 'join', invite: 'invite', name: 'Guest' };
+  const joined = await store.update(stored.id, match => change(match, 'guest', join), true);
+  assert.equal(joined.changed, true);
+  assert.deepEqual(view(joined.match, 'guest').names, ['Host', 'Guest']);
+  const retried = await store.update(stored.id, match => change(match, 'guest', join), true);
+  assert.equal(retried.changed, false);
+  assert.equal(retried.match.revision, joined.match.revision);
+  const read = await store.update(stored.id, match => change(match, 'host', {
+    type: 'markRead', through: joined.match.revision,
+  }), true);
+  assert.equal(read.changed, false);
+  assert.deepEqual(view(read.match, 'host').notifications, []);
+});
