@@ -1,3 +1,4 @@
+import './emailLink.css';
 import { useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import { emailLinkError, sendArcadeEmailLink } from './emailLink';
@@ -22,8 +23,8 @@ export default function EmailLinkForm({ user }: { user: User | null }) {
   }
 
   if (user && (!user.emailVerified || !user.email || user.providerData.some(provider => provider.providerId === 'password'))) return null;
-  return <form onSubmit={event => void send(event)}>
-    {!user && <label>Email address <input type="email" required autoComplete="email"
+  return <form className="email-link-form" onSubmit={event => void send(event)}>
+    {!user && <label className="email-link-field">Email address <input type="email" required autoComplete="email"
       value={email} onChange={event => setEmail(event.target.value)} /></label>}
     <p><button type="submit" disabled={busy}>{busy ? 'Sending…' : user ? 'Add email sign-in' : 'Email me a sign-in link'}</button></p>
     <p role="status">{status}</p>

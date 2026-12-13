@@ -1,0 +1,25 @@
+.email-link-form {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+  margin-block-start: .75rem;
+}
+
+.email-link-form .email-link-field {
+  display: grid;
+  gap: .35rem;
+  margin-block-end: .75rem;
+}
+
+.email-link-field input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: .55rem .75rem;
+  border: 1px solid #a694cc;
+  border-radius: 8px;
+  background: #24213a;
+  color: #f4edff;
+  font: inherit;
+  font-size: max(1em, 16px);
+}

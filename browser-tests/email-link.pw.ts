@@ -37,3 +37,25 @@ test('a fresh browser asks for email before exchanging the action code', async (
   await expect(page).toHaveURL(/\/auth\/email-link\/$/);
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
 });
+
+for (const width of [320, 1280]) {
+  test('email fields fit the form at ' + width + 'px', async ({ page }) => {
+    test.skip(process.env.VITE_ARCADE_EMAIL_LINK_ENABLED !== 'true', 'Run against a build with email links explicitly enabled.');
+    await page.setViewportSize({ width, height: 800 });
+    async function expectUsableField() {
+      const field = page.getByRole('textbox', { name: 'Email address' });
+      await expect(field).toBeVisible();
+      const box = (await field.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(200);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+
+    await page.goto('/games/connect-four/');
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await expectUsableField();
+    await page.goto('/auth/email-link/?mode=signIn&oobCode=layout-fixture&apiKey=local-test');
+    await expectUsableField();
+  });
+}

@@ -1,3 +1,4 @@
+import './emailLink.css';
 import { useState, type FormEvent } from 'react';
 import { isSignInWithEmailLink } from 'firebase/auth';
 import { arcadeAuth } from './session';
@@ -31,9 +32,9 @@ export default function EmailLinkPage({ url }: { url: string }) {
   return <main className="shell">
     <h1>{purpose === 'link' ? 'Add email sign-in' : 'Sign in to Arcade'}</h1>
     {complete ? <p role="status">{purpose === 'link' ? 'Email sign-in has been added to your account.' : 'You’re signed in.'}</p>
-      : valid ? <form onSubmit={event => void finish(event)}>
+      : valid ? <form className="email-link-form" onSubmit={event => void finish(event)}>
         <p>Confirm the address that received the link.</p>
-        <label>Email address <input type="email" autoComplete="email" required value={email}
+        <label className="email-link-field">Email address <input type="email" autoComplete="email" required value={email}
           onChange={event => setEmail(event.target.value)} disabled={busy} /></label>
         {' '}<button className="access-settings" disabled={busy}>{busy ? 'Working…' : 'Continue'}</button>
         {feedback && <p role="alert">{feedback}</p>}
