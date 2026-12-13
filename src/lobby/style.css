@@ -8,3 +8,12 @@
 .lobby-library.list-layout .game-card{grid-template-columns:48px minmax(0,1fr) 44px}
 .lobby-library.list-layout .pin-game{grid-column:3;grid-row:1;position:relative;right:auto;top:auto;width:44px;height:44px}
 @media(max-width:480px){.lobby-library.list-layout .game-card{grid-template-columns:40px minmax(0,1fr) 44px}.lobby-library.list-layout .pin-game,.lobby-library.grid-layout .pin-game{min-width:44px;min-height:44px;width:44px;height:44px}.lobby-library.grid-layout .game-icon{margin-right:35px}}
+
+.lobby-search{margin-bottom:12px}
+.lobby-search label{display:block;margin-bottom:6px}
+.lobby-search > div{display:flex;gap:8px;max-width:32rem}
+.lobby-search input,.lobby-search button{min-height:44px;padding:8px 12px;border:1px solid #77658e;border-radius:8px;background:#28243c;color:#f4edff;font:inherit}
+.lobby-search input{flex:1;min-width:0;width:100%}
+.lobby-search input::-webkit-search-cancel-button{display:none}
+.lobby-search :focus-visible{outline:3px solid #e7d4ff;outline-offset:2px}
+.lobby-search-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
