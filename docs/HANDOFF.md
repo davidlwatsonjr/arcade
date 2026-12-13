@@ -4,9 +4,9 @@ Use the [active roadmap](ROADMAP.md) for the current execution order. Its number
 
 ## Current restart point
 
-Start with Phase 1 in the active roadmap. Verify linked Google and email-link recovery across browsers and signed-in notification read-state sync across devices. All Games fuzzy search can run in parallel. Browser push follows the account checks.
+Start with Phase 1 in the active roadmap. Verify linked Google and email-link recovery across browsers and signed-in notification read-state sync across devices. All Games fuzzy search can run in parallel. The account checks are complete. All Games fuzzy search is next on the active roadmap, with browser push ready for planning.
 
-Phase 1 production API acceptance passed on the dedicated project. Two independent Firebase sign-ins for a disposable account recovered the same UID, save and two matches. Reading one match's update in one session cleared that unread event in the other, preserved the Your turn state, and left the second match unread. The real Google-to-email-link flow and two-browser lobby check remain open.
+Phase 1 production API acceptance passed on the dedicated project. Two independent Firebase sign-ins for a disposable account recovered the same UID, save and two matches. Reading one match's update in one session cleared that unread event in the other, preserved the Your turn state, and left the second match unread. The owner confirmed the real Google-to-email-link flow, recovery in a fresh browser, and the two-browser unread indicator check passed. Phase 1 is complete.
 
 ## Original Phase 1 evidence
 
@@ -36,7 +36,7 @@ Production API and browser checks covered opponent move and join events, read ac
 
 The multiplayer lobby shows unread updates separately from matches that need a turn. Opening the relevant board acknowledges visible updates through the current event revision. Recipient visibility and read state are stored server-side. The lobby refreshes every eight seconds while expanded and every 20 seconds while collapsed for known players. Each match keeps its 16 most recent events. Guest browser identity stays local. Shared invitation URLs still travel outside Arcade and have no recipient account until accepted. Rematches notify the opponent when the new round starts.
 
-The Firebase settings were confirmed and the production build now defaults VITE_ARCADE_EMAIL_LINK_ENABLED to true. A repository variable set to false disables the feature on the next Pages build. The live sign-in form and callback passed browser checks with mocked Firebase responses, including fresh-browser email entry and expired-link handling. Real email delivery and sign-in were confirmed in the dedicated project. Same-account linking and cross-device recovery of existing cloud saves and multiplayer matches still need sign-off. Browser push remains queued behind the account acceptance checks. [Email-link deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49024173348)
+The Firebase settings were confirmed and the production build now defaults VITE_ARCADE_EMAIL_LINK_ENABLED to true. A repository variable set to false disables the feature on the next Pages build. The live sign-in form and callback passed browser checks with mocked Firebase responses, including fresh-browser email entry and expired-link handling. Real email delivery and sign-in were confirmed in the dedicated project. Same-account linking and cross-device recovery of existing cloud saves and multiplayer matches passed the owner’s production checks. Browser push remains queued behind the account acceptance checks. [Email-link deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49024173348)
 
 For live acceptance, open Profile while signed in with Google and select Add email sign-in. Open the email link in that signed-in browser to link it to the existing account. Then open a fresh browser, choose Email me a sign-in link, complete sign-in and confirm the same saves and matches are present. Record the result without sharing the email link.
 
