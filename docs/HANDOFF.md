@@ -6,6 +6,8 @@ Use the [active roadmap](ROADMAP.md) for the current execution order. Its number
 
 Start with Phase 1 in the active roadmap. Verify linked Google and email-link recovery across browsers and signed-in notification read-state sync across devices. All Games fuzzy search can run in parallel. Browser push follows the account checks.
 
+Phase 1 production API acceptance passed on the dedicated project. Two independent Firebase sign-ins for a disposable account recovered the same UID, save and two matches. Reading one match's update in one session cleared that unread event in the other, preserved the Your turn state, and left the second match unread. The real Google-to-email-link flow and two-browser lobby check remain open.
+
 ## Original Phase 1 evidence
 
 - Production verified on December 12 in two isolated guest browsers and through the live API. Both Tic-Tac-Toe and Connect Four passed creation, invitation, join, moves through a win, reload and seat recovery, rematch, and resign. Guest lists returned HTTP 200 and each participant could list both game titles. The previous release was [48940122578](https://github.com/davidlwatsonjr/arcade/actions/runs/48940122578).
