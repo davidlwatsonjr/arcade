@@ -4,11 +4,13 @@ Use the [active roadmap](ROADMAP.md) for the current execution order. Its number
 
 ## Current restart point
 
-Phase 2 fuzzy title search shipped in [Pages run 49074187625](https://github.com/davidlwatsonjr/arcade/actions/runs/49074187625). The mobile browser check covered offline filtering, the empty state and keyboard clearing.
+Browser push is next. The public Web Push certificate is available. Verify Cloud Run can send via Firebase Cloud Messaging, then implement opt-in and validate delivery. Signed-in Reversi recovery can run in parallel.
 
-The dedicated Firebase project's public Web Push certificate is available. Phase 3 resumes with implementation and verification of Cloud Messaging send access for the Cloud Run runtime.
+## Recently shipped and verified
 
-The Phase 4 Reversi API deployed in [run 49075027261](https://github.com/davidlwatsonjr/arcade/actions/runs/49075027261). A full 60-move guest game against production verified invitation, reload, forced pass, scoring and rematch. The frontend is on main under [Pages run 49075240062](https://github.com/davidlwatsonjr/arcade/actions/runs/49075240062). The owner set ARCADE_API_DEPLOY_ENABLED to true. Verify automatic API deployment on the next backend change and signed-in Reversi recovery in production.
+All Games fuzzy title search shipped in [Pages run 49074187625](https://github.com/davidlwatsonjr/arcade/actions/runs/49074187625). The mobile browser check covered offline filtering, the empty state and keyboard clearing.
+
+The Phase 4 Reversi API deployed in [run 49075027261](https://github.com/davidlwatsonjr/arcade/actions/runs/49075027261). A full 60-move guest game against production verified invitation, reload, forced pass, scoring and rematch. Two mobile-sized browser sessions verified guest create, invite, join, move and reload. The frontend shipped in [Pages run 49075240062](https://github.com/davidlwatsonjr/arcade/actions/runs/49075240062). The owner set ARCADE_API_DEPLOY_ENABLED to true. Verify automatic API deployment on the next backend change and signed-in Reversi recovery in production.
 
 Phase 1 production API acceptance passed on the dedicated project. Two independent Firebase sign-ins for a disposable account recovered the same UID, save and two matches. Reading one match's update in one session cleared that unread event in the other, preserved the Your turn state, and left the second match unread. The owner confirmed the real Google-to-email-link flow, recovery in a fresh browser, and the two-browser unread indicator check passed. Phase 1 is complete.
 
