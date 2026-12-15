@@ -2,6 +2,11 @@ import { winner, type Player } from '../games/connect-four/engine';
 import { outcome, type Cell } from '../games/tic-tac-toe/logic';
 import type { Match } from './client';
 
+export function needsMove(match: Match) {
+  return match.outcome === null && match.names.length === 2 &&
+    (match.turn === match.seat || (match.turn === 0 && match.choice === null));
+}
+
 export function matchStatus(match: Match) {
   if (match.outcome === 'cancelled') return 'Invitation cancelled';
   if (match.outcome === 'draw') return 'Draw';
@@ -20,7 +25,7 @@ export function matchStatus(match: Match) {
     return won ? 'You won' : 'You lost';
   }
   if (match.names.length === 1) return 'Invitation pending';
-  return match.turn === match.seat ? 'Your turn' : 'Waiting for opponent';
+  return needsMove(match) ? 'Your turn' : 'Waiting for opponent';
 }
 
 export function groupMatches(matches: readonly Match[]) {
@@ -29,7 +34,7 @@ export function groupMatches(matches: readonly Match[]) {
   };
   for (const match of [...matches].sort((a, b) => b.updated - a.updated || a.id.localeCompare(b.id))) {
     const group = match.outcome !== null ? 'Finished'
-      : match.names.length === 2 && match.seat === match.turn ? 'Your turn' : 'Waiting';
+      : needsMove(match) ? 'Your turn' : 'Waiting';
     groups[group].push(match);
   }
   return groups;

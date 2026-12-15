@@ -1,3 +1,4 @@
+import { ChoiceButtons, GuessBoard, choices } from '../games/hidden-rounds/Games';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
@@ -101,7 +102,9 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
     void poll();window.addEventListener('online',poll);document.addEventListener('visibilitychange',poll);
     return()=>{done=true;controller?.abort();clearTimeout(timer);window.removeEventListener('online',poll);document.removeEventListener('visibilitychange',poll);};
   },[request,id,invite,showList,game,open]);
-  async function act(type:string,target?:number){
+  const [wordEntry, setWordEntry] = useState('');
+  useEffect(() => setWordEntry(''), [id]);
+  async function act(type:string,target?:number|string){
     if(busy)return;setBusy(true);setError('');
     try{
       if(!user)localStorage.setItem('arcade:match-name',name);
@@ -135,11 +138,23 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
     {m?<section><h2>{titles[m.game]}</h2><p>{m.names.join(' vs ')} · <span role="status">{matchStatus(m)}</span></p>
       {m.names.length===1 && !m.outcome && link&&<><label>Invite link <input readOnly value={link} onFocus={e=>e.target.select()}/></label><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopied(true);}catch{setError('Select and copy the invite link above.');}}}>{copied?'Copied':'Copy invite link'}</button></>}
       {reversi && <p>Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length} · You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
-      <div className={reversi ? "match-board reversi-match-grid" : m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
+      {m.game === 'hangman' ? (m.word ? <GuessBoard word={m.word} guesses={m.guesses ?? []}
+        disabled={!online || busy || m.outcome !== null || m.turn !== m.seat}
+        guess={letter => void act('move', letter)} /> : m.names.length === 2 && m.seat === 1 && m.outcome === null &&
+        <form onSubmit={event => { event.preventDefault(); void act('move', wordEntry.trim().toUpperCase()); }}>
+          <label>Secret word <input value={wordEntry} autoComplete="off" maxLength={20}
+            onChange={event => setWordEntry(event.target.value)} /></label>
+          <button type="submit" disabled={!online || busy || !/^[A-Za-z]{3,20}$/.test(wordEntry.trim())}>Set word</button>
+        </form>) : m.game === 'rock-paper-scissors' ? <>
+          {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || m.choice != null}
+            choose={choice => void act('move', choice)} />}
+          {m.choice != null && <p>You chose {choices[m.choice]}.</p>}
+          {m.revealedChoices && <p>Opponent chose {choices[m.revealedChoices[3 - m.seat]]}.</p>}
+        </> : <div className={reversi ? "match-board reversi-match-grid" : m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
         {m.board.map((cell,i)=><button key={i} className={reversi ? "reversi-match-cell p"+cell : m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((reversi ? ['empty','lavender disc','gold disc'] : m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
           disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
-      </div>
+      </div>}
       {!m.outcome&&<button disabled={!online||busy} onClick={()=>{if(confirm('End this match?'))void act('resign');}}>Resign</button>}
       {m.outcome !== null && m.names.length === 2 && (
         successor?.previous === id

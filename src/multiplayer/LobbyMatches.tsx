@@ -1,3 +1,4 @@
+import { needsMove } from './matchPresentation';
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { hasMatchIdentity, requestMatches, titles, type Match } from './client';
@@ -38,7 +39,7 @@ export default function LobbyMatches({ user }: { user: User | null }) {
     void refresh();
     document.addEventListener('visibilitychange', refresh);
     const unread = matches?.reduce((count, match) => count + (match.notifications?.length ?? 0), 0) ?? 0;
-  const yourTurn = matches?.filter(match => match.outcome === null && match.names.length === 2 && match.seat === match.turn).length ?? 0;
+  const yourTurn = matches?.filter(needsMove).length ?? 0;
 
   return () => {
       controller?.abort();
@@ -48,7 +49,7 @@ export default function LobbyMatches({ user }: { user: User | null }) {
   }, [open, user]);
 
   const unread = matches?.reduce((count, match) => count + (match.notifications?.length ?? 0), 0) ?? 0;
-  const yourTurn = matches?.filter(match => match.outcome === null && match.names.length === 2 && match.seat === match.turn).length ?? 0;
+  const yourTurn = matches?.filter(needsMove).length ?? 0;
 
   return (
     <section className="lobby-matches" aria-label="Online multiplayer">
@@ -63,7 +64,7 @@ export default function LobbyMatches({ user }: { user: User | null }) {
         {!matches && !error && <p role="status">Loading matches…</p>}
         {matches?.length === 0 && !error && <p>
           Start a match with Play a friend in <a href="/games/tic-tac-toe/">Tic-Tac-Toe</a>,{' '}
-          <a href="/games/connect-four/">Connect Four</a> or <a href="/games/reversi/">Reversi</a>.
+          <a href="/games/connect-four/">Connect Four</a>, <a href="/games/reversi/">Reversi</a>, <a href="/games/hangman/">Hangman</a>, or <a href="/games/rock-paper-scissors/">Rock, Paper, Scissors</a>.
         </p>}
         {matches && <>
           <MatchNotifications matches={matches} />

@@ -9,7 +9,7 @@ function matchUrl(value: unknown) {
   if (typeof value !== 'string') return null;
   const url = URL.parse(value, worker.location.origin);
   if (!url || url.origin !== worker.location.origin || url.search ||
-    !/^\/games\/(tic-tac-toe|connect-four|reversi)\/$/.test(url.pathname) ||
+    !/^\/games\/(tic-tac-toe|connect-four|reversi|hangman|rock-paper-scissors)\/$/.test(url.pathname) ||
     !/^#match=[0-9a-f-]{36}$/.test(url.hash)) return null;
   return url;
 }

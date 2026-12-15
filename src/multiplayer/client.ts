@@ -7,8 +7,8 @@ export type MatchNotification = {
   at: number;
 };
 
-export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; notifications?:MatchNotification[]};
-export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four',reversi:'Reversi'};
+export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; notifications?:MatchNotification[]};
+export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four',reversi:'Reversi',hangman:'Hangman','rock-paper-scissors':'Rock, Paper, Scissors'};
 const guestKey = 'arcade:match-guest';
 
 export function hasMatchIdentity(user: User | null) {

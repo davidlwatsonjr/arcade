@@ -1,5 +1,21 @@
 [
   {
+    "name": "Hangman",
+    "slug": "hangman",
+    "icon": "🔤",
+    "subtitle": "Guess the hidden word",
+    "description": "Guess the word one letter at a time. Win before six incorrect guesses.",
+    "category": "Puzzle"
+  },
+  {
+    "name": "Rock, Paper, Scissors",
+    "slug": "rock-paper-scissors",
+    "icon": "✊",
+    "subtitle": "Lock in your choice",
+    "description": "Rock beats scissors, scissors beats paper, and paper beats rock. Identical choices draw.",
+    "category": "Arcade"
+  },
+  {
     "name": "Spades",
     "slug": "spades",
     "icon": "♠",

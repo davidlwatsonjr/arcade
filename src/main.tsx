@@ -1,3 +1,4 @@
+import { Hangman, RockPaperScissors } from './games/hidden-rounds/Games';
 import { useBrowserPush } from './multiplayer/useBrowserPush';
 import type { User } from 'firebase/auth';
 import { SaveAccount } from './cloud/local';
@@ -76,6 +77,8 @@ const components = {
   'Chinese Checkers': ChineseCheckers,
   'Uno': Uno,
   'Reversi': Reversi,
+  'Hangman': Hangman,
+  'Rock, Paper, Scissors': RockPaperScissors,
   'Gin Rummy': GinRummy,
   'Euchre': Euchre,
   'Cribbage': Cribbage,
@@ -123,7 +126,7 @@ const Pilot = matchApiUrl
 const LobbyMatches = matchApiUrl
   ? React.lazy(() => import('./multiplayer/LobbyMatches')) : null;
 
-const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug === 'connect-four' || activeGame?.slug === 'reversi';
+const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug === 'connect-four' || activeGame?.slug === 'reversi' || activeGame?.slug === 'hangman' || activeGame?.slug === 'rock-paper-scissors';
 if (!activeGame && location.hash.startsWith('#pilot')) {
   location.replace('/games/tic-tac-toe/' + location.hash);
 }
