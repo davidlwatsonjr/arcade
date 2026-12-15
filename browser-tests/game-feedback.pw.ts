@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+
+test('computer move waits, then a win offers replay, lobby or board review', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/games/tic-tac-toe/');
+  const cells = page.locator('.board .cell');
+  await cells.first().click();
+  await expect(page.locator('.turn-pulse')).toBeVisible();
+  await expect(page.locator('.board .computer')).toHaveCount(1);
+  await page.evaluate(() => localStorage.setItem('arcade.tictactoe.board.v1',
+    JSON.stringify(['X','X',null,'O','O',null,null,null,null])));
+  await page.reload();
+  await cells.nth(2).click();
+  const result = page.getByRole('dialog', {name:'You win!'});
+  await expect(result).toBeVisible();
+  await expect(result.getByRole('link', {name:'Back to Lobby'})).toHaveAttribute('href','/');
+  await expect(page.locator('html')).toHaveCSS('overflow','hidden');
+  await page.keyboard.press('Escape');
+  await expect(result).toBeHidden();
+  await expect(cells.nth(2)).toHaveText('X');
+  await page.getByRole('button',{name:/Play again/}).click();
+  await expect(cells.first()).toHaveText('');
+});
+
+test('one move per reveal and a fresh choice after replay', async ({ page }) => {
+  await page.goto('/games/rock-paper-scissors/');
+  await page.getByRole('button', {name:'Rock',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Paper',exact:true})).toBeDisabled();
+  const result = page.getByRole('dialog');
+  await expect(result).toContainText('You: Rock');
+  await result.getByRole('button',{name:'Play again'}).click();
+  await expect(page.getByRole('button',{name:'Paper',exact:true})).toBeEnabled();
+  await expect(page.locator('.arc-score')).toHaveText(/Wins 1 · Losses 0 · Draws 0|Wins 0 · Losses 1 · Draws 0|Wins 0 · Losses 0 · Draws 1/);
+});

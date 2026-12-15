@@ -1,3 +1,4 @@
+import { GameAction, Thinking } from '../../components/GameFeedback';
 import {computerDelay} from '../../accessibility/preferences';
 import './style.css';
 import {useEffect,useState} from 'react';
@@ -12,7 +13,7 @@ export function Backgammon({onBack}:{onBack:()=>void}){
  function choose(m:Move){setGame(s=>play(s,m));setSelected(null)}
  const destinations=selected===null?[]:legal.filter(m=>m.from===selected);
  const points=[Array.from({length:12},(_,i)=>23-i),Array.from({length:12},(_,i)=>11-i)];
- return <main className="arc-game arc-wide">
+ return <main className="arc-game arc-wide">{game.turn===1 && game.winner===null && <Thinking />}
  <div className="arc-score">Your pip count {pipCount(game,0)} · Computer {pipCount(game,1)} · Wins {game.games[0]}–{game.games[1]}</div>
  <div className="bg-score"><span>YOU · OFF {game.off[0]} · BAR {game.bar[0]}</span><span>COMPUTER · OFF {game.off[1]} · BAR {game.bar[1]}</span></div>
  <div className="bg-board" role="group" aria-label="Backgammon board">
@@ -25,5 +26,5 @@ export function Backgammon({onBack}:{onBack:()=>void}){
  {yours&&game.rolled&&legal.length===0&&<button className="play arc-action" onClick={()=>setGame(s=>endTurn(s))}>Pass turn</button>}
  {yours&&destinations.length>0&&<div className="bg-moves">{destinations.map((m,i)=><button key={i} onClick={()=>choose(m)}>{m.from==='bar'?'Bar':m.from+1} → {m.to==='off'?'Bear off':m.to+1} <small>die {m.die}</small></button>)}</div>}
  {yours&&game.rolled&&legal.length>0&&selected===null&&<div className="bg-help">Playable starting points: {[...new Set(legal.map(m=>m.from==='bar'?'bar':m.from+1))].join(', ')}</div>}
- <button className="arc-secondary" onClick={()=>{if(confirm('Start a new Backgammon game?')){setGame(s=>({...fresh(),games:s.games}));setSelected(null)}}}>New game</button></main>
+ <GameAction result={game.winner!==null ? game.winner===0?'You win!':'Computer wins' : null} victory={game.winner===0} className="arc-secondary" onClick={()=>{if(game.winner!==null || confirm('Start a new Backgammon game?')){setGame(s=>({...fresh(),games:s.games}));setSelected(null)}}}>New game</GameAction></main>
 }

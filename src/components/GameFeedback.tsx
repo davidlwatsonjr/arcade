@@ -1,0 +1,72 @@
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import './game-feedback.css';
+
+export function Thinking({ label = 'Thinking' }: { label?: string }) {
+  return <span className="turn-pulse" role="status">{label}<i /><i /><i /></span>;
+}
+
+type ActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  result?: string | null | false;
+  detail?: string;
+  victory?: boolean;
+};
+
+// Keep a single action handler for the board and the result dialog.
+export function GameAction({ result, detail, victory, ...button }: ActionProps) {
+  if (!result) return <button {...button} />;
+  return <Finish title={result} detail={detail} victory={victory} button={button} />;
+}
+
+function Finish({ title, detail, victory, button }: {
+  title: string; detail?: string; victory?: boolean; button: ButtonHTMLAttributes<HTMLButtonElement>;
+}) {
+  const id = useId();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [review, setReview] = useState(false);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  function viewGame() {
+    restoreFocus.current = true;
+    setReview(true);
+  }
+  useEffect(() => {
+    if (review && restoreFocus.current) reviewButton.current?.focus({ preventScroll: true });
+  }, [review]);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    // Leave the last move visible briefly. A hidden solo board must never
+    // interrupt an online match or an open settings dialog.
+    const timer = window.setTimeout(() => {
+      if (dialog.closest('[hidden]') || document.querySelector('dialog[open], [aria-modal="true"]')) {
+        setReview(true);
+        return;
+      }
+      dialog.showModal();
+    }, 520);
+    return () => {
+      clearTimeout(timer);
+      dialog.close();
+    };
+  }, []);
+
+  if (review) return <button ref={reviewButton} {...button} />;
+  return <dialog ref={ref} className="round-finish" aria-labelledby={id}
+    aria-describedby={detail ? id + '-detail' : undefined}
+    onCancel={viewGame} onKeyDown={e => e.stopPropagation()}>
+    <div className="finish-emblem" aria-hidden="true">
+      <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
+        {victory ? <path d="M22 14H58V30C58 60 22 60 22 30ZM22 20H9Q9 39 25 40M58 20H71Q71 39 55 40M40 53V65M27 67H53"/>
+          : <path d="M40 9Q45 35 70 40Q45 45 40 71Q35 45 10 40Q35 35 40 9Z"/>}
+      </svg>
+    </div>
+    <h2 id={id}>{title}</h2>
+    {detail && <p id={id + '-detail'}>{detail}</p>}
+    <button {...button} className="finish-next" onClick={event => {
+      setReview(true);
+      button.onClick?.(event);
+    }} />
+    <a href="/">Back to Lobby</a>
+    <button type="button" className="finish-review" onClick={viewGame}>View game</button>
+  </dialog>;
+}

@@ -1,3 +1,4 @@
+import { GameAction } from '../components/GameFeedback';
 import { ChoiceButtons, GuessBoard, Duel } from '../games/hidden-rounds/Games';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
@@ -156,9 +157,12 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
       </div>}
       {!m.outcome&&<button disabled={!online||busy} onClick={()=>{if(confirm('End this match?'))void act('resign');}}>Resign</button>}
       {m.outcome !== null && m.names.length === 2 && (
-        successor?.previous === id
-          ? <button disabled={!online || busy} onClick={() => open(successor.match.id)}>Open rematch</button>
-          : <button disabled={!online || busy} onClick={() => void act('rematch')}>Rematch</button>
+        <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
+          victory={m.outcome === m.seat} disabled={!online || busy}
+          detail={m.game === 'hangman' ? m.word : m.names.join(' vs ')}
+          onClick={() => successor?.previous === id ? open(successor.match.id) : void act('rematch')}>
+          {successor?.previous === id ? 'Open rematch' : 'Rematch'}
+        </GameAction>
       )}
     </section>:id&&!invite?<p role="status">{!error && 'Opening match…'}</p>:<>
       {(askName || (invite && !user && !name)) && !user && <label>Nickname <input autoFocus maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>{setAskName(true);setNickname(e.target.value);}} onKeyDown={e=>{if(e.key==='Enter' && name)start();}}/></label>}

@@ -1,3 +1,4 @@
+import { GameAction } from '../../components/GameFeedback';
 import { useProfileState } from '../../hooks/useProfileState';
 import './style.css';
 import {useEffect,useRef,useState} from 'react';
@@ -24,5 +25,5 @@ export function SumLogic({onBack}:{onBack:()=>void}){
  {s.puzzle.regions.length>0&&<div className="sum-regions">{s.puzzle.regions.map((r,i)=><span key={r.id}>Region {r.id+1} {target(ts[2*n+i],r.target)}</span>)}</div>}
  <div className="sum-controls"><button aria-pressed={mode===1} className={mode===1?'active':''} onClick={()=>setMode(1)}>◯ Circle</button><button aria-pressed={mode===-1} className={mode===-1?'active':''} onClick={()=>setMode(-1)}>× Erase</button><button disabled={!s.undo.length||s.won||lost} onClick={()=>set(x=>history(x))}>Undo</button><button disabled={!s.redo.length||s.won||lost} onClick={()=>set(x=>history(x,true))}>Redo</button><button disabled={s.won||lost} onClick={hint}>Hint</button></div>
  <div className="arc-message" aria-live="polite">{s.won?'Solved in '+clock(s.seconds)+'!':lost?'Out of lives. Start a new puzzle.':msg||'Tap or drag across numbers to mark them.'}</div><div className="sum-settings"><label><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> Auto-erase completed lines</label><label><input type="checkbox" checked={challenge} onChange={e=>setChallenge(e.target.checked)}/> Three-life challenge</label></div>
- <div className="sum-controls"><button onClick={()=>next(s.level)}>New puzzle</button><button onClick={()=>next(s.level,true)}>Daily puzzle (UTC)</button></div>{s.daily&&<p>Daily challenge: {s.daily}</p>}<div className="arc-info"><h2>Statistics</h2>{levels.map(l=><p key={l}>{l}: {s.stats[l].completed} solved · Best {s.stats[l].best===null?'—':clock(s.stats[l].best!)}</p>)}</div></main>
+ <div className="sum-controls"><GameAction result={s.won||lost ? s.won?'Puzzle solved!':'Out of lives' : null} victory={s.won} detail={'Time '+clock(s.seconds)} onClick={()=>next(s.level)}>New puzzle</GameAction><button onClick={()=>next(s.level,true)}>Daily puzzle (UTC)</button></div>{s.daily&&<p>Daily challenge: {s.daily}</p>}<div className="arc-info"><h2>Statistics</h2>{levels.map(l=><p key={l}>{l}: {s.stats[l].completed} solved · Best {s.stats[l].best===null?'—':clock(s.stats[l].best!)}</p>)}</div></main>
 }

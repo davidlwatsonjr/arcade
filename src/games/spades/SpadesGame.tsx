@@ -1,3 +1,4 @@
+import { GameAction, Thinking } from '../../components/GameFeedback';
 import { useProfileState } from '../../hooks/useProfileState';
 import {computerDelay} from '../../accessibility/preferences';
 import {spokenCard} from '../../accessibility/cardSpeech';
@@ -34,7 +35,7 @@ export function SpadesGame({onBack}:Props) {
       return ()=>window.clearTimeout(timer);
     }
     if(game.stage==='trick-end'){
-      const timer=window.setTimeout(()=>setGame(s=>resolveTrick(s)),computerDelay(1100));
+      const timer=window.setTimeout(()=>setGame(s=>resolveTrick(s)),computerDelay(1100,'trick'));
       return ()=>window.clearTimeout(timer);
     }
   },[game.stage,game.currentPlayer,game.trick.length,game.handNumber,humanTurn,setGame,earlySpadeLeads]);
@@ -63,7 +64,7 @@ export function SpadesGame({onBack}:Props) {
     :game.stage==='trick-end' ? `${SEAT_NAMES[game.lastWinner ?? 0]} wins the trick`
     :game.stage==='hand-end' ? 'Hand complete — review your scores'
     :`Match complete — ${game.summary?.winner===0?'Your team wins!':'Opponents win!'}`;
-  return <main className="spades-game">
+  return <main className="spades-game">{(game.stage==='bidding'||game.stage==='playing')&&!humanTurn && <Thinking />}
     <div className="sp-meta"><span>Hand {game.handNumber}</span><span>Trick {Math.min(game.trickNumber+1,13)} of 13</span><span>Dealer: {SEAT_NAMES[game.dealer]}</span><span>{earlySpadeLeads?'♠ May lead at any time':game.spadesBroken?'♠ Spades broken':'♠ Not broken'}</span></div>
     <div className="sp-table" ref={tableRef} tabIndex={-1} role="group" aria-label="Four-player spades table">
       <div className="sp-north">{seatInfo(2)}</div><div className="sp-west">{seatInfo(1)}</div>
@@ -82,7 +83,7 @@ export function SpadesGame({onBack}:Props) {
       <button className="play sp-bid-submit" onClick={bidHuman} disabled={selectedBid===null}>{selectedBid===null?'Confirm bid':`Confirm ${selectedBid===0?'Nil':selectedBid} bid →`}</button>
     </div>}
 
-    {(game.stage==='hand-end'||game.stage==='game-over')&&game.summary&&<section className="sp-summary"><h2>{game.stage==='game-over'?(game.summary.winner===0?'🏆 You won the match!':'The opponents won this match'):`Hand ${game.handNumber} complete`}</h2><div className="sp-summary-grid">{game.summary.scores.map((entry,i)=><div key={i}><h3>{i===0?'Your team':'Opponents'}</h3><div>Bid: {entry.contract} · Made: {entry.contractTricks}</div><div>Overtricks: {entry.bagsEarned} · Nil: {entry.nilBonus>0?'+':''}{entry.nilBonus}</div><div>Bag penalty: -{entry.bagPenalty}</div><strong>{entry.points>0?'+':''}{entry.points} points</strong></div>)}</div><button className="play" onClick={()=>game.stage==='game-over'?setGame(startHand()):setGame(s=>nextHand(s))}>{game.stage==='game-over'?'Play a new match':'Deal next hand'} →</button></section>}
+    {(game.stage==='hand-end'||game.stage==='game-over')&&game.summary&&<section className="sp-summary"><h2>{game.stage==='game-over'?(game.summary.winner===0?'🏆 You won the match!':'The opponents won this match'):`Hand ${game.handNumber} complete`}</h2><div className="sp-summary-grid">{game.summary.scores.map((entry,i)=><div key={i}><h3>{i===0?'Your team':'Opponents'}</h3><div>Bid: {entry.contract} · Made: {entry.contractTricks}</div><div>Overtricks: {entry.bagsEarned} · Nil: {entry.nilBonus>0?'+':''}{entry.nilBonus}</div><div>Bag penalty: -{entry.bagPenalty}</div><strong>{entry.points>0?'+':''}{entry.points} points</strong></div>)}</div><GameAction result={game.stage==='game-over'||game.stage==='hand-end' ? game.stage==='hand-end'?'Hand complete':game.summary.winner===0?'Your team wins!':'Opponents win' : null} victory={game.summary.winner===0} detail={'Your team '+game.scores[0]+' · Opponents '+game.scores[1]} className="play" onClick={()=>game.stage==='game-over'?setGame(startHand()):setGame(s=>nextHand(s))}>{game.stage==='game-over'?'Play a new match':'Deal next hand'} →</GameAction></section>}
     <div className="sp-match-footer">
       <div className="sp-scoreline" role="group" aria-label="Match scoreboard">
         <div><span>YOU + PARTNER</span><strong>{game.scores[0]}</strong><small>{game.bags[0]} / 10 bags</small></div>

@@ -1,3 +1,5 @@
+import { GameAction, Thinking } from '../../components/GameFeedback';
+import { computerDelay } from '../../accessibility/preferences';
 import { useProfileState } from '../../hooks/useProfileState';
 import {CustomSelect} from '../../components/CustomSelect';
 import { useEffect } from 'react';
@@ -18,7 +20,7 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
       const next=[...board];next[move]='O';setBoard(next);
       const end=outcome(next);
       if(end)setScores(s=>({...s,[end==='O'?'losses':'draws']:s[end==='O'?'losses':'draws']+1}));
-    },420);
+    },computerDelay(420));
     return ()=>window.clearTimeout(timer);
   },[board,computerTurn,difficulty,setBoard,setScores]);
   const play=(i:number)=>{
@@ -28,12 +30,12 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
     if(end)setScores(s=>({...s,[end==='X'?'wins':'draws']:s[end==='X'?'wins':'draws']+1}));
   };
   const reset=()=>setBoard(Array(9).fill(null));
-  return <main className="game-screen"><div className="game-panel"><div className="eyebrow">SINGLE PLAYER · VS COMPUTER</div>
+  return <main className="game-screen">{computerTurn && <Thinking />}<div className="game-panel"><div className="eyebrow">SINGLE PLAYER · VS COMPUTER</div>
     <div className="scoreboard"><div><strong>{scores.wins}</strong><span>YOU</span></div><div><strong>{scores.draws}</strong><span>DRAWS</span></div><div><strong>{scores.losses}</strong><span>COMPUTER</span></div></div>
     <div className="difficulty"><CustomSelect label="Computer difficulty" value={difficulty}
   onChange={value=>{setDifficulty(value as Difficulty);reset();}}
   options={[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}]}/></div>
     <div className="board" role="group" aria-label="Tic-Tac-Toe board">{board.map((cell,i)=><button key={i} className={'cell '+(cell==='X'?'human':cell==='O'?'computer':'')} aria-label={'Cell '+(i+1)+(cell?' '+cell:' empty')} disabled={!!cell||!!result||computerTurn} onClick={()=>play(i)}>{cell}</button>)}</div>
     <div className="status" aria-live="polite">{result==='X'?'You win! 🎉':result==='O'?'Computer wins!':result==='draw'?"It's a draw!":computerTurn?'Computer is thinking…':'Your move'}</div>
-    <button className="restart" onClick={reset}>↻ Play again</button></div></main>;
+    <GameAction result={result ? result==='X'?'You win!':result==='O'?'Computer wins':'Draw' : null} victory={result==='X'} className="restart" onClick={reset}>↻ Play again</GameAction></div></main>;
 }

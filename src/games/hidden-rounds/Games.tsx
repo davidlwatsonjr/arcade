@@ -1,3 +1,5 @@
+import { computerDelay } from '../../accessibility/preferences';
+import { GameAction, Thinking } from '../../components/GameFeedback';
 import './style.css';
 import { useEffect, useState } from 'react';
 import { drawWord, firstRound, saveHistory } from './words';
@@ -104,10 +106,10 @@ export function Hangman() {
   return <section className="hm-solo" aria-label="Hangman solo">
     <div className="hm-tools">
       <strong role="status">{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
-      <button className="restart" type="button" onClick={() => {
+      <GameAction result={won||lost ? won?'You guessed it!':'Out of guesses' : null} victory={won} detail={answer} className="restart" type="button" onClick={() => {
         setRound(drawWord(history));
         setGuesses([]);
-      }}>{won || lost ? "Play again" : "New word"}</button>
+      }}>{won || lost ? "Play again" : "New word"}</GameAction>
     </div>
     <GuessBoard word={won || lost ? answer : word} guesses={guesses} disabled={won || lost}
       guess={letter => setGuesses(previous => previous.includes(letter) ? previous : [...previous, letter])} />
@@ -119,17 +121,27 @@ export function RockPaperScissors() {
   const [score, setScore] = useState({ wins: 0, losses: 0, draws: 0 });
   const result = (player: number, computer: number) =>
     player === computer ? 'draws' : (player - computer + 3) % 3 === 1 ? 'wins' : 'losses';
+  const [pending, setPending] = useState<number>();
+  useEffect(() => {
+    if (pending == null) return;
+    const timer = window.setTimeout(() => {
+      const computer = Math.floor(Math.random() * choices.length);
+      const outcome = result(pending, computer);
+      setRound({ player: pending, computer });
+      setScore(previous => ({ ...previous, [outcome]: previous[outcome] + 1 }));
+      setPending(undefined);
+    }, computerDelay(450));
+    return () => clearTimeout(timer);
+  }, [pending]);
+  const outcome = round && result(round.player, round.computer);
+  const title = outcome && { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[outcome];
   return <section className="rps-game" aria-label="Rock, Paper, Scissors solo">
     <div className="arc-score">Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</div>
-    <Duel player={round?.player} opponent={round?.computer} rival="Computer" />
-    <div className="arc-message" role="status">{round
-      ? { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[result(round.player, round.computer)]
-      : 'Choose your move'}</div>
-    <ChoiceButtons choose={player => {
-      const computer = Math.floor(Math.random() * choices.length);
-      const outcome = result(player, computer);
-      setRound({ player, computer });
-      setScore(previous => ({ ...previous, [outcome]: previous[outcome] + 1 }));
-    }} />
+    <Duel player={pending ?? round?.player} opponent={round?.computer} rival="Computer" />
+    <div className="arc-message">{pending != null ? <Thinking /> : title ?? 'Choose your move'}</div>
+    {round ? <GameAction className="restart" result={title} victory={outcome === 'wins'}
+      detail={`You: ${choices[round.player]} · Computer: ${choices[round.computer]}`}
+      onClick={() => setRound(undefined)}>Play again</GameAction>
+      : <ChoiceButtons disabled={pending != null} choose={setPending} />}
   </section>;
 }

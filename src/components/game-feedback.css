@@ -1,0 +1,65 @@
+.turn-pulse {
+  position: fixed;
+  inset: auto auto max(1rem, env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: .6rem 1rem;
+  background: #231d3a;
+  color: #eee7ff;
+  border: 1px solid #9574da;
+  border-radius: 2rem;
+  font: 600 .875rem system-ui;
+  white-space: nowrap;
+  box-shadow: 0 4px 20px #0006;
+  pointer-events: none;
+}
+.turn-pulse i { width: 5px; height: 5px; background: #ccadff; border-radius: 50% }
+.turn-pulse i:first-child { margin-left: 4px }
+html:has(.round-finish[open]), body:has(.round-finish[open]) { overflow: hidden }
+dialog.round-finish {
+  margin: auto;
+  width: min(23rem, 92vw);
+  max-height: 92dvh;
+  padding: clamp(1rem, 5vw, 2rem);
+  text-align: center;
+  color: #f9f6ff;
+  border: 1px solid #9574da;
+  border-radius: 24px;
+  box-shadow: 0 18px 80px #080510aa;
+  background: radial-gradient(ellipse at top, #47306d, transparent 65%), #1a192f;
+}
+.round-finish::backdrop { background: #09071b99; backdrop-filter: blur(4px) }
+.round-finish .finish-emblem { display: flex; align-items: center; justify-content: center; gap: 1rem; color: #ffda88 }
+.finish-emblem::before, .finish-emblem::after { content: '✦'; font-size: 1.3rem; color: #cbb0ff }
+.finish-emblem svg { width: min(5rem, 18vh); filter: drop-shadow(0 0 10px #fbc55d55) }
+dialog.round-finish h2 { margin: .5rem 0 1rem; font: 800 clamp(1.5rem, 6vw, 2rem)/1.15 system-ui; overflow-wrap: anywhere }
+dialog.round-finish p { margin: 0 0 1rem; color: #e0d6f9; font: 500 1rem/1.5 system-ui; overflow-wrap: anywhere }
+.game-content dialog.round-finish :is(button,a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin: .5rem 0 0;
+  padding: .65rem;
+  border-radius: 12px;
+  background: #2f2946;
+  color: #fff;
+  border: 1px solid #8978a9;
+  font: 700 1rem system-ui;
+  text-decoration: none;
+}
+.game-content dialog.round-finish button.finish-next { background: #bf9aff; color: #190f2f; border: none }
+.game-content dialog.round-finish button.finish-review { background: transparent; border: none; color: #d5c3f8; font-size: .9rem }
+.game-content dialog.round-finish :is(button,a):hover { filter: brightness(1.15); text-decoration: underline }
+@media (prefers-reduced-motion: no-preference) {
+  .turn-pulse i { animation: think .75s ease-in-out infinite alternate }
+  .turn-pulse i:nth-child(2) { animation-delay: .15s }
+  .turn-pulse i:last-child { animation-delay: .3s }
+  .round-finish[open] { animation: arrive .22s ease-out }
+  @keyframes think { from { opacity: .45 } to { transform: translateY(-4px) } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(10px) scale(.96) } }
+}

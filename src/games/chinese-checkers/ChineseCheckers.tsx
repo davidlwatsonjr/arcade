@@ -1,3 +1,4 @@
+import { GameAction, Thinking } from '../../components/GameFeedback';
 import {computerDelay} from '../../accessibility/preferences';
 import './style.css';
 import {useEffect,useState} from 'react';
@@ -11,7 +12,7 @@ export function ChineseCheckers({onBack}:{onBack:()=>void}){
  useEffect(()=>{if(game.turn!==1||game.winner!==null)return;const t=setTimeout(()=>setGame(s=>computerMove(s)),computerDelay(380));return()=>clearTimeout(t)},[game,setGame]);
  function click(k:string){if(!human)return;if(selected&&available.includes(k)){setGame(s=>move(s,selected,k));setSelected(null)}else setSelected(game.pieces[0].includes(k)?k:null)}
  const points=game.pieces.map(p=>new Set(p));
- return <main className="arc-game arc-wide"><div className="arc-score">Your wins {game.record[0]} · Computer wins {game.record[1]} · Moves {game.moves}</div>
+ return <main className="arc-game arc-wide">{game.turn===1 && game.winner===null && <Thinking />}<div className="arc-score">Your wins {game.record[0]} · Computer wins {game.record[1]} · Moves {game.moves}</div>
  <div className="cc-board"><svg viewBox="-165 -185 330 370" role="group" aria-label="Chinese Checkers board">
  {spots.map(s=>{const x=(s.y-s.z)*12.125,y=s.x*21;const person=points[0].has(s.key),bot=points[1].has(s.key),marked=available.includes(s.key);
  return <g key={s.key} role="button" tabIndex={human?0:-1} aria-label={(person?'Your checker':bot?'Computer checker':'Empty')+' at '+s.key} onClick={()=>click(s.key)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();click(s.key)}}} style={{cursor:human?'pointer':'default'}}>
@@ -20,5 +21,5 @@ export function ChineseCheckers({onBack}:{onBack:()=>void}){
  </g>})}
  </svg></div>
  <div className="arc-message" aria-live="polite">{game.winner!==null?(game.winner===0?'You win!':'Computer wins!'):human?selected?'Choose a highlighted hole':'Select one of your checkers':'Computer is moving…'}</div>
- <button className="play arc-action" onClick={()=>{setGame(s=>({...start(),record:s.record}));setSelected(null)}}>New game</button></main>
+ <GameAction result={game.winner!==null ? game.winner===0?'You win!':'Computer wins' : null} victory={game.winner===0} className="play arc-action" onClick={()=>{setGame(s=>({...start(),record:s.record}));setSelected(null)}}>New game</GameAction></main>
 }

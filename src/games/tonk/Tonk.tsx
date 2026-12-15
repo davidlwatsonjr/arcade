@@ -1,3 +1,4 @@
+import { GameAction, Thinking } from '../../components/GameFeedback';
 import {computerDelay} from '../../accessibility/preferences';
 import {spokenCard} from '../../accessibility/cardSpeech';
 import { useCardDrag } from '../../hooks/useCardDrag';
@@ -26,7 +27,7 @@ export function Tonk({onBack}:{onBack:()=>void}){
    if(target==='meld'){const ids=selected.includes(value.id)?selected:[value.id];if(meldValid(hand.filter(c=>ids.includes(c.id))))action(s=>s.turn===0?meld(s,ids):s);else setSelected(old=>old.includes(value.id)?old:[...old,value.id]);return}
    if(target.startsWith('meld:')){const [,side,index]=target.split(':');action(s=>s.turn===0?layoff(s,value.id,Number(side) as 0|1,Number(index)):s)}
  });
- return <main className="arc-game arc-wide">
+ return <main className="arc-game arc-wide">{game.turn===1&&game.phase!=='round-end' && <Thinking />}
  <div className="arc-score">Round {game.round} · Your wins {game.scores[0]} · Computer wins {game.scores[1]} · Stock {game.deck.length}</div>
  <div className="tonk-table">
  <div className="tonk-opponent"><b>Computer · {game.hands[1].length} cards</b><div className="tonk-backs">{game.hands[1].map(c=><span key={c.id}>✦</span>)}</div></div>
@@ -39,6 +40,6 @@ export function Tonk({onBack}:{onBack:()=>void}){
  {isMyTurn&&game.phase==='action'&&<div className="tonk-actions"><div className="card-drop-zone" {...drag.target('meld')}>Drop cards to meld</div><button disabled={!validMeld} onClick={()=>action(s=>meld(s,selected))}>Lay meld ({selected.length})</button><button disabled={selected.length!==1||!game.hands[0].some(c=>c.id===selected[0]&&c.id!==game.drawnDiscardId)} onClick={()=>action(s=>discardCard(s,selected[0]))}>Discard selected</button></div>}
  {isMyTurn&&game.phase==='action'&&cards.length===1&&game.melds.map((groups,side)=>groups.map((group,i)=>meldValid([...group,cards[0]])&&<button key={side+'-'+i} className="arc-secondary" onClick={()=>action(s=>layoff(s,selected[0],side as 0|1,i))}>Add card to {side===0?'your':'computer'} meld {i+1}</button>))}
  {canKnock&&<button className="play arc-action" onClick={()=>{if(confirm('Knock with '+total(hand)+' points? The opponent wins double if their total is equal or lower.'))action(s=>s.turn===0?knock(s):s)}}>Knock ({total(hand)} points)</button>}
- {game.phase==='round-end'&&<button className="play arc-action" onClick={()=>action(nextRound)}>Next round</button>}
+ {game.phase==='round-end'&&<GameAction result={game.phase==='round-end' ? game.winner===0?'You win!':game.winner===1?'Computer wins':'Draw' : null} victory={game.winner===0} detail={game.message} className="play arc-action" onClick={()=>action(nextRound)}>Next round</GameAction>}
  <button className="arc-secondary" onClick={()=>{if(confirm('Reset Tonk match scores?')){setGame(fresh());setSelected([])}}}>Reset match</button></main>
 }

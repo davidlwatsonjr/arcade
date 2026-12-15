@@ -8,3 +8,5 @@ For every new or changed game, use Hangman as the visual quality reference. Pres
 - Verify keyboard focus, touch targets, reduced motion, larger controls and color-vision settings. Include text or symbols with color feedback.
 - Review phone and desktop screenshots at the start, during play and at completion. Check narrow screens for clipped labels and page overflow. Fix visual regressions before release.
 - Run npm test, npm run build and npm run test:a11y. The catalog layout check covers new games automatically. Record any unverified states in the handoff.
+- Schedule computer decisions with computerDelay and cancel stale timers. Show Thinking during those decisions. Keep human multiplayer turns, puzzle input, timers and real-time controls immediate.
+- Use GameAction for results. Connect the existing continuation handler so replay preserves records and the next hand keeps the match score. Test the result, board review and restart on narrow screens.
