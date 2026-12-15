@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { openingBoard, playReversi } from './reversi.mjs';
+import { hiddenView, playHiddenRound } from './hidden-rounds.mjs';
 
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export function reject(status, message) { throw Object.assign(new Error(message), { status }); }
@@ -18,10 +19,10 @@ export function listMatches(matches, uid) {
   }));
 }
 export function newMatch(game, uid, name, invite) {
-  if (!['tic-tac-toe','connect-four','reversi'].includes(game)) reject(400,'Choose a supported game.');
+  if (!['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors'].includes(game)) reject(400,'Choose a supported game.');
   const width = game === 'reversi' ? 8 : game === 'connect-four' ? 7 : 3;
   return { id: randomUUID(), game, width, board: game === 'reversi' ? openingBoard() : Array(width === 7 ? 42 : 9).fill(0),
-    seats: [uid], names: [nickname(name)], invite: digest(invite), turn: 1, outcome: null,
+    seats: [uid], names: [nickname(name)], invite: digest(invite), turn: game === 'rock-paper-scissors' ? 0 : 1, outcome: null,
     revision: 0, receipts: [], created: Date.now(), updated: Date.now() };
 }
 function nickname(value) {
@@ -36,11 +37,11 @@ export function recordMatchEvent(match, actor, type) {
 export function view(match, uid) {
   const seat = match.seats.indexOf(uid) + 1;
   if (!seat) reject(404,'Match unavailable.');
-  const {seats,invite,receipts,hiddenFor,events,readThrough,...publicState} = match;
+  const {seats,invite,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,...publicState} = match;
   const notifications = (events ?? [])
     .filter(event => event.actor !== uid && event.revision > (readThrough?.[uid] ?? -1))
     .map(({ revision, type, at }) => ({ revision, type, at }));
-  return {...publicState, seat, notifications};
+  return {...publicState, ...hiddenView(match, seat), seat, notifications};
 }
 export function change(m, uid, action) {
   const seat = m.seats.indexOf(uid) + 1;
@@ -66,7 +67,10 @@ export function change(m, uid, action) {
     if (!/^[a-f0-9-]{36}$/.test(action.actionId ?? '')) reject(400,'Invalid move ID.');
     if (m.receipts.includes(uid + ':' + action.actionId)) return m;
     if (action.type === 'remove' && m.hiddenFor?.includes(uid)) return m;
-    if (action.revision !== m.revision) reject(409,'Match changed. Review the latest board.');
+    const simultaneousChoice = m.game === 'rock-paper-scissors' && action.type === 'move' &&
+      Object.keys(m.choices ?? {}).length === 1 && m.choices[seat] === undefined &&
+      action.revision === m.revision - 1;
+    if (action.revision !== m.revision && !simultaneousChoice) reject(409,'Match changed. Review the latest board.');
     if (action.type === 'remove') {
       if (m.outcome === null) {
         if (action.confirmActive !== true) reject(409, 'Confirm that you want to end this match.');
@@ -93,8 +97,10 @@ export function change(m, uid, action) {
       }
     }
     else {
-      if (action.type !== 'move' || m.seats.length !== 2 || seat !== m.turn) reject(409,'Wait for your turn.');
-      if (m.game === 'reversi') {
+      if (action.type !== 'move' || m.seats.length !== 2 || (m.turn !== 0 && seat !== m.turn)) reject(409,'Wait for your turn.');
+      if (m.game === 'hangman' || m.game === 'rock-paper-scissors') {
+        if (!playHiddenRound(m, seat, action.target)) reject(409, 'That move is unavailable.');
+      } else if (m.game === 'reversi') {
         if (!playReversi(m, action.target, seat)) reject(409, 'That move is unavailable.');
       } else {
         const w=m.width, target=action.target;
