@@ -66,5 +66,5 @@ The numbers below identify the current release sequence. Completed releases and 
 ## Continuous work
 
 - **Production monitoring.** Baseline request volume, error rates, latency and cost. Measure cold starts separately. Initial working targets are under one second at p95 for foreground opponent updates and under two seconds for reconnect on a healthy connection.
-- **Maintenance.** Address regressions, accessibility, security, offline and reconnect behavior, save conflicts, Spades layout and rules, and the lobby screensaver. Preserve optional accounts and browser-bound guest identities.
+- **Maintenance.** Address regressions, accessibility, security, offline and reconnect behavior, save conflicts, Spades layout and rules, and the arcade-wide screensaver and turn reminders. Preserve optional accounts and browser-bound guest identities.
 - **Lifecycle refinements.** Use real usage to revisit history disclosure, archive recovery, inactivity and retention, quotas, notification badges, and invitation or rematch semantics. Adopt explicit result and rematch metadata as new games require it.

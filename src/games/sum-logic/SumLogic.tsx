@@ -10,7 +10,7 @@ export function SumLogic({onBack}:{onBack:()=>void}){
  const [mode,setMode]=useState<Mark>(1),[auto,setAuto]=useProfileState('arcade:sum-logic:auto',false),[challenge,setChallenge]=useProfileState('arcade:sum-logic:challenge',false),[msg,setMsg]=useState('');
  const drag=useRef<{pointer:number,value:Mark,seen:Set<number>}|null>(null);
  const lost=challenge&&s.mistakes>=3&&!s.won;
- useEffect(()=>{if(s.won||lost)return;const t=setInterval(()=>{if(!document.hidden)set(x=>({...x,seconds:x.seconds+1}))},1000);return()=>clearInterval(t)},[s.won,lost,set]);
+ useEffect(()=>{if(s.won||lost)return;const t=setInterval(()=>{if(!document.hidden&&!document.documentElement.classList.contains('arcade-screensaver-open'))set(x=>({...x,seconds:x.seconds+1}))},1000);return()=>clearInterval(t)},[s.won,lost,set]);
  const n=s.puzzle.size,ts=totals(s.puzzle,s.marks);
  function apply(i:number,v:Mark){if(!lost)set(x=>challenge&&x.mistakes>=3?x:mark(x,i,v,auto));setMsg('')}
  function next(l:Level,daily=false){if(!s.won&&!lost&&s.undo.length&&!confirm('Replace this puzzle?'))return;set(x=>fresh(l,x.stats,daily?new Date().toISOString().slice(0,10):null));setMsg('')}

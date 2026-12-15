@@ -120,3 +120,23 @@ test('opening an unread update clears it while your turn stays actionable', asyn
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Multiplayer matches · 1 your turn', exact: true })).toBeVisible();
 });
+
+test('idle reminders wait for a playable multiplayer turn', async ({page}) => {
+  await page.clock.install();
+  const id = '00000000-0000-4000-8000-123456789123';
+  let current = match(id, {turn:2});
+  await page.route('**/v1/pilot/matches**', route => route.fulfill({
+    json: new URL(route.request().url()).pathname.endsWith(id) ? current : [current]
+  }));
+  await page.goto('/games/tic-tac-toe/#match=' + id);
+  const game = page.locator('.match-pilot');
+  await expect(game).toHaveAttribute('data-match-turn','waiting');
+  await expect(page.locator('.match-board')).toBeVisible();
+  await page.clock.fastForward(75000);
+  await expect(page.locator('.move-reminder')).toBeHidden();
+  current = match(id, {turn:1,revision:2});
+  await page.clock.fastForward(5000);
+  await expect(game).toHaveAttribute('data-match-turn','ready');
+  await page.clock.fastForward(65000);
+  await expect(page.locator('.move-reminder')).toBeVisible();
+});

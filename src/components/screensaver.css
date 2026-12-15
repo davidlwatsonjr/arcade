@@ -1,8 +1,8 @@
-html.lobby-screensaver-open {
+html.arcade-screensaver-open {
   overflow: hidden;
 }
 
-.lobby-screensaver {
+.arcade-screensaver {
   --screensaver-icon-size: clamp(4rem, 18vmin, 9rem);
   position: fixed;
   inset: 0;
@@ -20,9 +20,9 @@ html.lobby-screensaver-open {
 }
 
 /* The idle overlay can receive focus, but its artwork is decorative. */
-.lobby-screensaver:focus,
-.lobby-screensaver .screensaver-lane:focus,
-.lobby-screensaver img:focus {
+.arcade-screensaver:focus,
+.arcade-screensaver .screensaver-lane:focus,
+.arcade-screensaver img:focus {
   outline: none !important;
 }
 
@@ -40,11 +40,11 @@ html.lobby-screensaver-open {
   bottom: var(--screensaver-icon-size);
 }
 
-.lobby-screensaver[open] .screensaver-lane {
+.arcade-screensaver[open] .screensaver-lane {
   animation: screensaver-across 11s linear infinite alternate;
 }
 
-.lobby-screensaver[open] .screensaver-bounce {
+.arcade-screensaver[open] .screensaver-bounce {
   animation: screensaver-down 7s linear infinite alternate;
 }
 
@@ -64,8 +64,8 @@ html.lobby-screensaver-open {
   to { transform: translateY(100%); }
 }
 
-.reduce-motion .lobby-screensaver[open] .screensaver-lane,
-.reduce-motion .lobby-screensaver[open] .screensaver-bounce {
+.reduce-motion .arcade-screensaver[open] .screensaver-lane,
+.reduce-motion .arcade-screensaver[open] .screensaver-bounce {
   animation: none;
 }
 
@@ -73,13 +73,41 @@ html.lobby-screensaver-open {
 .reduce-motion .screensaver-bounce { transform: translateY(50%); }
 
 @media (prefers-reduced-motion: reduce) {
-  .lobby-screensaver[open] .screensaver-lane {
+  .arcade-screensaver[open] .screensaver-lane {
     animation: none;
     transform: translateX(50%);
   }
 
-  .lobby-screensaver[open] .screensaver-bounce {
+  .arcade-screensaver[open] .screensaver-bounce {
     animation: none;
     transform: translateY(50%);
+  }
+}
+
+.move-reminder:not([hidden]) {
+  pointer-events: none;
+  position: fixed;
+  z-index: 6;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  white-space: nowrap;
+  background: linear-gradient(120deg,#392959,#201b35);
+  color: #f6f0ff;
+  font: 650 .95rem system-ui;
+  border: 1px solid #b18fee;
+  box-shadow: 0 6px 28px #07031d80;
+  border-radius: 2rem;
+  padding: .65rem 1.15rem;
+}
+.move-reminder::before { content: '✦'; color: #ffda88; font-size: 1.35rem }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .move-reminder:not([hidden]) { animation: arcade-reminder 4.5s ease both }
+  @keyframes arcade-reminder {
+    0%, 100% { opacity: 0; translate: 0 5px }
+    10%, 88% { opacity: 1; translate: 0 0 }
   }
 }

@@ -10,7 +10,7 @@ import { Modal } from './components/Modal';
 import { GameHelp } from './components/GameHelp';
 import { cloudSavesEnabled, emailLinkEnabled, matchApiUrl } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
-import { LobbyScreensaver } from './lobby/LobbyScreensaver';
+import { ArcadeScreensaver } from './components/ArcadeScreensaver';
 import { recordGameLaunch, statsKey, type PlayCounts } from './lobby/playStats';
 import { GameTile } from './lobby/GameTile';
 import { GameSettings } from './settings/GameSettings';
@@ -258,7 +258,7 @@ function App() {
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={null}>
           <Pilot key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
         </React.Suspense>}
-        <div hidden={inMatch}><React.Fragment key={JSON.stringify([account, saveVersion])}>
+        <div data-solo-game="" hidden={inMatch}><React.Fragment key={JSON.stringify([account, saveVersion])}>
         <GameComponent onBack={home} />
       </React.Fragment></div></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
@@ -274,9 +274,9 @@ function App() {
             <LobbyMatches key={account ?? 'guest'} user={user ?? null} />
           </React.Suspense>}
           <Lobby games={games} />
-          {access.screensaver && <LobbyScreensaver />}
         </main>
       )}
+      {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}
       <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE V0.14</footer>
     </div></SaveAccount.Provider>
   );

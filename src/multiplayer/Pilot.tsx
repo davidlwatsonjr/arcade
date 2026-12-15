@@ -8,7 +8,7 @@ import { legal } from '../games/reversi/engine';
 import { MatchRequestError, requestMatches, titles, unavailable, type Match } from './client';
 
 import { MatchList } from './MatchList';
-import { matchStatus, rematchId } from './matchPresentation';
+import { matchStatus, needsMove, rematchId } from './matchPresentation';
 import { useReadNotifications } from './MatchNotifications';
 
 export default function Pilot({user,game,onMatch}:{user:User|null;game:string;onMatch:(active:boolean)=>void}){
@@ -134,7 +134,9 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
   const discBoard = reversi && m ? m.board.map(cell => cell === 2 ? -1 : cell) : [];
   const legalCells = reversi && m ? new Set(legal(discBoard, m.turn === 1 ? 1 : -1)) : new Set<number>();
   if(!online && !id)return null;
-  return <section className="match-pilot" aria-label="Multiplayer">
+  return <section className="match-pilot" aria-label="Multiplayer"
+    data-match-turn={id || invite || askName || showList
+      ? (m && online && !busy && !error && needsMove(m) ? 'ready' : 'waiting') : undefined}>
     {!online?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>}
     {m?<section><h2>{titles[m.game]}</h2><p>{m.names.join(' vs ')} · <span role="status">{matchStatus(m)}</span></p>
       {m.names.length===1 && !m.outcome && link&&<><label>Invite link <input readOnly value={link} onFocus={e=>e.target.select()}/></label><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopied(true);}catch{setError('Select and copy the invite link above.');}}}>{copied?'Copied':'Copy invite link'}</button></>}

@@ -6,6 +6,8 @@ test('All Games search filters locally and clears on mobile', async ({ browser }
   await page.goto('/');
   const catalog = page.getByRole('region', { name: 'All Games' });
   const search = catalog.getByRole('searchbox', { name: 'Search games' });
+  // Wait until the production worker has finished caching lazy game and account assets.
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await context.setOffline(true);
   await search.fill('conect fuor');
   await expect(catalog.getByRole('heading', { name: 'Connect Four' })).toBeVisible();

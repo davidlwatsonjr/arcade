@@ -50,7 +50,7 @@ function Finish({ title, detail, victory, button }: {
     };
   }, []);
 
-  if (review) return <button ref={reviewButton} {...button} />;
+  if (review) return <button data-reviewed="" ref={reviewButton} {...button} />;
   return <dialog ref={ref} className="round-finish" aria-labelledby={id}
     aria-describedby={detail ? id + '-detail' : undefined}
     onCancel={viewGame} onKeyDown={e => e.stopPropagation()}>
