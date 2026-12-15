@@ -12,28 +12,35 @@ The numbers below identify the current release sequence. Completed releases and 
 ## 2. Expand two-player multiplayer — Medium
 
 - **Status.** Reversi is live. Production guest play passed on mobile-sized browsers, and a full API match verified forced pass, scoring and rematch. Signed-in recovery across browsers remains open.
-- **Scope.** Reuse server authority, invites, match lists, lifecycle, reconnect and notifications. Consider Mancala, Ultimate Tic-Tac-Toe, Checkers, Chess and Chinese Checkers next. Backgammon, Farkle and Yahtzee need server-owned randomness and turn sequencing.
+- **Scope.** Reuse server authority, invites, match lists, lifecycle, reconnect and notifications. For this phase, limit all variants to two players. Consider Mancala, Ultimate Tic-Tac-Toe, Checkers, Chess and Chinese Checkers next. Backgammon, Farkle and Yahtzee need server-owned randomness and turn sequencing.
 - **Completion gate.** Verify signed-in Reversi recovery across browsers. Then choose the next game and apply the same production acceptance checks.
 
-## 3. Private game state and multiplayer tables — Medium
+## 3. Hangman and Rock, Paper, Scissors — Medium
 
-- **Status.** Planned after the two-player extension model is proven.
-- **Scope.** Start with Uno for variable seats and private hands, then Spades for partnerships. Decide table seating, disconnect behavior and bots. Consider two-human-plus-bots after full-human play works. Battleship, Dominoes, Go Fish, Hearts, Euchre, Gin Rummy, Tonk, Cribbage and Blackjack can reuse the resulting capabilities. Rock, Paper, Scissors is planned for solo play against the computer and online one-on-one play with optional sign-in. Solo play can ship independently. Online rounds require server-owned private choices. Each choice locks on submission and both are revealed only after both players lock in. Hangman is planned for solo play with computer-selected words and online one-on-one play where one player sets the word and the other guesses. Online play requires the server to keep the answer private until the round ends.
+- **Status.** Planned ahead of multiplayer tables. Solo modes can ship independently of online play.
+- **Hangman.** Solo play uses computer-selected words. In online one-on-one play, one player sets the word and the other guesses. The server keeps the answer hidden from the guesser until the round ends.
+- **Rock, Paper, Scissors.** Play against the computer or an online opponent. The server locks each submitted choice and reveals both only after both players lock in.
+- **Completion gate.** Verify both solo modes and online guest play with optional sign-in. Confirm that reconnects and concurrent submissions preserve private choices and the correct round result.
+
+## 4. Private game state and multiplayer tables — Medium
+
+- **Status.** Planned after Phase 3 verifies private state in two-player games.
+- **Scope.** Start with Uno for variable seats and private hands, then Spades for partnerships. Decide table seating, disconnect behavior and bots. Consider two-human-plus-bots after full-human play works. Battleship, Dominoes, Go Fish, Hearts, Euchre, Gin Rummy, Tonk, Cribbage and Blackjack can reuse the resulting capabilities.
 - **Completion gate.** Validate server-owned hidden state, seat-specific views, concurrent actions and the first full live table workflow before expanding.
 
-## 4. Searchable game tags — Low
+## 5. Searchable game tags — Low
 
 - **Status.** Planned. Revisit priority if title-only search leaves common searches unanswered.
 - **Scope.** Add curated catalog tags such as trick-taking, word, strategy and two-player. Include tags in the existing search. Consider visible tag filters if usage justifies them.
 - **Completion gate.** Verify tag searches find relevant games and partial and fuzzy title searches still work, including games without tags.
 
-## 5. Asynchronous challenges — Low
+## 6. Asynchronous challenges — Low
 
 - **Status.** Considered.
 - **Scope.** Shared puzzles for Sudoku, Sum Logic and Wordle, shared deals for Solitaire, Spider Solitaire and FreeCell, and same-seed Snake challenges. Decide hints, attempts, scoring and retention.
 - **Completion gate.** Prove the first versioned challenge reproduces across devices, supports independent resume and shows only intended results.
 
-## 6. Public multiplayer and optional enhancements — Low
+## 7. Public multiplayer and optional enhancements — Low
 
 - **Status.** Considered as demand supports them.
 - **Scope.** Public matchmaking, rankings, chat, email notifications and real-time Snake. Also consider a versioned shared screensaver and occasional decorative lobby pixel art.
