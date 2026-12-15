@@ -70,3 +70,49 @@
 .game-content .sp-table{grid-template-rows:auto 128px auto}
 .game-content .sp-felt{height:128px}
 }
+
+/* Shared game surfaces keep game-specific layouts and state colors intact. */
+.game-content :is(.scoreboard, .arc-score) {
+  background: linear-gradient(115deg, #292443, #1a1931);
+  border-color: #534671;
+  color: #dfd2ff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+.game-content :is(.arc-action, .arc-secondary, .restart, .snake-actions button, .ex-actions button) {
+  min-height: 44px;
+  align-items: center;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.game-content :is(.arc-action, .arc-secondary, .restart, .snake-actions button, .ex-actions button):enabled:hover {
+  filter: brightness(1.15);
+}
+.game-content .snake-actions button { margin: 0 }
+.word-keyboard > div:last-child button:first-child { flex: 1.7; min-width: 44px; font-size: .85rem }
+.game-content .dice-tray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 23rem;
+  padding: 1rem;
+  background: radial-gradient(ellipse, #284c52, #172236);
+  border: 1px solid #546784;
+  border-radius: 18px;
+}
+.dice-tray :is(button,span) {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  font-size: clamp(2rem, 12vw, 4rem);
+  line-height: 1;
+}
+.dice-tray span {
+  border-radius: 13px;
+  font-size: 1.8rem;
+  color: #b9cfe0;
+  border: 2px dashed #7e9faf;
+  background: #16182a55;
+}
+.dice-tray small { position: absolute; top: .25rem; right: .25rem; font-size: .9rem; color: #ffda8b }

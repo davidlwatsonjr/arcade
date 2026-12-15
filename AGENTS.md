@@ -1,0 +1,10 @@
+# Arcade game UI
+
+For every new or changed game, use Hangman as the visual quality reference. Preserve each game's identity and mechanics.
+
+- Give the player an inviting first screen, a recognizable play area and a clear next action. Show progress through the game itself as well as text.
+- Reuse shared score, status and action styles in src/style-games.css and src/style-play-first.css. Avoid browser-default controls. Reserve space for changing status and align controls across states.
+- Check solo and supported multiplayer views. Keep hidden information private. Show waiting, outcome and replay states clearly.
+- Verify keyboard focus, touch targets, reduced motion, larger controls and color-vision settings. Include text or symbols with color feedback.
+- Review phone and desktop screenshots at the start, during play and at completion. Check narrow screens for clipped labels and page overflow. Fix visual regressions before release.
+- Run npm test, npm run build and npm run test:a11y. The catalog layout check covers new games automatically. Record any unverified states in the handoff.

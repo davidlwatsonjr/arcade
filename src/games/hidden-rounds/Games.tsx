@@ -6,9 +6,34 @@ const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 const words = ['ARCADE', 'CASTLE', 'JUNGLE', 'PLANET', 'RIDDLE', 'TURTLE', 'VOLCANO', 'WATERFALL'];
 const pickWord = () => words[Math.floor(Math.random() * words.length)];
 
+function MoveArt({ index }: { index: number }) {
+  return <svg viewBox="0 0 64 64" aria-hidden="true" className={'move-art move-' + index}
+    stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" fill="none">
+    {index === 0 ? <>
+      <path fill="currentColor" opacity=".2" d="M5 39 16 16 38 9 54 22 60 43 44 55 17 54Z"/>
+      <path d="M5 39 16 16 38 9 54 22 60 43 44 55 17 54ZM5 39 23 35 34 19 54 22M38 9 34 19M23 35 44 55M23 35 17 54"/>
+    </> : index === 1 ? <g transform="rotate(12 32 32)">
+      <path fill="currentColor" fillOpacity=".16" d="M13 6H39L52 19V58H13Z"/>
+      <path d="M39 6V19H52M22 28H43M22 37H43M22 46H35"/>
+    </g> : <>
+      <circle cx="15" cy="48" r="10"/><circle cx="49" cy="48" r="10"/>
+      <path d="M22 41 49 6Q53 15 45 23L27 37M42 41 15 6Q11 15 19 23L25 28"/>
+      <circle cx="32" cy="29" r="2"/>
+    </>}
+  </svg>;
+}
+
+export function Duel({ player, opponent, rival }: { player?: number; opponent?: number; rival: string }) {
+  return <div className="duel">
+    <div>You{player == null ? <b>?</b> : <MoveArt index={player} />}{player == null ? 'Choose' : choices[player]}</div>
+    <span>VS</span>
+    <div>{rival}{opponent == null ? <b>?</b> : <MoveArt index={opponent} />}{opponent == null ? 'Hidden' : choices[opponent]}</div>
+  </div>;
+}
+
 export function ChoiceButtons({ disabled, choose }: { disabled?: boolean; choose: (choice: number) => void }) {
   return <div className="hidden-round-choices">{choices.map((choice, index) =>
-    <button key={choice} type="button" disabled={disabled} onClick={() => choose(index)}>{choice}</button>)}</div>;
+    <button key={choice} type="button" disabled={disabled} onClick={() => choose(index)}><MoveArt index={index} />{choice}</button>)}</div>;
 }
 
 const strokes = [
@@ -95,16 +120,17 @@ export function RockPaperScissors() {
   const [score, setScore] = useState({ wins: 0, losses: 0, draws: 0 });
   const result = (player: number, computer: number) =>
     player === computer ? 'draws' : (player - computer + 3) % 3 === 1 ? 'wins' : 'losses';
-  return <section aria-label="Rock, Paper, Scissors solo">
-    <p>Choose rock, paper, or scissors to play a round against the computer.</p>
+  return <section className="rps-game" aria-label="Rock, Paper, Scissors solo">
+    <div className="arc-score">Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</div>
+    <Duel player={round?.player} opponent={round?.computer} rival="Computer" />
+    <div className="arc-message" role="status">{round
+      ? { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[result(round.player, round.computer)]
+      : 'Choose your move'}</div>
     <ChoiceButtons choose={player => {
       const computer = Math.floor(Math.random() * choices.length);
       const outcome = result(player, computer);
       setRound({ player, computer });
       setScore(previous => ({ ...previous, [outcome]: previous[outcome] + 1 }));
     }} />
-    <p role="status">{round && <>You chose {choices[round.player]}. The computer chose {choices[round.computer]}. {
-      { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[result(round.player, round.computer)]
-    } </>}Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</p>
   </section>;
 }

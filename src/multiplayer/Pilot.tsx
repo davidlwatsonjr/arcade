@@ -1,4 +1,4 @@
-import { ChoiceButtons, GuessBoard, choices } from '../games/hidden-rounds/Games';
+import { ChoiceButtons, GuessBoard, Duel } from '../games/hidden-rounds/Games';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
@@ -148,8 +148,7 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
         </form>) : m.game === 'rock-paper-scissors' ? <>
           {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || m.choice != null}
             choose={choice => void act('move', choice)} />}
-          {m.choice != null && <p>You chose {choices[m.choice]}.</p>}
-          {m.revealedChoices && <p>Opponent chose {choices[m.revealedChoices[3 - m.seat]]}.</p>}
+          {m.choice != null && <Duel player={m.choice} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />}
         </> : <div className={reversi ? "match-board reversi-match-grid" : m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
         {m.board.map((cell,i)=><button key={i} className={reversi ? "reversi-match-cell p"+cell : m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((reversi ? ['empty','lavender disc','gold disc'] : m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
           disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
