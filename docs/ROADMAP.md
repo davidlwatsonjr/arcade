@@ -4,10 +4,10 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## 1. Hangman and Rock, Paper, Scissors — High
 
-- **Status.** First release priority. Ship solo modes independently when ready to give more people a reason to try Arcade and help test later phases. Verify invitation reliability for both online modes and carry broader invite fixes into Phase 2.
+- **Status.** Complete. Solo and online one-on-one modes are live for both games. Broader invite reliability remains Phase 2.
 - **Hangman.** Solo play uses computer-selected words. In online one-on-one play, one player sets the word and the other guesses. The server keeps the answer hidden from the guesser until the round ends.
 - **Rock, Paper, Scissors.** Play against the computer or an online opponent. The server locks each submitted choice and reveals both only after both players lock in.
-- **Completion gate.** Verify both solo modes and online guest play with optional sign-in. Confirm that reconnects and concurrent submissions preserve private choices and the correct round result.
+- **Completion gate.** Passed. Verified both solo modes, production guest invitations and recovery, signed-in API recovery, private state, and simultaneous Rock, Paper, Scissors submissions.
 
 ## 2. Match invitation reliability — High
 

@@ -4,7 +4,9 @@ Use the [active roadmap](ROADMAP.md) for the current execution order. Its number
 
 ## Current restart point
 
-Hangman and Rock, Paper, Scissors are Phase 1. Releasing more games early is intended to attract testers and speed up later phases. Invitation reliability follows in Phase 2, browser push follow-up in Phase 3, the game menu and layout in Phase 4, and invitation and sign-in flows in Phase 5.
+Phase 1 is complete. Hangman and Rock, Paper, Scissors are live for solo and online guest or signed-in play. The next phase is broader invitation reliability. Phases 3 through 5 cover browser push follow-up, the game menu and layout, and invitation and sign-in flows.
+
+The Phase 1 release passed 194 frontend tests, 18 API tests, build, and offline verification. A mobile Chromium smoke test exercised both solo games. Production API checks covered invitation join, guest recovery, hidden word and choice state, simultaneous choices, round results, rematch, and separate signed-in Firebase session recovery. [Cloud Run deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49562020780) · [Pages deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/49563482178)
 
 Browser push is implemented and deployed. Use **Settings → Gameplay → Browser notifications** to opt in or out. Automatic Cloud Run deployment on a main push succeeded in [run 49078333992](https://github.com/davidlwatsonjr/arcade/actions/runs/49078333992), and the Pages release succeeded in [run 49078334065](https://github.com/davidlwatsonjr/arcade/actions/runs/49078334065). The 194 frontend tests, 16 API tests, production build, offline verification and local browser permission-denial check passed. Production phone testing confirmed delivery, opening the correct match, and continued play. Multi-device routing and unsubscribe remain open.
 
