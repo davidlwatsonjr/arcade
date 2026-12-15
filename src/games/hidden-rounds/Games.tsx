@@ -1,10 +1,9 @@
 import './style.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { drawWord, firstRound, saveHistory } from './words';
 
 export const choices = ['Rock', 'Paper', 'Scissors'] as const;
 const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-const words = ['ARCADE', 'CASTLE', 'JUNGLE', 'PLANET', 'RIDDLE', 'TURTLE', 'VOLCANO', 'WATERFALL'];
-const pickWord = () => words[Math.floor(Math.random() * words.length)];
 
 function MoveArt({ index }: { index: number }) {
   return <svg viewBox="0 0 64 64" aria-hidden="true" className={'move-art move-' + index}
@@ -96,7 +95,8 @@ export function GuessBoard({ word, guesses, disabled, guess }: {
 }
 
 export function Hangman() {
-  const [answer, setAnswer] = useState(pickWord);
+  const [{ answer, history }, setRound] = useState(firstRound);
+  useEffect(() => saveHistory(history), [history]);
   const [guesses, setGuesses] = useState<string[]>([]);
   const word = [...answer].map(letter => guesses.includes(letter) ? letter : '_').join('');
   const won = !word.includes('_');
@@ -105,8 +105,7 @@ export function Hangman() {
     <div className="hm-tools">
       <strong role="status">{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
       <button className="restart" type="button" onClick={() => {
-        const pool = words.filter(word => word !== answer);
-        setAnswer(pool[Math.floor(Math.random() * pool.length)]);
+        setRound(drawWord(history));
         setGuesses([]);
       }}>{won || lost ? "Play again" : "New word"}</button>
     </div>
