@@ -11,17 +11,63 @@ export function ChoiceButtons({ disabled, choose }: { disabled?: boolean; choose
     <button key={choice} type="button" disabled={disabled} onClick={() => choose(index)}>{choice}</button>)}</div>;
 }
 
+const strokes = [
+  'M181 56a13 13 0 1 0 26 0a13 13 0 1 0 -26 0',
+  'M194 69v40', 'M194 79l-19 16', 'M194 79l19 16',
+  'M194 109l-16 26', 'M194 109l16 26',
+];
+
+function NightScene({ misses }: { misses: number }) {
+  return <svg className="hm-scene" viewBox="0 0 340 166" aria-hidden="true">
+    <circle cx="267" cy="44" r="38" fill="#ffdf94" opacity=".06"/>
+    <path fill="#ffe1a8" d="M273 23a22 22 0 1 0 15 32 22 22 0 0 1-15-32"/>
+    {[[54,39],[85,72],[233,29],[310,71],[151,63],[222,87],[28,81],[77,17]].map(([x,y],i) =>
+      <path key={x} transform={`translate(${x} ${y}) scale(${i%3===0 ? 1 : .47})`} fill="#e2cdff" d="M0-6 1-1 6 0 1 1 0 6-1 1-6 0-1-1Z"/>)}
+    <path fill="#57468b" d="M0 116 58 83 140 137 236 100 258 108 304 80 340 102V166H0Z"/>
+    <path fill="#393565" d="M0 95 90 135 153 110 221 145 340 101V166H0Z"/>
+    <g fill="#191932">
+      {[12,36,56,86,254,281,305,329].map((x,i) =>
+        <path key={x} transform={`translate(${x} 159) scale(${[1.4,1,.7,.45,.58,1,1.4,1][i]})`}
+          d="M0-56-10-34H-6L-14-18H-9L-18-4H18L9-18H14L6-34H10Z"/>)}
+      <path d="M0 142Q155 158 340 138V166H0Z"/>
+    </g>
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path stroke="#c5a4ff" strokeWidth="6" d="M96 148H219M121 146V20H205M121 51L152 20"/>
+      <path stroke="#ffcf89" strokeWidth="3" d="M194 21V42"/>
+      {strokes.slice(0, misses).map(d => <path key={d} className="hm-part" stroke="#fff4dd" strokeWidth="4" d={d}/>)}
+    </g>
+  </svg>;
+}
+
 export function GuessBoard({ word, guesses, disabled, guess }: {
   word: string; guesses: string[]; disabled?: boolean; guess: (letter: string) => void;
 }) {
   const misses = guesses.filter(letter => !word.includes(letter)).length;
-  return <>
-    <p role="status" aria-label="Word and guesses remaining">{[...word].join(' ')} · {6 - misses} incorrect guesses left</p>
-    <div className="hidden-round-choices" aria-label="Letters">
-      {letters.map(letter => <button key={letter} type="button" disabled={disabled || guesses.includes(letter)}
-        onClick={() => guess(letter)}>{letter}</button>)}
+  const left = strokes.length - misses;
+  return <div className="hm-board">
+    <div className="hm-panel">
+      <NightScene misses={misses} />
+      <div className="hm-meter" aria-hidden="true">
+        <span>{word.length} letters</span>
+        <span>{strokes.map((d,i) => <b key={d}>{i < left ? '♥' : '♡'}</b>)}</span>
+        <span>{left} {left === 1 ? 'miss' : 'misses'} left</span>
+      </div>
+      <div className="hm-word" role="status" aria-atomic="true">
+        <span className="hm-reader">{[...word].map(l => l === '_' ? 'blank' : l).join(' ')}. {left} incorrect guesses left.</span>
+        {[...word].map((letter,i) => <span key={i} aria-hidden="true"
+          className={letter === '_' ? '' : guesses.includes(letter) ? 'found' : 'revealed'}>{letter}</span>)}
+      </div>
     </div>
-  </>;
+    <div className="hm-keys" role="group" aria-label="Letters">
+      {letters.map(letter => {
+        const used = guesses.includes(letter);
+        const hit = word.includes(letter);
+        return <button key={letter} type="button" disabled={disabled || used}
+          className={used ? hit ? 'hit' : 'miss' : ''}
+          onClick={() => guess(letter)}>{letter}</button>;
+      })}
+    </div>
+  </div>;
 }
 
 export function Hangman() {
@@ -30,12 +76,17 @@ export function Hangman() {
   const word = [...answer].map(letter => guesses.includes(letter) ? letter : '_').join('');
   const won = !word.includes('_');
   const lost = guesses.filter(letter => !answer.includes(letter)).length >= 6;
-  return <section aria-label="Hangman solo">
-    <p>Guess the computer’s word before you make six incorrect guesses.</p>
+  return <section className="hm-solo" aria-label="Hangman solo">
+    <div className="hm-tools">
+      <strong role="status">{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
+      <button className="restart" type="button" onClick={() => {
+        const pool = words.filter(word => word !== answer);
+        setAnswer(pool[Math.floor(Math.random() * pool.length)]);
+        setGuesses([]);
+      }}>{won || lost ? "Play again" : "New word"}</button>
+    </div>
     <GuessBoard word={won || lost ? answer : word} guesses={guesses} disabled={won || lost}
       guess={letter => setGuesses(previous => previous.includes(letter) ? previous : [...previous, letter])} />
-    {(won || lost) && <p role="status">{won ? 'You guessed the word!' : 'The word was ' + answer + '.'}</p>}
-    <button type="button" onClick={() => { setAnswer(pickWord()); setGuesses([]); }}>New word</button>
   </section>;
 }
 

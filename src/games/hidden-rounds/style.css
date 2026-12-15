@@ -1,2 +1,76 @@
 .hidden-round-choices{display:flex;flex-wrap:wrap;gap:.4rem;margin-block:.75rem}
 .hidden-round-choices button{min-inline-size:44px;min-block-size:44px}
+
+.hm-solo, .hm-board {
+  width: min(100%, 34rem);
+  margin: .75rem auto;
+  text-align: center;
+}
+.hm-tools, .hm-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+.hm-tools strong { font-size: clamp(1rem, 4vw, 1.3rem) }
+.game-content .hm-tools .restart { min-width: 0; margin: 0; padding: .65rem 1rem }
+.hm-panel {
+  background: radial-gradient(ellipse at 50% 42%, #443674, transparent 70%), #191932;
+  border: 1px solid #685494;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.hm-scene { display: block; width: 100%; max-height: 14rem; margin: auto }
+@media (prefers-reduced-motion: no-preference) {
+  .hm-part { animation: hm-appear .32s ease-out }
+  @keyframes hm-appear { from { opacity: 0; transform: translateY(-5px) } }
+}
+.hm-meter, .hm-word { background: #191932 }
+.hm-meter {
+  font-size: clamp(.75rem, 3vw, .9rem);
+  color: #ddd3f6;
+  padding: .25rem 5%;
+  font-weight: 600;
+}
+.hm-meter b { color: #ffa0bb; font-size: clamp(1rem, 4vw, 1.35rem); margin: 0 .06em }
+.hm-word {
+  display: flex;
+  justify-content: center;
+  gap: 1%;
+  padding: .65rem 4% 1.2rem;
+  container-type: inline-size;
+}
+.hm-word > span[aria-hidden] {
+  flex: 0 1 2.6rem;
+  min-width: 0;
+  border-radius: 6px;
+  background: #30294c;
+  color: #baa2f7;
+  font: bold min(7cqw, 1.65rem)/1.55 monospace;
+}
+.hm-word:has(:nth-child(11)) > span[aria-hidden] { font-size: min(4.8cqw, 1.25rem) }
+.hm-word .found[aria-hidden] { color: #acf1d6; background: #223c41 }
+.hm-word .revealed[aria-hidden] { color: #ffb4c8; background: #472539 }
+.hm-reader { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+.hm-keys {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 1.4vw, 8px);
+  margin-top: .9rem;
+}
+.hm-keys button:nth-child(22) { grid-column: 2 }
+.hm-board .hm-keys button {
+  margin: 0;
+  min-height: 44px;
+  padding: .65rem 0;
+  border-radius: 10px;
+  border: 1px solid #8775ac;
+  background: linear-gradient(#353052, #28253f);
+  color: #f6f1ff;
+  font-weight: 700;
+  box-shadow: 0 2px #100e21;
+}
+.hm-keys button:disabled { cursor: default; box-shadow: none }
+.hm-board .hm-keys .hit { background: #21443f; color: #aff6cf; border-color: #77c9a5; text-decoration: underline }
+.hm-board .hm-keys .miss { background: #342034; color: #ffb3cb; border-color: #985874; text-decoration: line-through }
+.hm-board .hm-keys button:enabled:is(:hover,:active) { background: #c2a5ff; color: #171027 }
