@@ -37,7 +37,7 @@ export function recordMatchEvent(match, actor, type) {
 export function view(match, uid) {
   const seat = match.seats.indexOf(uid) + 1;
   if (!seat) reject(404,'Match unavailable.');
-  const {seats,invite,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,...publicState} = match;
+  const {seats,invite,closedInvite,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,...publicState} = match;
   const notifications = (events ?? [])
     .filter(event => event.actor !== uid && event.revision > (readThrough?.[uid] ?? -1))
     .map(({ revision, type, at }) => ({ revision, type, at }));
@@ -58,8 +58,15 @@ export function change(m, uid, action) {
   let event;
   if (action.type === 'join') {
     if (seat) return m;
-    if (typeof action.invite !== 'string' || digest(action.invite) !== m.invite ||
-        m.seats.length !== 1 || m.outcome !== null || Date.now()-m.created > 2*day) reject(404,'Invitation unavailable.');
+    // Only disclose a reason to someone with the actual invitation.
+    const supplied = typeof action.invite === 'string' && digest(action.invite);
+    if (!supplied || (supplied !== m.invite && supplied !== m.closedInvite)) {
+      reject(404, 'Check the full invitation link or ask the host for a new one.');
+    }
+    if (m.seats.length === 2) reject(409, 'This seat is taken. If you joined earlier, use the same browser or account.');
+    if (m.outcome !== null || !m.invite) reject(404, 'The host cancelled this invitation. Ask for a new one.');
+    if (Date.now() - m.created > 2 * day) reject(410, 'This invitation expired after 48 hours. Ask the host for a new one.');
+    m.closedInvite = m.invite;
     m.names.push(nickname(action.name)); m.seats.push(uid); m.invite = null;
     event = 'joined';
   } else {
@@ -75,6 +82,7 @@ export function change(m, uid, action) {
       if (m.outcome === null) {
         if (action.confirmActive !== true) reject(409, 'Confirm that you want to end this match.');
         m.outcome = m.seats.length === 1 ? 'cancelled' : 3 - seat;
+        if (m.invite) m.closedInvite = m.invite;
         m.invite = null;
         m.updated = Date.now();
         if (m.seats.length === 2) {
@@ -91,6 +99,7 @@ export function change(m, uid, action) {
     if (m.outcome !== null || Date.now()-m.updated > 30*day) reject(409,'This match has ended.');
     if (action.type === 'resign') {
       m.outcome = m.seats.length === 1 ? 'cancelled' : 3-seat;
+      if (m.invite) { m.closedInvite = m.invite; m.invite = null; }
       if (m.seats.length === 2) {
         m.finishReason = 'resigned';
         event = 'resigned';

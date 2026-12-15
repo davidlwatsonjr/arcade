@@ -162,3 +162,20 @@ test('push-enabled match writes return the committed match and only flag new rev
   assert.equal(read.changed, false);
   assert.deepEqual(view(read.match, 'host').notifications, []);
 });
+
+test('invitation reasons require the original link and never expose its digest', () => {
+  const create = () => newMatch('hangman','a','Host','key');
+  const join = { type:'join', invite:'key', name:'Guest' };
+  const used = create();
+  change(used,'b',join);
+  assert.equal(change(used,'b',join).revision,1);
+  assert.throws(()=>change(used,'c',join), /seat is taken/);
+  assert.throws(()=>change(used,'c',{...join,invite:'other'}), /full invitation/);
+  assert.equal(view(used,'a').closedInvite,undefined);
+  const expired = create();
+  expired.created -= 49*3600000;
+  assert.throws(()=>change(expired,'b',join), /expired/);
+  const cancelled = create();
+  change(cancelled,'a',{type:'resign',revision:0,actionId:randomUUID()});
+  assert.throws(()=>change(cancelled,'b',join), /cancelled/);
+});
