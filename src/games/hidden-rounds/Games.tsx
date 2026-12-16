@@ -1,3 +1,4 @@
+import { usePersistentState } from '../../hooks/usePersistentState';
 import { computerDelay } from '../../accessibility/preferences';
 import { GameAction, Thinking } from '../../components/GameFeedback';
 import './style.css';
@@ -97,9 +98,10 @@ export function GuessBoard({ word, guesses, disabled, guess }: {
 }
 
 export function Hangman() {
-  const [{ answer, history }, setRound] = useState(firstRound);
+  const [{ answer, history, guesses }, setRound] = usePersistentState('arcade:hangman:v1',
+    () => ({...firstRound(), guesses: [] as string[]}));
   useEffect(() => saveHistory(history), [history]);
-  const [guesses, setGuesses] = useState<string[]>([]);
+
   const word = [...answer].map(letter => guesses.includes(letter) ? letter : '_').join('');
   const won = !word.includes('_');
   const lost = guesses.filter(letter => !answer.includes(letter)).length >= 6;
@@ -107,18 +109,19 @@ export function Hangman() {
     <div className="hm-tools">
       <strong role="status">{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
       <GameAction result={won||lost ? won?'You guessed it!':'Out of guesses' : null} victory={won} detail={answer} className="restart" type="button" onClick={() => {
-        setRound(drawWord(history));
-        setGuesses([]);
+        setRound({...drawWord(history), guesses: []});
       }}>{won || lost ? "Play again" : "New word"}</GameAction>
     </div>
     <GuessBoard word={won || lost ? answer : word} guesses={guesses} disabled={won || lost}
-      guess={letter => setGuesses(previous => previous.includes(letter) ? previous : [...previous, letter])} />
+      guess={letter => setRound(s => s.guesses.includes(letter) ? s : {...s, guesses: [...s.guesses, letter]})} />
   </section>;
 }
 
 export function RockPaperScissors() {
-  const [round, setRound] = useState<{ player: number; computer: number }>();
-  const [score, setScore] = useState({ wins: 0, losses: 0, draws: 0 });
+  const [{round, score}, save] = usePersistentState<{
+    round?: {player: number; computer: number};
+    score: {wins: number; losses: number; draws: number};
+  }>('arcade:rps:v1', () => ({score:{wins:0,losses:0,draws:0}}));
   const result = (player: number, computer: number) =>
     player === computer ? 'draws' : (player - computer + 3) % 3 === 1 ? 'wins' : 'losses';
   const [pending, setPending] = useState<number>();
@@ -127,8 +130,8 @@ export function RockPaperScissors() {
     const timer = window.setTimeout(() => {
       const computer = Math.floor(Math.random() * choices.length);
       const outcome = result(pending, computer);
-      setRound({ player: pending, computer });
-      setScore(previous => ({ ...previous, [outcome]: previous[outcome] + 1 }));
+      save(({score}) => ({round: {player:pending, computer},
+        score: {...score, [outcome]: score[outcome]+1}}));
       setPending(undefined);
     }, computerDelay(450));
     return () => clearTimeout(timer);
@@ -141,7 +144,7 @@ export function RockPaperScissors() {
     <div className="arc-message">{pending != null ? <Thinking /> : title ?? 'Choose your move'}</div>
     {round ? <GameAction className="restart" result={title} victory={outcome === 'wins'}
       detail={`You: ${choices[round.player]} · Computer: ${choices[round.computer]}`}
-      onClick={() => setRound(undefined)}>Play again</GameAction>
+      onClick={() => save({score})}>Play again</GameAction>
       : <ChoiceButtons disabled={pending != null} choose={setPending} />}
   </section>;
 }

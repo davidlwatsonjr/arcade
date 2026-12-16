@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { requestMatches, titles, type Match } from './client';
-import { findRematches, groupMatches, matchStatus } from './matchPresentation';
+import { findRematches, groupMatches, matchStatus, needsMove } from './matchPresentation';
 
 const formatActivity = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -66,7 +66,7 @@ export function MatchList({ matches, onOpen, user }: {
         {match.outcome !== null && match.names.length === 2 && restarted !== undefined &&
           <span className="match-list-detail">{restarted ? 'Rematch started' : 'No rematch yet'}</span>}
       </>;
-      return <li key={match.id} data-finished={match.outcome !== null} data-restarted={restarted} data-unread={unread > 0}>
+      return <li key={match.id} data-turn={needsMove(match)} data-win={match.outcome===match.seat} data-finished={match.outcome !== null} data-restarted={restarted} data-unread={unread > 0}>
         {onOpen
           ? <button type="button" className="match-list-card" onClick={() => onOpen(match.id)}>{content}</button>
           : <a className="match-list-card" href={'/games/' + match.game + '/#match=' + match.id}>{content}</a>}

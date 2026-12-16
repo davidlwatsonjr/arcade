@@ -1,3 +1,4 @@
+import games from '../game-catalog.json';
 import {
   EmailAuthProvider, isSignInWithEmailLink, linkWithCredential, sendSignInLinkToEmail,
   signInWithEmailLink, type User,
@@ -17,10 +18,27 @@ export function rememberedLinkEmail(purpose: EmailLinkPurpose) {
   catch { return ''; }
 }
 
+// Only carry a known game and optional match ID through Firebase.
+// Invitation credentials and addresses must never be copied into the return URL.
+export function returnToGame(url: string) {
+  const query = new URL(url).searchParams;
+  const game = games.find(g => g.slug === query.get('game'));
+  if (!game) return '/';
+  const id = query.get('match') ?? '';
+  return '/games/' + game.slug + '/' + (/^[0-9a-f-]{36}$/.test(id) ? '#match=' + id : '');
+}
+
 export async function sendArcadeEmailLink(email: string, purpose: EmailLinkPurpose) {
   const address = email.trim();
   const auth = arcadeAuth();
   const url = new URL(route, location.origin);
+  const game = games.find(g => location.pathname.replace(/\/$/, '') === '/games/' + g.slug);
+  if (game) {
+    url.searchParams.set('game', game.slug);
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const match = hash.get('match') ?? '';
+    if (!hash.has('invite') && /^[0-9a-f-]{36}$/.test(match)) url.searchParams.set('match',match);
+  }
   if (purpose === 'link') {
     if (!canLinkEmail(auth.currentUser, address)) throw new Error('Account unavailable');
     url.searchParams.set('intent', 'link');

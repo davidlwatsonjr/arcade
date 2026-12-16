@@ -1,8 +1,9 @@
+import { Modal } from '../components/Modal';
 import './emailLink.css';
 import { useState, type FormEvent } from 'react';
 import { isSignInWithEmailLink } from 'firebase/auth';
 import { arcadeAuth } from './session';
-import { emailLinkError, emailLinkPurpose, finishArcadeEmailLink, rememberedLinkEmail } from './emailLink';
+import { returnToGame, emailLinkError, emailLinkPurpose, finishArcadeEmailLink, rememberedLinkEmail } from './emailLink';
 
 export default function EmailLinkPage({ url }: { url: string }) {
   const purpose = emailLinkPurpose(url);
@@ -29,8 +30,12 @@ export default function EmailLinkPage({ url }: { url: string }) {
     }
   }
 
+  const destination = returnToGame(url);
   return <main className="shell">
-    <h1>{purpose === 'link' ? 'Add email sign-in' : 'Sign in to Arcade'}</h1>
+    <Modal id="email-confirm" title={purpose === 'link' ? 'Add email sign-in' : 'Sign in to Arcade'}
+      closeLabel="Close email sign-in" onClose={() => {if(!busy) location.replace(destination)}}>
+    <div className="settings-dialog-body">
+
     {complete ? <p role="status">{purpose === 'link' ? 'Email sign-in has been added to your account.' : 'You’re signed in.'}</p>
       : valid ? <form className="email-link-form" onSubmit={event => void finish(event)}>
         <p>Confirm the address that received the link.</p>
@@ -39,6 +44,9 @@ export default function EmailLinkPage({ url }: { url: string }) {
         {' '}<button className="access-settings" disabled={busy}>{busy ? 'Working…' : 'Continue'}</button>
         {feedback && <p role="alert">{feedback}</p>}
       </form> : <p>This sign-in link is invalid or missing. Request another link from Arcade.</p>}
-    <p><a href="/#sign-in">Back to Arcade</a></p>
+    {complete ? <a href={destination} className="play">{destination==='/'?'Back to Arcade':'Return to game'}</a>
+      : <p><a href="/#sign-in">Other sign-in options</a></p>}
+    </div>
+    </Modal>
   </main>;
 }

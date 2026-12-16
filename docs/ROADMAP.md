@@ -4,14 +4,14 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## 1. Hangman and Rock, Paper, Scissors — High
 
-- **Status.** Complete. Solo and online one-on-one modes are live for both games. Broader invite reliability remains Phase 2.
+- **Status.** Complete. Solo and online one-on-one modes are live for both games. Broader invite reliability remains Phase 2. Also high priority before Phase 3 is signed-in solo continuity. The shared save layer covers 31 games. Close when two real devices exchange moves without refresh, recover on focus and reconnect, and resolve conflicting saves without silent loss. Verify turn-based play, a timed puzzle and paused Snake checkpoints.
 - **Hangman.** Solo play uses computer-selected words. In online one-on-one play, one player sets the word and the other guesses. The server keeps the answer hidden from the guesser until the round ends.
 - **Rock, Paper, Scissors.** Play against the computer or an online opponent. The server locks each submitted choice and reveals both only after both players lock in.
 - **Completion gate.** Passed. Verified both solo modes, production guest invitations and recovery, signed-in API recovery, private state, and simultaneous Rock, Paper, Scissors submissions.
 
 ## 2. Match invitation reliability — High
 
-- **Status.** Reported intermittently in production. Investigate first.
+- **Status.** Implemented specific feedback for expired, cancelled and claimed invitations. Earlier closed links without a retained digest can still give a generic error. Verify real links and reconnects in production. The intermittent report remains open.
 - **Scope.** Reproduce Invite Unavailable across invite creation, pending and accepted matches, new and returning guests, signed-in players, reloads, and reconnects. Check expired or revoked links, seat conflicts, identity changes, and transient API failures. Record the underlying outcome without logging invite tokens or email addresses.
 - **Completion gate.** Fix confirmed regressions. Valid invitations open or resume the correct match. Expired, revoked, already-used, and temporarily unavailable invites show distinct messages and appropriate next actions. Verify on mobile and desktop.
 
@@ -24,13 +24,13 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## 4. In-game menu and layout polish — High
 
-- **Scope.** Prototype a hamburger or three-dot menu at the top right, on its own row below the navigation header and above the playing area. Move match-related actions into it. Keep the trigger and its space stable while checking connectivity and multiplayer capability. Resolve action visibility while the menu is closed and show understandable states if checks are still running when it opens.
-- **Open decisions.** Choose the icon, action grouping, and which actions deserve direct access after reviewing the prototype.
+- **Scope.** Implemented a three-dot menu at the top right, on its own row below the navigation header and above the playing area. Move match-related actions into it. Keep the trigger and its space stable while checking connectivity and multiplayer capability. Resolve action visibility while the menu is closed and show understandable states if checks are still running when it opens.
+- **Open decisions.** Review direct access after testing the menu, match cards, score styling and last-move cues on both screen sizes.
 - **Completion gate.** Verify keyboard navigation, focus return, touch targets, and stable layout through online, offline, and checking states. Review alignment and spacing across mobile and desktop and keep iterating on polish during later releases.
 
 ## 5. Invitation and sign-in flows — High
 
-- **Scope.** Prototype consistent Arcade modals for match invitations and sign-in, including the email-link flow. Keep sign-in optional for multiplayer. Support direct invite links and email-link returns from another tab or device, with clear pending, success, and error states.
+- **Scope.** Implemented Arcade modals for match invitations and sign-in, including the email-link flow. Keep sign-in optional for multiplayer. Support direct invite links and email-link returns from another tab or device, with clear pending, success, and error states.
 - **Completion gate.** Verify invite acceptance as a guest and while signed in, normal and cross-device email-link completion, return to the intended match or screen, and accessible focus and dismissal. Preserve recovery paths for invalid or expired links.
 
 ## 6. Expand two-player multiplayer — Medium
@@ -47,7 +47,7 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## 8. Searchable game tags — Low
 
-- **Status.** Planned. Revisit priority if title-only search leaves common searches unanswered.
+- **Status.** Implemented curated tags and category filters across 31 games. Local search tests passed. Check discoverability with testers.
 - **Scope.** Add curated catalog tags such as trick-taking, word, strategy and two-player. Include tags in the existing search. Consider visible tag filters if usage justifies them.
 - **Completion gate.** Verify tag searches find relevant games and partial and fuzzy title searches still work, including games without tags.
 

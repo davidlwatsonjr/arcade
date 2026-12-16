@@ -1,3 +1,4 @@
+import {useLastPlacement} from '../../hooks/useLastPlacement';
 import { GameAction, Thinking } from '../../components/GameFeedback';
 import { computerDelay } from '../../accessibility/preferences';
 import { useProfileState } from '../../hooks/useProfileState';
@@ -10,6 +11,7 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
   const [board,setBoard]=usePersistentState<Board>('arcade.tictactoe.board.v1',()=>Array(9).fill(null));
   const [difficulty,setDifficulty]=useProfileState<Difficulty>('arcade.tictactoe.difficulty.v1','medium');
   const [scores,setScores]=useProfileState('arcade.tictactoe.scores.v1',{wins:0,losses:0,draws:0});
+const lastPlacement = useLastPlacement(board);
   const result=outcome(board);
   const computerTurn=!result&&board.filter(c=>c==='X').length>board.filter(c=>c==='O').length;
   useEffect(()=>{
@@ -35,7 +37,7 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
     <div className="difficulty"><CustomSelect label="Computer difficulty" value={difficulty}
   onChange={value=>{setDifficulty(value as Difficulty);reset();}}
   options={[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}]}/></div>
-    <div className="board" role="group" aria-label="Tic-Tac-Toe board">{board.map((cell,i)=><button key={i} className={'cell '+(cell==='X'?'human':cell==='O'?'computer':'')} aria-label={'Cell '+(i+1)+(cell?' '+cell:' empty')} disabled={!!cell||!!result||computerTurn} onClick={()=>play(i)}>{cell}</button>)}</div>
+    <div className="board" role="group" aria-label="Tic-Tac-Toe board">{board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={'cell '+(cell==='X'?'human':cell==='O'?'computer':'')} aria-label={'Cell '+(i+1)+(cell?' '+cell:' empty')} disabled={!!cell||!!result||computerTurn} onClick={()=>play(i)}>{cell}</button>)}</div>
     <div className="status" aria-live="polite">{result==='X'?'You win! 🎉':result==='O'?'Computer wins!':result==='draw'?"It's a draw!":computerTurn?'Computer is thinking…':'Your move'}</div>
     <GameAction result={result ? result==='X'?'You win!':result==='O'?'Computer wins':'Draw' : null} victory={result==='X'} className="restart" onClick={reset}>↻ Play again</GameAction></div></main>;
 }

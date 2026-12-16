@@ -1,8 +1,20 @@
+import {usePersistentState} from '../../hooks/usePersistentState';
 import { GameAction } from '../../components/GameFeedback';
 import { useProfileState } from '../../hooks/useProfileState';
 import {CustomSelect} from '../../components/CustomSelect';
 import {useEffect,useRef,useState} from 'react';import {SIZE,advance,fresh,steer,toggle,same,type Direction,type Game} from './engine';import './style.css';
-export function Snake({onBack}:{onBack:()=>void}){const [g,set]=useState<Game>(fresh);const [best,setBest]=useProfileState('arcade:snake:best',0);const [speed,setSpeed]=useProfileState('arcade:snake:speed','normal');const ref=useRef<HTMLDivElement>(null);const touch=useRef<{x:number;y:number}|null>(null);
+export function Snake({onBack}:{onBack:()=>void}){const [saved, checkpoint] = usePersistentState<Game>('arcade:snake:checkpoint:v1',fresh);
+const [g,set]=useState<Game>(saved);
+const latest=useRef(g);
+latest.current=g;
+useEffect(()=>{
+  if(g.status!=='playing'){checkpoint(g);return;}
+  const pause=()=>{if(document.hidden)set(old=>old.status==='playing'?toggle(old):old)};
+  const timer=setInterval(()=>checkpoint({...latest.current,status:'paused'}),5000);
+  document.addEventListener('visibilitychange',pause);
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',pause)};
+},[g.status,checkpoint]);
+const [best,setBest]=useProfileState('arcade:snake:best',0);const [speed,setSpeed]=useProfileState('arcade:snake:speed','normal');const ref=useRef<HTMLDivElement>(null);const touch=useRef<{x:number;y:number}|null>(null);
 useEffect(()=>{if(g.status!=='playing')return;const id=window.setInterval(()=>{if(!document.documentElement.classList.contains('arcade-screensaver-open'))set(old=>advance(old))},speed==='slow'?190:speed==='fast'?85:125);return()=>clearInterval(id)},[g.status,speed]);
 useEffect(()=>{if(g.score>best)setBest(g.score)},[g.score,best,setBest]);
 function turn(d:Direction){set(old=>steer(old,d))}

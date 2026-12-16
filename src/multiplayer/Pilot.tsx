@@ -1,3 +1,6 @@
+import {useLastPlacement} from '../hooks/useLastPlacement';
+import { createPortal } from 'react-dom';
+import { Modal } from '../components/Modal';
 import { GameAction } from '../components/GameFeedback';
 import { ChoiceButtons, GuessBoard, Duel } from '../games/hidden-rounds/Games';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,11 +14,12 @@ import { MatchList } from './MatchList';
 import { matchStatus, needsMove, rematchId } from './matchPresentation';
 import { useReadNotifications } from './MatchNotifications';
 
-export default function Pilot({user,game,onMatch}:{user:User|null;game:string;onMatch:(active:boolean)=>void}){
+export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElement|null;user:User|null;game:string;onMatch:(active:boolean)=>void}){
   const initial = new URLSearchParams(location.hash.slice(1));
   const [nickname,setNickname]=useState(()=>localStorage.getItem('arcade:match-name')??'');
   const name=user ? (user.displayName?.trim() || 'Player').slice(0,32) : nickname.trim();
   const [askName,setAskName]=useState(false);
+  const [sharing,setSharing]=useState(false);
   const [copied,setCopied]=useState(false);
   const [showList,setShowList]=useState(false);
   const [loaded,setLoaded]=useState(false);
@@ -37,6 +41,8 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
   useReadNotifications(user, m, online);
   const open = useCallback((next: string) => {
     setCopied(false);
+    setSharing(false);
+    setShowList(false);
     select(next);
     setInvite('');
     setError('');
@@ -121,6 +127,7 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
       }
       if(next.game!==game){location.replace('/games/'+next.game+'/#match='+next.id);return;}
       setMatches(old=>(old.find(x=>x.id===next.id)?.revision??-1)>next.revision ? old : [next,...old.filter(x=>x.id!==next.id)]);open(next.id);
+      if(type==='create') setSharing(true);
     }catch(e){setError(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
     finally{setBusy(false);}
   }
@@ -133,13 +140,59 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
   const reversi = m?.game === 'reversi';
   const discBoard = reversi && m ? m.board.map(cell => cell === 2 ? -1 : cell) : [];
   const legalCells = reversi && m ? new Set(legal(discBoard, m.turn === 1 ? 1 : -1)) : new Set<number>();
-  if(!online && !id)return null;
+const lastPlacement = useLastPlacement(m?.board ?? [], id);
+  const pending = m && m.names.length===1 && m.outcome===null;
+  const close = () => {
+    if (busy) return;
+    setShowList(false);
+    setSharing(false);
+    setAskName(false);
+    if (invite) open('');
+    document.getElementById('game-menu')?.focus({preventScroll:true});
+  };
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(link);setCopied(true); }
+    catch {setError('Select and copy the invite link above.');}
+  }
+  const inviting = Boolean(invite || askName || (sharing && pending));
+  if(!online && !id && !askName)return null;
   return <section className="match-pilot" aria-label="Multiplayer"
     data-match-turn={id || invite || askName || showList
       ? (m && online && !busy && !error && needsMove(m) ? 'ready' : 'waiting') : undefined}>
-    {!online?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>}
+    {menuHost && createPortal(<>
+      {!id && online && <button disabled={busy} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
+      {pending && <button onClick={()=>setSharing(true)}>Share invitation</button>}
+      {online && <button disabled={busy} onClick={()=>{open('');setShowList(true);setLoaded(false);}}>My matches</button>}
+      {id && <button disabled={busy} onClick={()=>open('')}>Back to solo</button>}
+      {m && m.outcome===null && <button className="end-match" disabled={!online||busy}
+        onClick={()=>{if(confirm(pending?'Cancel this invitation?':'Resign this match?'))void act('resign');}}>
+        {pending?'Cancel invitation':'Resign'}</button>}
+    </>,menuHost)}
+    {inviting && <Modal id="invite-panel" title={invite?'Join match':pending?'Invite a friend':'Play a friend'}
+      closeLabel="Close invitation" onClose={close}>
+      <div className="settings-dialog-body">
+        <strong>{titles[game]}</strong>
+        {sharing && pending ? <>
+          {link ? <>
+            <p>Send this private link to one friend. It expires 48 hours after creation.</p>
+            <label>Invite link<input readOnly value={link} onFocus={e=>e.target.select()} /></label>
+            <button className="play" onClick={copyLink}>{copied?'Copied':'Copy invite link'}</button>
+            {typeof navigator.share==='function' && <button className="access-settings" onClick={()=>void navigator.share({title:titles[game],url:link})
+              .catch(e=>{if(e.name!=='AbortError')setError('Use Copy invite link instead.');})}>Share link</button>}
+          </> : <p>Open this invitation in the browser that created it to copy its link, or create a new match.</p>}
+        </> : <form onSubmit={event=>{event.preventDefault();start();}}>
+          <p>{invite?'Take the open seat and start playing.':'Create a private match, then send your friend the link.'}</p>
+          {user ? <p>Playing as <strong>{name}</strong></p> : <label>Nickname
+            <input maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} />
+          </label>}
+          <button className="play" disabled={!online||busy||!name}>{busy?'Connecting…':invite?'Join match':'Create match'}</button>
+        </form>}
+        {!online ? <p role="alert">Reconnect to continue.</p> : error && <p role="alert">{error}</p>}
+      </div>
+    </Modal>}
+    {!inviting && !showList && (!online?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
     {m?<section><h2>{titles[m.game]}</h2><p>{m.names.join(' vs ')} · <span role="status">{matchStatus(m)}</span></p>
-      {m.names.length===1 && !m.outcome && link&&<><label>Invite link <input readOnly value={link} onFocus={e=>e.target.select()}/></label><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopied(true);}catch{setError('Select and copy the invite link above.');}}}>{copied?'Copied':'Copy invite link'}</button></>}
+      {pending && <button onClick={()=>setSharing(true)}>Share invitation</button>}
       {reversi && <p>Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length} · You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
       {m.game === 'hangman' ? (m.word ? <GuessBoard word={m.word} guesses={m.guesses ?? []}
         disabled={!online || busy || m.outcome !== null || m.turn !== m.seat}
@@ -153,11 +206,10 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
             choose={choice => void act('move', choice)} />}
           {m.choice != null && <Duel player={m.choice} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />}
         </> : <div className={reversi ? "match-board reversi-match-grid" : m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
-        {m.board.map((cell,i)=><button key={i} className={reversi ? "reversi-match-cell p"+cell : m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((reversi ? ['empty','lavender disc','gold disc'] : m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
+        {m.board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={reversi ? "reversi-match-cell p"+cell : m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((reversi ? ['empty','lavender disc','gold disc'] : m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
           disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>}
-      {!m.outcome&&<button disabled={!online||busy} onClick={()=>{if(confirm('End this match?'))void act('resign');}}>Resign</button>}
       {m.outcome !== null && m.names.length === 2 && (
         <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
           victory={m.outcome === m.seat} disabled={!online || busy}
@@ -166,15 +218,14 @@ export default function Pilot({user,game,onMatch}:{user:User|null;game:string;on
           {successor?.previous === id ? 'Open rematch' : 'Rematch'}
         </GameAction>
       )}
-    </section>:id&&!invite?<p role="status">{!error && 'Opening match…'}</p>:<>
-      {(askName || (invite && !user && !name)) && !user && <label>Nickname <input autoFocus maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>{setAskName(true);setNickname(e.target.value);}} onKeyDown={e=>{if(e.key==='Enter' && name)start();}}/></label>}
-      <button disabled={!online||busy||(askName&&!name)} onClick={start}>{invite?'Join match':askName?'Create match':'Play a friend'}</button>
-    </>}
-    {!invite && <button disabled={busy} onClick={()=>{open('');setShowList(id?true:!showList);setLoaded(false);}}>{showList&&!id?'Hide matches':'My matches'}</button>}
-    {id && <button disabled={busy} onClick={()=>{open('');setShowList(false);}}>Back to solo</button>}
-    {showList&&!id&&<section aria-label="My matches">{loaded&&matches.length===0&&<p>No matches yet.</p>}
-      {!loaded && !error && <p role="status">Loading matches…</p>}
-      {loaded && <MatchList matches={matches} user={user} onOpen={open} />}
-    </section>}
+    </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
+    {showList&&!id&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" onClose={close}>
+      <section className="settings-dialog-body" aria-label="My matches">
+        {error && <p role="alert">{error}</p>}
+        {loaded&&matches.length===0&&<p>No matches yet.</p>}
+        {!loaded && !error && <p role="status">Loading matches…</p>}
+        {loaded && <MatchList matches={matches} user={user} onOpen={open} />}
+      </section>
+    </Modal>}
   </section>;
 }

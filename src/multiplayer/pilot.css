@@ -58,3 +58,18 @@
 .reversi-match-cell.p1 span{background:#c7a4ff}
 .reversi-match-cell.p2 span{background:#f7d272}
 .reversi-match-cell.p0:not(:disabled) span{width:23%;background:#b9a2d5}
+
+.match-pilot:empty {margin:0}
+.match-pilot > section > h2 {font-size:1.1rem;margin:.25rem}
+.match-pilot > section > p {overflow-wrap:anywhere;color:#e6deff}
+.match-list .match-list-card {
+  background:linear-gradient(120deg,#302847,#211e36);
+  border-radius:16px; padding:.9rem 1rem; gap:.35rem .6rem;
+}
+.match-list [data-turn="true"] .match-list-card {border-color:#bc99ff;box-shadow:inset 4px 0 #bc99ff}
+.match-list [data-turn="true"] .match-list-badge {color:#190e2b;background:#cfb4ff;font-weight:750}
+.match-list [data-win="true"] .match-list-badge {color:#ffdf98;border-color:#d3a65a}
+.match-list [data-finished="true"] .match-list-detail {color:#c6bfd9}
+.match-list .match-list-remove {background:transparent;border-color:#695981;color:#e0cfee}
+.match-list time {font-variant-numeric:tabular-nums}
+#matches-panel .settings-dialog-body {overflow:auto}

@@ -1,0 +1,50 @@
+import {test, expect} from '@playwright/test';
+
+test('two signed-in browsers exchange settled turns without refreshing or overwriting conflicts', async ({ browser,baseURL }) => {
+  test.skip(process.env.VITE_ARCADE_EMAIL_LINK_ENABLED !== 'true', 'Requires configured Firebase web build');
+  const saves = new Map<string,{revision:number; value:{json:string}}>();
+  const contexts = await Promise.all([1,2].map(() => browser.newContext({baseURL,serviceWorkers:'block'})));
+  const key = 'game-tic-tac-toe';
+  try {
+    const pages = [];
+    for(const context of contexts) {
+      const page = await context.newPage();
+      pages.push(page);
+      const account = {localId:'test-player',email:'test@example.com',emailVerified:true};
+      await page.route('https://identitytoolkit.googleapis.com/**', route=>route.fulfill({json:
+        route.request().url().includes('accounts:lookup') ? {users:[account]} :
+        {...account,idToken:'local-test',refreshToken:'fixture',expiresIn:'3600'}}));
+      await page.route('**/v1/saves/**', async route=>{
+        const request=route.request(), id=new URL(request.url()).pathname.split('/').pop()!;
+        const old=saves.get(id);
+        if(request.method()==='PUT'){
+          const {baseRevision,value}=request.postDataJSON();
+          if(baseRevision!==(old?.revision??0))return route.fulfill({status:409,json:{}});
+          saves.set(id,{revision:baseRevision+1,value});
+        }
+        return saves.has(id)?route.fulfill({json:saves.get(id)}):route.fulfill({status:404,json:{error:'save_not_found'}});
+      });
+      await page.goto('/auth/email-link/?mode=signIn&oobCode=fixture&apiKey=test');
+      await page.getByLabel('Email address').fill(account.email);
+      await page.getByRole('button',{name:'Continue'}).click();
+      await expect(page.getByText('You’re signed in.')).toBeVisible();
+      await page.goto('/games/tic-tac-toe/');
+      await expect(page.locator('.live-save')).toHaveText('Synced',{timeout:10000});
+    }
+    for(const [a,b] of [[pages[0],pages[1]],[pages[1],pages[0]]]){
+      await a.locator('.cell:enabled').first().click();
+      await expect(a.locator('.cell.computer')).toHaveCount(a===pages[0]?1:2);
+      await expect(b.locator('.cell.computer')).toHaveCount(a===pages[0]?1:2,{timeout:10000});
+      expect(await b.locator('.cell').allTextContents()).toEqual(await a.locator('.cell').allTextContents());
+    }
+    const old=saves.get(key)!;
+    expect(old.revision).toBe(2);
+    await pages[0].locator('.cell:enabled').first().click();
+    saves.set(key,{revision:3,value:{...old.value,json:JSON.stringify(Array(9).fill(null))}});
+    await expect(pages[0].locator('.live-save')).toContainText('Choose',{timeout:10000});
+    expect(saves.get(key)?.revision).toBe(3);
+    await pages[0].locator('.live-save').click();
+    await pages[0].getByRole('button',{name:'Use cloud save'}).click();
+    await expect(pages[0].locator('.cell.human')).toHaveCount(0);
+  }finally{await Promise.all(contexts.map(context=>context.close()))}
+});

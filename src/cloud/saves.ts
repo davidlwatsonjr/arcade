@@ -1,4 +1,7 @@
 const gameKeys: Record<string, string> = {
+  hangman: 'arcade:hangman:v1',
+  'rock-paper-scissors': 'arcade:rps:v1',
+  snake: 'arcade:snake:checkpoint:v1',
   backgammon: 'arcade:backgammon:v1',
   battleship: 'arcade:battleship:v1',
   blackjack: 'arcade:blackjack:v1',

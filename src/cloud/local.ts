@@ -23,3 +23,5 @@ export function cloudVersion(uid: string, key: string): CloudVersion {
   const value = localStorage.getItem(accountKey(uid, key) + ':cloud');
   return value ? JSON.parse(value) : { revision: 0, json: null };
 }
+
+export const SaveBlocked = createContext(false);

@@ -4,14 +4,19 @@ import './screensaver.css';
 const idleDelay = 3 * 60 * 1000;
 const activityEvents = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'click'] as const;
 
-const reminders = [75_000, 145_000];
+export function reminderTimes(game: string | undefined, random = Math.random) {
+  const deliberate = ['chess','checkers','sudoku','sum-logic','ultimate-tic-tac-toe','reversi'].includes(game ?? '');
+  return deliberate
+    ? [105_000 + random()*15000, 160_000 + random()*10000]
+    : [75_000 + random()*15000, 145_000 + random()*10000];
+}
 const duration = 4_500;
 
 function promptFor(game?: string) {
   if (!game || game === 'snake' || document.hidden ||
       document.querySelector('dialog[open], [aria-modal="true"], input:focus, textarea:focus, [role="listbox"]')) return;
   const board = document.querySelector('.game-content');
-  if (!board) return;
+  if (!board || board.querySelector('#game-menu[aria-expanded=true], [data-state=conflict], [data-resolving=true]')) return;
   const match = board.querySelector<HTMLElement>('[data-match-turn]');
   if (match) {
     if (match.dataset.matchTurn !== 'ready') return;
@@ -33,6 +38,8 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
 
     const root = document.documentElement;
     let lastActivity = Date.now();
+    let lastPlay = lastActivity;
+    let reminders = reminderTimes(game);
     let timer: number;
     let reminderIndex = 0;
     let turnSince = lastActivity;
@@ -44,9 +51,14 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
     });
     if (match) observer.observe(match, { attributes: true, subtree: true, attributeFilter: ['data-match-turn'] });
 
-    function reset() {
+    function reset(played = true) {
       lastActivity = Date.now();
-      reminderIndex = 0;
+      if (played) {
+        lastPlay = lastActivity;
+        reminderIndex = 0;
+        reminders = reminderTimes(game);
+        checkIdle();
+      }
       prompt.hidden = true;
     }
     let suppressClick = false;
@@ -58,25 +70,30 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
       const elapsed = Date.now() - lastActivity;
       prompt.hidden = true;
       if (elapsed < idleDelay) {
-        let next = idleDelay;
+        let next = idleDelay - elapsed;
+        const thinking = Date.now() - lastPlay;
         while (game && reminderIndex < reminders.length) {
           const at = reminders[reminderIndex];
-          if (elapsed < at) {
-            next = at;
+          if (thinking < at) {
+            next = Math.min(next, Math.ceil(at - thinking));
+            break;
+          }
+          if (elapsed < 10000 && thinking < at + 15000) {
+            next = Math.min(next, 10000 - elapsed);
             break;
           }
           reminderIndex++;
           // Skip missed prompts after a suspended tab or a recent turn change.
-          if (elapsed >= at + duration || Date.now() - turnSince < 60_000) continue;
+          if (elapsed < 10000 || thinking >= at + 15000 || Date.now() - turnSince < 60_000) continue;
           const message = promptFor(game);
           if (message) {
             prompt.textContent = message;
             prompt.hidden = false;
-            next = at + duration;
+            next = Math.min(next, duration);
             break;
           }
         }
-        timer = window.setTimeout(checkIdle, next - elapsed);
+        timer = window.setTimeout(checkIdle, next);
         return;
       }
 
@@ -88,7 +105,6 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
       dialog.close();
       root.classList.remove('arcade-screensaver-open');
       reset();
-      checkIdle();
     }
 
     function handleActivity(event: Event) {
@@ -109,8 +125,13 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
         event.stopImmediatePropagation();
         dismiss();
       } else {
-        // The pending check will recalculate the remaining delay.
-        reset();
+        const target = event.target instanceof Element ? event.target : null;
+        const onBoard = target?.closest('[data-solo-game], .match-pilot');
+        const key = event instanceof KeyboardEvent ? event.key : '';
+        const played = Boolean(onBoard && (event.type === 'pointerdown' || event.type === 'click' ||
+          (key && !['Tab','Shift','Escape','Alt','Control','Meta'].includes(key)))) ||
+          (game === 'wordle' && /^(?:[a-z]|Backspace|Enter)$/i.test(key) && !target?.closest('[role=dialog]'));
+        reset(played);
       }
     }
 

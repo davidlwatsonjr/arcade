@@ -1,9 +1,7 @@
+import {saveStorageKey} from '../cloud/saves';
 import {winner as connectFourWinner, type Grid} from '../games/connect-four/engine';
 /* Existing local saves are the source of truth. A freshly initialized game is NOT in progress. */
 type Save=Record<string,unknown>;
-const keys:Record<string,string>={
- 'backgammon':'arcade:backgammon:v1','battleship':'arcade:battleship:v1','blackjack':'arcade:blackjack:v1','checkers':'arcade:checkers:v1','chess':'arcade:chess:v1','chinese-checkers':'arcade:chinese-checkers:v1','connect-four':'arcade:connectfour:board','cribbage':'arcade:cribbage:v1','dominoes':'arcade:dominoes:v1','euchre':'arcade:euchre:v1','farkle':'arcade:farkle:v1','freecell-solitaire':'arcade:freecell:v1','gin-rummy':'arcade:gin-rummy:v1','go-fish':'arcade:go-fish:v1','hearts':'arcade:hearts:v1','mancala':'arcade:mancala:v1','reversi':'arcade:reversi:v1','solitaire':'arcade:solitaire:v1','spades':'arcade.spades.match.v1','spider-solitaire':'arcade:spider:v1','sudoku':'arcade:sudoku:v1','sum-logic':'arcade:sum-logic:v1','tic-tac-toe':'arcade.tictactoe.board.v1','tonk':'arcade:tonk:v1','ultimate-tic-tac-toe':'arcade:ultimate-ttt:v1','uno':'arcade:uno:v2','wordle':'arcade:wordle:v1','yahtzee':'arcade:yahtzee:v1'
-};
 const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
 const n=(v:unknown):number=>typeof v==='number'&&Number.isFinite(v)?v:0;
 const obj=(v:unknown):Save=>v!==null&&typeof v==='object'&&!Array.isArray(v)?v as Save:{};
@@ -15,6 +13,13 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
  if(saved===null||saved===undefined)return false;
  const s=obj(saved);
  switch(slug){
+  case 'snake':return s.status==='paused'&&list(s.snake).length>0;
+  case 'hangman':{
+    if(typeof s.answer!=='string'||!list(s.guesses).length)return false;
+    const word=s.answer, guessed=list(s.guesses);
+    return [...word].some(l=>!guessed.includes(l)) && guessed.filter(l=>!word.includes(String(l))).length<6;
+  }
+  case 'rock-paper-scissors':return false; // each reveal completes a round
   case 'tic-tac-toe':return list(saved).some(Boolean)&&!isThreeDone(saved);
   case 'connect-four':return list(saved).flatMap(list).some(x=>n(x)!==0)&&connectFourWinner(saved as Grid)===0;
   case 'ultimate-tic-tac-toe':return n(s.moves)>0&&!s.winner;
@@ -22,7 +27,7 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
   case 'checkers':return !s.finished&&list(s.board).some((row,r)=>list(row).some((x,c)=>n(x)!==((r<3&&((r+c)%2===1))?-1:(r>4&&((r+c)%2===1))?1:0)));
   case 'backgammon':return s.winner==null&&(n(s.turns)>1||s.rolled===true||n(list(s.dice)[0])>0);
   case 'battleship':return s.winner==null&&n(s.shots)>0;
-  case 'blackjack':return s.phase==='player'&&list(s.player).length>0;
+  case 'blackjack':return (s.phase==='player'||s.phase==='dealer')&&list(s.player).length>0;
   case 'chinese-checkers':return s.winner==null&&n(s.moves)>0;
   case 'cribbage':return s.winner==null&&(n(s.round)>1||s.phase!=='discard'||list(list(s.hands)[0]).length<6);
   case 'dominoes':return s.finished==null&&(list(s.chain).length>0||n(s.round)>1);
@@ -43,8 +48,8 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
   case 'uno':return s.winner==null&&(list(s.discard).length>1||list(list(s.hands)[0]).length!==7);
   case 'wordle':return !isWordFinished(s)&&(list(s.guesses).length>0||typeof s.input==='string'&&s.input.length>0);
   case 'yahtzee':return s.finished!==true&&(n(s.rolls)>0||Object.keys(obj(s.scores)).length>0);
-  default:return false; // e.g., Snake has no persisted active run
+  default:return false;
  }
 }
 function isWordFinished(s:Save){return list(s.guesses).includes(s.answer)||list(s.guesses).length>=6}
-export function inProgressSlugs(storage:Pick<Storage,'getItem'>,slugs:string[]):string[]{return slugs.filter(slug=>{const key=keys[slug];if(!key)return false;try{const raw=storage.getItem(key);return raw!==null&&hasGameInProgress(slug,JSON.parse(raw))}catch{return false}})}
+export function inProgressSlugs(storage:Pick<Storage,'getItem'>,slugs:string[]):string[]{return slugs.filter(slug=>{const key=saveStorageKey(slug);if(!key)return false;try{const raw=storage.getItem(key);return raw!==null&&hasGameInProgress(slug,JSON.parse(raw))}catch{return false}})}

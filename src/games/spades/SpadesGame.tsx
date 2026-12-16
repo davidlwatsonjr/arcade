@@ -64,7 +64,7 @@ export function SpadesGame({onBack}:Props) {
     :game.stage==='trick-end' ? `${SEAT_NAMES[game.lastWinner ?? 0]} wins the trick`
     :game.stage==='hand-end' ? 'Hand complete — review your scores'
     :`Match complete — ${game.summary?.winner===0?'Your team wins!':'Opponents win!'}`;
-  return <main className="spades-game">{(game.stage==='bidding'||game.stage==='playing')&&!humanTurn && <Thinking />}
+  return <main data-resolving={game.stage==='trick-end'} className="spades-game">{(game.stage==='bidding'||game.stage==='playing')&&!humanTurn && <Thinking />}
     <div className="sp-meta"><span>Hand {game.handNumber}</span><span>Trick {Math.min(game.trickNumber+1,13)} of 13</span><span>Dealer: {SEAT_NAMES[game.dealer]}</span><span>{earlySpadeLeads?'♠ May lead at any time':game.spadesBroken?'♠ Spades broken':'♠ Not broken'}</span></div>
     <div className="sp-table" ref={tableRef} tabIndex={-1} role="group" aria-label="Four-player spades table">
       <div className="sp-north">{seatInfo(2)}</div><div className="sp-west">{seatInfo(1)}</div>

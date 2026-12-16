@@ -46,6 +46,7 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
 
   await lobby.getByRole('link', { name: /^Tic-Tac-Toe Your turn vs Rematch opponent/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
+  await page.getByRole('button',{name:'Game menu'}).click();
   await page.getByRole('button', { name: 'My matches', exact: true }).click();
   const perGame = page.getByRole('region', { name: 'My matches' });
   await expect(perGame.getByRole('heading', { name: 'Waiting (1)' })).toBeVisible();
@@ -123,6 +124,7 @@ test('opening an unread update clears it while your turn stays actionable', asyn
 
 test('idle reminders wait for a playable multiplayer turn', async ({page}) => {
   await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => 0; });
   const id = '00000000-0000-4000-8000-123456789123';
   let current = match(id, {turn:2});
   await page.route('**/v1/pilot/matches**', route => route.fulfill({

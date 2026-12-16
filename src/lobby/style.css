@@ -17,3 +17,6 @@
 .lobby-search input::-webkit-search-cancel-button{display:none}
 .lobby-search :focus-visible{outline:3px solid #e7d4ff;outline-offset:2px}
 .lobby-search-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.lobby-search .catalog-filters { display:flex; gap:.4rem; max-width:none; flex-wrap:wrap; margin:.65rem 0 1.35rem }
+.catalog-filters button { border-radius:2rem; padding:6px 14px; font-size:.875rem }
+.catalog-filters button[aria-pressed=true] { color:#1b102d; font-weight:750; background:#be9cff; border-color:#be9cff }

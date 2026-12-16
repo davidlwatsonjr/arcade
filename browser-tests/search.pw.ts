@@ -21,3 +21,14 @@ test('All Games search filters locally and clears on mobile', async ({ browser }
   await expect(catalog.getByRole('heading', { name: 'Reversi' })).toBeVisible();
   await context.close();
 });
+
+test('catalog filters combine with fuzzy tags and restore the full category set',async({page})=>{
+  await page.goto('/');
+  const all=page.getByRole('region',{name:'All Games'});
+  await all.getByRole('button',{name:'Multiplayer',exact:true}).click();
+  await all.getByRole('searchbox').fill('words');
+  await expect(all.locator('.game-card')).toHaveCount(1);
+  await expect(all.getByRole('heading',{name:'Hangman'})).toBeVisible();
+  await all.getByRole('button',{name:'All',exact:true}).click();
+  await expect(all.getByRole('heading',{name:'Wordle'})).toBeVisible();
+});

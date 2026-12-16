@@ -1,3 +1,7 @@
+import {multiplayerGames} from './multiplayer/games';
+import { SaveBlocked } from './cloud/local';
+import {GameMenu} from './components/GameMenu';
+import type { LiveStatus } from './cloud/live';
 import { Hangman, RockPaperScissors } from './games/hidden-rounds/Games';
 import { useBrowserPush } from './multiplayer/useBrowserPush';
 import type { User } from 'firebase/auth';
@@ -126,7 +130,7 @@ const Pilot = matchApiUrl
 const LobbyMatches = matchApiUrl
   ? React.lazy(() => import('./multiplayer/LobbyMatches')) : null;
 
-const supportsMatches = activeGame?.slug === 'tic-tac-toe' || activeGame?.slug === 'connect-four' || activeGame?.slug === 'reversi' || activeGame?.slug === 'hangman' || activeGame?.slug === 'rock-paper-scissors';
+const supportsMatches = Boolean(activeGame && multiplayerGames.has(activeGame.slug));
 if (!activeGame && location.hash.startsWith('#pilot')) {
   location.replace('/games/tic-tac-toe/' + location.hash);
 }
@@ -139,6 +143,8 @@ if (emailCallback && (location.search || location.hash)) history.replaceState(nu
 function App() {
   const online = React.useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
   const [user, setUser] = useState<User | null | undefined>(AutoSave ? undefined : null);
+  const [menuHost, setMenuHost] = useState<HTMLDivElement | null>(null);
+  const [live, setLive] = useState<LiveStatus>('checking');
   const [inMatch, setInMatch] = useState(false);
   const checkingSession = user === undefined;
   const updateAccount = React.useCallback((next: User | null) => {
@@ -252,14 +258,19 @@ function App() {
         </Modal>
       )}
       {AutoSave && <React.Suspense fallback={null}>
-        <AutoSave online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={updateAccount} onRestore={restoreGame} />
+        <AutoSave onLive={setLive} online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={updateAccount} onRestore={restoreGame} />
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content">
+        <GameMenu host={setMenuHost} settings={()=>setPanel('settings')} pending={supportsMatches && checkingSession}>
+        {user && !inMatch && <button className="live-save" data-state={live} onClick={() => setPanel('account')}>
+          {!online ? 'Saved locally' : {checking:'Checking progress…',saving:'Saving…',current:'Synced',conflict:'Choose which save to keep',retrying:'Saved locally · retrying'}[live]}
+        </button>}
+        </GameMenu>
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={null}>
-          <Pilot key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
+          <Pilot menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
         </React.Suspense>}
         <div data-solo-game="" hidden={inMatch}><React.Fragment key={JSON.stringify([account, saveVersion])}>
-        <GameComponent onBack={home} />
+        <SaveBlocked.Provider value={Boolean(user && online && live === "conflict")}><GameComponent onBack={home} /></SaveBlocked.Provider>
       </React.Fragment></div></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">

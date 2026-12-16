@@ -1,3 +1,5 @@
+import { SaveBlocked } from '../cloud/local';
+import { useContext } from 'react';
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from 'react';
 import './game-feedback.css';
 
@@ -13,6 +15,7 @@ type ActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 // Keep a single action handler for the board and the result dialog.
 export function GameAction({ result, detail, victory, ...button }: ActionProps) {
+  if (useContext(SaveBlocked)) return <button {...button} disabled />;
   if (!result) return <button {...button} />;
   return <Finish title={result} detail={detail} victory={victory} button={button} />;
 }

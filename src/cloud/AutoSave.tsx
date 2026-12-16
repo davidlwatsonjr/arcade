@@ -1,3 +1,4 @@
+import { pollMs, staleMs, type LiveStatus } from './live';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
@@ -13,12 +14,13 @@ type Game = { slug: string; name: string };
 type SyncStatus = 'syncing' | 'up-to-date' | 'retrying';
 type Conflict = { game: Game; local: string; remote: CloudVersion };
 
-export default function AutoSave({ games, activeSlug, onAccount, onRestore, panel, onAttention, online }: {
+export default function AutoSave({ games, activeSlug, onLive, onAccount, onRestore, panel, onAttention, online }: {
   online: boolean;
   panel: HTMLDivElement | null;
   onAttention: (needed: boolean) => void;
   games: Game[];
   activeSlug?: string;
+  onLive: (status: LiveStatus) => void;
   onAccount: (user: User | null) => void;
   onRestore: () => void;
 }) {
@@ -54,11 +56,16 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
     const profileLocation = accountKey(uid, profileKey);
     let refreshProfile = true;
     let stopped = false;
+    let lastCheck = 0;
+    let locked = false;
+    let failedOpen = false;
+    const visible = () => !document.hidden && !document.querySelector('.arcade-screensaver[open], [data-solo-game][hidden]');
+    const automatic = () => Boolean(document.querySelector('[data-solo-game] :is(.turn-pulse,[data-resolving="true"])'));
     let running = false;
     let queued = false;
     let timer: ReturnType<typeof setTimeout>;
     const current = () => !stopped && navigator.onLine && arcadeAuth().currentUser?.uid === uid;
-    const schedule = (delay = 2000) => {
+    const schedule = (delay = activeSlug ? 300 : 2000) => {
       clearTimeout(timer);
       timer = setTimeout(() => void sync(), delay);
     };
@@ -107,7 +114,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       if (next !== mergedJson) queued = true;
     }
 
-    async function sync() {
+    async function sync(background = false) {
       if (!current()) return;
       if (running) { queued = true; return; }
       running = true;
@@ -115,7 +122,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       let failed = false;
       let raced = false;
       try {
-        setStatus('syncing');
+        if (!background) setStatus('syncing');
         let cloudRevisions: Map<string, number> | undefined;
         if (!activeSlug) {
           try {
@@ -137,6 +144,12 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
           if (!current()) return;
           const key = saveStorageKey(game.slug);
           if (!key) continue;
+          // Publish a complete turn. Another device must not independently roll,
+          // draw, or choose an AI move from an intermediate position.
+          if (game.slug === activeSlug && automatic() && !choice.current) {
+            queued = true;
+            continue;
+          }
           const location = accountKey(uid, key);
           const local = localStorage.getItem(location);
           const baseline = cloudVersion(uid, key);
@@ -156,6 +169,10 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
               remote = { revision: 0, json: null };
             }
             if (!current()) return;
+            if (game.slug === activeSlug && automatic() && !choice.current) {
+              queued = true;
+              continue;
+            }
             const latestBaseline = cloudVersion(uid, key);
             if (localStorage.getItem(location) !== local || latestBaseline.revision !== baseline.revision ||
                 latestBaseline.json !== baseline.json) {
@@ -206,19 +223,31 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
         running = false;
         if (current()) {
           setConflicts(found);
+          failedOpen = failed;
+          locked = found.some(entry => entry.game.slug === activeSlug);
+          if (!failed && !raced && !queued) lastCheck = Date.now();
+          onLive(locked ? 'conflict' : failed ? 'retrying' : raced || queued ? 'saving' : 'current');
           setStatus(raced || queued ? 'syncing' : failed ? 'retrying' : 'up-to-date');
-          if (raced || queued || failed) schedule(raced || queued ? 2000 : 30_000);
+          if (raced || queued || failed) schedule(raced || queued ? (activeSlug ? 500 : 2000) : 30_000);
+          else if (activeSlug && !locked) timer = setTimeout(poll, pollMs);
           queued = false;
         }
       }
     }
 
+    function poll() {
+      if (!current()) return;
+      if (visible()) void sync(true);
+      else timer = setTimeout(poll, pollMs);
+    }
     const changed = () => {
+      if (!locked) onLive('saving');
       setStatus('syncing');
       if (running) queued = true;
       else schedule();
     };
     const resume = () => {
+      if (activeSlug && !locked && Date.now() - lastCheck > staleMs) onLive('checking');
       refreshProfile = true;
       setStatus('syncing');
       schedule(0);
@@ -232,11 +261,25 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       })) changed();
     };
     const onVisibility = () => {
-      if (!activeSlug && document.visibilityState === 'visible') resume();
+      if (document.visibilityState === 'visible') resume();
     };
     const onPageShow = (event: PageTransitionEvent) => {
-      if (!activeSlug && event.persisted) resume();
+      if (event.persisted) resume();
     };
+    // After a suspended tab, check before accepting input. Never replay a
+    // stale tap against a board that may have changed underneath it.
+    const guard = (event: Event) => {
+      if (!activeSlug || !current() || !visible() || !(event.target instanceof Element)) return;
+      if (!event.target.closest('[data-solo-game]') && !(event.type === 'keydown' && event.target === document.body)) return;
+      if (event.target.closest('dialog') || (event instanceof KeyboardEvent && ['Tab','Escape'].includes(event.key))) return;
+      if (locked || (Date.now() - lastCheck > staleMs && !automatic() && !failedOpen)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!locked) resume();
+      }
+    };
+    const inputs = ['pointerdown','click','keydown'] as const;
+    if (activeSlug) inputs.forEach(type => window.addEventListener(type, guard, true));
     wake.current = resume;
     window.addEventListener(saveChanged, changed);
     window.addEventListener('focus', resume);
@@ -246,6 +289,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
     resume();
     return () => {
       stopped = true;
+      inputs.forEach(type => window.removeEventListener(type, guard, true));
       clearTimeout(timer);
       window.removeEventListener(saveChanged, changed);
       window.removeEventListener('focus', resume);
@@ -253,7 +297,7 @@ export default function AutoSave({ games, activeSlug, onAccount, onRestore, pane
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('storage', onStorage);
     };
-  }, [activeSlug, games, onRestore, user, online]);
+  }, [activeSlug, games, onRestore, onLive, user, online]);
 
   function chooseImport(importGames: boolean) {
     if (!user) return;

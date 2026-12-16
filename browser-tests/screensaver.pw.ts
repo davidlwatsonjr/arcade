@@ -54,6 +54,7 @@ test('screensaver respects reduced motion in the lobby and in games', async ({ p
 
 test('game reminders fade twice, then wake input leaves the board intact', async ({page}) => {
   await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => 0; });
   await page.goto('/games/tic-tac-toe/');
   const cell = page.locator('.cell').first();
   const prompt = page.locator('.move-reminder');
@@ -81,6 +82,7 @@ test('game reminders fade twice, then wake input leaves the board intact', async
 
 test('activity dismisses a reminder and restarts the countdown', async ({page}) => {
   await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => 0; });
   await page.goto('/games/wordle/');
   const nudge = page.locator('.move-reminder');
   await expect(page.locator('.word-grid')).toBeVisible();
@@ -96,6 +98,7 @@ test('activity dismisses a reminder and restarts the countdown', async ({page}) 
 
 test('no reminders while reviewing a result', async ({page}) => {
   await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => 0; });
   await page.goto('/games/rock-paper-scissors/');
   await page.getByRole('button',{name:'Rock',exact:true}).click();
   await page.clock.fastForward(2000);
@@ -118,4 +121,19 @@ test('puzzle clock pauses under the screensaver and resumes after wake', async (
   await page.keyboard.press('Escape');
   await page.clock.runFor(1200);
   await expect(time).not.toHaveText(paused);
+});
+
+test('pointer activity defers a nudge without resetting game progress time', async ({page}) => {
+  await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => 0; });
+  await page.goto('/games/wordle/');
+  await expect(page.locator('.word-grid')).toBeVisible();
+  await page.clock.fastForward(70000);
+  await page.mouse.move(30,50);
+  await page.clock.fastForward(5000);
+  await expect(page.locator('.move-reminder')).toBeHidden();
+  await page.clock.fastForward(5500);
+  await expect(page.locator('.move-reminder')).toBeVisible();
+  await page.clock.fastForward(100000);
+  await expect(page.locator('.arcade-screensaver')).toBeHidden();
 });
