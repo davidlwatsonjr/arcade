@@ -16,6 +16,16 @@ A push rollout regression caused committed match writes to return HTTP 500. The 
 
 Push is best effort. Only committed opponent events trigger it, and the notification tag groups updates to the same match. A brief push deadline protects the move response. The in-app event remains the source of truth if delivery fails. Firestore stores registrations by token digest. Sign-out and opt-out remove the binding when online, and the backend ignores registrations older than 30 days. Token values must stay out of application logs.
 
+## Learning mode (Phase 6)
+
+All 31 solo games now offer per-game Learning Mode, off by default. Enable it from the game menu, How to Play or Settings → Game Settings. Toggles use the existing account-scoped `arcade:game-overrides:v1` preference and do not restart play. No live advice appears in human multiplayer. Guidance is rendered only when enabled and uses visible state: tactical examples include legal captures, wins/blocks, Cribbage expected hand value using hypothetical starters, legal Spades leads and follow-suit, Backgammon bar and dice constraints, and Sudoku/Sum Logic logical deductions. Recommendations are teaching heuristics, not guaranteed optimal moves.
+
+How to Play provides a guided three-step lesson, distinct practice scenario with feedback, and a strategy lesson for every catalog game. The three initial card/board pilots have engine-checked examples and visual scenarios, as does Tic-Tac-Toe (visual examples). Lessons operate entirely in component state and do not touch real games, scores or stats. These are short standalone exercises, not full-board sandbox games. Prioritize more guided positions, visual highlighting, deeper strategy and novice testing based on feedback.
+
+Local verification: 226 frontend unit tests, 52 browser tests, production build, installable offline assets and all 31 canonical routes passed. Browser tests covered default-off and toggling every game at 360px and 1280px, mid-game persistence, separate practice, modal accessibility, and multiplayer isolation. The two simulated signed-in browser test also verified enabling and disabling the preference on one device and recovering it on focus in the other without replacing the board. Reviewed mobile and desktop screenshots for the pilot games. Production deployment and physical-device acceptance still need confirmation.
+
+Resume by checking Backgammon, Spades and Cribbage with a novice, checking the preference on two real signed-in devices and verifying offline use. Then expand richer tutorials or resume the roadmap's invitation/solo continuity and two-player multiplayer work. Existing WCAG baseline warnings remain tracked separately.
+
 ## Protecting progress
 
 Use GameAction for solo replacement commands in the three-dot menu. Pass inProgress for the shared confirmation or guard the handler when it also serves a mode selector. Keep routine play on the board and provide a result for replay and next-hand actions. Rock, Paper, Scissors has no persistent unfinished hand. Multiplayer retains its separate resignation and cancellation prompts. Settings remain in the header.

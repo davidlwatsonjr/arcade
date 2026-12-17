@@ -1,10 +1,11 @@
+import { LessonPanel } from '../learning/LessonPanel';
 import { useState } from 'react';
 import { SpadesRules } from '../games/spades/SpadesRules';
 import { CustomSelect } from './CustomSelect';
 
 type Game = { slug: string; name: string; description: string };
 
-export function GameHelp({ games, activeGame }: { games: Game[]; activeGame?: Game }) {
+export function GameHelp({ games, activeGame, solo = true }: { games: Game[]; activeGame?: Game; solo?: boolean }) {
   const [slug, setSlug] = useState(games[0]?.slug ?? '');
   const game = activeGame ?? games.find(item => item.slug === slug);
   return (
@@ -14,6 +15,7 @@ export function GameHelp({ games, activeGame }: { games: Game[]; activeGame?: Ga
       {game && <>
         <h3>{game.name}</h3>
         <p>{game.description}</p>
+        <LessonPanel key={game.slug} slug={game.slug} solo={solo} />
         {game.slug === 'spades' && <SpadesRules />}
         {game.slug === 'solitaire' && <>
           <p>Undo restores the previous move and score. Enable hints under Settings → Game Settings to request a highlighted legal move from the game menu.</p>

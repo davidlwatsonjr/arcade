@@ -4,6 +4,10 @@ Mobile-first arcade built with React, TypeScript, and Vite. Play solo or invite 
 
 See the [product roadmap](docs/ROADMAP.md) for priorities and the [project handoff](docs/HANDOFF.md) for current status, verification, and deployment details.
 
+## Learning mode
+
+All 31 games have optional solo guidance (off by default), accessible from the game menu, How to Play or Game Settings. How to Play includes guided lessons, independent practice scenarios and strategy tips. The per-game preference syncs through the existing account profile. Practice does not change game saves or scores; live hints are disabled in human matches.
+
 ## Games
 
 - **Tic-Tac-Toe** — choose Easy, Medium, or Hard AI. Board, difficulty, and scores are kept in localStorage.

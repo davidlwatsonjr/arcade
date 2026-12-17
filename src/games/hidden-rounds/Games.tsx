@@ -1,3 +1,4 @@
+import { LearningTip } from '../../learning/Learning';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { computerDelay } from '../../accessibility/preferences';
 import { GameAction, Thinking } from '../../components/GameFeedback';
@@ -105,7 +106,7 @@ export function Hangman() {
   const word = [...answer].map(letter => guesses.includes(letter) ? letter : '_').join('');
   const won = !word.includes('_');
   const lost = guesses.filter(letter => !answer.includes(letter)).length >= 6;
-  return <section className="hm-solo" aria-label="Hangman solo">
+  return <section className="hm-solo" aria-label="Hangman solo"><LearningTip tip={()=>won||lost?'Start another word to practice your guesses.':!guesses.length?'Start with common vowels such as E or A, then use the shape of the revealed word.':'Try '+('ETAOINSHRDLUCMFPGWYBVKXJQZ'.split('').find(letter=>!guesses.includes(letter))??'an unused letter')+'. Use the revealed pattern to narrow your guesses.'}/>
     <div className="hm-tools">
       <strong role="status">{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
       <GameAction inProgress={guesses.length > 0} result={won||lost ? won?'You guessed it!':'Out of guesses' : null} victory={won} detail={answer} className="restart" type="button" onClick={() => {
@@ -138,7 +139,7 @@ export function RockPaperScissors() {
   }, [pending]);
   const outcome = round && result(round.player, round.computer);
   const title = outcome && { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[outcome];
-  return <section className="rps-game" aria-label="Rock, Paper, Scissors solo">
+  return <section className="rps-game" aria-label="Rock, Paper, Scissors solo"><LearningTip tip={()=>pending!=null?null:round?'Play another round. The computer selects randomly; previous choices do not predict its next move.':'Choose any move. Rock beats scissors, scissors beats paper, and paper beats rock. No choice has an inherent advantage against random play.'}/>
     <div className="arc-score">Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</div>
     <Duel player={pending ?? round?.player} opponent={round?.computer} rival="Computer" />
     <div className="arc-message">{pending != null ? <Thinking /> : title ?? 'Choose your move'}</div>

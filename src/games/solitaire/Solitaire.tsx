@@ -1,3 +1,4 @@
+import { LearningTip } from '../../learning/Learning';
 import { GameAction, SoloMenu } from '../../components/GameFeedback';
 import {spokenCard} from '../../accessibility/cardSpeech';
 import { useCardDrag } from '../../hooks/useCardDrag';
@@ -143,7 +144,7 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
   const waste = game.waste.at(-1);
   const covered = drawCount===3 ? game.waste.slice(-3,-1) : [];
   const elapsed = clock(seconds);
-  return <main className="arc-game arc-wide solitaire-game">
+  return <main className="arc-game arc-wide solitaire-game"><LearningTip tip={()=>completed?'All cards are home. Start another deal to practice revealing hidden cards.':(()=>{const h=hint(game);if(!h)return 'No suggested move. Review the exposed cards or undo a move.';if(h.kind==='draw')return 'Draw or recycle the stock to expose a new playable waste card.';const c=h.src.kind==='waste'?game.waste.at(-1):game.tableau[h.src.index][h.src.offset??game.tableau[h.src.index].length-1];return 'Move '+(c?label(c.rank)+symbol(c.suit):'the card')+' from '+(h.src.kind==='waste'?'the waste':'tableau column '+(h.src.index+1))+' to '+(h.dst.kind==='foundation'?'foundation '+(h.dst.index+1):'tableau column '+(h.dst.index+1))+'. '+(h.dst.kind==='foundation'?'Foundations build upward in suit.':'Build down in alternating colors and try to uncover cards.');})()}/>
     <div className="arc-score sol-score">
       <span>Moves <strong>{game.moves}</strong></span>
       <span>Score <strong>{game.score??0}</strong></span>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessibilityKey, mergeProfile, pinsKey, readProfile } from './profile';
+import { accessibilityKey, mergeProfile, overridesKey, pinsKey, readProfile } from './profile';
 import { statsKey } from '../lobby/playStats';
 import { solitaireHintsKey } from '../games/solitaire/settings';
 
@@ -39,4 +39,13 @@ describe('profile sync', () => {
 it('retains Solitaire hint preference in cloud profile state',()=>{
   const profile=readProfile(JSON.stringify({settings:{[solitaireHintsKey]:true},devices:{},best:0}));
   expect(profile.settings[solitaireHintsKey]).toBe(true);
+});
+
+it('merges learning per game independently of other overrides',()=>{
+  const profile=(settings:Record<string,unknown>)=>({settings,devices:{},best:0});
+  const base={[overridesKey]:{chess:{learning:false,speed:'normal'}}};
+  const a=profile({[overridesKey]:{chess:{learning:true,speed:'normal'}}});
+  const b=profile({[overridesKey]:{chess:{learning:false,speed:'slow'},spades:{learning:true}}});
+  const result=mergeProfile(a,b,base,false);
+  expect(readProfile(JSON.stringify(result)).settings[overridesKey]).toEqual({chess:{learning:true,speed:'slow'},spades:{learning:true}});
 });

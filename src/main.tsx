@@ -1,3 +1,4 @@
+import { LearningContext, useLearningMode } from './learning/Learning';
 import {multiplayerGames} from './multiplayer/games';
 import { SaveBlocked } from './cloud/local';
 import {SoloMenu} from './components/GameFeedback';
@@ -179,6 +180,7 @@ function App() {
   const [savePanel, setSavePanel] = useState<HTMLDivElement | null>(null);
   const [saveAttention, setSaveAttention] = useState(false);
   const account = user?.uid ?? null;
+  const [learning, setLearning] = useLearningMode(activeGame?.slug ?? "", account);
   const push = useBrowserPush(user ?? null, online, checkingSession);
   const avatar = user?.photoURL;
   const accountLabel = user ? 'Profile' : 'Sign In';
@@ -231,7 +233,7 @@ function App() {
       </header>
       {panel === 'help' && (
         <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" onClose={closePanel}>
-          <GameHelp games={games} activeGame={activeGame} />
+          <GameHelp games={games} activeGame={activeGame} solo={!inMatch} />
         </Modal>
       )}
       {panel === 'settings' && (
@@ -263,7 +265,7 @@ function App() {
         <AutoSave onLive={setLive} online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={updateAccount} onRestore={restoreGame} />
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content">
-        <GameMenu host={setMenuHost} soloHost={setSoloHost} pending={supportsMatches && checkingSession}>
+        <GameMenu host={setMenuHost} soloHost={setSoloHost} pending={supportsMatches && checkingSession} learningAction={!inMatch && <button type="button" aria-pressed={learning} onClick={()=>setLearning(!learning)}>{learning ? "Turn off learning mode" : "Turn on learning mode"}</button>}>
         {user && !inMatch && <button className="live-save" data-state={live} onClick={() => setPanel('account')}>
           {!online ? 'Saved locally' : {checking:'Checking progress…',saving:'Saving…',current:'Synced',conflict:'Choose which save to keep',retrying:'Saved locally · retrying'}[live]}
         </button>}
@@ -272,7 +274,7 @@ function App() {
           <Pilot menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
         </React.Suspense>}
         <div data-solo-game="" hidden={inMatch}><React.Fragment key={JSON.stringify([account, saveVersion])}>
-        <SaveBlocked.Provider value={Boolean(user && online && live === "conflict")}><SoloMenu.Provider value={inMatch ? null : soloHost}><GameComponent onBack={home} /></SoloMenu.Provider></SaveBlocked.Provider>
+        <SaveBlocked.Provider value={Boolean(user && online && live === "conflict")}><SoloMenu.Provider value={inMatch ? null : soloHost}><LearningContext.Provider value={learning && !inMatch}><GameComponent onBack={home} /></LearningContext.Provider></SoloMenu.Provider></SaveBlocked.Provider>
       </React.Fragment></div></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">

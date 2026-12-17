@@ -31,6 +31,21 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
       await page.goto('/games/tic-tac-toe/');
       await expect(page.locator('.live-save')).toHaveText('Synced',{timeout:10000});
     }
+    // The same account syncs per-game preferences on resume without replacing gameplay.
+    await pages[0].getByRole('button',{name:'Game menu'}).click();
+    await pages[0].getByRole('button',{name:'Turn on learning mode'}).click();
+    await expect(pages[0].locator('.learning-tip')).toBeVisible();
+    await expect.poll(()=> {
+      const entry=saves.get('profile-preferences');
+      return entry?JSON.parse(entry.value.json).settings['arcade:game-overrides:v1']?.['tic-tac-toe']?.learning:false;
+    },{timeout:10000}).toBe(true);
+    await pages[1].evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await expect(pages[1].locator('.learning-tip')).toBeVisible({timeout:10000});
+    await pages[0].getByRole('button',{name:'Game menu'}).click();
+    await pages[0].getByRole('button',{name:'Turn off learning mode'}).click();
+    await expect.poll(()=>JSON.parse(saves.get('profile-preferences')!.value.json).settings['arcade:game-overrides:v1']['tic-tac-toe'].learning,{timeout:10000}).toBe(false);
+    await pages[1].evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await expect(pages[1].locator('.learning-tip')).toHaveCount(0,{timeout:10000});
     for(const [a,b] of [[pages[0],pages[1]],[pages[1],pages[0]]]){
       await a.locator('.cell:enabled').first().click();
       await expect(a.locator('.cell.computer')).toHaveCount(a===pages[0]?1:2);

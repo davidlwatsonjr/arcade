@@ -1,3 +1,4 @@
+import { LearningTip } from '../../learning/Learning';
 import { GameAction, Thinking } from '../../components/GameFeedback';
 import {computerDelay} from '../../accessibility/preferences';
 import {spokenCard} from '../../accessibility/cardSpeech';
@@ -27,7 +28,7 @@ export function Tonk({onBack}:{onBack:()=>void}){
    if(target==='meld'){const ids=selected.includes(value.id)?selected:[value.id];if(meldValid(hand.filter(c=>ids.includes(c.id))))action(s=>s.turn===0?meld(s,ids):s);else setSelected(old=>old.includes(value.id)?old:[...old,value.id]);return}
    if(target.startsWith('meld:')){const [,side,index]=target.split(':');action(s=>s.turn===0?layoff(s,value.id,Number(side) as 0|1,Number(index)):s)}
  });
- return <main className="arc-game arc-wide">{game.turn===1&&game.phase!=='round-end' && <Thinking />}
+ return <main className="arc-game arc-wide"><LearningTip tip={()=>game.phase==='round-end'?'Review the remaining hand totals before the next round.':!isMyTurn?null:game.phase==='draw'?'Draw from stock or take the visible discard if it helps form a set or same-suit run.':validMeld?'Lay down your selected meld. This removes points from your hand.':'Look for a set of equal ranks or a same-suit run of at least three cards. Otherwise discard an unneeded high-value card.' }/>{game.turn===1&&game.phase!=='round-end' && <Thinking />}
  <div className="arc-score">Round {game.round} · Your wins {game.scores[0]} · Computer wins {game.scores[1]} · Stock {game.deck.length}</div>
  <div className="tonk-table">
  <div className="tonk-opponent"><b>Computer · {game.hands[1].length} cards</b><div className="tonk-backs">{game.hands[1].map(c=><span key={c.id}>✦</span>)}</div></div>

@@ -7,7 +7,7 @@ export type Puzzle={size:number,values:number[],rows:number[],cols:number[],regi
 export const sizes:Record<Level,number>={Easy:4,Medium:5,Hard:6,Mensa:7,Ridiculous:9};
 export function seeded(seed:string){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);return ()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
 const sum=(values:number[],cells:number[],marks:Mark[])=>cells.reduce((n,i)=>n+(marks[i]===1?values[i]:0),0);
-export function constraints(p:Puzzle):Constraint[]{return [...p.rows.map((target,r)=>({target,cells:Array.from({length:p.size},(_,c)=>r*p.size+c)})),...p.cols.map((target,c)=>({target,cells:Array.from({length:p.size},(_,r)=>r*p.size+c)})),...p.regions]}
+export function constraints(p:Pick<Puzzle,"size"|"rows"|"cols"|"regions">):Constraint[]{return [...p.rows.map((target,r)=>({target,cells:Array.from({length:p.size},(_,c)=>r*p.size+c)})),...p.cols.map((target,c)=>({target,cells:Array.from({length:p.size},(_,r)=>r*p.size+c)})),...p.regions]}
 function masks(values:number[],line:Constraint){const a:number[]=[];for(let m=0;m<(1<<line.cells.length);m++){let v=0;for(let j=0;j<line.cells.length;j++)if(m&(1<<j))v+=values[line.cells[j]];if(v===line.target)a.push(m)}return a}
 export function solve(p:Puzzle,initial:Mark[]=Array(p.values.length).fill(0),limit=2,budget=6000):{count:number,solution:Mark[]|null,nodes:number,exhausted:boolean}{
  const lines=constraints(p),options=lines.map(l=>masks(p.values,l));let count=0,solution:Mark[]|null=null,nodes=0,exhausted=false;
@@ -36,9 +36,13 @@ export function generate(level:Level,random=Math.random):Puzzle{
  return {size,values,solution,rows,cols,regions}
 }
 export const totals=(p:Puzzle,marks:Mark[])=>constraints(p).map(l=>sum(p.values,l.cells,marks));
+export function logicalDeduction(p:Pick<Puzzle,"size"|"values"|"rows"|"cols"|"regions">,marks:Mark[]):{index:number,mark:Mark,reason:string}|null{
+ for(const [k,l] of constraints(p).entries()){const valid=masks(p.values,l).filter(m=>l.cells.every((i,j)=>!marks[i]||Boolean(m&(1<<j))===(marks[i]===1)));if(!valid.length)continue;for(let j=0;j<l.cells.length;j++){const i=l.cells[j];if(marks[i])continue;const on=valid.every(m=>Boolean(m&(1<<j))),off=valid.every(m=>!(m&(1<<j)));if(on||off)return {index:i,mark:on?1:-1,reason:(k<p.size?'Row '+(k+1):k<2*p.size?'Column '+(k-p.size+1):'Region '+(k-2*p.size+1))+' requires this number to be '+(on?'kept.':'erased.')};}}
+ return null;
+}
 export function deduction(p:Puzzle,marks:Mark[]):{index:number,mark:Mark,reason:string}|null{
  const wrong=marks.findIndex((m,i)=>m!==0&&m!==p.solution[i]);if(wrong>=0)return {index:wrong,mark:p.solution[wrong],reason:'Correction: this selection conflicts with the unique solution.'};
- for(const [k,l] of constraints(p).entries()){const valid=masks(p.values,l).filter(m=>l.cells.every((i,j)=>!marks[i]||Boolean(m&(1<<j))===(marks[i]===1)));if(!valid.length)continue;for(let j=0;j<l.cells.length;j++){const i=l.cells[j];if(marks[i])continue;const on=valid.every(m=>Boolean(m&(1<<j))),off=valid.every(m=>!(m&(1<<j)));if(on||off)return {index:i,mark:on?1:-1,reason:(k<p.size?'Row '+(k+1):k<2*p.size?'Column '+(k-p.size+1):'Region '+(k-2*p.size+1))+' requires this number to be '+(on?'kept.':'erased.')};}}
+ const logical=logicalDeduction(p,marks);if(logical)return logical;
  const i=marks.indexOf(0);return i<0?null:{index:i,mark:p.solution[i],reason:'Solution reveal: no immediate line deduction was found.'}
 }
 export type Stats=Record<Level,{completed:number,best:number|null,totalSeconds:number}>;

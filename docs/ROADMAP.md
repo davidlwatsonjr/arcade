@@ -33,31 +33,38 @@ The numbers below identify the current release sequence. Completed releases and 
 - **Scope.** Implemented Arcade modals for match invitations and sign-in, including the email-link flow. Keep sign-in optional for multiplayer. Support direct invite links and email-link returns from another tab or device, with clear pending, success, and error states.
 - **Completion gate.** Verify invite acceptance as a guest and while signed in, normal and cross-device email-link completion, return to the intended match or screen, and accessible focus and dismissal. Preserve recovery paths for invalid or expired links.
 
-## 6. Expand two-player multiplayer — Medium
+## 6. Learning mode and guided play — High
+
+- **Status.** First release implemented across all 31 games. Normal play remains unchanged by default. Each solo game has its own opt-in, persistent Learning Mode, contextual explanations, a three-step guided tutorial, a distinct practice question and strategy advice. Backgammon, Spades and Cribbage use rule-engine-checked scenario answers. Tic-Tac-Toe and the three pilot games include position illustrations. Signed-in preferences reuse the existing profile sync.
+- **Scope.** Keep hints advisory, never execute moves or inspect hidden opponent hands, unrevealed cards or puzzle solutions. Disable live guidance in human multiplayer. Keep How to Play lessons and practice isolated from live saves and statistics. Expand contextual suggestions, board-based interactive lessons, multiple scenarios and progressive difficulty where tester evidence warrants them.
+- **Dependencies.** Shared game menu, existing profile preferences, rules engines, modal focus and accessibility. No new backend or account requirement.
+- **Completion gate.** Verify default-off behavior, per-game toggling and mid-game continuity, legal and useful suggestions, offline use, signed-in settings sync, multiplayer isolation, and tutorial/practice independence on actual devices. Validate at least Backgammon, Spades and Cribbage with novice testers before considering deeper coverage complete. Full-board sandbox sessions and richer multi-step guided lessons remain open.
+
+## 7. Expand two-player multiplayer — Medium
 
 - **Status.** Reversi is live. Production guest play passed on mobile-sized browsers, and a full API match verified forced pass, scoring and rematch. Signed-in recovery across browsers remains open.
 - **Scope.** Reuse server authority, invites, match lists, lifecycle, reconnect and notifications. For this phase, limit all variants to two players. Consider Mancala, Ultimate Tic-Tac-Toe, Checkers, Chess and Chinese Checkers next. Backgammon, Farkle and Yahtzee need server-owned randomness and turn sequencing.
 - **Completion gate.** Verify signed-in Reversi recovery across browsers. Then choose the next game and apply the same production acceptance checks.
 
-## 7. Private game state and multiplayer tables — Medium
+## 8. Private game state and multiplayer tables — Medium
 
 - **Status.** Planned after Phase 1 verifies private state in two-player games.
 - **Scope.** Start with Uno for variable seats and private hands, then Spades for partnerships. Decide table seating, disconnect behavior and bots. Consider two-human-plus-bots after full-human play works. Battleship, Dominoes, Go Fish, Hearts, Euchre, Gin Rummy, Tonk, Cribbage and Blackjack can reuse the resulting capabilities.
 - **Completion gate.** Validate server-owned hidden state, seat-specific views, concurrent actions and the first full live table workflow before expanding.
 
-## 8. Searchable game tags — Low
+## 9. Searchable game tags — Low
 
 - **Status.** Implemented curated tags and category filters across 31 games. Local search tests passed. Check discoverability with testers.
 - **Scope.** Add curated catalog tags such as trick-taking, word, strategy and two-player. Include tags in the existing search. Consider visible tag filters if usage justifies them.
 - **Completion gate.** Verify tag searches find relevant games and partial and fuzzy title searches still work, including games without tags.
 
-## 9. Asynchronous challenges — Low
+## 10. Asynchronous challenges — Low
 
 - **Status.** Considered.
 - **Scope.** Shared puzzles for Sudoku, Sum Logic and Wordle, shared deals for Solitaire, Spider Solitaire and FreeCell, and same-seed Snake challenges. Decide hints, attempts, scoring and retention.
 - **Completion gate.** Prove the first versioned challenge reproduces across devices, supports independent resume and shows only intended results.
 
-## 10. Public multiplayer and optional enhancements — Low
+## 11. Public multiplayer and optional enhancements — Low
 
 - **Status.** Considered as demand supports them.
 - **Scope.** Public matchmaking, rankings, chat, email notifications and real-time Snake. Also consider a versioned shared screensaver and occasional decorative lobby pixel art.
