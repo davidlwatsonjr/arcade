@@ -44,7 +44,9 @@ self.addEventListener('fetch',event=>{
    return;
  }
  event.respondWith(caches.open(CACHE).then(async cache=>{
-   const cached=await cache.match(request);
+   // Precached build assets are immutable, same-origin files. A host may add
+   // Vary: Origin to them even though these static bytes never vary by origin.
+   const cached=await cache.match(request,{ignoreVary:true});
    if(cached)return cached;
    return fetch(request);
  }));
