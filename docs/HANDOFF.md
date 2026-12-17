@@ -20,6 +20,8 @@ Push is best effort. Only committed opponent events trigger it, and the notifica
 
 Use GameAction for solo replacement commands in the three-dot menu. Pass inProgress for the shared confirmation or guard the handler when it also serves a mode selector. Keep routine play on the board and provide a result for replay and next-hand actions. Rock, Paper, Scissors has no persistent unfinished hand. Multiplayer retains its separate resignation and cancellation prompts. Settings remain in the header.
 
+Solitaire supports free placement of aces, shared legal foundation moves for dragging and double-tapping, draw-one/draw-three mode switching, and elapsed active play time. Existing saves retain their occupied foundation positions and default to draw one; mode and position persist with the deal. A mode change after starting requires a new deal with confirmation. The timer starts on the first move and pauses while the page is hidden, a dialog/menu is open or the screensaver is active. For signed-in players, elapsed time is included with gameplay saves to avoid timer-only sync conflicts.
+
 Regression coverage checks menu availability and Escape focus across the catalog, Solitaire cancel and confirm, Snake pause, and Spades restart. Manual device coverage of every game outcome and mode change remains incomplete.
 
 ## Recently shipped and verified

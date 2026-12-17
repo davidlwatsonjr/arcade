@@ -22,7 +22,7 @@ export function usePersistentState<T>(key: string, initial: T | (() => T)) {
       if (storageKey !== key && value === initialValue.current) return;
       const json = JSON.stringify(value);
       if (localStorage.getItem(storageKey) === json) return;
-      if (storageKey !== key && (key === 'arcade:sudoku:v1' || key === 'arcade:sum-logic:v1') &&
+      if (storageKey !== key &&
           onlyClockChanged(key, JSON.stringify(previous), json)) return;
       localStorage.setItem(storageKey, json);
       if (storageKey !== key) window.dispatchEvent(new Event(saveChanged));

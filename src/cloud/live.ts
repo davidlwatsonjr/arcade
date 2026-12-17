@@ -1,6 +1,6 @@
-// Moving the clock alone must not turn two open copies of a puzzle into competing saves.
+// Moving the clock alone must not turn two open copies of a game into competing saves.
 export function onlyClockChanged(key: string, previous: string | null, json: string) {
-  if (!previous || (key !== 'arcade:sudoku:v1' && key !== 'arcade:sum-logic:v1')) return false;
+  if (!previous || (key !== 'arcade:sudoku:v1' && key !== 'arcade:sum-logic:v1' && key !== 'arcade:solitaire:v1')) return false;
   try {
     const before = JSON.parse(previous), after = JSON.parse(json);
     return before.seconds !== after.seconds &&

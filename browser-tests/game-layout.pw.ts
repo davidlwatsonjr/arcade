@@ -44,7 +44,7 @@ test('solo menu separates replacement actions from normal play on every game', a
     const options = page.locator('#game-options');
     await expect(options.getByRole('link',{name:'Back to Lobby'})).toBeVisible();
     // Rock, Paper, Scissors has no unfinished round to replace.
-    await expect(options.locator('.solo-options button'),slug).toHaveCount(slug==='rock-paper-scissors'?0:1);
+    await expect(options.locator('.solo-options button'),slug).toHaveCount(slug==='rock-paper-scissors'?0:slug==='solitaire'?2:1);
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     await expect(options).toBeHidden();

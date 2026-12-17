@@ -84,7 +84,7 @@
     "slug": "solitaire",
     "icon": "♥",
     "subtitle": "Klondike card puzzle",
-    "description": "Play draw-one Klondike Solitaire. Move alternating-color descending stacks in the tableau and build four suited foundations from ace to king.",
+    "description": "Play draw-one or draw-three Klondike Solitaire. Move alternating-color descending stacks in the tableau, start any empty foundation with an ace, then build up by suit to the king. Double-tap or double-click an exposed card to send it to a legal foundation. Change the draw mode from the game menu.",
     "category": "Cards"
   },
   {

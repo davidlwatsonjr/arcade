@@ -9,3 +9,13 @@
 .card-drop-zone{border:1px dashed #82719e;border-radius:10px;min-height:48px;padding:12px;margin:10px auto;color:#d9c6ef;background:#232339;text-align:center}
 .fish-cards button{border:0;border-radius:7px;background:#f8f1ff;color:#2a153b;padding:10px 13px;font-size:22px;font-weight:800}
 .fish-cards button small{font-size:12px}
+
+.no-drag .solitaire-game [data-card-drag] { touch-action:manipulation!important }
+
+.solitaire-game .sol-waste-three { width:min(23%,130px); }
+.sol-waste-fan { display:flex; align-items:stretch; width:100%; height:100%; overflow:hidden; border-radius:6px; }
+.sol-waste-peek { flex:0 0 20%; display:flex; flex-direction:column; align-items:center; gap:2px; padding-top:4px; border-right:1px solid #bcb0c7; background:#f1e5f2; color:#30253c; font-size:clamp(10px,2.6vw,13px); font-weight:800; }
+.sol-waste-peek.red { color:#a61e47; }
+.sol-waste-front { flex:1; min-width:0; display:grid; place-items:center; }
+.sol-waste-front .sol-face { gap:6px; line-height:1.1; }
+.sol-waste-front .sol-face b { font-size:clamp(20px,4vw,28px); }
