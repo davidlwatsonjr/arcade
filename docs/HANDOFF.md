@@ -16,6 +16,12 @@ A push rollout regression caused committed match writes to return HTTP 500. The 
 
 Push is best effort. Only committed opponent events trigger it, and the notification tag groups updates to the same match. A brief push deadline protects the move response. The in-app event remains the source of truth if delivery fails. Firestore stores registrations by token digest. Sign-out and opt-out remove the binding when online, and the backend ignores registrations older than 30 days. Token values must stay out of application logs.
 
+## Protecting progress
+
+Use GameAction for solo replacement commands in the three-dot menu. Pass inProgress for the shared confirmation or guard the handler when it also serves a mode selector. Keep routine play on the board and provide a result for replay and next-hand actions. Rock, Paper, Scissors has no persistent unfinished hand. Multiplayer retains its separate resignation and cancellation prompts. Settings remain in the header.
+
+Regression coverage checks menu availability and Escape focus across the catalog, Solitaire cancel and confirm, Snake pause, and Spades restart. Manual device coverage of every game outcome and mode change remains incomplete.
+
 ## Recently shipped and verified
 
 All Games fuzzy title search shipped in [Pages run 49074187625](https://github.com/davidlwatsonjr/arcade/actions/runs/49074187625). The mobile browser check covered offline filtering, the empty state and keyboard clearing.

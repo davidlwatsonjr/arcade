@@ -32,3 +32,14 @@ test('one move per reveal and a fresh choice after replay', async ({ page }) => 
   await expect(page.getByRole('button',{name:'Paper',exact:true})).toBeEnabled();
   await expect(page.locator('.arc-score')).toHaveText(/Wins 1 · Losses 0 · Draws 0|Wins 0 · Losses 1 · Draws 0|Wins 0 · Losses 0 · Draws 1/);
 });
+
+test('Snake pauses when opening game actions and stays paused on cancellation', async ({page})=>{
+  await page.goto('/games/snake/');
+  await page.getByRole('button',{name:'Start',exact:true}).click();
+  await page.getByRole('button',{name:'Game menu'}).click();
+  const resume = page.getByRole('button',{name:'Resume',exact:true});
+  await expect(resume).toBeVisible();
+  page.once('dialog', dialog=>dialog.dismiss());
+  await page.getByRole('button',{name:'New game'}).click();
+  await expect(resume).toBeVisible();
+});

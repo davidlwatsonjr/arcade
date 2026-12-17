@@ -1,7 +1,10 @@
 import { SaveBlocked } from '../cloud/local';
-import { useContext } from 'react';
+import { createContext, useContext } from 'react';
+import { createPortal } from 'react-dom';
+
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from 'react';
 import './game-feedback.css';
+export const SoloMenu = createContext<HTMLDivElement | null>(null);
 
 export function Thinking({ label = 'Thinking' }: { label?: string }) {
   return <span className="turn-pulse" role="status">{label}<i /><i /><i /></span>;
@@ -10,13 +13,24 @@ export function Thinking({ label = 'Thinking' }: { label?: string }) {
 type ActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   result?: string | null | false;
   detail?: string;
+  inProgress?: boolean;
   victory?: boolean;
 };
 
 // Keep a single action handler for the board and the result dialog.
-export function GameAction({ result, detail, victory, ...button }: ActionProps) {
-  if (useContext(SaveBlocked)) return <button {...button} disabled />;
-  if (!result) return <button {...button} />;
+export function GameAction({ result, detail, victory, inProgress, ...button }: ActionProps) {
+  const host = useContext(SoloMenu);
+  const blocked = useContext(SaveBlocked);
+  if (!result) {
+    if (!host) return null;
+    return createPortal(<button type="button" className="end-match"
+      disabled={blocked || button.disabled}
+      onClick={event => {
+        if (inProgress && !window.confirm(button.children + '? Current progress will be lost.')) return;
+        button.onClick?.(event);
+      }}>{button.children}</button>, host);
+  }
+  if (blocked) return <button {...button} disabled />;
   return <Finish title={result} detail={detail} victory={victory} button={button} />;
 }
 

@@ -108,7 +108,7 @@ export function Hangman() {
   return <section className="hm-solo" aria-label="Hangman solo">
     <div className="hm-tools">
       <strong role="status">{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
-      <GameAction result={won||lost ? won?'You guessed it!':'Out of guesses' : null} victory={won} detail={answer} className="restart" type="button" onClick={() => {
+      <GameAction inProgress={guesses.length > 0} result={won||lost ? won?'You guessed it!':'Out of guesses' : null} victory={won} detail={answer} className="restart" type="button" onClick={() => {
         setRound({...drawWord(history), guesses: []});
       }}>{won || lost ? "Play again" : "New word"}</GameAction>
     </div>

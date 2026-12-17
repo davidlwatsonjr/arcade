@@ -27,10 +27,10 @@ test('Spades bidding starts blank on a new hand and a fresh match',async({page})
   await expect(confirmNil).toBeEnabled();
   const bidBounds=(await confirmNil.boundingBox())!;
   const scoreBounds=(await scoreboard.boundingBox())!;
+  await page.getByRole('button',{name:'Game menu'}).click();
   const newMatchBounds=(await newMatch.boundingBox())!;
   expect(scoreBounds.y).toBeGreaterThan(bidBounds.y+bidBounds.height);
-  expect(newMatchBounds.y).toBeGreaterThanOrEqual(scoreBounds.y);
-  expect(newMatchBounds.y+newMatchBounds.height).toBeLessThanOrEqual(scoreBounds.y+scoreBounds.height);
+  await expect(page.locator('#game-options')).toContainText('New match');
   expect(newMatchBounds.x+newMatchBounds.width).toBeLessThan(390);
   page.once('dialog',dialog=>dialog.accept());
   await newMatch.click();

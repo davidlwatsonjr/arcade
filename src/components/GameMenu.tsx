@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './game-menu.css';
 
-export function GameMenu({ children, host, settings, pending }: {
+export function GameMenu({ children, host, soloHost, pending }: {
   children: ReactNode;
   host: (element: HTMLDivElement | null) => void;
-  settings: () => void;
+  soloHost: (element: HTMLDivElement | null) => void;
   pending: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -43,8 +43,8 @@ export function GameMenu({ children, host, settings, pending }: {
       <div id="game-options" hidden={!open}>
         {pending && <span>Checking multiplayer…</span>}
         <div ref={host} />
-        <button onClick={settings}>Game settings</button>
         <a href="/">Back to Lobby</a>
+        <div className="solo-options" ref={soloHost} />
       </div>
     </div>
   </div>;

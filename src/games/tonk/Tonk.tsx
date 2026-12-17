@@ -41,5 +41,5 @@ export function Tonk({onBack}:{onBack:()=>void}){
  {isMyTurn&&game.phase==='action'&&cards.length===1&&game.melds.map((groups,side)=>groups.map((group,i)=>meldValid([...group,cards[0]])&&<button key={side+'-'+i} className="arc-secondary" onClick={()=>action(s=>layoff(s,selected[0],side as 0|1,i))}>Add card to {side===0?'your':'computer'} meld {i+1}</button>))}
  {canKnock&&<button className="play arc-action" onClick={()=>{if(confirm('Knock with '+total(hand)+' points? The opponent wins double if their total is equal or lower.'))action(s=>s.turn===0?knock(s):s)}}>Knock ({total(hand)} points)</button>}
  {game.phase==='round-end'&&<GameAction result={game.phase==='round-end' ? game.winner===0?'You win!':game.winner===1?'Computer wins':'Draw' : null} victory={game.winner===0} detail={game.message} className="play arc-action" onClick={()=>action(nextRound)}>Next round</GameAction>}
- <button className="arc-secondary" onClick={()=>{if(confirm('Reset Tonk match scores?')){setGame(fresh());setSelected([])}}}>Reset match</button></main>
+ <GameAction className="arc-secondary" onClick={()=>{if(confirm('Reset Tonk match scores?')){setGame(fresh());setSelected([])}}}>Reset match</GameAction></main>
 }

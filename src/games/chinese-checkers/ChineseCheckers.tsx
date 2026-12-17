@@ -21,5 +21,5 @@ export function ChineseCheckers({onBack}:{onBack:()=>void}){
  </g>})}
  </svg></div>
  <div className="arc-message" aria-live="polite">{game.winner!==null?(game.winner===0?'You win!':'Computer wins!'):human?selected?'Choose a highlighted hole':'Select one of your checkers':'Computer is moving…'}</div>
- <GameAction result={game.winner!==null ? game.winner===0?'You win!':'Computer wins' : null} victory={game.winner===0} className="play arc-action" onClick={()=>{setGame(s=>({...start(),record:s.record}));setSelected(null)}}>New game</GameAction></main>
+ <GameAction inProgress={game.moves > 0} result={game.winner!==null ? game.winner===0?'You win!':'Computer wins' : null} victory={game.winner===0} className="play arc-action" onClick={()=>{setGame(s=>({...start(),record:s.record}));setSelected(null)}}>New game</GameAction></main>
 }

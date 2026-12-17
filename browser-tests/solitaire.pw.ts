@@ -27,3 +27,32 @@ for (const touch of [false, true]) {
     await page.close();
   });
 }
+
+test('New deal protects a started deal and leaves fresh deals immediate', async ({page}) => {
+  await page.goto('/games/solitaire/');
+  const menu = page.getByRole('button',{name:'Game menu'});
+  const deal = page.getByRole('button',{name:'New deal'});
+  const score = page.locator('.arc-score');
+  await expect(deal).toBeHidden();
+  const prompts:string[] = [];
+  page.on('dialog',async dialog=>{
+    prompts.push(dialog.message());
+    if (prompts.length===1) await dialog.dismiss();
+    else await dialog.accept();
+  });
+  await menu.click();
+  await deal.click();
+  expect(prompts).toHaveLength(0);
+  await page.getByRole('button',{name:'Draw from stock'}).click();
+  await expect(score).toContainText('Moves 1');
+  const saved = () => page.evaluate(()=>localStorage.getItem('arcade:solitaire:v1'));
+  const before = await saved();
+  await menu.click();
+  await deal.click();
+  await expect(score).toContainText('Moves 1');
+  expect(await saved()).toBe(before);
+  await menu.click();
+  await deal.click();
+  await expect(score).toContainText('Moves 0');
+  expect(prompts).toHaveLength(2);
+});

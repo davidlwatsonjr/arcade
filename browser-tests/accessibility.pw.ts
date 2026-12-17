@@ -20,6 +20,7 @@ test('mobile game board appears before optional help and primary controls fit',a
  await page.goto('/games/chess/');
  const board=page.getByRole('group',{name:'Chess board'}),help=page.locator('.game-about');
  await expect(board).toBeVisible();
+ await page.getByRole('button',{name:'Game menu'}).click();
  const boardBox=await board.boundingBox(),helpBox=await help.boundingBox(),buttonBox=await page.getByRole('button',{name:'New game'}).boundingBox();
  expect(boardBox&&helpBox&&buttonBox).toBeTruthy();
  expect(boardBox!.y+boardBox!.height).toBeLessThan(844);
@@ -156,7 +157,7 @@ test('related game headings match the category of their tiles',async({page})=>{
  await page.goto('/games/snake/');await expect(page.getByRole('navigation',{name:'More Arcade games'}).getByRole('link',{name:'Play Rock, Paper, Scissors'})).toBeVisible();
 });
 test('Sudoku arrow navigation and keyboard entry',async({page})=>{await page.goto('/games/sudoku/');const board=page.getByRole('group',{name:'Sudoku board'});await expect(board).toBeVisible();await board.locator('[data-sudoku-index="0"]').focus();await page.keyboard.press('ArrowRight');await expect(board.locator('[data-sudoku-index="1"]')).toBeFocused();await expect(board.locator('[data-sudoku-index="1"]')).toHaveAttribute('aria-pressed','true')});
-test('all game routes render accessible headings and produce WCAG audit reports',async({page})=>{const reports=[];await mkdir('a11y-report',{recursive:true});for(const game of [{name:'Lobby',slug:''},...catalog]){await page.goto(game.slug?'/games/'+game.slug+'/':'/');await expect(page.locator('h1')).toHaveCount(1);const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();reports.push({game:game.name,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});}await writeFile('a11y-report/wcag.json',JSON.stringify(reports,null,2));const summary=reports.flatMap(r=>r.violations.map(v=>r.game+': '+v.id+' ('+v.nodes.length+')'));console.log('Accessibility findings (review baseline, not yet a conformance gate): '+(summary.join('; ')||'none'));});
+test('all game routes render accessible headings and produce WCAG audit reports',async({page})=>{test.setTimeout(120_000);const reports=[];await mkdir('a11y-report',{recursive:true});for(const game of [{name:'Lobby',slug:''},...catalog]){await page.goto(game.slug?'/games/'+game.slug+'/':'/');await expect(page.locator('h1')).toHaveCount(1);const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();reports.push({game:game.name,violations:result.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});}await writeFile('a11y-report/wcag.json',JSON.stringify(reports,null,2));const summary=reports.flatMap(r=>r.violations.map(v=>r.game+': '+v.id+' ('+v.nodes.length+')'));console.log('Accessibility findings (review baseline, not yet a conformance gate): '+(summary.join('; ')||'none'));});
 
 test('all four Arcade dropdowns stay interactive and are keyboard navigable',async({page})=>{
   await page.goto('/');

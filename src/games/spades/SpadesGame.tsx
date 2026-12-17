@@ -90,7 +90,7 @@ export function SpadesGame({onBack}:Props) {
         <div className="sp-score-divider" aria-hidden="true">VS</div>
         <div><span>WEST + EAST</span><strong>{game.scores[1]}</strong><small>{game.bags[1]} / 10 bags</small></div>
       </div>
-      {game.stage!=='game-over'&&<button className="sp-new" type="button" onClick={newGame}>New match</button>}
+      {game.stage!=='game-over'&&<GameAction onClick={newGame}>New match</GameAction>}
     </div>
   </main>;
 }
