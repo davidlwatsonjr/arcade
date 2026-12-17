@@ -3,6 +3,7 @@ import {useState,useSyncExternalStore} from 'react';
 import {overridesKey, readProfileSetting, subscribeProfile, writeProfileSetting} from '../cloud/profile';
 import type {Game} from '../lobby/organize';
 import {earlySpadeLeadsKey} from '../games/spades/settings';
+import {solitaireHintsKey} from '../games/solitaire/settings';
 const choices=[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}];
 type GameSettingsValue='slow'|'normal'|'fast'|'default';
 const names:Record<string,string>={'tic-tac-toe':'arcade.tictactoe.difficulty.v1','ultimate-tic-tac-toe':'arcade:ultimate-ttt:level','snake':'arcade:snake:speed','sudoku':'arcade:sudoku:check','sum-logic':'arcade:sum-logic:auto','sum-logic-challenge':'arcade:sum-logic:challenge'};
@@ -15,7 +16,7 @@ function updateSaved(key:string,value:unknown){writeProfileSetting(key,value,und
 export function GameSettings({games,activeSlug}:{games:Game[],activeSlug?:string}){
  const options=games.map(({slug,name})=>({value:slug,label:name})).sort((a,b)=>a.label.localeCompare(b.label));
  const [slug,setSlug]=useState(()=>activeSlug??options[0]?.value??'');
- useSyncExternalStore(subscribeProfile, () => JSON.stringify([...Object.values(names), overridesKey, earlySpadeLeadsKey].map(key => readProfileSetting(key))));
+ useSyncExternalStore(subscribeProfile, () => JSON.stringify([...Object.values(names), overridesKey, earlySpadeLeadsKey, solitaireHintsKey].map(key => readProfileSetting(key))));
  const selected=games.find(g=>g.slug===slug);
  const current=getOverrides()[slug]||{};
  const setOverride=(patch:Partial<typeof current>)=>{const all=getOverrides();updateSaved(overridesKey,{...all,[slug]:{...current,...patch}})};
@@ -29,6 +30,7 @@ export function GameSettings({games,activeSlug}:{games:Game[],activeSlug?:string
  {slug==='sudoku'&&check(names[slug],'Show mistakes',true)}
  {slug==='sum-logic'&&<>{check(names[slug],'Automatically erase completed lines',false)}{check(names['sum-logic-challenge'],'Three-life challenge',false)}</>}
  {slug==='spades'&&check(earlySpadeLeadsKey,'Allow leading spades before they are broken',false)}
+ {slug==='solitaire'&&check(solitaireHintsKey,'Enable hints in Solitaire',false)}
  {computerGames.has(slug)&&<CustomSelect label={selected?.name+' computer pacing'} value={current.speed||'default'}
   onChange={v=>setOverride({speed:v as GameSettingsValue})}
   options={[{value:'default',label:'Use general setting'},{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>}

@@ -79,7 +79,7 @@ for (const touch of [false,true]) {
     const slot=(i:number)=>page.locator('[data-card-drop="foundation:'+i+'"]');
     const waste=page.locator('[data-card-drop="waste"]');
     const twice=async (target:typeof hearts)=>{
-      if (touch) { await target.tap(); await page.waitForTimeout(380); await target.tap(); }
+      if (touch) { await target.tap(); await page.waitForTimeout(240); await target.tap(); }
       else await target.dblclick();
     };
     for (let i=0;i<4;i++) await expect(slot(i)).toHaveAccessibleName('Foundation '+(i+1)+', empty');
@@ -169,4 +169,107 @@ test('draw mode changes protect started deals, retain draw count on replay, and 
   await expect(score).toContainText('Draw 3');
   await expect(timer).toContainText('0:00');
   expect((await saved()).stock).toHaveLength(24);
+});
+
+test('hints are opt-in, highlight a legal move, and undo restores a saved deal and its score',async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.addInitScript(()=>{
+    if (localStorage.getItem('arcade:solitaire:v1')) return;
+    const ace={id:'H1',suit:'H',rank:1,up:true};
+    const hidden={id:'S6',suit:'S',rank:6,up:false};
+    localStorage.setItem('arcade:solitaire:v1',JSON.stringify({
+      stock:[],waste:[],tableau:[[hidden,ace],[],[],[],[],[],[]],
+      foundations:{S:[],H:[],D:[],C:[]},moves:0,wins:0
+    }));
+  });
+  await page.goto('/games/solitaire/');
+  const menu=page.getByRole('button',{name:'Game menu'});
+  const score=page.locator('.arc-score');
+  const undo=page.getByRole('button',{name:'Undo',exact:true});
+  await menu.click();
+  await expect(undo).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Hint',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Auto-complete'})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByRole('tab',{name:'Game Settings'}).click();
+  const checkbox=page.getByLabel('Enable hints in Solitaire');
+  await expect(checkbox).not.toBeChecked();
+  await checkbox.check();
+  await page.getByRole('button',{name:'Close settings'}).click();
+  await menu.click();
+  await page.getByRole('button',{name:'Hint',exact:true}).click();
+  const ace=page.getByRole('button',{name:'Ace of hearts',exact:true});
+  const slot=page.getByRole('button',{name:'Foundation 1, empty'});
+  await expect(ace).toHaveAttribute('data-hint','source');
+  await expect(slot).toHaveAttribute('data-hint','destination');
+  await expect(page.locator('.arc-message')).toContainText('Ace of hearts');
+  await expect(score).toContainText('Moves 0');
+  await ace.click();
+  await slot.click();
+  await expect(score).toContainText('Score 15');
+  await expect(page.locator('[data-hint]')).toHaveCount(0);
+  await page.reload();
+  await menu.click();
+  await expect(page.getByRole('button',{name:'Hint',exact:true})).toBeVisible();
+  await undo.click();
+  await expect(score).toContainText('Moves 0');
+  await expect(score).toContainText('Score 0');
+  await expect(ace).toBeVisible();
+  await expect(page.getByRole('button',{name:'Face down card'})).toHaveCount(1);
+  await menu.click();
+  let prompted=false;
+  page.once('dialog',async dialog=>{ prompted=true; await dialog.dismiss(); });
+  await page.getByRole('button',{name:'New deal'}).click();
+  expect(prompted).toBe(true);
+  await expect(ace).toBeVisible();
+});
+
+test('auto-complete requires a menu action and records a result only once',async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.addInitScript(()=>{
+    if (localStorage.getItem('arcade:solitaire:v1')) return;
+    const card=(suit:string,rank:number)=>({id:suit+rank,suit,rank,up:true});
+    const foundations=Object.fromEntries(['S','H','D','C'].map(suit=>[suit,
+      Array.from({length:suit==='H'||suit==='C'?12:13},(_,i)=>card(suit,i+1))]));
+    localStorage.setItem('arcade:solitaire:v1',JSON.stringify({
+      stock:[],waste:[],tableau:[[card('H',13)],[card('C',13)],[],[],[],[],[]],
+      foundations,foundationSlots:['C','D','S','H'],moves:10,wins:3,drawCount:3,seconds:30,score:100,started:true,
+      stats:{1:{played:1,wins:1,bestMoves:42,bestSeconds:60,bestScore:300},
+        3:{played:1,wins:0,bestMoves:null,bestSeconds:null,bestScore:null}}
+    }));
+  });
+  await page.goto('/games/solitaire/');
+  const menu=page.getByRole('button',{name:'Game menu'});
+  const finish=page.getByRole('button',{name:'Auto-complete'});
+  const score=page.locator('.arc-score');
+  await expect(finish).toBeHidden();
+  await expect(score).toContainText('Moves 10');
+  await expect(page.getByRole('button',{name:'King of hearts',exact:true})).toBeVisible();
+  await menu.click();
+  await expect(finish).toBeVisible();
+  // Closing the menu does not move cards.
+  await page.keyboard.press('Escape');
+  await expect(score).toContainText('Moves 10');
+  await menu.click();
+  await finish.click();
+  await expect(page.getByRole('dialog',{name:'You win!'})).toBeVisible();
+  await expect(score).toContainText('Moves 12');
+  await expect(score).toContainText('Score 120');
+  await page.getByRole('button',{name:'View game'}).click();
+  await menu.click();
+  await expect(finish).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Undo',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Statistics',exact:true}).click();
+  const stats=page.getByRole('dialog',{name:'Solitaire statistics'});
+  await expect(stats).toBeVisible();
+  await expect(stats.getByRole('region',{name:'Draw 1 statistics'})).toContainText('Best score300');
+  await expect(stats.getByRole('region',{name:'Draw 3 statistics'})).toContainText('Best score120');
+  await expect(stats).toContainText('2 earlier wins');
+  await expect(page.locator('html')).toHaveCSS('overflow','hidden');
+  await stats.getByRole('button',{name:'Close statistics'}).click();
+  await expect(stats).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('dialog',{name:'You win!'})).toBeVisible();
+  await expect(score).toContainText('Wins 4');
 });

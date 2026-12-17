@@ -39,7 +39,7 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
   case 'hearts':return s.stage!=='game-over'&&(n(s.round)>1||list(s.trick).length>0||list(list(s.hands)[0]).length<13||list(s.taken).some(p=>list(p).length>0));
   case 'mancala':return s.winner==null&&(list(s.pits).length===14&&list(s.pits).some((p,i)=>n(p)!==([4,4,4,4,4,4,0,4,4,4,4,4,4,0][i])));
   case 'reversi':return s.winner==null&&list(s.board).filter(Boolean).length>4;
-  case 'solitaire':return n(s.moves)>0&&!completeCards(s.foundations);
+  case 'solitaire':return (s.started===true||n(s.moves)>0)&&!completeCards(s.foundations);
   case 'spades':return s.stage!=='game-over'&&(n(s.handNumber)>1||n(s.trickNumber)>0||list(s.trick).length>0||list(s.bids).some(x=>x!==null));
   case 'spider-solitaire':return n(s.moves)>0&&n(s.completed)<8;
   case 'sudoku':return s.won!==true&&(list(s.board).some((v,i)=>v!==list(s.puzzle)[i])||list(s.notes).some(p=>list(p).length>0)||n(s.hints)>0);

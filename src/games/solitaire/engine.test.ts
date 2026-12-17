@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {fresh,reveal,move,canStack,foundationMoves,foundationSlots,changeDrawCount,type Card,type State,type Suit,type Pile} from './engine';
+import {fresh,reveal,move,canStack,foundationMoves,foundationSlots,changeDrawCount,undo,canUndo,hint,autoComplete,statistics,historyLimit,newDeal,isStarted,isComplete,type Card,type State,type Suit,type Pile} from './engine';
 it('deals 28 tableau cards and 24 stock cards',()=>{const s=fresh();expect(s.tableau.map(p=>p.length)).toEqual([1,2,3,4,5,6,7]);expect(s.stock).toHaveLength(24)});
 it('reveals the next card from stock',()=>{const s=reveal(fresh());expect(s.stock).toHaveLength(23);expect(s.waste.at(-1)?.up).toBe(true)});
 it('enforces alternating colors',()=>{const c=(rank:number,suit:'H'|'S'):Card=>({rank,suit,up:true,id:''});expect(canStack(c(6,'S'),[c(7,'H')])).toBe(true);expect(canStack(c(6,'H'),[c(7,'H')])).toBe(false)});
@@ -129,4 +129,157 @@ it('changing a started draw mode resets the board and timer while preserving win
   expect(switched.waste).toEqual([]);
   expect(switched.stock).toHaveLength(24);
   expect(changeDrawCount(switched,3)).toBe(switched);
+});
+
+it('undoes single and three-card draws, recycling, and restores the exact card order without rewinding time',()=>{
+  const s=fixture();
+  s.drawCount=3;
+  s.stock=['S','H','D','C'].map(suit=>card(suit as Suit,1,false));
+  const dealt=reveal(s);
+  const last=reveal(dealt);
+  const recycled=reveal({...last,score:35,seconds:44});
+  expect(recycled.score).toBe(15);
+  const beforeRecycle=undo(recycled);
+  expect(beforeRecycle.waste).toEqual(last.waste);
+  expect(beforeRecycle.stock).toEqual(last.stock);
+  expect(beforeRecycle.seconds).toBe(44);
+  expect(beforeRecycle.score).toBe(35);
+  const beforeLast=undo(beforeRecycle);
+  expect(beforeLast.stock).toEqual(dealt.stock);
+  expect(beforeLast.waste).toEqual(dealt.waste);
+  const beforeDraw=undo(beforeLast);
+  expect(beforeDraw.stock).toEqual(s.stock);
+  expect(beforeDraw.waste).toEqual([]);
+  expect(beforeDraw.moves).toBe(0);
+  expect(isStarted(beforeDraw)).toBe(true);
+  expect(statistics(beforeDraw)[3].played).toBe(1);
+  expect(canUndo(beforeDraw)).toBe(false);
+  expect(changeDrawCount(beforeDraw,1).stock).toHaveLength(24);
+});
+
+it('undoes a move, including a flipped card, score, and flexible foundation positions',()=>{
+  const s=fixture(card('H',1),card('S',2));
+  s.tableau[0].unshift(card('D',8,false));
+  s.score=20;
+  const next=move(s,tableau(0,1),foundation(3));
+  expect(next.score).toBe(35);
+  expect(next.tableau[0][0].up).toBe(true);
+  const back=move(next,foundation(3),tableau(1));
+  expect(back.score).toBe(20);
+  const undoBack=undo(back);
+  expect(undoBack.foundations).toEqual(next.foundations);
+  expect(foundationSlots(undoBack)).toEqual(foundationSlots(next));
+  expect(undoBack.score).toBe(35);
+  const restored=undo(undoBack);
+  expect(restored.tableau).toEqual(s.tableau);
+  expect(restored.foundations).toEqual(s.foundations);
+  expect(restored.score).toBe(20);
+  expect(restored.moves).toBe(0);
+});
+
+it('undoes multi-card tableau moves and waste-to-tableau moves',()=>{
+  const s=fixture(card('H',7),card('C',8));
+  s.tableau[0].push(card('S',6));
+  s.waste=[card('D',5)];
+  const next=move(s,tableau(0,0),tableau(1));
+  expect(next.tableau[1]).toHaveLength(3);
+  const withWaste=move(next,waste,tableau(1));
+  expect(withWaste.score).toBe(5);
+  expect(undo(withWaste).waste).toEqual(s.waste);
+  expect(undo(undo(withWaste)).tableau).toEqual(s.tableau);
+});
+
+it('keeps undo history within the cloud save limit, restores it from JSON, and rejects stale history',()=>{
+  let s=fixture(card('H',1),card('S',2));
+  s.stock=(['S','H','D','C'] as Suit[]).flatMap(suit=>Array.from({length:13},(_,i)=>card(suit,i+1,false))).filter(c=>c.id!=='H1'&&c.id!=='S2');
+  // Move the ace repeatedly between two legal destinations.
+  for(let i=0;i<120;i++){
+    s=move(s,tableau(i===0?0:1),foundation(3));
+    s=move(s,foundation(3),tableau(1));
+  }
+  expect(s.history).toHaveLength(historyLimit);
+  const encoded=JSON.stringify({schemaVersion:1,storageKey:'arcade:solitaire:v1',json:JSON.stringify(s)});
+  expect(new TextEncoder().encode(encoded).length).toBeLessThan(65_536);
+  const saved=JSON.parse(JSON.stringify(s)) as State;
+  expect(undo(saved).foundations.H).toEqual([card('H',1)]);
+  expect(canUndo({...saved,moves:saved.moves+1})).toBe(false);
+});
+
+function almostWon(drawCount:1|3=1):State {
+  const s=fresh(()=>0.5,0,drawCount);
+  s.stock=[]; s.waste=[];
+  s.tableau=[[card('H',13)],[card('C',13)],[],[],[],[],[]];
+  s.foundations=Object.fromEntries((['S','H','D','C'] as Suit[]).map(suit=>
+    [suit,Array.from({length:suit==='H'||suit==='C'?12:13},(_,i)=>card(suit,i+1))])) as State['foundations'];
+  s.foundationSlots=['C','D','S','H'];
+  return s;
+}
+
+it('only offers an atomic legal auto-finish for an exposed and finishable board',()=>{
+  const s=almostWon(3);
+  s.tableau[0][0].up=false;
+  expect(autoComplete(s)).toBe(s);
+  s.tableau[0][0].up=true;
+  const original=JSON.stringify(s);
+  const done=autoComplete(s);
+  expect(JSON.stringify(s)).toBe(original);
+  expect(isComplete(done)).toBe(true);
+  expect(done.moves).toBe(2);
+  expect(done.score).toBe(20);
+  expect(done.wins).toBe(1);
+  expect(statistics(done)[3]).toEqual({played:1,wins:1,bestMoves:2,bestSeconds:0,bestScore:20});
+  expect(undo(done)).toBe(done);
+  expect(autoComplete(done)).toBe(done);
+  expect(move(done,foundation(0),tableau(2))).toBe(done);
+});
+
+it('auto-finish handles the stock and stops at a repeated position when no finish is possible',()=>{
+  const s=almostWon(3);
+  s.stock=[{...s.tableau[1].pop()!,up:false},{...s.tableau[0].pop()!,up:false}];
+  expect(isComplete(autoComplete(s))).toBe(true);
+  const stuck=fixture(card('H',2));
+  stuck.stock=[card('S',5,false)];
+  expect(autoComplete(stuck)).toBe(stuck);
+});
+
+it('records wins per draw mode and preserves historical lifetime wins without inventing mode results',()=>{
+  const old=fixture();
+  old.wins=8; old.moves=4;
+  expect(statistics(old)[1].played).toBe(1);
+  expect(statistics(old)[1].wins).toBe(0);
+  const one=autoComplete({...almostWon(),wins:old.wins,seconds:25});
+  expect(statistics(one)[1].wins).toBe(1);
+  const three=newDeal(one,()=>0.5,3);
+  expect(three.wins).toBe(9);
+  const wonThree=autoComplete({...almostWon(3),stats:three.stats,wins:three.wins,seconds:50});
+  expect(wonThree.wins).toBe(10);
+  expect(statistics(wonThree)[1].bestSeconds).toBe(25);
+  expect(statistics(wonThree)[3].bestSeconds).toBe(50);
+  const unfinished=reveal(newDeal(wonThree));
+  expect(statistics(unfinished)[3].played).toBe(2);
+  expect(statistics(unfinished)[3].wins).toBe(1);
+});
+
+it('hints identify legal exposed moves or a draw, and never mutate the board',()=>{
+  const s=fixture(card('D',1));
+  s.tableau[0].unshift(card('S',5,false));
+  const before=JSON.stringify(s);
+  expect(hint(s)).toEqual({kind:'move',src:tableau(0),dst:foundation(0)});
+  expect(JSON.stringify(s)).toBe(before);
+  const t=fixture(card('H',5),card('S',6));
+  t.tableau[0].unshift(card('D',9,false));
+  expect(hint(t)).toEqual({kind:'move',src:tableau(0,1),dst:tableau(1)});
+  const unopened=fixture();
+  unopened.stock=[card('H',1,false)];
+  expect(hint(unopened)).toEqual({kind:'draw'});
+  expect(hint(fixture())).toBeNull();
+});
+
+it('accounts for an untracked deal started by a client that did not understand statistics',()=>{
+  const s=fresh(()=>0.5);
+  s.moves=5;
+  expect(statistics(s)[1].played).toBe(1);
+  const next=reveal(s);
+  expect(statistics(next)[1].played).toBe(1);
+  expect(next.legacyDeal).toBe(true);
 });

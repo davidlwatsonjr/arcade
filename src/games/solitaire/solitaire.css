@@ -1,0 +1,20 @@
+.sol-score { display:flex; align-items:center; justify-content:center; gap:.65rem; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+.sol-score span { white-space:nowrap; }
+.sol-score strong { color:#f6ecff; }
+.sol-score .game-timer { color:#d3c3f4; }
+.solitaire-game [data-hint="source"] { outline:3px solid #f3d487; outline-offset:1px; }
+.solitaire-game [data-hint="destination"] { outline:3px dashed #a6e5bf; outline-offset:1px; }
+#solitaire-statistics { height:auto; max-height:90dvh; width:min(94vw,32rem); background:radial-gradient(ellipse at top left,#393052,transparent 70%),#1d1b30; border-radius:22px; border:1px solid #8570aa }
+.sol-statistics { overflow:auto; }
+.sol-stat-total { display:flex; flex-direction:column; align-items:center; gap:.25rem; padding:.8rem 0 1.1rem; color:#e2d4f7; }
+.sol-stat-total strong { font-size:2.3rem; color:#f4e5ff; line-height:1; }
+.sol-stat-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
+.sol-stat-modes section { border:1px solid #72618d; border-radius:12px; background:#242039; padding:.6rem; min-width:0; }
+.sol-stat-modes h3 { margin:0 0 .65rem; color:#f2dcff; font-size:1rem; }
+.sol-stat-modes dl { margin:0; font-variant-numeric:tabular-nums; }
+.sol-stat-modes dl div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.15rem .45rem; padding:.48rem 0; border-top:1px solid #4d4267; }
+.sol-stat-modes dt { font-size:.8rem; color:#d1c7e4; }
+.sol-stat-modes dd { margin:0; color:#f3e9ff; font-weight:750; }
+.sol-statistics .settings-note { margin:.8rem 0 .15rem; }
+@media(max-width:390px) { .sol-score { gap:.35rem .55rem; } .sol-stat-modes section { padding:.45rem; } }
+@media(forced-colors:active) { .solitaire-game [data-hint] { outline-color:Highlight; } }

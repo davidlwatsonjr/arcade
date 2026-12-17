@@ -2,12 +2,22 @@ export type Suit = 'S' | 'H' | 'D' | 'C';
 export type Card = {id:string, suit:Suit, rank:number, up:boolean};
 export type Pile = {kind:'tableau'|'waste'|'foundation', index:number, offset?:number};
 export type DrawCount = 1 | 3;
+type RecordStats = {
+  played:number, wins:number, bestMoves:number|null, bestSeconds:number|null, bestScore:number|null
+};
+export type Statistics = Record<DrawCount,RecordStats>;
+type UndoStep = (
+  {kind:'draw', count:number} | {kind:'recycle'} |
+  {kind:'move', src:Pile, dst:Pile, count:number, flipped:boolean}
+) & {afterMove:number, previousScore:number};
+type PendingStep = {kind:'draw', count:number} | {kind:'recycle'} |
+  {kind:'move', src:Pile, dst:Pile, count:number, flipped:boolean};
 export type State = {
   stock:Card[], waste:Card[], tableau:Card[][], foundations:Record<Suit,Card[]>,
   // Older saves have suit-keyed piles without an explicit position.
   foundationSlots?: (Suit | null)[],
   drawCount?: DrawCount, seconds?:number,
-  moves:number, wins:number
+  moves:number, wins:number, started?:boolean, legacyDeal?:boolean, score?:number, stats?:Statistics, history?:UndoStep[]
 };
 
 const suits:Suit[] = ['S','H','D','C'];
@@ -28,7 +38,8 @@ export function fresh(random=Math.random, wins=0, drawCount:DrawCount=1):State {
     tableau.push(pile);
   }
   return {stock:deck,waste:[],tableau,foundations:{S:[],H:[],D:[],C:[]},
-    foundationSlots:[null,null,null,null],drawCount,seconds:0,moves:0,wins};
+    foundationSlots:[null,null,null,null],drawCount,seconds:0,moves:0,wins,
+    started:false,score:0,stats:emptyStats(),history:[]};
 }
 
 // Keep piles keyed by suit for compatibility with existing local/cloud
@@ -60,15 +71,65 @@ export function canStack(card:Card,destination:Card[]):boolean {
   return top.up && top.rank===card.rank+1 && color(top)!==color(card);
 }
 
+const emptyRecord = ():RecordStats=>({played:0,wins:0,bestMoves:null,bestSeconds:null,bestScore:null});
+const emptyStats = ():Statistics=>({1:emptyRecord(),3:emptyRecord()});
+export const isStarted = (state:State)=>state.started===true || state.moves>0;
+export const isComplete = (state:State)=>suits.every(suit=>state.foundations[suit].length===13);
+
+// Old saves preserve their lifetime wins, but earlier draw modes and results
+// are unknown. Count an unfinished legacy deal once, when stats first exist.
+export function statistics(state:State):Statistics {
+  const stats = state.stats ? {1:{...state.stats[1]},3:{...state.stats[3]}} : emptyStats();
+  if ((!state.stats || state.started!==true) && isStarted(state) && !isComplete(state)) stats[state.drawCount??1].played++;
+  return stats;
+}
+
+export function newDeal(state:State,random=Math.random,count:DrawCount=state.drawCount??1):State {
+  return {...fresh(random,state.wins,count),stats:statistics(state)};
+}
+
 export function changeDrawCount(state:State,count:DrawCount,random=Math.random):State {
   if ((state.drawCount ?? 1)===count) return state;
-  // A new mode can be applied to an untouched deal. A started game must
-  // use a fresh deck so draw modes cannot be mixed in the same round.
-  return state.moves>0 ? fresh(random,state.wins,count) : {...state,drawCount:count};
+  return isStarted(state) ? newDeal(state,random,count) : {...state,drawCount:count};
+}
+
+// Inverse operations keep the save much smaller than full board snapshots.
+export const historyLimit = 180;
+function availableHistory(state:State) {
+  return state.history?.at(-1)?.afterMove===state.moves ? state.history : [];
+}
+function copyBoard(state:State):State {
+  return {...state,...structuredClone({
+    stock:state.stock,waste:state.waste,tableau:state.tableau,foundations:state.foundations
+  })};
+}
+function recordAction(state:State,next:State,step:PendingStep,points:number):State {
+  const stats=statistics(state), record=stats[state.drawCount??1];
+  if (!isStarted(state)) record.played++;
+  next.started=true;
+  next.moves=state.moves+1;
+  next.score=Math.max(0,(state.score??0)+points);
+  next.stats=stats;
+  next.legacyDeal=state.legacyDeal===true || ((!state.stats || state.started!==true) && isStarted(state));
+  next.history=[...availableHistory(state).slice(1-historyLimit),
+    {...step,afterMove:next.moves,previousScore:state.score??0}];
+  if (isComplete(next)) {
+    next.wins=state.wins+1;
+    record.wins++;
+    // An older saved deal has no complete score or timer history.
+    if (!next.legacyDeal) {
+      record.bestMoves=Math.min(record.bestMoves??Infinity,next.moves);
+      record.bestSeconds=Math.min(record.bestSeconds??Infinity,next.seconds??0);
+      record.bestScore=Math.max(record.bestScore??0,next.score);
+    }
+    next.history=[];
+  }
+  return next;
 }
 
 export function reveal(state:State):State {
-  const s = structuredClone(state);
+  if (isComplete(state)) return state;
+  const s = copyBoard(state);
   if (s.stock.length) {
     const count = Math.min(s.drawCount===3 ? 3 : 1,s.stock.length);
     for (let i=0; i<count; i++) {
@@ -76,12 +137,14 @@ export function reveal(state:State):State {
       c.up = true;
       s.waste.push(c);
     }
-  } else if (s.waste.length) {
+    return recordAction(state,s,{kind:'draw',count},0);
+  }
+  if (s.waste.length) {
     s.stock = s.waste.reverse().map(c=>({...c,up:false}));
     s.waste = [];
-  } else return state;
-  s.moves++;
-  return s;
+    return recordAction(state,s,{kind:'recycle'},-20);
+  }
+  return state;
 }
 
 function sourceCards(state:State,src:Pile,slots:(Suit|null)[]):Card[] {
@@ -112,7 +175,7 @@ export function foundationMoves(state:State,src:Pile):number[] {
 }
 
 export function move(state:State,src:Pile,dst:Pile):State {
-  if (src.kind===dst.kind && src.index===dst.index) return state;
+  if (isComplete(state) || src.kind===dst.kind && src.index===dst.index) return state;
   const slots = foundationSlots(state);
   const cards = sourceCards(state,src,slots);
   if (!cards.length) return state;
@@ -123,8 +186,9 @@ export function move(state:State,src:Pile,dst:Pile):State {
     if (!pile || !canStack(cards[0],pile)) return state;
   } else return state;
 
-  const s = structuredClone(state);
+  const s = copyBoard(state);
   let moved:Card[];
+  let flipped=false;
   if (src.kind==='foundation') {
     const suit = slots[src.index]!;
     moved = s.foundations[suit].splice(-1,1);
@@ -134,7 +198,7 @@ export function move(state:State,src:Pile,dst:Pile):State {
   } else {
     const pile = s.tableau[src.index];
     moved = pile.splice(src.offset ?? pile.length-1);
-    if (pile.length) pile[pile.length-1].up = true;
+    if (pile.length && !pile[pile.length-1].up) { pile[pile.length-1].up=true; flipped=true; }
   }
   if (dst.kind==='foundation') {
     const suit = moved[0].suit;
@@ -142,7 +206,103 @@ export function move(state:State,src:Pile,dst:Pile):State {
     s.foundations[suit].push(...moved);
   } else s.tableau[dst.index].push(...moved);
   s.foundationSlots = slots;
-  s.moves++;
-  if (suits.every(suit=>s.foundations[suit].length===13)) s.wins++;
-  return s;
+  const points=(dst.kind==='foundation'?10:src.kind==='foundation'?-15:src.kind==='waste'?5:0)+(flipped?5:0);
+  return recordAction(state,s,{kind:'move',src,dst,count:moved.length,flipped},points);
+}
+
+export function canUndo(state:State) {
+  return !isComplete(state) && availableHistory(state).length>0;
+}
+
+export function undo(state:State):State {
+  if (!canUndo(state)) return state;
+  const history=availableHistory(state);
+  const step=history.at(-1)!;
+  const s=copyBoard(state);
+  const slots=foundationSlots(s);
+  if (step.kind==='draw') {
+    if (s.waste.length<step.count) return state;
+    s.stock.push(...s.waste.splice(-step.count).reverse().map(c=>({...c,up:false})));
+  } else if (step.kind==='recycle') {
+    if (s.waste.length || !s.stock.length) return state;
+    s.waste=s.stock.reverse().map(c=>({...c,up:true}));
+    s.stock=[];
+  } else {
+    const suit=slots[step.dst.index];
+    const destination=step.dst.kind==='foundation' && suit ? s.foundations[suit] :
+      step.dst.kind==='tableau' ? s.tableau[step.dst.index] : undefined;
+    if (!destination || destination.length<step.count) return state;
+    const cards=destination.splice(-step.count);
+    if (step.dst.kind==='foundation' && !destination.length) slots[step.dst.index]=null;
+    if (step.src.kind==='foundation') {
+      const suit=cards[0].suit;
+      slots[step.src.index]=suit;
+      s.foundations[suit].push(...cards);
+    } else if (step.src.kind==='waste') s.waste.push(...cards);
+    else {
+      const pile=s.tableau[step.src.index];
+      if (step.flipped && pile.length) pile[pile.length-1].up=false;
+      pile.push(...cards);
+    }
+  }
+  return {...s,foundationSlots:slots,moves:state.moves-1,score:step.previousScore,history:history.slice(0,-1)};
+}
+
+type Transfer = {kind:'move',src:Pile,dst:Pile};
+export type Hint = Transfer | {kind:'draw'};
+function foundationTransfer(state:State):Transfer|null {
+  const sources:Pile[]=[{kind:'waste',index:0},...state.tableau.map((_,index)=>({kind:'tableau' as const,index}))];
+  for (const src of sources) {
+    const index=foundationMoves(state,src)[0];
+    if (index!==undefined) return {kind:'move',src,dst:{kind:'foundation',index}};
+  }
+  return null;
+}
+
+export function hint(state:State):Hint|null {
+  if (isComplete(state)) return null;
+  const toFoundation=foundationTransfer(state);
+  if (toFoundation) return toFoundation;
+  const slots=foundationSlots(state);
+  const sources:Pile[]=[{kind:'waste',index:0}];
+  state.tableau.forEach((pile,index)=>pile.forEach((card,offset)=>{
+    if (card.up) sources.push({kind:'tableau',index,offset});
+  }));
+  let best:Transfer|null=null, rating=-1;
+  for (const src of sources) {
+    const cards=sourceCards(state,src,slots);
+    if (!cards.length) continue;
+    for (let index=0;index<state.tableau.length;index++) {
+      const pile=state.tableau[index];
+      if (src.kind==='tableau' && (src.index===index || !pile.length && src.offset===0)) continue;
+      if (!canStack(cards[0],pile)) continue;
+      const rank=src.kind==='waste'?2:src.offset!>0&&!state.tableau[src.index][src.offset!-1].up?3:1;
+      if (rank>rating) { rating=rank; best={kind:'move',src,dst:{kind:'tableau',index}}; }
+    }
+  }
+  return best ?? (state.stock.length||state.waste.length ? {kind:'draw'} : null);
+}
+
+// Only offer a finish after the tableau is completely exposed. Use legal
+// foundation moves and stock draws, and stop at the first repeated stock
+// configuration without progress. Never reveal hidden tableau cards or guess.
+export function autoComplete(state:State):State {
+  if (isComplete(state) || state.tableau.some(pile=>pile.some(c=>!c.up))) return state;
+  let current=state;
+  const seen=new Set<string>();
+  while (!isComplete(current)) {
+    const transfer=foundationTransfer(current);
+    if (transfer) {
+      current=move(current,transfer.src,transfer.dst);
+      seen.clear();
+      continue;
+    }
+    const signature=current.stock.map(c=>c.id).join(',')+'|'+current.waste.map(c=>c.id).join(',');
+    if (seen.has(signature)) return state;
+    seen.add(signature);
+    const next=reveal(current);
+    if (next===current) return state;
+    current=next;
+  }
+  return current;
 }

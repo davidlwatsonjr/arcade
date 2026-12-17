@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { accessibilityKey, mergeProfile, pinsKey, readProfile } from './profile';
 import { statsKey } from '../lobby/playStats';
+import { solitaireHintsKey } from '../games/solitaire/settings';
 
 const phone = '00000000-0000-4000-8000-000000000001';
 const desktop = '00000000-0000-4000-8000-000000000002';
@@ -33,4 +34,9 @@ describe('profile sync', () => {
       [layout]: 'grid', [pinsKey]: ['chess', 'spades'], [accessibilityKey]: { largeText: true },
     });
   });
+});
+
+it('retains Solitaire hint preference in cloud profile state',()=>{
+  const profile=readProfile(JSON.stringify({settings:{[solitaireHintsKey]:true},devices:{},best:0}));
+  expect(profile.settings[solitaireHintsKey]).toBe(true);
 });

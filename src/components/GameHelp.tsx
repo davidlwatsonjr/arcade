@@ -15,6 +15,10 @@ export function GameHelp({ games, activeGame }: { games: Game[]; activeGame?: Ga
         <h3>{game.name}</h3>
         <p>{game.description}</p>
         {game.slug === 'spades' && <SpadesRules />}
+        {game.slug === 'solitaire' && <>
+          <p>Undo restores the previous move and score. Enable hints under Settings → Game Settings to request a highlighted legal move from the game menu.</p>
+          <p>Scoring: +10 for a foundation card, +5 for waste to tableau, +5 for revealing a face-down tableau card, −15 for returning a foundation card to the tableau, and −20 for recycling the waste. Scores never fall below zero.</p>
+        </>}
       </>}
     </div>
   );

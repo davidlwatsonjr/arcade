@@ -12,7 +12,7 @@ See the [product roadmap](docs/ROADMAP.md) for priorities and the [project hando
 - **Connect Four** — seven-column board, tactical computer search, score tracking.
 - **Checkers** — mandatory captures, multi-jumps, kings, and computer opponent.
 - **Dominoes** — four-player double-six block game, tile-matching and cumulative round scores.
-- **Solitaire** — draw-one or draw-three Klondike, stock recycling, seven tableau columns, freely placed suited foundations, double-tap to foundation, and elapsed time.
+- **Solitaire** — draw-one or draw-three Klondike, stock recycling, seven tableau columns, freely placed suited foundations, double-tap to foundation, elapsed time, scoring, undo, opt-in hints, manual auto-complete, and per-mode statistics.
 - **Hearts** — four players, rotating pass direction, penalty points and shooting the moon.
 - **Chess** — full move legality via `chess.js` (castling, en passant, checkmate, promotion), with local search AI.
 

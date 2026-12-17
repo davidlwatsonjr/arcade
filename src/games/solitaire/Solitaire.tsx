@@ -1,11 +1,15 @@
 import { GameAction, SoloMenu } from '../../components/GameFeedback';
 import {spokenCard} from '../../accessibility/cardSpeech';
 import { useCardDrag } from '../../hooks/useCardDrag';
-import {useContext, useEffect, useRef, useState, type MouseEvent} from 'react';
+import {useContext, useEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {createPortal} from 'react-dom';
 import {SaveBlocked} from '../../cloud/local';
-import {fresh,reveal,move,changeDrawCount,foundationSlots,foundationMoves,symbol,label,type Card,type State,type Pile} from './engine';
+import {useProfileState} from '../../hooks/useProfileState';
+import {solitaireHintsKey} from './settings';
+import {SolitaireStatistics,clock} from './Statistics';
+import './solitaire.css';
+import {fresh,newDeal,reveal,move,changeDrawCount,foundationSlots,foundationMoves,isStarted,isComplete,undo,canUndo,hint,autoComplete,symbol,label,type Hint,type Card,type State,type Pile} from './engine';
 
 function Face({card}:{card:Card}) {
   return <span className={'sol-face '+(card.suit==='H'||card.suit==='D'?'red':'')}>
@@ -16,14 +20,44 @@ function Face({card}:{card:Card}) {
 export function Solitaire({onBack}:{onBack:()=>void}) {
   const [game,setGame] = usePersistentState<State>('arcade:solitaire:v1',fresh);
   const [selected,setSelected] = useState<Pile|null>(null);
+  const [hintsEnabled] = useProfileState(solitaireHintsKey,false);
+  const [shownHint,setShownHint] = useState<Hint|null>(null);
+  const [hintMessage,setHintMessage] = useState('');
+  const [showStats,setShowStats] = useState(false);
   const lastTap = useRef<{id:string; source:Pile; time:number}|null>(null);
   const slots = foundationSlots(game);
   const soloMenu = useContext(SoloMenu);
   const blocked = useContext(SaveBlocked);
   const drawCount = game.drawCount ?? 1;
   const nextDraw = drawCount===1 ? 3 : 1;
-  const completed = Object.values(game.foundations).every(pile=>pile.length===13);
-  const started = game.moves>0;
+  const completed = isComplete(game);
+  const started = isStarted(game);
+  const autoAvailable=useMemo(()=>autoComplete(game)!==game,
+    [game.stock,game.waste,game.tableau,game.foundations,game.foundationSlots,game.drawCount]);
+  const activeHint=hintsEnabled?shownHint:null;
+  function clearHint() { setShownHint(null); setHintMessage(''); }
+  function clearInteraction() { lastTap.current=null; setSelected(null); clearHint(); }
+  function displayHint() {
+    const next=hint(game);
+    clearInteraction();
+    setShownHint(next);
+    if (!next) setHintMessage('No useful move found.');
+    else if (next.kind==='draw') setHintMessage(game.stock.length?'Draw from the stock.':'Recycle the waste.');
+    else {
+      const {src,dst}=next;
+      const card=src.kind==='waste'?game.waste.at(-1):game.tableau[src.index][src.offset??game.tableau[src.index].length-1];
+      const label=card?spokenCard(card.rank,card.suit):'Highlighted card';
+      setHintMessage('Move '+label+' to '+(dst.kind==='foundation'?'foundation ':'column ')+(dst.index+1)+'.');
+    }
+  }
+  function highlight(p:Pile) {
+    if (activeHint?.kind!=='move') return undefined;
+    const {src,dst}=activeHint;
+    const matches=(a:Pile,b:Pile)=>a.kind===b.kind&&a.index===b.index;
+    if (matches(src,p) && (p.kind!=='tableau' || p.offset===(src.offset??game.tableau[p.index].length-1))) return 'source';
+    if (matches(dst,p) && (p.kind!=='tableau' || p.offset===(game.tableau[p.index].length?game.tableau[p.index].length-1:undefined))) return 'destination';
+    return undefined;
+  }
   const seconds = game.seconds ?? 0;
   useEffect(()=>{
     if (!started || completed || blocked) return;
@@ -36,15 +70,17 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
     return ()=>clearInterval(timer);
   },[started,completed,blocked,setGame]);
 
+  useEffect(()=>{ if (!hintsEnabled) clearHint(); },[hintsEnabled]);
+
   function switchDrawCount() {
     if (started && !completed && !window.confirm('Start a new '+nextDraw+'-card draw deal? Current progress will be lost.')) return;
-    lastTap.current = null;
-    setSelected(null);
+    clearInteraction();
     setGame(old=>changeDrawCount(old,nextDraw));
   }
 
   function act(p:Pile):boolean {
     lastTap.current = null;
+    clearHint();
     if (selected) {
       const next = move(game,selected,p);
       if (next!==game) {
@@ -78,6 +114,7 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
       const index = foundationMoves(game,source)[0];
       if (index!==undefined) {
         lastTap.current = null;
+        clearHint();
         setGame(move(game,source,{kind:'foundation',index}));
         setSelected(null);
         return;
@@ -91,7 +128,7 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
 
   type DragValue = Pile | {kind:'stock'};
   const drag = useCardDrag<DragValue>((from,target) => {
-    lastTap.current = null;
+    clearInteraction();
     if (from.kind==='stock') {
       if (target==='waste') setGame(reveal);
       setSelected(null);
@@ -105,22 +142,37 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
 
   const waste = game.waste.at(-1);
   const covered = drawCount===3 ? game.waste.slice(-3,-1) : [];
-  const elapsed = Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  const elapsed = clock(seconds);
   return <main className="arc-game arc-wide solitaire-game">
-    <div className="arc-score">Moves {game.moves} · Games won {game.wins}
-      <span className="sol-draw-count"> · Draw {drawCount}</span>
-      <span className="game-timer" aria-label={'Time '+elapsed}> · {elapsed}</span>
+    <div className="arc-score sol-score">
+      <span>Moves <strong>{game.moves}</strong></span>
+      <span>Score <strong>{game.score??0}</strong></span>
+      <span>Wins <strong>{game.wins}</strong></span>
+      <span className="sol-draw-count">Draw {drawCount}</span>
+      <span className="game-timer" aria-label={'Time '+elapsed}>{elapsed}</span>
     </div>
-    {soloMenu && createPortal(
+    {soloMenu && createPortal(<>
+      {!completed && <button type="button" disabled={blocked || !canUndo(game)} onClick={()=>{
+        clearInteraction(); setGame(undo);
+      }}>Undo</button>}
+      {hintsEnabled&&!completed && <button type="button" disabled={blocked} onClick={displayHint}>Hint</button>}
+      {autoAvailable && <button type="button" disabled={blocked} onClick={()=>{
+        clearInteraction(); setGame(autoComplete);
+      }}>Auto-complete</button>}
+      <button type="button" onClick={()=>setShowStats(true)}>Statistics</button>
       <button type="button" className={started&&!completed?'end-match':undefined}
-        disabled={blocked} onClick={switchDrawCount}>Switch to {nextDraw}-card draw</button>, soloMenu)}
+        disabled={blocked} onClick={switchDrawCount}>Switch to {nextDraw}-card draw</button>
+    </>, soloMenu)}
+    {showStats && <SolitaireStatistics state={game} onClose={()=>{
+      setShowStats(false); document.getElementById('game-menu')?.focus();
+    }}/>}
     <div className="sol-top">
       <button {...drag.source({kind:'stock'},game.stock.length>0||game.waste.length>0)}
-        className="sol-slot sol-stock" onClick={()=>{
-          lastTap.current=null; setGame(reveal); setSelected(null);
-        }} aria-label="Draw from stock">{game.stock.length?'✦':game.waste.length?'↻':'—'}</button>
+        className="sol-slot sol-stock" data-hint={activeHint?.kind==='draw'?'source':undefined}
+        onClick={()=>{ clearInteraction(); setGame(reveal); }} aria-label="Draw from stock">{game.stock.length?'✦':game.waste.length?'↻':'—'}</button>
       <button {...drag.target('waste')} {...drag.source({kind:'waste',index:0},!!waste)}
         className={'sol-slot '+(drawCount===3?'sol-waste-three ':'')+(selected?.kind==='waste'?'selected':'')}
+        data-hint={highlight({kind:'waste',index:0})}
         aria-label={waste?'Waste: '+spokenCard(waste.rank,waste.suit):'Empty waste'}
         onClick={event=>clickCard(event,{kind:'waste',index:0},waste)}>
         {waste && (drawCount===3 ? <span className="sol-waste-fan">
@@ -135,6 +187,7 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
         const card = suit ? game.foundations[suit].at(-1) : undefined;
         return <button {...drag.target('foundation:'+i)} {...drag.source({kind:'foundation',index:i},!!card)}
           key={i} className={'sol-slot '+(selected?.kind==='foundation'&&selected.index===i?'selected':'')}
+          data-hint={highlight({kind:'foundation',index:i})}
           onClick={()=>act({kind:'foundation',index:i})}
           aria-label={'Foundation '+(i+1)+(card?', '+spokenCard(card.rank,card.suit):', empty')}>
           {card?<Face card={card}/>:<span aria-hidden="true">A</span>}
@@ -143,8 +196,9 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
     </div>
     <div className="sol-tableau">
       {game.tableau.map((pile,col)=><div {...drag.target('tableau:'+col)} className="sol-column" key={col}>
-        <button className="sol-empty" onClick={()=>act({kind:'tableau',index:col})} aria-label={'Empty tableau '+(col+1)}/>
+        <button className="sol-empty" data-hint={highlight({kind:'tableau',index:col})} onClick={()=>act({kind:'tableau',index:col})} aria-label={'Empty tableau '+(col+1)}/>
         {pile.map((card,i)=><button {...drag.source({kind:'tableau',index:col,offset:i},card.up)}
+          data-hint={highlight({kind:'tableau',index:col,offset:i})}
           style={{top:i*27}} key={card.id}
           className={'sol-table-card '+(card.up?'':'down')+' '+(selected?.kind==='tableau'&&selected.index===col&&selected.offset===i?'selected':'')}
           onClick={event=>clickCard(event,{kind:'tableau',index:col,offset:i},card)}
@@ -153,10 +207,10 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
         </button>)}
       </div>)}
     </div>
-    <div className="arc-message" aria-live="polite">{completed?'You won!':selected?'Now choose a destination':'Select a card or draw from the deck'}</div>
-    <GameAction inProgress={game.moves>0} result={completed?'You win!':null} victory={true}
+    <div className="arc-message" aria-live="polite">{completed?'You won!':hintsEnabled&&hintMessage?hintMessage:selected?'Now choose a destination':'Select a card or draw from the deck'}</div>
+    <GameAction inProgress={started} detail={'Score '+(game.score??0)+' · '+game.moves+' moves · '+elapsed} result={completed?'You win!':null} victory={true}
       className="play arc-action" onClick={()=>{
-        lastTap.current=null; setGame(fresh(Math.random,game.wins,drawCount)); setSelected(null);
+        clearInteraction(); setGame(old=>newDeal(old));
       }}>New deal</GameAction>
   </main>;
 }

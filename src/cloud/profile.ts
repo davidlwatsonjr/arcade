@@ -1,4 +1,5 @@
 import { earlySpadeLeadsKey } from '../games/spades/settings';
+import { solitaireHintsKey } from '../games/solitaire/settings';
 import { statsKey } from '../lobby/playStats';
 import { accountKey, saveChanged } from './local';
 
@@ -10,7 +11,7 @@ const bestKey = 'arcade:snake:best';
 const preferenceKeys = [
   accessibilityKey, overridesKey, pinsKey, 'arcade:lobby:layout', 'arcade:lobby:order',
   'arcade.tictactoe.difficulty.v1', 'arcade:ultimate-ttt:level', 'arcade:snake:speed',
-  'arcade:sudoku:check', 'arcade:sum-logic:auto', 'arcade:sum-logic:challenge', earlySpadeLeadsKey,
+  'arcade:sudoku:check', 'arcade:sum-logic:auto', 'arcade:sum-logic:challenge', earlySpadeLeadsKey, solitaireHintsKey,
 ];
 const countKeys = [
   statsKey, 'arcade.tictactoe.scores.v1', 'arcade:connectfour:record', 'arcade:ultimate-ttt:record',
