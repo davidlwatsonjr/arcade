@@ -31,7 +31,8 @@ test('mobile sidebar opens, navigates and exposes statistics',async({page})=>{
  await stats.getByRole('button',{name:'Close statistics'}).click();
  await expect(trigger).toBeFocused();
  await trigger.click();
- await nav.getByRole('link',{name:'All Games'}).click();
+ await nav.getByRole('button',{name:'All Games',exact:true}).click();
+ await nav.getByRole('link',{name:'Browse game library'}).click();
  await expect(nav).toBeHidden();
  await expect(page).toHaveURL(/#all-games$/);
 });

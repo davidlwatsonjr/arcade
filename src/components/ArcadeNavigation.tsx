@@ -1,3 +1,8 @@
+import {useState, type MouseEvent, type ReactNode} from 'react';
+import type {LobbyCatalog} from '../lobby/useLobbyCatalog';
+import type {Game} from '../lobby/organize';
+import type {MatchDirectory} from '../multiplayer/useMatchDirectory';
+import {groupMatches, matchStatus} from '../multiplayer/matchPresentation';
 import {Modal} from './Modal';
 import type {LiveStatus} from '../cloud/live';
 import './navigation.css';
@@ -15,7 +20,6 @@ export function SyncIndicator({online,state}:{online:boolean;state:LiveStatus}){
  </span>;
 }
 
-const paths=[['home','Lobby','/'],['grid','All Games','/#all-games'],['pin','Pinned Games','/#pinned'],['clock','In Progress','/#in-progress'],['players','Multiplayer Matches','/#multiplayer-matches']] as const;
 const icons:Record<string,string>={
  home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
@@ -43,19 +47,125 @@ export function ProfileIcon({signedIn,photo,onPhotoError}:ProfileAppearance){
 function NavIcon({name}:{name:string}){
  return <span className="nav-icon" aria-hidden="true"><NavigationIcon name={name}/></span>;
 }
-export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError}:{onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean}&ProfileAppearance){
+type Navigate = (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
+function Disclosure({id, icon, label, count, open, onToggle, children}: {
+ id: string; icon: string; label: string; count?: number; open: boolean; onToggle: () => void; children: ReactNode;
+}){
+ return <div className="nav-section">
+   <button type="button" className="nav-disclosure" aria-expanded={open} aria-controls={id}
+     aria-description={count === undefined ? undefined : count + (count === 1 ? ' item' : ' items')} onClick={onToggle}>
+     <NavIcon name={icon}/><span className="nav-section-label">{label}</span>
+     {count !== undefined && <span className="nav-count" aria-hidden="true">{count}</span>}
+     <svg className="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+   </button>
+   <div id={id} className="nav-section-content" hidden={!open}>{open && children}</div>
+ </div>;
+}
+
+function GameIcon({game,index}:{game:Game;index:number}){
+ return <span className={'nav-game-icon game-icon icon-'+(index%8)} aria-hidden="true">{game.icon}</span>;
+}
+
+function GameLinks({games, catalog, go, empty}:{games:Game[];catalog:LobbyCatalog;go:Navigate;empty:string}){
+ if(!games.length)return <p className="nav-empty">{empty}</p>;
+ return <ul className="nav-game-list">{games.map(game=>{
+   const href='/games/'+game.slug+'/';
+   return <li key={game.slug}><a href={href} onClick={event=>go(event,href)}>
+     <GameIcon game={game} index={catalog.games.indexOf(game)}/><span>{game.name}</span>
+   </a></li>;
+ })}</ul>;
+}
+
+function MatchLinks({directory,catalog,go}:{directory:MatchDirectory;catalog:LobbyCatalog;go:Navigate}){
+ const {matches,error}=directory;
+ const grouped=groupMatches(matches??[]);
+ return <>
+   {error && <p className="nav-empty" role="status">Couldn’t load matches. Retrying…</p>}
+   {!matches && !error && <p className="nav-empty" role="status">Loading matches…</p>}
+   {matches?.length===0&&!error&&<p className="nav-empty">No multiplayer matches yet.</p>}
+   {(['Your turn','Waiting','Finished'] as const).map(label=>grouped[label].length>0&&(
+     <div key={label} className="nav-match-group">
+       <h3>{label}</h3>
+       <ul className="nav-game-list">{grouped[label].map(match=>{
+         const game=catalog.games.find(game=>game.slug===match.game);
+         if(!game)return null;
+         const href='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
+         const opponent=match.names[match.seat===1?1:0];
+         const unread=match.notifications?.length??0;
+         return <li key={match.id}><a href={href} onClick={event=>go(event,href)}>
+           <GameIcon game={game} index={catalog.games.indexOf(game)}/>
+           <span className="nav-match-text"><span>{game.name}</span>
+             <span className="nav-match-detail">{opponent?'vs '+opponent:'Waiting for a player'}</span>
+             <span className="nav-match-status" data-turn={label==='Your turn'}>{matchStatus(match)}{unread>0?' · '+unread+' unread':''}</span>
+           </span>
+         </a></li>;
+       })}</ul>
+     </div>
+   ))}
+ </>;
+}
+
+export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,matchesOpen,setMatchesOpen,directory,checkingSession}:{
+ onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean;catalog:LobbyCatalog;showMatches:boolean;
+ matchesOpen:boolean;setMatchesOpen:(open:boolean)=>void;directory:MatchDirectory;checkingSession:boolean;
+}&ProfileAppearance){
+ const [expanded,setExpanded]=useState<string[]>([]);
  const lobby=!location.pathname.replace(/\/index\.html$|\/$/g,'');
- function go(event:React.MouseEvent<HTMLAnchorElement>,href:string){
-  if(!lobby||!href.includes('#')||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-  event.preventDefault();onClose();
-  const hash=href.slice(href.indexOf('#'));history.replaceState(null,'',hash);
-  requestAnimationFrame(()=>document.getElementById(hash.slice(1))?.scrollIntoView({block:'start'}));
-  if(hash==='#multiplayer-matches')window.dispatchEvent(new Event('arcade:open-matches'));
+ const normalize=(path:string)=>path.replace(/\/index\.html$|\/$/g,'');
+ const sections=[
+   {title:'Pinned',label:'Pinned Games',icon:'pin',id:'nav-pinned',empty:'No pinned games yet.'},
+   {title:'In Progress',label:'In Progress',icon:'clock',id:'nav-progress',empty:'No games in progress.'},
+   {title:'All Games',label:'All Games',icon:'grid',id:'nav-all-games',empty:'No games match your search.'},
+ ];
+ function go(event:MouseEvent<HTMLAnchorElement>,href:string){
+   if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button!==0)return;
+   const target=new URL(href,location.origin);
+   if(normalize(target.pathname)!==normalize(location.pathname))return;
+   event.preventDefault();
+   onClose();
+   if(lobby){
+     if(!target.hash){history.replaceState(null,'',target.pathname);requestAnimationFrame(()=>window.scrollTo(0,0));return;}
+     history.replaceState(null,'',target.hash);
+     requestAnimationFrame(()=>document.getElementById(target.hash.slice(1))?.scrollIntoView({block:'start'}));
+     return;
+   }
+   // Hash-only links on a game route would otherwise leave the previous match mounted.
+   // Reload only on an explicit change of the selected game/match, not when closing the menu.
+   const selectingMatch=new URLSearchParams(target.hash.slice(1)).has('match');
+   const leavingMatch=new URLSearchParams(location.hash.slice(1)).has('match');
+   if(target.hash!==location.hash&&(selectingMatch||leavingMatch)){
+     history.replaceState(null,'',target.pathname+target.hash);
+     location.reload();
+   }
  }
  return <Modal id="navigation-panel" title="Arcade" closeLabel="Close navigation" onClose={onClose}>
    <nav className="settings-dialog-body arcade-navigation" aria-label="Arcade navigation">
      <div className="nav-items">
-       {paths.filter(([,label])=>label!=='Multiplayer Matches'||online).map(([icon,label,href])=><a key={href} href={href} onClick={e=>go(e,href)}><NavIcon name={icon}/>{label}</a>)}
+       <a href="/" onClick={event=>go(event,'/')}><NavIcon name="home"/>Lobby</a>
+       {sections.map(section=>{
+         const games=catalog.groups.find(group=>group.title===section.title)?.games??[];
+         const open=expanded.includes(section.id);
+         const pending=checkingSession&&section.title!=='All Games';
+         return <Disclosure key={section.id} id={section.id} label={section.label} icon={section.icon}
+           count={pending?undefined:games.length} open={open}
+           onToggle={()=>setExpanded(old=>open?old.filter(id=>id!==section.id):[...old,section.id])}>
+           {section.title==='All Games'&&<>
+             <a className="nav-browse" href="/#all-games" onClick={event=>go(event,'/#all-games')}>Browse game library <span aria-hidden="true">↗</span></a>
+             <div className="nav-search">
+               <label className="sr-only" htmlFor="nav-game-search">Search all games</label>
+               <input id="nav-game-search" type="search" placeholder="Search games" value={catalog.query}
+                 onChange={event=>catalog.setQuery(event.target.value)}/>
+               {catalog.filter!=='All'&&<button type="button" onClick={()=>catalog.setFilter('All')}>Clear {catalog.filter} filter</button>}
+             </div>
+           </>}
+           {pending?<p className="nav-empty" role="status">Checking saved games…</p>
+             :<GameLinks games={games} catalog={catalog} go={go} empty={section.empty}/>}
+         </Disclosure>;
+       })}
+       {showMatches&&<Disclosure id="nav-matches" icon="players" label="Multiplayer Matches" count={directory.matches?.length}
+         open={matchesOpen} onToggle={()=>setMatchesOpen(!matchesOpen)}>
+         <MatchLinks directory={directory} catalog={catalog} go={go}/>
+       </Disclosure>}
      </div>
      <div className="nav-items nav-secondary">
        <button type="button" onClick={()=>onPanel('statistics')}><NavIcon name="stats"/>Statistics</button>

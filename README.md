@@ -4,6 +4,10 @@ Mobile-first arcade built with React, TypeScript, and Vite. Play solo or invite 
 
 See the [product roadmap](docs/ROADMAP.md) for priorities and the [project handoff](docs/HANDOFF.md) for current status, verification, and deployment details.
 
+## Navigation
+
+Open the drawer to expand Pinned Games, In Progress, All Games or Multiplayer Matches when online. Select a game or match directly; All Games shares the lobby search and filters.
+
 ## Learning mode
 
 Memory supports 12/24/36-tile boards, saved progress and personal bests. Open the navigation drawer or Profile → View play statistics to see active play time and launch counts by game. Active time excludes background, modal, results, waiting and idle periods; signed-in accounts sync statistics.

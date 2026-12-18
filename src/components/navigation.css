@@ -18,3 +18,28 @@
 .nav-icon svg{width:18px;height:18px}
 
 .nav-icon .profile-avatar{width:24px;height:24px}
+
+/* One scrollable drawer, with nested game links and 44px minimum touch targets. */
+#navigation-panel .arcade-navigation{padding:14px 12px 20px;overscroll-behavior:contain}
+.nav-section{min-width:0}
+#navigation-panel .nav-disclosure{width:100%;gap:10px}
+#navigation-panel .nav-disclosure[aria-expanded=true]{background:#382d50;border-color:#65517f}
+.nav-section-label{flex:1;min-width:0;overflow-wrap:anywhere}
+.nav-count{font-size:.76rem;font-variant-numeric:tabular-nums;color:#cab9e5;font-weight:650}
+.nav-chevron{flex:none;width:16px;height:16px;color:#cdbce7;transition:transform .15s}
+.nav-disclosure[aria-expanded=true] .nav-chevron{transform:rotate(90deg)}
+.nav-section-content{margin:3px 0 4px 14px;padding-left:10px;border-left:1px solid #635177;min-width:0}
+.nav-game-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#navigation-panel .nav-game-list a{min-height:44px;gap:9px;padding:6px 9px;font-size:.9rem;font-weight:600;overflow-wrap:anywhere}
+.nav-game-list a>span:last-child{min-width:0}
+#navigation-panel .nav-game-icon{width:30px;height:30px;font-size:17px;border-radius:8px;flex:none}
+#navigation-panel .nav-empty{padding:6px 9px;margin:0;color:#d1c2e6;font-size:.85rem;line-height:1.45}
+#navigation-panel .nav-browse{min-height:44px;padding:6px 9px;color:#d8c4ff;font-size:.85rem;justify-content:space-between}
+.nav-search{padding:4px 8px 8px;display:grid;gap:4px}
+#navigation-panel .nav-search input{width:100%;min-width:0;min-height:44px;border:1px solid #8770a4;border-radius:8px;background:#242037;color:#f4edff;padding:8px 10px;font:inherit;font-size:.9rem}
+#navigation-panel .nav-search input::placeholder{color:#c7b9d9}
+#navigation-panel .nav-search button{min-height:44px;padding:5px 8px;font-size:.8rem;color:#d8c4ff}
+.nav-match-group h3{font-size:.77rem;color:#c8b6e2;font-weight:750;margin:10px 9px 4px}
+.nav-match-text{display:grid;gap:2px;line-height:1.3}
+.nav-match-detail,.nav-match-status{font-weight:500;font-size:.78rem;color:#d1c2e6}
+.nav-match-status[data-turn=true]{color:#a5e6c5;font-weight:700}

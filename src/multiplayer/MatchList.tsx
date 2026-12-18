@@ -5,9 +5,10 @@ import { findRematches, groupMatches, matchStatus, needsMove } from './matchPres
 
 const formatActivity = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export function MatchList({ matches, onOpen, user }: {
+export function MatchList({ matches, onOpen, onRemoved, user }: {
   matches: readonly Match[];
   onOpen?: (id: string) => void;
+  onRemoved?: (id: string) => void;
   user: User | null;
 }) {
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -34,6 +35,7 @@ export function MatchList({ matches, onOpen, user }: {
         confirmActive: active,
       });
       setHiddenIds(previous => new Set(previous).add(match.id));
+      onRemoved?.(match.id);
       setResult('Match removed from your list.');
     } catch (error) {
       setResult(error instanceof Error ? error.message : 'Could not remove the match. Try again.');
