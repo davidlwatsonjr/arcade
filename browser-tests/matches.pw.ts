@@ -159,3 +159,43 @@ test('online boards and move choices precede match feedback',async({page})=>{
   expect(positions[0]!.y).toBeLessThan(positions[1]!.y);
   expect(positions[1]!.y).toBeLessThan(positions[2]!.y);
 });
+
+for (const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors']) {
+  test(game+' online continuation and invitation actions stay near the board',async({page})=>{
+    const id='00000000-0000-4000-8000-111111111111';
+    const board=game==='reversi'?Array(64).fill(1):game==='connect-four'?Array(42).fill(1):[1,1,1,2,2,0,0,0,0];
+    let current=match(id,{game,board,width:game==='reversi'?8:game==='connect-four'?7:3,outcome:1,
+      ...(game==='hangman'?{word:'CAT',guesses:['A','C','T']}:game==='rock-paper-scissors'?{choice:0,revealedChoices:{1:0,2:2}}:{})});
+    await page.route('**/v1/pilot/matches**',route=>{
+      const path=new URL(route.request().url()).pathname;
+      if(path.endsWith(id))return route.fulfill({json:current});
+      if(path.endsWith('/matches'))return route.fulfill({json:[current]});
+      return route.fulfill({status:404,json:{error:'Match unavailable.'}});
+    });
+    await page.setViewportSize({width:360,height:640});
+    await page.goto('/games/'+game+'/#match='+id);
+    const online=page.locator('.match-pilot');
+    await online.locator('.round-finish[open]').getByRole('button',{name:'View game'}).click();
+    const action=online.getByRole('button',{name:'Rematch',exact:true});
+    await expect(action).toBeEnabled();
+    for(const [width,height] of [[360,640],[768,1024],[1366,768]]){
+      await page.setViewportSize({width,height});
+      expect(await action.evaluate(el=>{
+        const parent=el.closest('.match-pilot')!;
+        const status=parent.querySelector('.arc-message')!;
+        const board=parent.querySelector('.match-board,.duel,.hm-panel')!;
+        const score=parent.querySelector('.arc-score');
+        return !!(board.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)
+          && !!(status.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)
+          && (!score||!!(el.compareDocumentPosition(score)&Node.DOCUMENT_POSITION_FOLLOWING))
+          && el.getBoundingClientRect().height>=44;
+      })).toBe(true);
+    }
+    current=match(id,{game,board,width:game==='reversi'?8:game==='connect-four'?7:3,names:['Host']});
+    await page.reload();
+    const share=online.getByRole('button',{name:'Share invitation',exact:true});
+    await expect(share).toBeVisible();
+    await share.click();
+    await expect(page.getByRole('dialog',{name:'Invite a friend'})).toBeVisible();
+  });
+}

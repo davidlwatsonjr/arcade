@@ -40,6 +40,6 @@ const lastPlacement = useLastPlacement(board);
   options={[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}]}/></div>
     <div className="board" role="group" aria-label="Tic-Tac-Toe board">{board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={'cell '+(cell==='X'?'human':cell==='O'?'computer':'')} aria-label={'Cell '+(i+1)+(cell?' '+cell:' empty')} disabled={!!cell||!!result||computerTurn} onClick={()=>play(i)}>{cell}</button>)}</div>
     <div className="status" aria-live="polite">{result==='X'?'You win! 🎉':result==='O'?'Computer wins!':result==='draw'?"It's a draw!":computerTurn?'Computer is thinking…':'Your move'}</div>
-    <div className="scoreboard"><div><strong>{scores.wins}</strong><span>YOU</span></div><div><strong>{scores.draws}</strong><span>DRAWS</span></div><div><strong>{scores.losses}</strong><span>COMPUTER</span></div></div>
-    <GameAction inProgress={board.some(Boolean)} result={result ? result==='X'?'You win!':result==='O'?'Computer wins':'Draw' : null} victory={result==='X'} className="restart" onClick={reset}>{result ? 'Play again' : 'New round'}</GameAction></div></main>;
+    <GameAction inProgress={board.some(Boolean)} result={result ? result==='X'?'You win!':result==='O'?'Computer wins':'Draw' : null} victory={result==='X'} className="restart" onClick={reset}>{result ? 'Play again' : 'New round'}</GameAction>
+    <div className="scoreboard"><div><strong>{scores.wins}</strong><span>YOU</span></div><div><strong>{scores.draws}</strong><span>DRAWS</span></div><div><strong>{scores.losses}</strong><span>COMPUTER</span></div></div></div></main>;
 }

@@ -48,10 +48,10 @@ export function GoFish({onBack}: {onBack:()=>void}) {
     </section>
     <div className="arc-message" aria-live="polite">{game.message}</div>
     {game.phase==='done'&&<strong className="arc-message" aria-live="polite">Final score: {game.books[0].length} – {game.books[1].length}</strong>}
-    <div className="arc-score">Your books: {game.books[0].length} · Computer books: {game.books[1].length} · Deck: {game.deck.length}</div>
     <GameAction result={game.phase==='done'?game.books[0].length===game.books[1].length?'Draw':game.books[0].length>game.books[1].length?'You win!':'Computer wins':null}
       victory={game.books[0].length>game.books[1].length}
       detail={'Books: '+game.books.map(b=>b.length).join(' – ')} className="arc-secondary"
       onClick={()=>{if(game.phase==='done'||confirm('Start a new Go Fish game?'))setGame(fresh())}}>New game</GameAction>
+    <div className="arc-score">Your books: {game.books[0].length} · Computer books: {game.books[1].length} · Deck: {game.deck.length}</div>
   </main>;
 }

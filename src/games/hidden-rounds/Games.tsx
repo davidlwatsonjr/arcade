@@ -141,11 +141,11 @@ export function RockPaperScissors() {
   const title = outcome && { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[outcome];
   return <section className="rps-game" aria-label="Rock, Paper, Scissors solo"><LearningTip tip={()=>pending!=null?null:round?'Play another round. The computer selects randomly; previous choices do not predict its next move.':'Choose any move. Rock beats scissors, scissors beats paper, and paper beats rock. No choice has an inherent advantage against random play.'}/>
     <Duel player={pending ?? round?.player} opponent={round?.computer} rival="Computer" />
-    {round ? <GameAction className="restart" result={title} victory={outcome === 'wins'}
-      detail={`You: ${choices[round.player]} · Computer: ${choices[round.computer]}`}
-      onClick={() => save({score})}>Play again</GameAction>
-      : <ChoiceButtons disabled={pending != null} choose={setPending} />}
+    {!round && <ChoiceButtons disabled={pending != null} choose={setPending} />}
     <div className="arc-message">{pending != null ? <Thinking /> : title ?? 'Choose your move'}</div>
+    {round && <GameAction className="restart" result={title} victory={outcome === 'wins'}
+      detail={`You: ${choices[round.player]} · Computer: ${choices[round.computer]}`}
+      onClick={() => save({score})}>Play again</GameAction>}
     <div className="arc-score">Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</div>
   </section>;
 }

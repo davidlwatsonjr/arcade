@@ -47,7 +47,7 @@ export function Memory({onBack}: {onBack:()=>void}) {
       })}
     </div>
     <p className="memory-status" role="status">{complete?'All pairs matched!':state.open.length===2?'Not a match — remember those tiles.':state.open.length===1?'Find the matching tile.':'Choose a face-down tile.'}</p>
-    <div className="memory-best">{best?<><span>BEST · {state.size} TILES</span><strong>{best.moves} attempts · {clock(best.seconds)} · {best.wins} {best.wins===1?"win":"wins"}</strong></>:<span>Complete this board to set your personal best.</span>}</div>
     <GameAction inProgress={started} result={complete?'You matched them all!':null} victory={complete} detail={state.moves+' attempts · '+clock(state.seconds)} className="play arc-action" onClick={()=>reset(state.size)}>New game</GameAction>
+    <div className="memory-best">{best?<><span>BEST · {state.size} TILES</span><strong>{best.moves} attempts · {clock(best.seconds)} · {best.wins} {best.wins===1?"win":"wins"}</strong></>:<span>Complete this board to set your personal best.</span>}</div>
   </main>;
 }

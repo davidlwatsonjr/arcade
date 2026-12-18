@@ -168,3 +168,6 @@
  .game-content .sp-card.small{width:38px;flex-basis:38px;height:48px}
  .game-content .sp-card.small .sp-symbol{font-size:18px}
 }
+
+/* A terminal Snake board has no active directional-control sidebar. */
+.game-content .snake-playfield:not(:has(.snake-controls)){grid-template-columns:minmax(0,1fr)}

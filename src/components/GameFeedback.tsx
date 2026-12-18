@@ -30,7 +30,7 @@ export function GameAction({ result, detail, victory, inProgress, ...button }: A
         button.onClick?.(event);
       }}>{button.children}</button>, host);
   }
-  if (blocked) return <button {...button} disabled />;
+  if (blocked) return <button {...button} className={`round-next ${button.className ?? ''}`} disabled />;
   return <Finish title={result} detail={detail} victory={victory} button={button} />;
 }
 
@@ -47,7 +47,11 @@ function Finish({ title, detail, victory, button }: {
     setReview(true);
   }
   useEffect(() => {
-    if (review && restoreFocus.current) reviewButton.current?.focus({ preventScroll: true });
+    if (review && restoreFocus.current) {
+      const action = reviewButton.current;
+      action?.focus({ preventScroll: true });
+      action?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
   }, [review]);
   useEffect(() => {
     const dialog = ref.current;
@@ -67,7 +71,7 @@ function Finish({ title, detail, victory, button }: {
     };
   }, []);
 
-  if (review) return <button data-reviewed="" ref={reviewButton} {...button} />;
+  if (review) return <button data-reviewed="" ref={reviewButton} {...button} className={`round-next ${button.className ?? ''}`} />;
   return <dialog ref={ref} className="round-finish" aria-labelledby={id}
     aria-describedby={detail ? id + '-detail' : undefined}
     onCancel={viewGame} onKeyDown={e => e.stopPropagation()}>

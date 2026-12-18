@@ -63,3 +63,23 @@ dialog.round-finish p { margin: 0 0 1rem; color: #e0d6f9; font: 500 1rem/1.5 sys
   @keyframes think { from { opacity: .45 } to { transform: translateY(-4px) } }
   @keyframes arrive { from { opacity: 0; transform: translateY(10px) scale(.96) } }
 }
+
+/* The next round is the primary action after reviewing any completed board. */
+.game-content button.round-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: min(10rem, 100%);
+  max-width: 100%;
+  margin: 4px auto 12px;
+  padding: 10px 18px;
+  border: 1px solid #c8adff;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #d4baff, #a787ed);
+  color: #211336;
+  font-weight: 750;
+  scroll-margin-block: calc(var(--arcade-header-height, 94px) + 8px) 12px;
+}
+.game-content button.round-next:enabled:hover { filter: brightness(1.08); }
+.game-content button.round-next:disabled { opacity: .6; }

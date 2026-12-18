@@ -199,7 +199,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
         <form onSubmit={event => { event.preventDefault(); void act('move', wordEntry.trim().toUpperCase()); }}>
           <label>Secret word <input value={wordEntry} autoComplete="off" maxLength={20}
             onChange={event => setWordEntry(event.target.value)} /></label>
-          <button type="submit" disabled={!online || busy || !/^[A-Za-z]{3,20}$/.test(wordEntry.trim())}>Set word</button>
+          <button className="play arc-action" type="submit" disabled={!online || busy || !/^[A-Za-z]{3,20}$/.test(wordEntry.trim())}>Set word</button>
         </form>) : m.game === 'rock-paper-scissors' ? <>
           <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
           {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || m.choice != null}
@@ -209,9 +209,8 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>}
-      {pending && <button onClick={()=>setSharing(true)}>Share invitation</button>}
+      {pending && <button className="play arc-action" onClick={()=>setSharing(true)}>Share invitation</button>}
       <div className="arc-message" role="status">{matchStatus(m)}</div>
-      {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
       {m.outcome !== null && m.names.length === 2 && (
         <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
           victory={m.outcome === m.seat} disabled={!online || busy}
@@ -220,6 +219,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           {successor?.previous === id ? 'Open rematch' : 'Rematch'}
         </GameAction>
       )}
+      {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
     {showList&&!id&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" onClose={close}>
       <section className="settings-dialog-body" aria-label="My matches">
