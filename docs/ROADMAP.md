@@ -8,8 +8,8 @@ The current release target is Milestone 1 (v1.0.0). Completed releases and histo
 
 ### 1. Release/versioning and agent process — Critical
 
-- **Status.** Implementation complete locally; production rollout/physical-device update acceptance pending. App version 0.15.0; footer displays running version and commit build identifier. Network-only version manifest, update notice with Update now/Later, explicit coherent-cache refresh, release test in CI. AGENTS.md describes version policy, tests and handoff.
-- **Gate.** Verify three-app builds, CI and deployed manifest/footer. On a device kept open during a deployment, verify the notice appears without interruption; defer, later refresh, resume saved play and verify offline launch. Every user-visible release receives a semantic bump; all builds have a distinct commit identity (docs-only releases may keep the semantic version).
+- **Status.** Implementation complete; CI and production rollout verified on December 18 for Arcade, SpeakEasy and NextHarbor. Physical-device update acceptance remains pending at the next deployment. App version 0.15.0; footer displays running version and commit build identifier. Network-only version manifest, update notice with Update now/Later, explicit coherent-cache refresh, release test in CI. AGENTS.md describes version policy, tests and handoff.
+- **Gate.** Three-app builds, CI and deployed manifest/footer match (passed). On a physical device kept open during the next deployment, verify the notice appears without interruption; defer, later refresh, resume saved play and verify offline launch (pending). Sidebar work can proceed while retaining this acceptance gate. Every user-visible release receives a semantic bump; all builds have a distinct commit identity (docs-only releases may keep the semantic version).
 
 ### 2. Sidebar navigation — High — NEXT IMPLEMENTATION
 
