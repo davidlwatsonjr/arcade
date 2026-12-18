@@ -7,8 +7,6 @@
 .card-drag-active .card-drop-hover{outline:3px solid #b4f0cc!important;outline-offset:2px;background-color:#31483d!important}
 .card-drop-hint{font-size:12px;color:#c2acd9;margin:8px 0}
 .card-drop-zone{border:1px dashed #82719e;border-radius:10px;min-height:48px;padding:12px;margin:10px auto;color:#d9c6ef;background:#232339;text-align:center}
-.fish-cards button{border:0;border-radius:7px;background:#f8f1ff;color:#2a153b;padding:10px 13px;font-size:22px;font-weight:800}
-.fish-cards button small{font-size:12px}
 
 .no-drag .solitaire-game [data-card-drag] { touch-action:manipulation!important }
 

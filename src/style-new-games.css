@@ -15,6 +15,8 @@
 .yh-scores button:disabled{opacity:.55}.yh-scores button b{color:#e4bcff}
 .fish-table{max-width:650px;margin:auto}.fish-table .arc-info p{color:#aca8c7;font-size:13px}
 .fish-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.fish-cards span{display:flex;align-items:center;gap:4px;background:#f8f1ff;color:#2a153b;border-radius:7px;padding:10px 13px;font-weight:800;font-size:22px}
-.fish-cards small{font-size:12px}
+.fish-rank{display:flex;align-items:center;justify-content:center;gap:5px;background:#f8f1ff;color:#2a153b;border:2px solid #bba3e4;border-radius:9px;padding:9px 12px;min-height:48px;min-width:52px;font-weight:800;font-size:22px;box-shadow:0 3px 8px #0004}
+.fish-rank small{font-size:12px}
+.fish-rank:enabled:is(:hover,:focus-visible){border-color:#a674ff;box-shadow:0 0 0 2px #bda0ff88}
+.fish-rank:disabled{opacity:.62;cursor:default}
 @media(max-width:480px){.bj-card{width:56px;height:80px;font-size:24px}.yh-dice button{width:52px;min-height:78px}.yh-dice button span{font-size:39px}.yh-scores{gap:5px}.yh-scores button{padding:10px 7px;font-size:12px}}
