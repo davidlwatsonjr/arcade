@@ -116,3 +116,7 @@
   background: #16182a55;
 }
 .dice-tray small { position: absolute; top: .25rem; right: .25rem; font-size: .9rem; color: #ffda8b }
+
+/* Keep feedback and the trailing score separate, without oversized vertical gaps. */
+.game-content .hm-tools { justify-content: center; flex-wrap: wrap; }
+.game-content .hidden-round-choices { margin-block: 12px 0; }

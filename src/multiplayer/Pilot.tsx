@@ -191,9 +191,8 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       </div>
     </Modal>}
     {!inviting && !showList && (!online?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
-    {m?<section><h2>{titles[m.game]}</h2><p>{m.names.join(' vs ')} · <span role="status">{matchStatus(m)}</span></p>
-      {pending && <button onClick={()=>setSharing(true)}>Share invitation</button>}
-      {reversi && <p>Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length} · You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
+    {m?<section><h2 className="match-players">{m.names.join(' vs ')}</h2>
+      {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
       {m.game === 'hangman' ? (m.word ? <GuessBoard word={m.word} guesses={m.guesses ?? []}
         disabled={!online || busy || m.outcome !== null || m.turn !== m.seat}
         guess={letter => void act('move', letter)} /> : m.names.length === 2 && m.seat === 1 && m.outcome === null &&
@@ -202,14 +201,17 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
             onChange={event => setWordEntry(event.target.value)} /></label>
           <button type="submit" disabled={!online || busy || !/^[A-Za-z]{3,20}$/.test(wordEntry.trim())}>Set word</button>
         </form>) : m.game === 'rock-paper-scissors' ? <>
+          <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
           {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || m.choice != null}
             choose={choice => void act('move', choice)} />}
-          {m.choice != null && <Duel player={m.choice} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />}
         </> : <div className={reversi ? "match-board reversi-match-grid" : m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
         {m.board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={reversi ? "reversi-match-cell p"+cell : m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((reversi ? ['empty','lavender disc','gold disc'] : m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
           disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>}
+      {pending && <button onClick={()=>setSharing(true)}>Share invitation</button>}
+      <div className="arc-message" role="status">{matchStatus(m)}</div>
+      {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
       {m.outcome !== null && m.names.length === 2 && (
         <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
           victory={m.outcome === m.seat} disabled={!online || busy}

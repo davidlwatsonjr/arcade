@@ -92,3 +92,38 @@ test('Spades early leads are optional, apply to the current hand, and persist',a
   await spade.click();
   await expect(spade).toHaveCount(0);
 });
+
+test('Spades keeps the hand above bids and feedback below actions',async({page})=>{
+  const game=startHand();
+  await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
+  await page.goto('/games/spades/');
+  for(const width of [360,1280]){
+    await page.setViewportSize({width,height:800});
+    const selectors=['.sp-table','.sp-hand','.sp-bidding','.sp-message','.sp-match-footer'];
+    for(const selector of selectors)await expect(page.locator(selector)).toBeVisible();
+    const boxes=await Promise.all(selectors.map(s=>page.locator(s).boundingBox()));
+    for(let i=1;i<boxes.length;i++)expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i-1]!.y+boxes[i-1]!.height);
+  }
+  await page.getByRole('button',{name:'Nil',exact:true}).click();
+  await page.getByRole('button',{name:'Confirm Nil bid →'}).click();
+  await expect(page.locator('.sp-bidding')).toHaveCount(0);
+  await expect(page.locator('.sp-hand')).toBeVisible();
+  await expect(page.locator('.sp-message')).toBeVisible();
+});
+
+test('Spades keeps remaining cards visible during trick resolution',async({page})=>{
+  let game=startHand();
+  for(const amount of [3,3,3,3])game=placeBid(game,game.currentPlayer,amount);
+  while(game.stage==='playing'){
+    const seat=game.currentPlayer;
+    game=playCard(game,seat,legalCards(game.hands[seat],game.trick,game.spadesBroken)[0]);
+  }
+  expect(game.stage).toBe('trick-end');
+  await page.clock.install();
+  await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
+  await page.goto('/games/spades/');
+  const hand=page.getByRole('group',{name:'Your cards'});
+  await expect(hand.getByRole('button')).toHaveCount(12);
+  await expect(hand).toBeVisible();
+  await expect(hand.getByRole('button').first()).toBeDisabled();
+});

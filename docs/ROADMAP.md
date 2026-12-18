@@ -31,7 +31,8 @@ The numbers below identify the current release sequence. Completed releases and 
 ## 4. In-game menu and layout polish — High
 
 - **Scope.** Implemented a three-dot menu at the top right, on its own row below the navigation header and above the playing area, opposite the left-aligned game title and icon. Move match-related actions into it. Keep the trigger and its space stable while checking connectivity and multiplayer capability. Resolve action visibility while the menu is closed and show understandable states if checks are still running when it opens.
-- **Open decisions.** Review direct access after testing the menu, match cards, score styling and last-move cues on both screen sizes.
+- **Layout flow.** Board/table → player hand/tiles → turn actions → narration/feedback → cumulative scores. Retain seat indicators and decision-critical state with their board, and setup controls before play. Applied across the catalog and supported multiplayer views.
+- **Open decisions.** Review direct access after testing the menu, match cards, score styling and last-move cues on both screen sizes. Review the exceptions recorded in the handoff (timed-game counters, interactive Yahtzee scorecard, integrated cards/controls, and phase-specific layouts).
 - **Completion gate.** Verify keyboard navigation, focus return, touch targets, and stable layout through online, offline, and checking states. Review alignment and spacing across mobile and desktop and keep iterating on polish during later releases.
 
 ## 5. Invitation and sign-in flows — High

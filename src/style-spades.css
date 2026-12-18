@@ -26,3 +26,12 @@
     touch-action: pan-x;
   }
 }
+
+/* The hand is the primary reference during bidding; keep its faces legible. */
+.sp-hand[data-bidding="true"] .sp-card:disabled { opacity: 1; }
+.sp-message small { display: block; margin-top: 4px; font-weight: 400; color: #c0b5d7; }
+.sp-hand,.sp-bidding { margin-block: 12px; }
+@media (max-width: 700px) {
+  .game-content .sp-bid-options button { min-height: 44px; }
+  .game-content .sp-bidding h2 { font-size: 17px; }
+}

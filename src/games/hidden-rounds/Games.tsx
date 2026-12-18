@@ -107,14 +107,14 @@ export function Hangman() {
   const won = !word.includes('_');
   const lost = guesses.filter(letter => !answer.includes(letter)).length >= 6;
   return <section className="hm-solo" aria-label="Hangman solo"><LearningTip tip={()=>won||lost?'Start another word to practice your guesses.':!guesses.length?'Start with common vowels such as E or A, then use the shape of the revealed word.':'Try '+('ETAOINSHRDLUCMFPGWYBVKXJQZ'.split('').find(letter=>!guesses.includes(letter))??'an unused letter')+'. Use the revealed pattern to narrow your guesses.'}/>
+    <GuessBoard word={won || lost ? answer : word} guesses={guesses} disabled={won || lost}
+      guess={letter => setRound(s => s.guesses.includes(letter) ? s : {...s, guesses: [...s.guesses, letter]})} />
     <div className="hm-tools">
       <strong role="status">{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
       <GameAction inProgress={guesses.length > 0} result={won||lost ? won?'You guessed it!':'Out of guesses' : null} victory={won} detail={answer} className="restart" type="button" onClick={() => {
         setRound({...drawWord(history), guesses: []});
       }}>{won || lost ? "Play again" : "New word"}</GameAction>
     </div>
-    <GuessBoard word={won || lost ? answer : word} guesses={guesses} disabled={won || lost}
-      guess={letter => setRound(s => s.guesses.includes(letter) ? s : {...s, guesses: [...s.guesses, letter]})} />
   </section>;
 }
 
@@ -140,12 +140,12 @@ export function RockPaperScissors() {
   const outcome = round && result(round.player, round.computer);
   const title = outcome && { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[outcome];
   return <section className="rps-game" aria-label="Rock, Paper, Scissors solo"><LearningTip tip={()=>pending!=null?null:round?'Play another round. The computer selects randomly; previous choices do not predict its next move.':'Choose any move. Rock beats scissors, scissors beats paper, and paper beats rock. No choice has an inherent advantage against random play.'}/>
-    <div className="arc-score">Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</div>
     <Duel player={pending ?? round?.player} opponent={round?.computer} rival="Computer" />
-    <div className="arc-message">{pending != null ? <Thinking /> : title ?? 'Choose your move'}</div>
     {round ? <GameAction className="restart" result={title} victory={outcome === 'wins'}
       detail={`You: ${choices[round.player]} · Computer: ${choices[round.computer]}`}
       onClick={() => save({score})}>Play again</GameAction>
       : <ChoiceButtons disabled={pending != null} choose={setPending} />}
+    <div className="arc-message">{pending != null ? <Thinking /> : title ?? 'Choose your move'}</div>
+    <div className="arc-score">Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</div>
   </section>;
 }

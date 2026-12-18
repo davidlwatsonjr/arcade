@@ -3,6 +3,7 @@
 For every new or changed game, use Hangman as the visual quality reference. Preserve each game's identity and mechanics.
 
 - Give the player an inviting first screen, a recognizable play area and a clear next action. Show progress through the game itself as well as text.
+- Prefer visual and DOM order: board/table (with current-seat context), player hand or tiles, turn actions, narration/feedback, then cumulative score/record. Keep setup and decision-critical live counters near the board; a scorecard that accepts a move is an action, not a historical scoreboard. Keep hand visibility stable during trick resolution.
 - Reuse shared score, status and action styles in src/style-games.css and src/style-play-first.css. Avoid browser-default controls. Reserve space for changing status and align controls across states.
 - Check solo and supported multiplayer views. Keep hidden information private. Show waiting, outcome and replay states clearly.
 - Verify keyboard focus, touch targets, reduced motion, larger controls and color-vision settings. Include text or symbols with color feedback.

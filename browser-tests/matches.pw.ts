@@ -142,3 +142,20 @@ test('idle reminders wait for a playable multiplayer turn', async ({page}) => {
   await page.clock.fastForward(65000);
   await expect(page.locator('.move-reminder')).toBeVisible();
 });
+
+test('online boards and move choices precede match feedback',async({page})=>{
+  const id='00000000-0000-4000-8000-111111111111';
+  let current=match(id);
+  await page.route('**/v1/pilot/matches**',route=>route.fulfill({json:new URL(route.request().url()).pathname.endsWith(id)?current:[current]}));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/games/tic-tac-toe/#match='+id);
+  const online=page.locator('.match-pilot');
+  await expect(online.locator('.match-board')).toBeVisible();
+  expect((await online.locator('.match-board').boundingBox())!.y).toBeLessThan((await online.locator('.arc-message').boundingBox())!.y);
+  current=match(id,{game:'rock-paper-scissors',choice:null});
+  await page.goto('/games/rock-paper-scissors/#match='+id);
+  await expect(online.locator('.hidden-round-choices')).toBeVisible();
+  const positions=await Promise.all(['.duel','.hidden-round-choices','.arc-message'].map(s=>online.locator(s).boundingBox()));
+  expect(positions[0]!.y).toBeLessThan(positions[1]!.y);
+  expect(positions[1]!.y).toBeLessThan(positions[2]!.y);
+});

@@ -73,17 +73,18 @@ export function SpadesGame({onBack}:Props) {
       <div className="sp-center"><div className="sp-felt" {...drag.target('trick',game.stage==='playing'&&humanTurn)}><div className="sp-played north">{game.trick.filter(p=>p.seat===2).map(p=><PlayingCard key="north" card={p.card} small/>)}</div><div className="sp-played west">{game.trick.filter(p=>p.seat===1).map(p=><PlayingCard key="west" card={p.card} small/>)}</div><div className="sp-felt-icon">♠</div><div className="sp-played east">{game.trick.filter(p=>p.seat===3).map(p=><PlayingCard key="east" card={p.card} small/>)}</div><div className="sp-played south">{game.trick.filter(p=>p.seat===0).map(p=><PlayingCard key="south" card={p.card} small/>)}</div></div></div>
       <div className="sp-east">{seatInfo(3)}</div><div className="sp-south">{seatInfo(0)}</div>
     </div>
-    <div className="sp-message" role="status" aria-live="polite">{stateText}</div><div className="sr-only extra-announcement" role="status">{game.trick.map(p=>SEAT_NAMES[p.seat]+' played '+spokenCard(cardLabel(p.card).slice(0,-1),p.card.suit)).join('; ')}</div>
-    {(game.stage==='playing'||game.stage==='bidding')&&<section className="sp-hand"><h2>Your hand <span>{game.hands[0].length} cards</span></h2><div className="sp-hand-scroll" role="group" aria-label="Your cards">{sortHand(game.hands[0]).map(card=>{
+    {(game.stage==='playing'||game.stage==='bidding'||game.stage==='trick-end')&&<section className="sp-hand" data-bidding={game.stage==='bidding'}><h2>Your hand <span>{game.hands[0].length} cards</span></h2><div className="sp-hand-scroll" role="group" aria-label="Your cards">{sortHand(game.hands[0]).map(card=>{
       const enabled=selectable.some(c=>cardId(c)===cardId(card));
       return <PlayingCard key={cardId(card)} card={card} enabled={enabled} onClick={()=>playHuman(card)} dragProps={drag.source(card,enabled)}/>;
-    })}</div><p>{game.stage==='bidding'?'Review your cards before choosing how many tricks to bid.':'Tap a highlighted card or drag it to the table to play. You must follow suit when able.'}</p></section>}
+    })}</div></section>}
     {game.stage==='bidding'&&humanTurn&&<div className="sp-bidding">
       <h2>Place your bid</h2>
       <p>How many of the 13 tricks will you personally win? Your bid combines with your partner's. Nil means you'll take none.</p>
       <div className="sp-bid-options">{Array.from({length:14},(_,n)=><button key={n} type="button" className={selectedBid===n?'chosen':''} onClick={()=>setSelectedBid(n)} aria-pressed={selectedBid===n}>{n===0?'Nil':n}</button>)}</div>
       <button className="play sp-bid-submit" onClick={bidHuman} disabled={selectedBid===null}>{selectedBid===null?'Confirm bid':`Confirm ${selectedBid===0?'Nil':selectedBid} bid →`}</button>
     </div>}
+    <div className="sp-message" role="status" aria-live="polite">{stateText}{game.stage==='playing'&&humanTurn&&<small>Tap or drag a highlighted card. Follow suit when able.</small>}</div>
+    <div className="sr-only extra-announcement" role="status">{game.trick.map(p=>SEAT_NAMES[p.seat]+' played '+spokenCard(cardLabel(p.card).slice(0,-1),p.card.suit)).join('; ')}</div>
 
     {(game.stage==='hand-end'||game.stage==='game-over')&&game.summary&&<section className="sp-summary"><h2>{game.stage==='game-over'?(game.summary.winner===0?'🏆 You won the match!':'The opponents won this match'):`Hand ${game.handNumber} complete`}</h2><div className="sp-summary-grid">{game.summary.scores.map((entry,i)=><div key={i}><h3>{i===0?'Your team':'Opponents'}</h3><div>Bid: {entry.contract} · Made: {entry.contractTricks}</div><div>Overtricks: {entry.bagsEarned} · Nil: {entry.nilBonus>0?'+':''}{entry.nilBonus}</div><div>Bag penalty: -{entry.bagPenalty}</div><strong>{entry.points>0?'+':''}{entry.points} points</strong></div>)}</div><GameAction result={game.stage==='game-over'||game.stage==='hand-end' ? game.stage==='hand-end'?'Hand complete':game.summary.winner===0?'Your team wins!':'Opponents win' : null} victory={game.summary.winner===0} detail={'Your team '+game.scores[0]+' · Opponents '+game.scores[1]} className="play" onClick={()=>game.stage==='game-over'?setGame(startHand()):setGame(s=>nextHand(s))}>{game.stage==='game-over'?'Play a new match':'Deal next hand'} →</GameAction></section>}
     <div className="sp-match-footer">
