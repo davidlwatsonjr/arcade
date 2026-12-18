@@ -4,7 +4,7 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## December 18 usability release
 
-- **Implemented.** Memory (solo, 12/24/36 tiles, bests, progress, Learning Mode, offline and save support); Chess automatic draw outcomes and repetition recovery; shared active play statistics; global navigation drawer and sticky responsive header with shared icons/profile states; fixed-size sync indicator.
+- **Implemented.** Memory (solo, 12/24/36 tiles, bests, progress, Learning Mode, offline and save support); Chess automatic draw outcomes and repetition recovery; shared active play statistics; global navigation drawer and sticky responsive header with shared icons/profile states; fixed-size passive sync indicator and shared game toolbar with left-aligned game titles.
 - **Acceptance.** Check new Memory boards, replay and resume; draw outcomes; active-time persistence, inactive/background pause and authenticated counter merge; navigation focus and narrow-screen layout. Local verification is recorded in the handoff. Physical-device validation of Memory and synced play time remains open.
 - **Future consideration.** Evaluate competitive two-player Memory after the existing two-player expansion; no private-state or table work is required for the solo release.
 
@@ -30,7 +30,7 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## 4. In-game menu and layout polish — High
 
-- **Scope.** Implemented a three-dot menu at the top right, on its own row below the navigation header and above the playing area. Move match-related actions into it. Keep the trigger and its space stable while checking connectivity and multiplayer capability. Resolve action visibility while the menu is closed and show understandable states if checks are still running when it opens.
+- **Scope.** Implemented a three-dot menu at the top right, on its own row below the navigation header and above the playing area, opposite the left-aligned game title and icon. Move match-related actions into it. Keep the trigger and its space stable while checking connectivity and multiplayer capability. Resolve action visibility while the menu is closed and show understandable states if checks are still running when it opens.
 - **Open decisions.** Review direct access after testing the menu, match cards, score styling and last-move cues on both screen sizes.
 - **Completion gate.** Verify keyboard navigation, focus return, touch targets, and stable layout through online, offline, and checking states. Review alignment and spacing across mobile and desktop and keep iterating on polish during later releases.
 

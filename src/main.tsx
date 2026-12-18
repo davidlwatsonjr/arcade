@@ -226,7 +226,7 @@ function App() {
     <SaveAccount.Provider value={account}><div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header ref={headerRef}>
-        <div className="header-identity"><div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
+        <div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>
         <div className="header-meta">
           {headerActions.filter(action => action.id !== 'account' || checkingSession || online || user).map(action => (
             action.id === 'account' && checkingSession ? (
@@ -291,7 +291,7 @@ function App() {
         <AutoSave onLive={setLive} online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={updateAccount} onRestore={restoreGame} />
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content">
-        <GameMenu host={setMenuHost} soloHost={setSoloHost} pending={supportsMatches && checkingSession} learningAction={!inMatch && <button type="button" aria-pressed={learning} onClick={()=>setLearning(!learning)}>{learning ? "Turn off learning mode" : "Turn on learning mode"}</button>}>
+        <GameMenu game={activeGame} host={setMenuHost} soloHost={setSoloHost} pending={supportsMatches && checkingSession} learningAction={!inMatch && <button type="button" aria-pressed={learning} onClick={()=>setLearning(!learning)}>{learning ? "Turn off learning mode" : "Turn on learning mode"}</button>}>
         {user && !inMatch && <SyncIndicator online={online} state={live} />}
         </GameMenu>
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={null}>

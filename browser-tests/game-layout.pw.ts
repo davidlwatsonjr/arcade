@@ -1,18 +1,29 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-const games: { slug: string }[] = JSON.parse(
+const games: { slug: string; name: string }[] = JSON.parse(
   await readFile(new URL('../src/game-catalog.json', import.meta.url), 'utf8')
 );
 
 test('game screens fit phones and desktops and use styled controls', async ({ page }) => {
   test.setTimeout(120_000);
-  for (const { slug } of games) {
+  for (const { slug, name } of games) {
     await page.goto('/games/' + slug + '/');
     const game = page.locator('.game-content');
     await expect(game).toBeVisible();
-    for (const width of [360, 1280]) {
+    const toolbar=page.locator('.game-tools');
+    const heading=toolbar.getByRole('heading',{name,level:1,exact:true});
+    const menu=toolbar.getByRole('button',{name:'Game menu'});
+    await expect(heading).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('heading',{level:1})).toHaveCount(0);
+    for (const width of [320,360, 1280]) {
       await page.setViewportSize({ width, height: 800 });
+      const titleBox=(await heading.boundingBox())!,menuBox=(await menu.boundingBox())!,toolbarBox=(await toolbar.boundingBox())!;
+      expect(titleBox.x).toBeCloseTo(toolbarBox.x,0);
+      expect(titleBox.x+titleBox.width).toBeLessThanOrEqual(menuBox.x);
+      expect(menuBox.x+menuBox.width).toBeCloseTo(toolbarBox.x+toolbarBox.width,0);
+      expect(titleBox.y+titleBox.height/2).toBeCloseTo(menuBox.y+menuBox.height/2,0);
+      if(width===320)continue; // Narrow title layout; full game overflow baseline remains 360px and up.
       const issues = await game.evaluate(root => {
         const problems: string[] = [];
         if (document.documentElement.scrollWidth > innerWidth) problems.push('page overflow');

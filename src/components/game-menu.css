@@ -1,5 +1,9 @@
-.game-tools { display:flex; align-items:center; justify-content:flex-end; gap:.5rem; min-height:48px; margin:2px auto; max-width:66rem }
-.game-actions { position:relative; z-index:8 }
+.game-tools { display:flex; align-items:center; gap:.5rem; min-height:48px; margin:4px auto; max-width:66rem }
+.game-title{display:flex;flex:1;align-items:center;gap:9px;min-width:0;margin:0;text-align:left;color:#f4f2ff;font-size:clamp(17px,2.4vw,26px);font-family:'Trebuchet MS',system-ui,sans-serif;letter-spacing:-.3px;line-height:1.16}
+.game-title>span:last-child{min-width:0;overflow-wrap:anywhere}
+.game-title-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:#34254f;color:#ddcaff;font-size:22px;line-height:1}
+@media(max-width:480px){.game-title{gap:7px}.game-title-icon{flex-basis:30px;width:30px;height:30px;font-size:19px}}
+.game-actions { position:relative; z-index:8; flex:none }
 #game-menu { color:#e1d6ff; background:#25213c; border:1px solid #776693; border-radius:12px; min-width:48px; min-height:44px; letter-spacing:2px; font-weight:800 }
 #game-menu[aria-expanded=true] { background:#be9aff; color:#211536 }
 #game-options { position:absolute; top:calc(100% + .35rem); right:0; width:min(255px,86vw); padding:.4rem; background:#211e36; border:1px solid #817098; border-radius:16px; box-shadow:0 14px 55px #060515b0; max-height:65dvh; overflow:auto }

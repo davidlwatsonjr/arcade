@@ -32,6 +32,14 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
       await expect(page.locator('.live-save')).toHaveText('Synced',{timeout:10000});
       await expect(page.locator('.live-save')).toHaveRole('status');
       expect(await page.locator('.live-save').evaluate(el=>({tag:el.tagName,tabIndex:(el as HTMLElement).tabIndex}))).toEqual({tag:'SPAN',tabIndex:-1});
+      await page.setViewportSize({width:320,height:800});
+      const title=(await page.locator('.game-tools h1').boundingBox())!;
+      const sync=(await page.locator('.live-save').boundingBox())!;
+      const menu=(await page.getByRole('button',{name:'Game menu'}).boundingBox())!;
+      expect(title.x+title.width).toBeLessThanOrEqual(sync.x);
+      expect(sync.x+sync.width).toBeLessThanOrEqual(menu.x);
+      expect(menu.x+menu.width).toBeLessThanOrEqual(320);
+      await page.setViewportSize({width:1280,height:800});
     }
     // The same account syncs per-game preferences on resume without replacing gameplay.
     await pages[0].getByRole('button',{name:'Game menu'}).click();

@@ -41,7 +41,7 @@ test('lobby sections preserve pinned games in All Games and recognize saved prog
 });
 test('game identity, related game tiles and game-specific settings',async({page})=>{
  await page.goto('/games/tic-tac-toe/');
- await expect(page.locator('header').getByRole('heading',{name:'Tic-Tac-Toe'})).toBeVisible();
+ await expect(page.locator('.game-tools').getByRole('heading',{name:'Tic-Tac-Toe'})).toBeVisible();
  await expect(page.getByRole('navigation',{name:'More Board games'}).locator('.game-card-link').first()).toBeVisible();
  await expect(page.locator('.offline-indicator')).toHaveCount(0);
  await expect(page.getByRole('link',{name:'David Watson'})).toHaveAttribute('href','https://davidlwatsonjr.com/');
