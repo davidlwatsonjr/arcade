@@ -1,2 +1,3 @@
+import { releaseConfig } from './release-config.mjs';
 import { defineConfig } from 'vite';
-export default defineConfig({ base: '/' });
+export default defineConfig({ ...releaseConfig, base: '/' });

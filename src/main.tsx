@@ -1,3 +1,4 @@
+import { ReleaseVersion, UpdateNotice } from './Release';
 import { Navigation, NavigationIcon, ProfileIcon, SyncIndicator, type Panel } from './components/ArcadeNavigation';
 import { Statistics } from './stats/Statistics';
 import { usePlayTime } from './stats/usePlayTime';
@@ -317,7 +318,8 @@ function App() {
         </main>
       )}
       {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}
-      <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE V0.14</footer>
+      <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE <ReleaseVersion /></footer>
+      <UpdateNotice />
     </div></SaveAccount.Provider>
   );
 }

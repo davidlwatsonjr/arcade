@@ -26,13 +26,17 @@ const paths=(await walk(output)).filter(p=>!p.endsWith('/sw.js')&&!p.endsWith('/
 const precache=['/',...paths.map(p=>'/'+relative(output,p).split(sep).join('/'))];
 const hash=createHash('sha256');for(const p of paths){hash.update(relative(output,p));hash.update(await readFile(p))}
 const version=hash.digest('hex').slice(0,14);
-const sw=`const CACHE='arcade-offline-${version}';
+const release=JSON.parse(await readFile(join(output,'version.json'),'utf8'));
+const sw=`const APP_RELEASE=${JSON.stringify(release)};
+const CACHE='arcade-offline-${version}';
 const ASSETS=${JSON.stringify(precache)};
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path=>new Request(new URL(path,self.location.origin),{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('arcade-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+self.addEventListener('message',event=>{if(event.data?.type==='APP_RELEASE')event.ports[0]?.postMessage(APP_RELEASE)});
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
  if(request.method!=='GET'||url.origin!==self.location.origin)return;
+ if(url.pathname==='/version.json')return;
  if(request.mode==='navigate'){
    event.respondWith(caches.open(CACHE).then(async cache=>{
      const path=url.pathname;

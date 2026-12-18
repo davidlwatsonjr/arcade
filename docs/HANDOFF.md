@@ -1,6 +1,14 @@
 # Arcade — Project Handoff and Current Status
 
-Use the [active roadmap](ROADMAP.md) for the current execution order. Its numbering starts with remaining work. This handoff retains completed release and test evidence under the original phase numbers.
+Use the [active roadmap](ROADMAP.md) for the current execution order. Milestone 1 defines the v1 readiness gates and current work sequence. This handoff retains completed release and test evidence under the original phase numbers.
+
+## December 18 release process and v1 milestone
+
+Arcade 0.15.0 replaces the previously hardcoded v0.14 footer. SpeakEasy and NextHarbor use the same process (0.2.0 each). The root package version is the semantic source of truth and the build embeds the full Git SHA (short in the footer); local builds have a local identifier. The published version.json is network-only for release checks. Foreground tabs check every minute and on focus, visibility and reconnect. An accessible nonmodal Update available notice offers Update now or Later. No automatic reload. Explicit refresh waits for the matching coherent offline service worker; a failed preparation leaves the app running and offers retry. The initial upgrade from a pre-notice build requires a normal refresh after the new worker installs. No backend, save schema or auth changes.
+
+Local production build, offline/32-route verification, all 238 unit tests, and the new live-update browser checks passed. The new checks exercise two successive releases, no unsolicited reload, explicit update, preserved local storage, offline relaunch and dismissal. Previous Pages run [50320770307](https://github.com/davidlwatsonjr/arcade/actions/runs/50320770307) passed 120 browser tests. New push/physical-device acceptance is tracked separately; never mark deployment successful until the matching workflow and deployed identity are verified.
+
+Resume at Milestone 1 item 2 (sidebar disclosures) after release deployment validation: icon-led, collapsed-by-default Pinned Games, In Progress, All Games and Multiplayer Matches sections list their actual games/matches with direct navigation. Preserve Lobby and utility actions, responsive drawer, focus and scroll position; reuse live lobby data. Remaining milestone gates cover existing sync/recovery/invitations, notifications, UI and Learning Mode acceptance, search, and final v1 production smoke testing. Further game expansion and tables are post-v1.
 
 ## December 18 usability release
 
@@ -73,7 +81,7 @@ Verification: all 32 solo terminal snapshots verify board → outcome → contin
 
 CI follow-up: [run 50318666408](https://github.com/davidlwatsonjr/arcade/actions/runs/50318666408) passed unit tests, build, offline verification and 119/120 browser tests. The Spades bid layout assertion sampled viewport-relative bounds in separate Playwright calls during automatic smooth scrolling, producing a false overlap. The corrected test samples all rectangles in a single browser evaluation and preserves the strict non-overlap assertion. The related scoreboard-order test uses the same approach. Twenty repeated runs of the failing test passed locally. No application or accessibility requirements were changed.
 
-## Current restart point
+## Existing production validation evidence (historical phase numbering)
 
 Phase 1 is complete. Hangman and Rock, Paper, Scissors are live for solo and online guest or signed-in play. Next, validate invitations and solo continuity on real devices. The API distinguishes closed invitations by digest. Legacy closed links may still be generic. Test new links, reload, reconnect and email returns. The game menu now hosts match actions. Check focus, native sharing and narrow layouts. Signed-in active solo games check every four seconds and on resume. A two-context Chromium test with simulated auth and API covers Tic-Tac-Toe handoff and conflict resolution. Repeat on two signed-in devices, then check simultaneous offline edits, computer turns, puzzle clocks and paused Snake checkpoints. Revision checks protect writes. They do not reserve exclusive play on one device.
 
