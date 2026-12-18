@@ -4,7 +4,19 @@
 .header-game-title{display:flex;align-items:center;gap:9px;margin:0;padding-left:clamp(10px,2vw,23px);border-left:1px solid #4b4265;min-width:0;color:#f4f2ff;font-size:clamp(16px,2.6vw,26px);font-family:'Trebuchet MS',system-ui,sans-serif;letter-spacing:-.3px;line-height:1.15}
 .header-game-title>span:last-child{min-width:0;overflow-wrap:anywhere}
 .header-game-icon{display:grid;place-items:center;border-radius:9px;background:#34254f;color:#ddcaff;padding:5px;min-width:34px;min-height:34px;flex-shrink:0;font-size:22px;line-height:1}
-.shell>header{column-gap:12px}
+/* Sticky header stays in flow; extend its opaque surface across the shell gutter.
+   Dialogs use the higher, viewport-fixed overlay stack. */
+/* Offset content destinations, not the sticky controls themselves. Root
+   scroll-padding also applies to the sticky header and can move the page
+   when a browser scrolls a header control into view before focusing it. */
+:is(#main-content,.lobby-group,#multiplayer-matches){scroll-margin-top:calc(var(--arcade-header-height,94px) + 8px)}
+.shell :is(main,.game-content) :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{scroll-margin-top:calc(var(--arcade-header-height,94px) + 12px)}
+.shell{--header-gutter:28px}
+.shell>header{position:sticky;top:0;z-index:200;flex-shrink:0;column-gap:12px;background:#0e1020}
+.shell>header :where(button,a){scroll-margin:0}
+.shell>header::before{content:"";position:absolute;inset:0 calc(-1 * var(--header-gutter));z-index:-1;pointer-events:none;background:#0e1020;border-bottom:1px solid #282940;box-shadow:0 5px 15px #08091255}
+@media(max-width:480px){.shell{--header-gutter:16px}}
+@media(max-width:700px){.shell:has(.game-content){--header-gutter:12px}}
 .header-meta{flex:0 0 auto;display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;max-width:100%;margin-left:auto}
 .header-meta .access-settings{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;white-space:nowrap;font-size:13px;position:relative;border-radius:11px}
 .header-meta .access-settings:hover:not(.account-pending){background:#42345e;border-color:#ad91de}

@@ -201,6 +201,17 @@ function App() {
     !activeGame && window.location.hash === '#sign-in' ? 'account' : null,
   );
   const navOrigin=React.useRef(false);
+  const headerRef=React.useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    const header=headerRef.current;
+    if (!header) return;
+    const root=document.documentElement;
+    const measure=()=>root.style.setProperty('--arcade-header-height', header.getBoundingClientRect().height+'px');
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(header);
+    return () => {observer.disconnect();root.style.removeProperty('--arcade-header-height');};
+  }, []);
   function closePanel() {
     if (panel === 'account' && window.location.hash === '#sign-in') {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
@@ -214,7 +225,7 @@ function App() {
   return (
     <SaveAccount.Provider value={account}><div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <header>
+      <header ref={headerRef}>
         <div className="header-identity"><div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
         <div className="header-meta">
           {headerActions.filter(action => action.id !== 'account' || checkingSession || online || user).map(action => (
