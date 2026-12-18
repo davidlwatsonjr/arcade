@@ -6,7 +6,9 @@ See the [product roadmap](docs/ROADMAP.md) for priorities and the [project hando
 
 ## Learning mode
 
-All 31 games have optional solo guidance (off by default), accessible from the game menu, How to Play or Game Settings. How to Play includes guided lessons, independent practice scenarios and strategy tips. The per-game preference syncs through the existing account profile. Practice does not change game saves or scores; live hints are disabled in human matches.
+Memory supports 12/24/36-tile boards, saved progress and personal bests. Open the navigation drawer or Profile → View play statistics to see active play time and launch counts by game. Active time excludes background, modal, results, waiting and idle periods; signed-in accounts sync statistics.
+
+All 32 games have optional solo guidance (off by default), accessible from the game menu, How to Play or Game Settings. How to Play includes guided lessons, independent practice scenarios and strategy tips. The per-game preference syncs through the existing account profile. Practice does not change game saves or scores; live hints are disabled in human matches.
 
 ## Games
 

@@ -246,5 +246,13 @@
     "subtitle": "Eat, grow, survive",
     "description": "Classic offline Snake with keyboard, swipe and on-screen controls. Eat food, avoid walls and your own tail, and beat your high score.",
     "category": "Arcade"
+  },
+  {
+    "name": "Memory",
+    "slug": "memory",
+    "icon": "✦",
+    "subtitle": "Flip and match hidden tiles",
+    "description": "Reveal two tiles at a time and remember their symbols. Match every pair in as few attempts as possible.",
+    "category": "Puzzle"
   }
 ]

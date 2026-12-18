@@ -8,7 +8,8 @@ import { MatchList } from './MatchList';
 import { MatchNotifications } from './MatchNotifications';
 
 export default function LobbyMatches({ user }: { user: User | null }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(location.hash==='#multiplayer-matches');
+  useEffect(()=>{const show=()=>setOpen(true);window.addEventListener('arcade:open-matches',show);if(location.hash==='#multiplayer-matches')requestAnimationFrame(()=>document.getElementById('multiplayer-matches')?.scrollIntoView());return()=>window.removeEventListener('arcade:open-matches',show)},[]);
   const [matches, setMatches] = useState<Match[]>();
   const [error, setError] = useState(false);
 
@@ -52,7 +53,7 @@ export default function LobbyMatches({ user }: { user: User | null }) {
   const yourTurn = matches?.filter(needsMove).length ?? 0;
 
   return (
-    <section className="lobby-matches" aria-label="Online multiplayer">
+    <section id="multiplayer-matches" className="lobby-matches" aria-label="Online multiplayer">
       <button className="access-settings" type="button" aria-expanded={open} aria-controls="lobby-matches"
         onClick={() => setOpen(value => !value)}>
         Multiplayer matches

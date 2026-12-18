@@ -1,5 +1,6 @@
 import { earlySpadeLeadsKey } from '../games/spades/settings';
 import { solitaireHintsKey } from '../games/solitaire/settings';
+import { playTimeKey } from '../stats/playTime';
 import { statsKey } from '../lobby/playStats';
 import { accountKey, saveChanged } from './local';
 
@@ -14,7 +15,7 @@ const preferenceKeys = [
   'arcade:sudoku:check', 'arcade:sum-logic:auto', 'arcade:sum-logic:challenge', earlySpadeLeadsKey, solitaireHintsKey,
 ];
 const countKeys = [
-  statsKey, 'arcade.tictactoe.scores.v1', 'arcade:connectfour:record', 'arcade:ultimate-ttt:record',
+  playTimeKey, statsKey, 'arcade.tictactoe.scores.v1', 'arcade:connectfour:record', 'arcade:ultimate-ttt:record',
 ];
 type Counts = Record<string, number>;
 type DeviceStats = Record<string, Counts>;

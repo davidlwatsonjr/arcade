@@ -2,9 +2,15 @@
 
 The numbers below identify the current release sequence. Completed releases and production evidence are recorded in the [handoff](HANDOFF.md).
 
+## December 18 usability release
+
+- **Implemented.** Memory (solo, 12/24/36 tiles, bests, progress, Learning Mode, offline and save support); Chess automatic draw outcomes and repetition recovery; shared active play statistics; global navigation drawer; fixed-size sync indicator.
+- **Acceptance.** Check new Memory boards, replay and resume; draw outcomes; active-time persistence, inactive/background pause and authenticated counter merge; navigation focus and narrow-screen layout. Local verification is recorded in the handoff. Physical-device validation of Memory and synced play time remains open.
+- **Future consideration.** Evaluate competitive two-player Memory after the existing two-player expansion; no private-state or table work is required for the solo release.
+
 ## 1. Hangman and Rock, Paper, Scissors — High
 
-- **Status.** Complete. Solo and online one-on-one modes are live for both games. Broader invite reliability remains Phase 2. Also high priority before Phase 3 is signed-in solo continuity. The shared save layer covers 31 games. Close when two real devices exchange moves without refresh, recover on focus and reconnect, and resolve conflicting saves without silent loss. Verify turn-based play, a timed puzzle and paused Snake checkpoints.
+- **Status.** Complete. Solo and online one-on-one modes are live for both games. Broader invite reliability remains Phase 2. Also high priority before Phase 3 is signed-in solo continuity. The shared save layer covers 32 games. Close when two real devices exchange moves without refresh, recover on focus and reconnect, and resolve conflicting saves without silent loss. Verify turn-based play, a timed puzzle and paused Snake checkpoints.
 - **Hangman.** Solo play uses computer-selected words. In online one-on-one play, one player sets the word and the other guesses. The server keeps the answer hidden from the guesser until the round ends.
 - **Rock, Paper, Scissors.** Play against the computer or an online opponent. The server locks each submitted choice and reveals both only after both players lock in.
 - **Completion gate.** Passed. Verified both solo modes, production guest invitations and recovery, signed-in API recovery, private state, and simultaneous Rock, Paper, Scissors submissions.
@@ -35,7 +41,7 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## 6. Learning mode and guided play — High
 
-- **Status.** First release implemented across all 31 games. Normal play remains unchanged by default. Each solo game has its own opt-in, persistent Learning Mode, contextual explanations, a three-step guided tutorial, a distinct practice question and strategy advice. Backgammon, Spades and Cribbage use rule-engine-checked scenario answers. Tic-Tac-Toe and the three pilot games include position illustrations. Signed-in preferences reuse the existing profile sync.
+- **Status.** First release implemented across all 32 games. Normal play remains unchanged by default. Each solo game has its own opt-in, persistent Learning Mode, contextual explanations, a three-step guided tutorial, a distinct practice question and strategy advice. Backgammon, Spades and Cribbage use rule-engine-checked scenario answers. Tic-Tac-Toe and the three pilot games include position illustrations. Signed-in preferences reuse the existing profile sync.
 - **Scope.** Keep hints advisory, never execute moves or inspect hidden opponent hands, unrevealed cards or puzzle solutions. Disable live guidance in human multiplayer. Keep How to Play lessons and practice isolated from live saves and statistics. Expand contextual suggestions, board-based interactive lessons, multiple scenarios and progressive difficulty where tester evidence warrants them.
 - **Dependencies.** Shared game menu, existing profile preferences, rules engines, modal focus and accessibility. No new backend or account requirement.
 - **Completion gate.** Verify default-off behavior, per-game toggling and mid-game continuity, legal and useful suggestions, offline use, signed-in settings sync, multiplayer isolation, and tutorial/practice independence on actual devices. Validate at least Backgammon, Spades and Cribbage with novice testers before considering deeper coverage complete. Full-board sandbox sessions and richer multi-step guided lessons remain open.

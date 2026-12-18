@@ -22,6 +22,7 @@ const peg: CribbageState = {hands:[[{id:'H4',rank:4,suit:'H'}, ...pegCards],[]],
 const pegAllowed = allowed(peg,0);
 
 export const lessons: Record<string, Lesson> = {
+  memory: lesson('Reveal a tile and remember its position and symbol.','Reveal a second tile. Matching symbols stay face up; nonmatching tiles turn back over.','Use a consistent search pattern and recall earlier symbols before exploring.','Two revealed tiles show the same star. What happens?',['They stay matched','They turn over again','The board restarts'],0,'Matching pairs stay face up.'),
   'backgammon': lesson(
     'Your checkers move toward point 1. Roll two dice, then select a highlighted checker and destination. Doubles give four moves.',
     'A point with two or more opposing checkers is blocked. Hit a blot (one opposing checker) to send it to the bar. Re-enter your bar checkers before moving others; bear off when all are home.',
@@ -82,6 +83,7 @@ bearOff.board[1]=1;
 const follow = legalCards([{rank:14,suit:'S'},{rank:10,suit:'D'},{rank:4,suit:'C'}],[{seat:1,card:{rank:12,suit:'D'}}],true);
 const fifteen: CribbageState = {...peg, count:10,hands:[pegCards,[]]};
 export const practiceScenarios: Record<string,Exercise> = {
+  memory: exercise('You reveal a moon. Earlier you saw a moon at tile 5. What should you do?',['Choose tile 5','Choose a random tile','Restart'],0,'Use what you remember to make a pair.'),
   backgammon: exercise('Your last checker is on point 2 and you rolled a 2. All your other checkers are already off. What is the winning move?',
     ['Bear off the checker','Move it to point 1','Pass'],options(bearOff).some(m=>m.from===1&&m.to==='off')?0:-1,'The die matches the remaining distance. Bearing off your final checker wins.'),
   spades: exercise('A Q♦ was led. Your hand contains A♠, 10♦, and 4♣. Which must you play?',

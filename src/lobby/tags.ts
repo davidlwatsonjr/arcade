@@ -2,6 +2,7 @@ import { matchesTitle } from './search';
 import type { Game } from './organize';
 
 export const tags: Record<string,string> = {
+  memory: 'matching pairs concentration flip tiles',
   hangman: 'words letters spelling guessing',
   'rock-paper-scissors': 'rps quick hands',
   spades: 'tricks bidding partners teams',

@@ -192,7 +192,7 @@ test('shared header opens instructions and sign-in on the lobby and game pages',
   for (const path of ['/', '/games/spades/']) {
     await page.goto(path);
     const header = page.getByRole('banner');
-    const buttons = header.getByRole('button');
+    const buttons = header.locator('.header-meta').getByRole('button');
     await expect(buttons).toHaveText(['How to Play', 'Settings', 'Sign In']);
     const brand = await header.getByRole('link', { name: /return to game library/i }).boundingBox();
     for (const button of await buttons.all()) {

@@ -31,6 +31,7 @@ export function Lobby({games}:{games:Game[]}){
    events.forEach(event => window.addEventListener(event, refresh));
    return () => events.forEach(event => window.removeEventListener(event, refresh));
  }, [account, games]);
+ useEffect(()=>{if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'}))},[]);
  const groups=organize(games,pins,order,progress,counts);
  return <section className="lobby" aria-label="Game library">
  <div className="lobby-toolbar"><fieldset><legend>View</legend><button type="button" aria-pressed={layout==='grid'} onClick={()=>setLayout('grid')}>▦ Grid</button><button type="button" aria-pressed={layout==='list'} onClick={()=>setLayout('list')}>☰ List</button></fieldset><fieldset><legend>Arrange All Games by</legend><button type="button" aria-pressed={order==='alphabetical'} onClick={()=>setOrder('alphabetical')}>A–Z</button><button type="button" aria-pressed={order==='category'} onClick={()=>setOrder('category')}>Category</button><button type="button" aria-pressed={order==='most-played'} onClick={()=>setOrder('most-played')}>Most Played</button></fieldset></div>
@@ -41,7 +42,7 @@ export function Lobby({games}:{games:Game[]}){
      return (filter === 'All' || (filter === 'Multiplayer' ? multiplayer : game.category === filter))
        && matchesGame(game, query, multiplayer);
    }) : group.games;
-   return <section className="lobby-group" key={group.title} aria-label={group.title}>
+   return <section id={group.title.toLowerCase().replaceAll(' ','-')} className="lobby-group" key={group.title} aria-label={group.title}>
      <h2 className="lobby-group-title">{group.title} <small>{visible.length}</small></h2>
      {isCatalog && <div className="lobby-search">
        <label htmlFor="game-search">Search games</label>

@@ -1,3 +1,6 @@
+import { Navigation, SyncIndicator, type Panel } from './components/ArcadeNavigation';
+import { Statistics } from './stats/Statistics';
+import { usePlayTime } from './stats/usePlayTime';
 import { LearningContext, useLearningMode } from './learning/Learning';
 import {multiplayerGames} from './multiplayer/games';
 import { SaveBlocked } from './cloud/local';
@@ -66,7 +69,9 @@ import './lobby/related.css';
 import './settings/style.css';
 import './style-header.css';
 
+import { Memory } from './games/memory/Memory';
 const components = {
+  Memory,
   'Tic-Tac-Toe': TicTacToe,
   'Spades': SpadesGame,
   'Dominoes': Dominoes,
@@ -180,6 +185,7 @@ function App() {
   const [savePanel, setSavePanel] = useState<HTMLDivElement | null>(null);
   const [saveAttention, setSaveAttention] = useState(false);
   const account = user?.uid ?? null;
+  usePlayTime(activeGame?.slug,account,!checkingSession);
   const [learning, setLearning] = useLearningMode(activeGame?.slug ?? "", account);
   const push = useBrowserPush(user ?? null, online, checkingSession);
   const avatar = user?.photoURL;
@@ -189,15 +195,17 @@ function App() {
   const [access,setAccess]=useAccessibility(account);
   useBoardKeyboard();
   useEffect(()=>{document.documentElement.dataset.activeGame=activeGame?.slug||''},[]);
-  const [panel, setPanel] = useState<typeof headerActions[number]['id'] | null>(
+  const [panel, setPanel] = useState<Panel | null>(
     !activeGame && window.location.hash === '#sign-in' ? 'account' : null,
   );
+  const navOrigin=React.useRef(false);
   function closePanel() {
     if (panel === 'account' && window.location.hash === '#sign-in') {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
     setPanel(null);
-    (document.getElementById(panel + '-trigger') ?? document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
+    (document.getElementById(navOrigin.current?'navigation-trigger':panel + '-trigger') ?? document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
+    navOrigin.current=false;
   }
   const GameComponent = activeGame ? components[activeGame.name as PlayableGameName] : null;
 
@@ -205,7 +213,7 @@ function App() {
     <SaveAccount.Provider value={account}><div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header>
-        <div className="header-identity"><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
+        <div className="header-identity"><div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>{activeGame&&<h1 className="header-game-title"><span className="header-game-icon" aria-hidden="true">{activeGame.icon}</span><span>{activeGame.name}</span></h1>}</div>
         <div className="header-meta">
           {headerActions.filter(action => action.id !== 'account' || checkingSession || online || user).map(action => (
             action.id === 'account' && checkingSession ? (
@@ -220,7 +228,7 @@ function App() {
               className={action.id === 'account' ? "access-settings account-slot" : "access-settings"} aria-haspopup="dialog"
               aria-expanded={panel === action.id}
               aria-controls={panel === action.id ? action.panelId : undefined}
-              onClick={() => setPanel(action.id)}>
+              onClick={() => {navOrigin.current=false;setPanel(action.id)}}>
               {action.id === 'account' ? <>
                 {avatar && avatar !== failedAvatar && <img key={avatar} className="header-avatar"
                   src={avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />}
@@ -231,6 +239,8 @@ function App() {
           )))}
         </div>
       </header>
+      {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={setPanel} online={online} signedIn={!!user} />}
+      {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" onClose={closePanel}><Statistics games={games} signedIn={!!user}/></Modal>}
       {panel === 'help' && (
         <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" onClose={closePanel}>
           <GameHelp games={games} activeGame={activeGame} solo={!inMatch} />
@@ -257,6 +267,7 @@ function App() {
                 <AccountPanel user={user ?? null} />
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
+            <button type="button" onClick={()=>setPanel('statistics')}>View play statistics</button>
             <div ref={setSavePanel} />
           </div>
         </Modal>
@@ -266,9 +277,7 @@ function App() {
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content">
         <GameMenu host={setMenuHost} soloHost={setSoloHost} pending={supportsMatches && checkingSession} learningAction={!inMatch && <button type="button" aria-pressed={learning} onClick={()=>setLearning(!learning)}>{learning ? "Turn off learning mode" : "Turn on learning mode"}</button>}>
-        {user && !inMatch && <button className="live-save" data-state={live} onClick={() => setPanel('account')}>
-          {!online ? 'Saved locally' : {checking:'Checking progress…',saving:'Saving…',current:'Synced',conflict:'Choose which save to keep',retrying:'Saved locally · retrying'}[live]}
-        </button>}
+        {user && !inMatch && <SyncIndicator online={online} state={live} onClick={()=>{navOrigin.current=false;setPanel('account')}} />}
         </GameMenu>
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={null}>
           <Pilot menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />

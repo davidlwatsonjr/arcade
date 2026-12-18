@@ -52,12 +52,16 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
       await expect(b.locator('.cell.computer')).toHaveCount(a===pages[0]?1:2,{timeout:10000});
       expect(await b.locator('.cell').allTextContents()).toEqual(await a.locator('.cell').allTextContents());
     }
+    const syncedSize=await pages[0].locator('.live-save').boundingBox();
     const old=saves.get(key)!;
     expect(old.revision).toBe(2);
     await pages[0].locator('.cell:enabled').first().click();
     saves.set(key,{revision:3,value:{...old.value,json:JSON.stringify(Array(9).fill(null))}});
     await expect(pages[0].locator('.live-save')).toContainText('Choose',{timeout:10000});
     expect(saves.get(key)?.revision).toBe(3);
+    const conflictSize=await pages[0].locator('.live-save').boundingBox();
+    expect(conflictSize?.width).toBe(syncedSize?.width);
+    expect(conflictSize?.height).toBe(syncedSize?.height);
     await pages[0].locator('.live-save').click();
     await pages[0].getByRole('button',{name:'Use cloud save'}).click();
     await expect(pages[0].locator('.cell.human')).toHaveCount(0);
