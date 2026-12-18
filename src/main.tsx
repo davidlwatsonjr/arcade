@@ -292,7 +292,7 @@ function App() {
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content">
         <GameMenu host={setMenuHost} soloHost={setSoloHost} pending={supportsMatches && checkingSession} learningAction={!inMatch && <button type="button" aria-pressed={learning} onClick={()=>setLearning(!learning)}>{learning ? "Turn off learning mode" : "Turn on learning mode"}</button>}>
-        {user && !inMatch && <SyncIndicator online={online} state={live} onClick={()=>{navOrigin.current=false;setPanel('account')}} />}
+        {user && !inMatch && <SyncIndicator online={online} state={live} />}
         </GameMenu>
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={null}>
           <Pilot menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />

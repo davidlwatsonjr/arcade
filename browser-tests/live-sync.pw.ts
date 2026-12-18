@@ -30,6 +30,8 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
       await expect(page.getByText('You’re signed in.')).toBeVisible();
       await page.goto('/games/tic-tac-toe/');
       await expect(page.locator('.live-save')).toHaveText('Synced',{timeout:10000});
+      await expect(page.locator('.live-save')).toHaveRole('status');
+      expect(await page.locator('.live-save').evaluate(el=>({tag:el.tagName,tabIndex:(el as HTMLElement).tabIndex}))).toEqual({tag:'SPAN',tabIndex:-1});
     }
     // The same account syncs per-game preferences on resume without replacing gameplay.
     await pages[0].getByRole('button',{name:'Game menu'}).click();
@@ -57,12 +59,14 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
     expect(old.revision).toBe(2);
     await pages[0].locator('.cell:enabled').first().click();
     saves.set(key,{revision:3,value:{...old.value,json:JSON.stringify(Array(9).fill(null))}});
-    await expect(pages[0].locator('.live-save')).toContainText('Choose',{timeout:10000});
+    await expect(pages[0].locator('.live-save')).toContainText('open Profile',{timeout:10000});
     expect(saves.get(key)?.revision).toBe(3);
     const conflictSize=await pages[0].locator('.live-save').boundingBox();
     expect(conflictSize?.width).toBe(syncedSize?.width);
     expect(conflictSize?.height).toBe(syncedSize?.height);
     await pages[0].locator('.live-save').click();
+    await expect(pages[0].getByRole('dialog',{name:'Profile'})).toHaveCount(0);
+    await pages[0].getByRole('banner').getByRole('button',{name:'Profile',exact:true}).click();
     await pages[0].getByRole('button',{name:'Use cloud save'}).click();
     await expect(pages[0].locator('.cell.human')).toHaveCount(0);
   }finally{await Promise.all(contexts.map(context=>context.close()))}

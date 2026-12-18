@@ -3,16 +3,16 @@ import type {LiveStatus} from '../cloud/live';
 import './navigation.css';
 
 export type Panel='help'|'settings'|'account'|'navigation'|'statistics';
-export function SyncIndicator({online,state,onClick}:{online:boolean;state:LiveStatus;onClick:()=>void}){
- const status=!online?'Saved locally':{checking:'Checking progress…',saving:'Saving…',current:'Synced',conflict:'Choose which save to keep',retrying:'Saved locally · retrying'}[state];
+export function SyncIndicator({online,state}:{online:boolean;state:LiveStatus}){
+ const status=!online?'Saved locally':{checking:'Checking progress…',saving:'Saving…',current:'Synced',conflict:'Save conflict — open Profile to choose which save to keep',retrying:'Saved locally · retrying'}[state];
  const kind=!online?'offline':state;
- return <button className="live-save" type="button" data-state={state} data-sync={kind} aria-label={status} title={status} onClick={onClick}>
+ return <span className="live-save" role="status" data-state={state} data-sync={kind} title={status}>
    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
      {kind==='offline'?<path d="M3 3l18 18M20 16a4 4 0 0 0-2-7 6 6 0 0 0-10-3M15 18H6a4 4 0 0 1-2-7"/>:
      kind==='conflict'||kind==='retrying'?<><path d="M12 3L2 21h20L12 3zM12 9v5"/><path d="M12 17h.01"/></>:
      <path d="M20 7v5h-5M4 17v-5h5M5.5 8A7.5 7.5 0 0 1 20 12M4 12a7.5 7.5 0 0 0 14.5 4"/>}
-   </svg><span className="sync-label" role="status">{status}</span>
- </button>;
+   </svg><span className="sync-label">{status}</span>
+ </span>;
 }
 
 const paths=[['home','Lobby','/'],['grid','All Games','/#all-games'],['pin','Pinned Games','/#pinned'],['clock','In Progress','/#in-progress'],['players','Multiplayer Matches','/#multiplayer-matches']] as const;
