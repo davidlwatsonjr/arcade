@@ -1,4 +1,4 @@
-import { Navigation, SyncIndicator, type Panel } from './components/ArcadeNavigation';
+import { Navigation, NavigationIcon, ProfileIcon, SyncIndicator, type Panel } from './components/ArcadeNavigation';
 import { Statistics } from './stats/Statistics';
 import { usePlayTime } from './stats/usePlayTime';
 import { LearningContext, useLearningMode } from './learning/Learning';
@@ -189,6 +189,8 @@ function App() {
   const [learning, setLearning] = useLearningMode(activeGame?.slug ?? "", account);
   const push = useBrowserPush(user ?? null, online, checkingSession);
   const avatar = user?.photoURL;
+  const profilePhoto = avatar && avatar !== failedAvatar ? avatar : null;
+  const onPhotoError = () => { if (avatar) setFailedAvatar(avatar); };
   const accountLabel = user ? 'Profile' : 'Sign In';
   const [saveVersion, setSaveVersion] = useState(0);
   const restoreGame = React.useCallback(() => setSaveVersion(version => version + 1), []);
@@ -226,20 +228,22 @@ function App() {
             ) : (
             <button key={action.id} type="button" id={action.id + '-trigger'}
               className={action.id === 'account' ? "access-settings account-slot" : "access-settings"} aria-haspopup="dialog"
+              aria-label={action.id === 'account' ? accountLabel : action.label}
+              title={action.id === 'account' ? accountLabel : action.label}
+              aria-description={action.id === 'account' && online && user && saveAttention ? 'Saved games need attention' : undefined}
               aria-expanded={panel === action.id}
               aria-controls={panel === action.id ? action.panelId : undefined}
               onClick={() => {navOrigin.current=false;setPanel(action.id)}}>
-              {action.id === 'account' ? <>
-                {avatar && avatar !== failedAvatar && <img key={avatar} className="header-avatar"
-                  src={avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />}
-                {accountLabel}
-                {online && user && saveAttention && <span className="save-indicator" role="img" aria-label="Saved games need attention" />}
-              </> : action.label}
+              {action.id === 'account'
+                ? <ProfileIcon signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError}/>
+                : <NavigationIcon name={action.id}/>}
+              <span className="header-action-label">{action.id === 'account' ? accountLabel : action.label}</span>
+              {action.id === 'account' && online && user && saveAttention && <span className="save-indicator" role="img" aria-label="Saved games need attention" />}
             </button>
           )))}
         </div>
       </header>
-      {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={setPanel} online={online} signedIn={!!user} />}
+      {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={setPanel} online={online} signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError} />}
       {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" onClose={closePanel}><Statistics games={games} signedIn={!!user}/></Modal>}
       {panel === 'help' && (
         <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" onClose={closePanel}>

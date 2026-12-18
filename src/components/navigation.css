@@ -10,8 +10,11 @@
 .game-tools .live-save::before{content:none}.live-save svg{width:21px;height:21px}.live-save[data-sync=current]{color:#90dcb8}.live-save[data-sync=offline]{color:#c2b8d7}.live-save[data-sync=conflict],.live-save[data-sync=retrying]{color:#ffe0a1}
 .sync-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){.live-save:is([data-sync=saving],[data-sync=checking]) svg{animation:account-spin 1s linear infinite}}
-@media(max-width:600px){.shell>header .brand-group{grid-area:1/1;gap:5px}.shell>header .brand-group .brand{grid-area:auto}.brand-group #navigation-trigger{min-width:36px;height:40px}}
-@media(max-width:375px){.shell>header .brand-group .brand{font-size:15px;letter-spacing:0}.shell>header .brand-group .brand span{display:none}}
+@media(max-width:600px){.shell>header .brand-group{grid-area:1/1;gap:5px}.shell>header .brand-group .brand{grid-area:auto}.brand-group #navigation-trigger{min-width:44px;height:44px}}
+@media(max-width:340px){.shell>header .brand-group .brand{font-size:14px;letter-spacing:0}}
+@media(max-width:300px){.shell>header .brand-group .brand span{display:none}}
 #navigation-panel .nav-items :is(a,button){background:transparent;border-color:transparent}
 #navigation-panel .nav-items :is(a,button):is(:hover,:focus-visible){background:#42345e;border-color:#8c76b0}
 .nav-icon svg{width:18px;height:18px}
+
+.nav-icon .profile-avatar{width:24px;height:24px}

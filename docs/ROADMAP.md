@@ -4,7 +4,7 @@ The numbers below identify the current release sequence. Completed releases and 
 
 ## December 18 usability release
 
-- **Implemented.** Memory (solo, 12/24/36 tiles, bests, progress, Learning Mode, offline and save support); Chess automatic draw outcomes and repetition recovery; shared active play statistics; global navigation drawer; fixed-size sync indicator.
+- **Implemented.** Memory (solo, 12/24/36 tiles, bests, progress, Learning Mode, offline and save support); Chess automatic draw outcomes and repetition recovery; shared active play statistics; global navigation drawer and shared responsive header icons/profile states; fixed-size sync indicator.
 - **Acceptance.** Check new Memory boards, replay and resume; draw outcomes; active-time persistence, inactive/background pause and authenticated counter merge; navigation focus and narrow-screen layout. Local verification is recorded in the handoff. Physical-device validation of Memory and synced play time remains open.
 - **Future consideration.** Evaluate competitive two-player Memory after the existing two-player expansion; no private-state or table work is required for the solo release.
 

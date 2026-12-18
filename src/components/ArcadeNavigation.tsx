@@ -27,10 +27,23 @@ const icons:Record<string,string>={
  settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M10 2h4l1 4 3-1 2 3-2 3 2 3-2 3-3-1-1 4h-4l-1-4-3 1-2-3 2-3-2-3 2-3 3 1z',
  profile:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-2a8 8 0 0 1 16 0v2'
 };
-function NavIcon({name}:{name:string}){
- return <span className="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]}/></svg></span>;
+export function NavigationIcon({name}:{name:string}){
+ return <svg className="navigation-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]}/></svg>;
 }
-export function Navigation({onClose,onPanel,online,signedIn}:{onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean;signedIn:boolean}){
+type ProfileAppearance={signedIn:boolean;photo?:string|null;onPhotoError?:()=>void};
+export function ProfileIcon({signedIn,photo,onPhotoError}:ProfileAppearance){
+ if(signedIn&&photo)return <img key={photo} className="profile-avatar" src={photo} alt="" referrerPolicy="no-referrer" onError={onPhotoError}/>;
+ if(!signedIn)return <NavigationIcon name="profile"/>;
+ return <svg className="navigation-icon" data-profile-state="signed-in" viewBox="0 0 24 24" aria-hidden="true">
+   <circle cx="10" cy="7" r="5" fill="currentColor"/>
+   <path d="M2 22v-2a8 8 0 0 1 13-6.2l-2.5 2.5 4 4-.8.7H2Z" fill="currentColor"/>
+   <path d="m16 18 2 2 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+ </svg>;
+}
+function NavIcon({name}:{name:string}){
+ return <span className="nav-icon" aria-hidden="true"><NavigationIcon name={name}/></span>;
+}
+export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError}:{onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean}&ProfileAppearance){
  const lobby=!location.pathname.replace(/\/index\.html$|\/$/g,'');
  function go(event:React.MouseEvent<HTMLAnchorElement>,href:string){
   if(!lobby||!href.includes('#')||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -48,7 +61,7 @@ export function Navigation({onClose,onPanel,online,signedIn}:{onClose:()=>void;o
        <button type="button" onClick={()=>onPanel('statistics')}><NavIcon name="stats"/>Statistics</button>
        <button type="button" onClick={()=>onPanel('help')}><NavIcon name="help"/>How to Play</button>
        <button type="button" onClick={()=>onPanel('settings')}><NavIcon name="settings"/>Settings</button>
-       {(online||signedIn)&&<button type="button" onClick={()=>onPanel('account')}><NavIcon name="profile"/>{signedIn?'Profile':'Sign In'}</button>}
+       {(online||signedIn)&&<button type="button" onClick={()=>onPanel('account')}><span className="nav-icon" aria-hidden="true"><ProfileIcon signedIn={signedIn} photo={photo} onPhotoError={onPhotoError}/></span>{signedIn?'Profile':'Sign In'}</button>}
      </div>
    </nav>
  </Modal>
