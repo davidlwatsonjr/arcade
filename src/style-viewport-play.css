@@ -1,0 +1,170 @@
+/* Play surfaces respond to height as well as width. Historical scores remain
+   in document flow; do not trap scrolling or shrink controls indiscriminately. */
+.game-content :is(.sudoku-game,.sum-game,.snake-game) { --play-height: calc(100svh - var(--arcade-header-height, 65px) - 180px); }
+.game-content .sudoku-game {max-width:820px}
+.game-content .sum-game {max-width:860px}
+.game-content .snake-game {max-width:820px}
+.game-content .sudoku-playfield,.game-content .sum-playfield,.game-content .snake-playfield {min-width:0}
+.game-content :is(.sudoku-game,.sum-game,.snake-game) > .arc-score {margin:6px auto 8px;padding:7px 12px}
+.game-content :is(.sudoku-levels,.sum-game>.sum-controls) {margin:4px auto;gap:4px}
+.game-content .sudoku-levels button,.game-content .sum-game>.sum-controls button {min-height:36px;padding:6px 8px}
+.game-content .sudoku-board {width:min(100%,480px);margin:6px auto}
+.game-content .sudoku-tools {margin:6px auto;gap:4px}
+.game-content .sudoku-tools button {min-height:38px;padding:6px 9px}
+.game-content .sudoku-numbers button {min-height:44px;padding:4px 0}
+.game-content .sum-grid {width:min(100%,560px);margin:8px auto}
+.game-content .sum-play-actions {margin:8px auto;gap:5px}
+.game-content .sum-play-actions button {min-height:44px;padding:7px 10px}
+.sum-side{min-width:0}
+.game-content .snake-top {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px auto 6px;max-width:720px}
+.game-content .snake-top .arc-score {margin:0;padding:7px 12px;flex:1;white-space:nowrap}
+.game-content .snake-top .difficulty {margin:0;flex:none}
+.game-content .snake-field {width:min(100%,480px);margin:6px auto}
+.game-content .snake-pad {margin:8px auto;gap:5px}
+.game-content .snake-pad button {min-height:44px}
+.game-content .snake-actions {margin:6px auto}
+.game-content .snake-actions .play {min-height:44px}
+.game-content .utt-board {width:min(100%,690px,max(330px,calc(100svh - var(--arcade-header-height,65px) - 145px)));margin:8px auto}
+.game-content .memory-board {width:min(100%,max(280px,calc(100svh - var(--arcade-header-height,65px) - 225px)));margin-inline:auto}
+.game-content .memory-heading {margin-bottom:8px;gap:5px}
+.game-content .memory-score {padding:8px;gap:4px}
+.game-content .memory-progress {margin:6px 0 10px}
+.game-content .memory-difficulty button {min-height:44px}
+.game-content .word-grid {max-width:min(310px,max(230px,calc((100svh - var(--arcade-header-height,65px) - 245px) * 5 / 6)));margin:6px auto;gap:4px}
+.game-content .word-row {gap:4px}
+.game-content .word-keyboard > div {margin:3px 0}
+.game-content .word-keyboard button {min-height:44px}
+.phase-decision {display:flow-root;scroll-margin-top:calc(var(--arcade-header-height,65px) + 8px)}
+/* Wide screens: put the actual next-action controls beside the board. */
+@media(min-width:700px){
+  .game-content :is(.sudoku-playfield,.sum-playfield,.snake-playfield){display:grid;grid-template-columns:minmax(0,1fr) minmax(185px,235px);align-items:center;gap:18px;max-width:820px;margin:auto}
+  .game-content .sudoku-board{width:min(100%,480px,max(315px,var(--play-height)));margin:0 auto}
+  .game-content .sudoku-controls,.game-content .sum-side,.game-content .snake-controls{padding:12px;border:1px solid #514369;border-radius:14px;background:linear-gradient(135deg,#28243e,#1c1c32);min-width:0}
+  .game-content .sudoku-controls .sudoku-numbers{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .game-content .sudoku-numbers button{min-height:52px}
+  .game-content .sudoku-tools button{flex:1;min-height:44px}
+  .game-content .sum-grid{width:min(100%,560px,max(315px,var(--play-height)));margin:0 auto}
+  .game-content .sum-side{display:flex;flex-direction:column;gap:8px;max-height:max(270px,var(--play-height))}
+  .game-content .sum-side .sum-play-actions{order:-1;margin:0;flex:none}
+  .game-content .sum-side .sum-regions{overflow:auto;min-height:0;margin:0}
+  .game-content .snake-field{width:min(100%,480px,max(260px,calc(100svh - var(--arcade-header-height,65px) - 155px)));margin:0 auto}
+  .game-content .snake-pad{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 0}
+  .game-content .snake-pad button{min-height:52px}
+  .game-content .snake-top .arc-score{flex:0 1 380px}
+}
+@media(max-width:699px){
+  .game-content .sudoku-board{width:min(100%,max(270px,calc(100svh - var(--arcade-header-height,57px) - 284px)))}
+  .game-content .sudoku-cell{font-size:clamp(16px,5vw,26px)}
+  .game-content .snake-field{width:min(100%,max(245px,calc(100svh - var(--arcade-header-height,57px) - 285px)))}
+  .game-content .snake-top .arc-score{font-size:12px;padding:6px}
+  .game-content .snake-top .difficulty{font-size:11px}
+  .game-content .snake-pad{grid-template-columns:repeat(3,52px)}
+  .game-content .sum-grid{width:min(100%,max(280px,calc(100svh - var(--arcade-header-height,57px) - 210px)))}
+  .game-content .sum-side{display:flex;flex-direction:column}
+  .game-content .sum-side .sum-play-actions{order:-1}
+  .game-content .memory-heading h2{font-size:1.05rem;margin:2px 0}
+}
+@media(max-width:380px){.game-content .memory-heading{flex-wrap:nowrap}.game-content .memory-difficulty button{min-width:40px}}
+/* Compact card tables: counts convey private hands; retain decorative backs,
+   face dimensions and usable hit targets. */
+.game-content :is(.tonk-game,.gin-game,.uno-game){max-width:820px}
+.game-content :is(.tonk-table,.gin-game .ex-card-table,.uno-game .ex-uno-table){padding:10px;margin:8px auto;min-height:0;border-radius:18px}
+.game-content .tonk-backs{margin:4px 0}
+.game-content .tonk-backs span{height:36px;width:27px;font-size:13px}
+.game-content .tonk-middle{margin:6px auto;gap:18px}
+.tonk-discard{display:inline-flex;vertical-align:top;min-width:63px;min-height:86px;align-items:center;justify-content:center;border-radius:7px}.tonk-discard:empty{border:1px dashed #81769b}
+.game-content .tonk-melds{gap:10px;flex-wrap:nowrap}
+.game-content .tonk-melds>div{flex:1;min-width:0}
+.game-content .tonk-melds h3{margin:4px 0}
+.game-content .tonk-groups span{padding:4px}
+.game-content :is(.tonk-game,.gin-game,.uno-game) .arc-subtitle{margin:8px 0 5px}
+.game-content :is(.tonk-hand,.gin-hand,.ex-uno-hand){margin:5px auto;padding:3px 0;gap:4px}
+.game-content .tonk-turn-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;margin:6px auto}
+.game-content .tonk-actions{display:contents}
+.game-content :is(.tonk-turn-actions button,.gin-actions button){min-height:44px;padding:9px 12px;border:1px solid #a37cdd;background:#533480;color:#fff;border-radius:9px;font-weight:700}
+.game-content .tonk-turn-actions button:disabled{opacity:.45}
+.game-content .tonk-knock{background:#473b5d;border-color:#a691c9}
+.game-content .tonk-turn-actions .arc-secondary{margin:0}
+.game-content .gin-game .ex-card-table h3{margin:0 0 4px;font-size:14px}
+.game-content .gin-game .ex-card-table .ex-card-row{margin:4px auto}
+.game-content .gin-game .ex-card-table .ex-back-card:not(button){min-width:25px;min-height:34px;font-size:13px}
+.game-content .gin-game .ex-center-row{margin:6px auto}
+.game-content .gin-game .ex-center-row button{min-width:51px;min-height:76px;border-radius:8px}
+.game-content .gin-game .ex-center-row button.ex-back-card{background:repeating-linear-gradient(35deg,#543294,#543294 4px,#8053c1 5px,#8053c1 8px);border:1px solid #a689d9}
+.game-content .gin-game .ex-center-row button:not(.ex-back-card):empty{border:1px dashed #81769b}
+.game-content .gin-hand .ex-select-card{padding:1px}
+.game-content .gin-hand .ex-select-card:disabled{opacity:1}
+.game-content .gin-hand .ex-select-card.chosen{background:#614477;border-color:#ffda8b}
+.game-content .gin-actions{margin:6px auto;gap:6px}
+.game-content .uno-game .arc-score{margin:5px auto;padding:6px 8px}
+.game-content .uno-game .ex-uno-table{gap:8px}
+.game-content .uno-seat{padding:5px 3px;gap:4px}
+.game-content .uno-seat .ex-uno-backs{flex-wrap:nowrap}
+.game-content .uno-seat .ex-uno-backs i{min-width:13px;min-height:21px;font-size:9px}
+.game-content .uno-game .ex-uno-center{display:grid;grid-template-columns:auto auto;justify-content:center;gap:3px 12px}
+.game-content .uno-game .ex-uno-center>.ex-uno-card{grid-row:span 2}
+.game-content .uno-game .ex-uno-center p{margin:0;align-self:end;font-size:13px}
+.game-content .uno-game .ex-uno-center>small{align-self:start}
+.game-content .uno-game .ex-actions{margin:6px auto}
+.game-content .uno-game .ex-uno-hand button{padding:1px}
+.game-content .uno-game .ex-uno-hand button:disabled{opacity:1}
+.game-content .uno-game .ex-uno-hand button:disabled .ex-uno-card{filter:saturate(.55);box-shadow:none}
+.uno-game .ex-uno-card.yellow{color:#241b0e;text-shadow:none;background:#e6bc48}
+.uno-game .ex-uno-card.green{background:#176c4b}
+.ex-uno-card.wild :is(b,small){background:#211c33d9;border-radius:5px;padding:1px 3px;color:#fff;text-shadow:none}
+.accessible-colors .uno-game .ex-uno-card.yellow{background:#f0e442;color:#181520}
+.accessible-colors .uno-game .ex-uno-card.green{background:#007b83}
+.game-content .tonk-hand button:disabled{opacity:.83}
+#uno-color-picker{max-width:420px;width:min(100%,420px);height:auto}
+#uno-color-picker .uno-color-body{padding:14px}
+.uno-choice-preview{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.uno-choice-preview .ex-uno-card{flex:none}
+.uno-color-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#uno-color-picker .uno-color-option{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;font-weight:800;text-transform:capitalize;border-color:#a18aba}
+.uno-color-dot{width:20px;height:20px;border-radius:50%;background:#df5773;border:1px solid #fff8}
+.uno-color-option.blue .uno-color-dot{background:#77b8ff}.uno-color-option.green .uno-color-dot{background:#5ad69a}.uno-color-option.yellow .uno-color-dot{background:#f4cf59}
+.accessible-colors .uno-color-option.red .uno-color-dot{background:#b34a24}.accessible-colors .uno-color-option.green .uno-color-dot{background:#007b83}.accessible-colors .uno-color-option.blue .uno-color-dot{background:#0058a8}.accessible-colors .uno-color-option.yellow .uno-color-dot{background:#f0e442}
+@media(max-width:500px){
+ .game-content .tonk-hand button {padding:1px}
+ .game-content .tonk-card,.game-content .tonk-stock{width:46px;height:65px}
+ .game-content .gin-hand .ex-face{width:44px;min-width:44px;height:62px;padding:3px}
+ .game-content .uno-game .ex-uno-hand button{width:44px;padding:0;display:flex;justify-content:center;align-items:center}
+ .game-content .uno-game .ex-uno-hand .ex-uno-card{width:40px;height:66px;border-width:2px}
+ .game-content .uno-game .ex-uno-hand .ex-uno-card small{font-size:8px}
+ .game-content .tonk-discard{min-width:46px;min-height:65px}
+ .game-content .gin-game .ex-center-row button{min-width:44px;min-height:68px}
+ .game-content .uno-seat .ex-uno-backs i{min-width:12px}
+ .game-content .tonk-turn-actions button{padding-inline:8px;font-size:12px}
+}
+/* Mobile fleets switch without page scrolling or sacrificing targeting area. */
+.fleet-switch{display:none}
+@media(max-width:700px){
+ .game-content .fleet-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:510px;margin:5px auto}
+ .fleet-switch button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;padding:7px;border:1px solid #77648e;border-radius:10px;background:#28243d;color:#eee4ff;font-weight:700;min-height:44px}
+ .fleet-switch button[aria-pressed=true]{color:#211735;background:#ba9bf6;border-color:#dfcbff}
+ .fleet-switch button small{font-size:11px;opacity:.88}
+ .game-content .ex-fleets[data-view=enemy] .own-fleet,.game-content .ex-fleets[data-view=own] .enemy-fleet{display:none}
+ .game-content .ex-fleets section>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .game-content .ex-fleet-grid{width:min(100%,max(270px,calc(100svh - var(--arcade-header-height,57px) - 210px)))}
+}
+@media(min-width:701px) and (max-height:800px){
+ .game-content .sp-table{grid-template-rows:auto minmax(145px,25svh) auto;padding:10px}
+ .game-content .sp-felt{height:min(23svh,200px)}
+ .game-content .sp-hand{padding:9px;margin-block:8px}
+ .game-content .sp-hand-scroll{padding-block:5px 8px}
+}
+/* Compact only the non-interactive cards on the felt, not the player's hand.
+   Keep all four played cards separated on shorter screens. */
+@media(min-width:701px) and (max-height:800px){
+ .game-content .sp-played{width:52px;height:64px}
+ .game-content .sp-played.north,.game-content .sp-played.south{left:calc(50% - 26px)}
+ .game-content .sp-played.west,.game-content .sp-played.east{top:calc(50% - 32px)}
+ .game-content .sp-card.small{width:44px;flex-basis:44px;height:62px}
+}
+@media(max-width:700px) and (max-height:740px){
+ .game-content .sp-played{width:40px;height:48px}
+ .game-content .sp-played.north,.game-content .sp-played.south{left:calc(50% - 20px)}
+ .game-content .sp-played.west,.game-content .sp-played.east{top:calc(50% - 24px)}
+ .game-content .sp-card.small{width:38px;flex-basis:38px;height:48px}
+ .game-content .sp-card.small .sp-symbol{font-size:18px}
+}

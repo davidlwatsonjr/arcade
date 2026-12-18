@@ -179,3 +179,25 @@ test('Spades smooth phase scrolling also works on a landscape tablet',async({pag
   await expect(page.locator('.sp-hand button.selectable').first()).toBeEnabled();
   expect(await page.evaluate(()=>scrollY)).toBe(0);
 });
+
+test('all played Spades cards remain separate on short viewports',async({page})=>{
+  let game=startHand();
+  for(let i=0;i<4;i++)game=placeBid(game,game.currentPlayer,3);
+  while(game.stage==='playing'){
+    const seat=game.currentPlayer;
+    game=playCard(game,seat,legalCards(game.hands[seat],game.trick,game.spadesBroken)[0]);
+  }
+  await page.clock.install();
+  await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
+  await page.goto('/games/spades/');
+  for(const viewport of [{width:360,height:640},{width:1024,height:768}]){
+    await page.setViewportSize(viewport);
+    const cards=page.locator('.sp-played .sp-card');
+    await expect(cards).toHaveCount(4);
+    const boxes=await cards.evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom}}));
+    for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+      const a=boxes[i],b=boxes[j];
+      expect(Math.min(a.right,b.right)-Math.max(a.x,b.x)<=1||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<=1).toBe(true);
+    }
+  }
+});

@@ -68,6 +68,7 @@ import './lobby/ambient.css';
 import './lobby/related.css';
 import './settings/style.css';
 import './style-header.css';
+import './style-viewport-play.css';
 
 import { Memory } from './games/memory/Memory';
 const components = {
