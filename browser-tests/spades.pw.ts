@@ -25,11 +25,14 @@ test('Spades bidding starts blank on a new hand and a fresh match',async({page})
   const scoreboard=page.getByRole('group',{name:'Match scoreboard'});
   const newMatch=page.getByRole('button',{name:'New match'});
   await expect(confirmNil).toBeEnabled();
-  const bidBounds=(await confirmNil.boundingBox())!;
-  const scoreBounds=(await scoreboard.boundingBox())!;
+  await expect(scoreboard).toBeVisible();
+  const ordered=await confirmNil.evaluate(el=>{
+    const score=document.querySelector('[aria-label="Match scoreboard"]')!;
+    return score.getBoundingClientRect().top>el.getBoundingClientRect().bottom;
+  });
   await page.getByRole('button',{name:'Game menu'}).click();
   const newMatchBounds=(await newMatch.boundingBox())!;
-  expect(scoreBounds.y).toBeGreaterThan(bidBounds.y+bidBounds.height);
+  expect(ordered).toBe(true);
   await expect(page.locator('#game-options')).toContainText('New match');
   expect(newMatchBounds.x+newMatchBounds.width).toBeLessThan(390);
   page.once('dialog',dialog=>dialog.accept());
@@ -101,8 +104,14 @@ test('Spades keeps the hand above bids and feedback below actions',async({page})
     await page.setViewportSize({width,height:800});
     const selectors=['.sp-table','.sp-hand','.sp-bidding','.sp-message','.sp-match-footer'];
     for(const selector of selectors)await expect(page.locator(selector)).toBeVisible();
-    const boxes=await Promise.all(selectors.map(s=>page.locator(s).boundingBox()));
-    for(let i=1;i<boxes.length;i++)expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i-1]!.y+boxes[i-1]!.height);
+    // Automatic bid-phase scrolling can move the viewport between separate
+    // locator calls. Measure all sections in the same rendering frame.
+    const boxes=await page.evaluate(items=>items.map(selector=>{
+      const {top,bottom}=document.querySelector(selector)!.getBoundingClientRect();
+      return {top,bottom};
+    }),selectors);
+    for(let i=1;i<boxes.length;i++)
+      expect(boxes[i].top,`${width}px: ${selectors[i]} follows ${selectors[i-1]}`).toBeGreaterThanOrEqual(boxes[i-1].bottom);
   }
   await page.getByRole('button',{name:'Nil',exact:true}).click();
   await page.getByRole('button',{name:'Confirm Nil bid →'}).click();
