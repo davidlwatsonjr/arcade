@@ -27,6 +27,32 @@ Intentional exceptions for review:
 
 Local validation targets all 32 routes, mobile and desktop, including bidding, trick resolution, gameplay, results, and existing accessibility/flow regression checks. Physical-device and exhaustive live match-state review remain open.
 
+## December 18 — first-screen playability audit
+
+Spades: automatic hand alignment on the human bidding turn (including new hands and opponent-first bidding), with the heading 8 CSS px below the sticky header; confirm returns to the top immediately, even if other seats are still bidding. Ordinary selections and moves do not reposition the page. Auto-scroll waits for dialogs, menus, the screensaver and hidden tabs; reduced-motion uses instant scrolling. The existing table remains the keyboard destination after a bid. No engine, save or server change.
+
+Local Chromium audit: fresh solo play at 360×640 and 390×844 phones, 768×1024 portrait tablet, 1024×768 landscape tablet, 1366×768 laptop, and 1440×900 desktop (192 first screens). Also exercised Spades play/bid, Tonk draw→action, Gin Rummy draw→discard, Cribbage discard→pegging, Hearts pass→play, Uno wild choice, and Memory 36 on those sizes. Normal/default settings, CSS viewports, no browser chrome; external requests blocked. Representative screenshots reviewed. Measurements below are approximate element bottom positions from the top (compare with screen height); random deals and later hands may differ.
+
+| Game | Confirmed first-screen issue | Recommended improvement (not implemented) |
+| --- | --- | --- |
+| Sudoku | Number pad/tools reach y733 on 640px phone and y982 on 768/900px-height wide screens. | Height-aware square board, keypad beside it on wide screens, compact setup row. |
+| Snake | Direction pad reaches y690 on 640px phone and y944 at 768/900px-height wide sizes; Start is below y768 on landscape/laptop. | Fit playfield to available height; place controls alongside where possible; keep pause accessible without scrolling. |
+| Ultimate Tic-Tac-Toe | Board reaches y825 on landscape tablet/1366×768 laptop. | Fit 9×9 board to available height without compromising cell touch targets. |
+| Tonk | Actions reach y688 before draw, y851 after draw on 640px phone; Knock y782 in 768px landscape/laptop. | Compact table and stable action strip, keep playable cards with draw/discard/meld/knock controls. |
+| Gin Rummy | Hand ends y667 on 640px phone; after draw, discard/knock buttons y850, knock drop zone y938. | Compact opponent area and hand, unify discard/knock actions without obscuring card selection. |
+| Uno | Hand/action y671/733 on 640px phone; wild chooser y859 (also 844px phone), y766 on 768px wide viewport; disabled draw action extends further. | Compact opponent stacks and hand; accessible focused wild-color chooser (possibly modal), keep draw/pass with hand. |
+| Battleship | Enemy waters fully visible on phones (y479/509); own fleet extends y850/910. Both fit wide screens. | Compact fleet overview with Enemy/Your fleet toggle or responsive paired boards; retain easy damage review and targeting. |
+| Memory | 36 tiles reach y664 on 640px phone and y877 on 768px landscape/laptop; default board fits. | Fit larger board to height or adapt columns, preserving usable tiles. |
+| Wordle | Keyboard ends y654 on 640px phone. | Compact vertical spacing or use available height for keyboard while retaining readable letters. |
+| Sum Logic | Turn mode/undo controls y801 on landscape tablet/laptop. | Height-bound puzzle or put mode actions adjacent on wide screens. |
+| Spades | Auto-scroll makes bid confirmation visible on all six sizes (bottom y506–578). Playing cards fit at top (y521–756); hand panel ends y795 on 768px landscape/laptop, little headroom. | Assess compact table and responsive height for thinking/hints/large-text settings. |
+
+No initial essential-control clipping observed in Hangman, Rock Paper Scissors, Dominoes, Chess, Checkers, Backgammon, Chinese Checkers, Hearts, Klondike Solitaire, Blackjack, Go Fish, Yahtzee, Tic-Tac-Toe, Connect Four, Reversi, Euchre, Cribbage, Mancala, Farkle, Spider Solitaire or FreeCell. Cribbage pegging and Hearts after pass also fit in sampled states. This is not a guarantee for every later board: test long tableau stacks, enlarged card hands, Memory sizes, expanded learning hints, accessibility settings, browser chrome, multiplayer states, and end-game continuations on actual devices.
+
+Phase-specific candidates: Hearts pass (hand + three-card confirmation), Euchre trump (hand + upcard), and Cribbage discard (hand + crib) can use the same meaningful phase entry/exit concept if testing warrants it. Uno wild selection should keep the current card context, then return focus to the board. Avoid automatic scrolling for ordinary moves/rolls, Snake steering, or each draw/discard; compact layouts and stable controls are better. Yahtzee's interactive scorecard already fits at default sizes. Preserve player scroll position when reviewing results/reconnecting/syncing; use shared result overlays for next-hand actions and shared game menu for replacement actions.
+
+Verification: 238 unit tests, production-configured build, offline/SEO verification, and 72 distinct browser checks passed across the full regression run and focused retests. The layout assertion was made atomic to avoid measuring different frames during bid scrolling. Existing WCAG baseline findings remain; physical devices and exhaustive game-state review are pending. Prior Go Fish release [50288190113](https://github.com/davidlwatsonjr/arcade/actions/runs/50288190113) succeeded. Other game layout refinements are planned, not implemented in this release.
+
 ## Current restart point
 
 Phase 1 is complete. Hangman and Rock, Paper, Scissors are live for solo and online guest or signed-in play. Next, validate invitations and solo continuity on real devices. The API distinguishes closed invitations by digest. Legacy closed links may still be generic. Test new links, reload, reconnect and email returns. The game menu now hosts match actions. Check focus, native sharing and narrow layouts. Signed-in active solo games check every four seconds and on resume. A two-context Chromium test with simulated auth and API covers Tic-Tac-Toe handoff and conflict resolution. Repeat on two signed-in devices, then check simultaneous offline edits, computer turns, puzzle clocks and paused Snake checkpoints. Revision checks protect writes. They do not reserve exclusive play on one device.

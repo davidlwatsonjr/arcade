@@ -26,7 +26,51 @@ export function SpadesGame({onBack}:Props) {
   const [earlySpadeLeads] = useProfileState(earlySpadeLeadsKey, false);
   const [selectedBid,setSelectedBid] = useState<number | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+  const handRef = useRef<HTMLElement>(null);
+  const returnToTable = useRef(false);
+  const [dealRevision,setDealRevision] = useState(0);
   const humanTurn = game.currentPlayer===0;
+  const canBid = game.stage==='bidding' && humanTurn;
+
+  // Follow a meaningful phase change, never each bid selection or computer move.
+  useEffect(()=>{
+    if(!canBid&&!returnToTable.current)return;
+    let frame=0;
+    let observer:MutationObserver|undefined;
+    const blocked=()=>document.hidden||document.body.style.position==='fixed'||
+      document.documentElement.classList.contains('arcade-screensaver-open')||
+      !!document.querySelector('dialog[open], [aria-modal="true"], #game-menu[aria-expanded="true"]');
+    const stop=()=>{
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange',schedule);
+    };
+    function schedule(){
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        if(blocked()){
+          if(!observer){
+            observer=new MutationObserver(schedule);
+            observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,
+              attributeFilter:['open','aria-modal','aria-expanded','class','style']});
+            document.addEventListener('visibilitychange',schedule);
+          }
+          return;
+        }
+        stop();
+        const behavior=window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+        if(canBid){
+          handRef.current?.scrollIntoView({block:'start',inline:'nearest',behavior});
+        }else{
+          returnToTable.current=false;
+          // The confirmation button disappears; restore a logical keyboard destination.
+          if(document.activeElement===document.body)tableRef.current?.focus({preventScroll:true});
+          window.scrollTo({top:0,behavior});
+        }
+      });
+    }
+    schedule();
+    return()=>{cancelAnimationFrame(frame);stop()};
+  },[canBid,game.handNumber,dealRevision]);
   useEffect(()=>{
     if(game.stage==='bidding' && !humanTurn){
       const timer=window.setTimeout(()=>setGame(s=>s.stage==='bidding' && s.currentPlayer!==0 ? placeBid(s,s.currentPlayer,bidForComputer(s.hands[s.currentPlayer])) : s),computerDelay(550));
@@ -45,15 +89,18 @@ export function SpadesGame({onBack}:Props) {
   const playHuman=(card:Card)=>setGame(s=>playCard(s,0,card,earlySpadeLeads));
   const drag=useCardDrag<Card>((card,target)=>{if(target==='trick')playHuman(card)});
   const bidHuman=()=>{
-    if(selectedBid===null)return;
+    if(selectedBid===null||!canBid)return;
+    returnToTable.current=true;
     setGame(s=>placeBid(s,0,selectedBid));
     setSelectedBid(null);
   };
   const newGame=()=>{
     if(!window.confirm('Start a fresh Spades match? Current match progress will be replaced.'))return;
     setSelectedBid(null);
+    returnToTable.current=false;
+    setDealRevision(n=>n+1);
     setGame(startHand());
-    tableRef.current?.focus();
+    tableRef.current?.focus({preventScroll:true});
   };
   const seatInfo=(seat:Seat)=>
     <div className={`sp-player ${seat===0?'sp-player-you':''} ${game.currentPlayer===seat&&game.stage!=='hand-end'&&game.stage!=='game-over'?'active':''}`}>
@@ -73,11 +120,12 @@ export function SpadesGame({onBack}:Props) {
       <div className="sp-center"><div className="sp-felt" {...drag.target('trick',game.stage==='playing'&&humanTurn)}><div className="sp-played north">{game.trick.filter(p=>p.seat===2).map(p=><PlayingCard key="north" card={p.card} small/>)}</div><div className="sp-played west">{game.trick.filter(p=>p.seat===1).map(p=><PlayingCard key="west" card={p.card} small/>)}</div><div className="sp-felt-icon">♠</div><div className="sp-played east">{game.trick.filter(p=>p.seat===3).map(p=><PlayingCard key="east" card={p.card} small/>)}</div><div className="sp-played south">{game.trick.filter(p=>p.seat===0).map(p=><PlayingCard key="south" card={p.card} small/>)}</div></div></div>
       <div className="sp-east">{seatInfo(3)}</div><div className="sp-south">{seatInfo(0)}</div>
     </div>
-    {(game.stage==='playing'||game.stage==='bidding'||game.stage==='trick-end')&&<section className="sp-hand" data-bidding={game.stage==='bidding'}><h2>Your hand <span>{game.hands[0].length} cards</span></h2><div className="sp-hand-scroll" role="group" aria-label="Your cards">{sortHand(game.hands[0]).map(card=>{
+    <div className="sp-turn-area" data-bid-ready={canBid}>
+    {(game.stage==='playing'||game.stage==='bidding'||game.stage==='trick-end')&&<section ref={handRef} className="sp-hand" data-bidding={game.stage==='bidding'}><h2>Your hand <span>{game.hands[0].length} cards</span></h2><div className="sp-hand-scroll" role="group" aria-label="Your cards">{sortHand(game.hands[0]).map(card=>{
       const enabled=selectable.some(c=>cardId(c)===cardId(card));
       return <PlayingCard key={cardId(card)} card={card} enabled={enabled} onClick={()=>playHuman(card)} dragProps={drag.source(card,enabled)}/>;
     })}</div></section>}
-    {game.stage==='bidding'&&humanTurn&&<div className="sp-bidding">
+    {canBid&&<div className="sp-bidding">
       <h2>Place your bid</h2>
       <p>How many of the 13 tricks will you personally win? Your bid combines with your partner's. Nil means you'll take none.</p>
       <div className="sp-bid-options">{Array.from({length:14},(_,n)=><button key={n} type="button" className={selectedBid===n?'chosen':''} onClick={()=>setSelectedBid(n)} aria-pressed={selectedBid===n}>{n===0?'Nil':n}</button>)}</div>
@@ -94,6 +142,7 @@ export function SpadesGame({onBack}:Props) {
         <div><span>WEST + EAST</span><strong>{game.scores[1]}</strong><small>{game.bags[1]} / 10 bags</small></div>
       </div>
       {game.stage!=='game-over'&&<GameAction onClick={newGame}>New match</GameAction>}
+    </div>
     </div>
   </main>;
 }

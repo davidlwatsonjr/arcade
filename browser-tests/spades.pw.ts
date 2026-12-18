@@ -127,3 +127,55 @@ test('Spades keeps remaining cards visible during trick resolution',async({page}
   await expect(hand).toBeVisible();
   await expect(hand.getByRole('button').first()).toBeDisabled();
 });
+
+for(const viewport of [{width:360,height:640},{width:768,height:1024},{width:1280,height:800}]){
+  test('Spades follows bidding and returns to play at '+viewport.width+'px',async({page})=>{
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.setViewportSize(viewport);
+    await page.goto('/games/spades/');
+    const hand=page.locator('.sp-hand');
+    await expect.poll(()=>hand.evaluate(el=>Math.round(el.getBoundingClientRect().top-document.querySelector('.shell>header')!.getBoundingClientRect().bottom))).toBe(8);
+    await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0);
+    // Picking/changing a bid should not snap the viewport back to the hand.
+    const nil=page.getByRole('button',{name:'Nil',exact:true});
+    await nil.click();
+    await page.evaluate(()=>window.scrollBy({top:-24,behavior:'instant'}));
+    const y=await page.evaluate(()=>scrollY);
+    await nil.click();
+    expect(await page.evaluate(()=>scrollY)).toBe(y);
+    await page.getByRole('button',{name:'Confirm Nil bid →'}).click();
+    await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+    await expect(page.locator('.sp-bidding')).toHaveCount(0);
+    await expect(page.locator('.sp-hand button.selectable').first()).toBeEnabled();
+    expect(await page.evaluate(()=>scrollY)).toBe(0);
+  });
+}
+
+test('Spades defers automatic bidding scroll until settings close',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:390,height:844});
+  await page.clock.install();
+  let game=startHand([0,0],[0,0],0,2);
+  game=placeBid(game,game.currentPlayer,3);
+  game=placeBid(game,game.currentPlayer,3);
+  await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
+  await page.goto('/games/spades/');
+  await page.getByRole('button',{name:'Settings',exact:false}).click();
+  await page.clock.fastForward(3000);
+  await expect(page.locator('.sp-bidding')).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button',{name:'Close settings'}).click();
+  await expect.poll(()=>page.locator('.sp-hand').evaluate(el=>Math.round(el.getBoundingClientRect().top-document.querySelector('.shell>header')!.getBoundingClientRect().bottom))).toBe(8);
+});
+
+test('Spades smooth phase scrolling also works on a landscape tablet',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.setViewportSize({width:1024,height:768});
+  await page.goto('/games/spades/');
+  await expect.poll(()=>page.locator('.sp-hand').evaluate(el=>Math.round(el.getBoundingClientRect().top-document.querySelector('.shell>header')!.getBoundingClientRect().bottom))).toBe(8);
+  await page.getByRole('button',{name:'2',exact:true}).click();
+  await page.getByRole('button',{name:'Confirm 2 bid →'}).click();
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+  await expect(page.locator('.sp-hand button.selectable').first()).toBeEnabled();
+  expect(await page.evaluate(()=>scrollY)).toBe(0);
+});

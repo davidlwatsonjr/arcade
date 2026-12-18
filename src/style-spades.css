@@ -35,3 +35,8 @@
   .game-content .sp-bid-options button { min-height: 44px; }
   .game-content .sp-bidding h2 { font-size: 17px; }
 }
+
+/* A bid is a separate decision: align the hand below the sticky app header,
+   even when the remainder of the content is shorter than the viewport. */
+.sp-hand { scroll-margin-top: calc(var(--arcade-header-height, 94px) + 8px); }
+.sp-turn-area[data-bid-ready="true"] { min-height: calc(100dvh - var(--arcade-header-height, 94px) - 8px); display: flow-root; }

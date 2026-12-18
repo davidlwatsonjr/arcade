@@ -7,6 +7,7 @@ const games: { slug: string; name: string }[] = JSON.parse(
 
 test('game screens fit phones and desktops and use styled controls', async ({ page }) => {
   test.setTimeout(120_000);
+  await page.emulateMedia({reducedMotion:'reduce'});
   for (const { slug, name } of games) {
     await page.goto('/games/' + slug + '/');
     const game = page.locator('.game-content');
@@ -18,7 +19,11 @@ test('game screens fit phones and desktops and use styled controls', async ({ pa
     await expect(page.getByRole('banner').getByRole('heading',{level:1})).toHaveCount(0);
     for (const width of [320,360, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      const titleBox=(await heading.boundingBox())!,menuBox=(await menu.boundingBox())!,toolbarBox=(await toolbar.boundingBox())!;
+      // Measure all three elements in one frame: phase-aware scrolling may move the page.
+      const [titleBox,menuBox,toolbarBox]=await toolbar.evaluate(el=>[el.querySelector('h1')!,el.querySelector('#game-menu')!,el].map(node=>{
+        const {x,y,width,height}=node.getBoundingClientRect();
+        return {x,y,width,height};
+      }));
       expect(titleBox.x).toBeCloseTo(toolbarBox.x,0);
       expect(titleBox.x+titleBox.width).toBeLessThanOrEqual(menuBox.x);
       expect(menuBox.x+menuBox.width).toBeCloseTo(toolbarBox.x+toolbarBox.width,0);
