@@ -34,7 +34,8 @@ for(const width of [360,1280]) {
 
     // A drawer jump intentionally scrolls to its destination, below the header.
     await trigger.click();
-    await drawer.getByRole('link',{name:'All Games',exact:true}).click();
+    await drawer.getByRole('button',{name:'All Games',exact:true}).click();
+    await drawer.getByRole('link',{name:'Browse game library'}).click();
     await expect(drawer).toBeHidden();
     await expect(page).toHaveURL(/#all-games$/);
     const heading=page.locator('#all-games');

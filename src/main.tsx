@@ -1,3 +1,5 @@
+import {useLobbyCatalog} from './lobby/useLobbyCatalog';
+import {useMatchDirectory} from './multiplayer/useMatchDirectory';
 import { ReleaseVersion, UpdateNotice } from './Release';
 import { Navigation, NavigationIcon, ProfileIcon, SyncIndicator, type Panel } from './components/ArcadeNavigation';
 import { Statistics } from './stats/Statistics';
@@ -202,6 +204,12 @@ function App() {
   const [panel, setPanel] = useState<Panel | null>(
     !activeGame && window.location.hash === '#sign-in' ? 'account' : null,
   );
+  const [lobbyMatchesOpen,setLobbyMatchesOpen]=useState(!activeGame && location.hash==='#multiplayer-matches');
+  const [navMatchesOpen,setNavMatchesOpen]=useState(false);
+  const catalogState=useLobbyCatalog(games, account, !activeGame || panel==='navigation');
+  const matchesAvailable=Boolean(matchApiUrl && online && !checkingSession);
+  const directory=useMatchDirectory(user??null, matchesAvailable && (!activeGame || (panel==='navigation' && navMatchesOpen)),
+    lobbyMatchesOpen || (panel==='navigation' && navMatchesOpen));
   const navOrigin=React.useRef(false);
   const headerRef=React.useRef<HTMLElement>(null);
   React.useLayoutEffect(() => {
@@ -218,6 +226,7 @@ function App() {
     if (panel === 'account' && window.location.hash === '#sign-in') {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
+    setNavMatchesOpen(false);
     setPanel(null);
     (document.getElementById(navOrigin.current?'navigation-trigger':panel + '-trigger') ?? document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
     navOrigin.current=false;
@@ -228,7 +237,7 @@ function App() {
     <SaveAccount.Provider value={account}><div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header ref={headerRef}>
-        <div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>
+        <div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setNavMatchesOpen(false);setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>
         <div className="header-meta">
           {headerActions.filter(action => action.id !== 'account' || checkingSession || online || user).map(action => (
             action.id === 'account' && checkingSession ? (
@@ -256,7 +265,8 @@ function App() {
           )))}
         </div>
       </header>
-      {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={setPanel} online={online} signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError} />}
+      {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={next=>{setNavMatchesOpen(false);setPanel(next)}} online={online} signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError}
+        catalog={catalogState} showMatches={matchesAvailable} matchesOpen={navMatchesOpen} setMatchesOpen={setNavMatchesOpen} directory={directory} checkingSession={checkingSession} />}
       {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" onClose={closePanel}><Statistics games={games} signedIn={!!user}/></Modal>}
       {panel === 'help' && (
         <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" onClose={closePanel}>
@@ -312,9 +322,9 @@ function App() {
             </div>
           </section>
           {LobbyMatches && online && !checkingSession && <React.Suspense fallback={null}>
-            <LobbyMatches key={account ?? 'guest'} user={user ?? null} />
+            <LobbyMatches key={account ?? 'guest'} user={user ?? null} open={lobbyMatchesOpen} setOpen={setLobbyMatchesOpen} directory={directory} />
           </React.Suspense>}
-          <Lobby games={games} />
+          <Lobby catalog={catalogState} />
         </main>
       )}
       {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}

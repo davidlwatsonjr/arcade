@@ -25,7 +25,7 @@ export function usePersistentState<T>(key: string, initial: T | (() => T)) {
       if (storageKey !== key &&
           onlyClockChanged(key, JSON.stringify(previous), json)) return;
       localStorage.setItem(storageKey, json);
-      if (storageKey !== key) window.dispatchEvent(new Event(saveChanged));
+      window.dispatchEvent(new Event(saveChanged));
     }
     catch (error) { console.warn('Unable to save arcade progress', error); }
   }, [key, storageKey, value]);
