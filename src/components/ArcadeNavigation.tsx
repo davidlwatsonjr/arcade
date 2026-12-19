@@ -17,7 +17,7 @@ export function SyncIndicator({online,state}:{online:boolean;state:LiveStatus}){
    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
      {kind==='offline'?<path d="M3 3l18 18M20 16a4 4 0 0 0-2-7 6 6 0 0 0-10-3M15 18H6a4 4 0 0 1-2-7"/>:
      kind==='conflict'||kind==='retrying'?<><path d="M12 3L2 21h20L12 3zM12 9v5"/><path d="M12 17h.01"/></>:
-     <path d="M20 7v5h-5M4 17v-5h5M5.5 8A7.5 7.5 0 0 1 20 12M4 12a7.5 7.5 0 0 0 14.5 4"/>}
+     <><path d="M3 12a9 9 0 0 1 15.36-6.36L21 8m0-6v6h-6"/><path d="M21 12a9 9 0 0 1-15.36 6.36L3 16m0 6v-6h6"/></>}
    </svg><span className="sync-label">{status}</span>
  </span>;
 }

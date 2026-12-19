@@ -210,3 +210,14 @@ Local validation: 238 unit tests, 136 browser/accessibility tests (all 32 comple
 Removed Larger text and Larger controls from Appearance and made their typography and touch-target rules default, ignoring legacy saved values. System reduced-motion behavior remains honored. Simplified Appearance labels and removed redundant introductory text; the screensaver setting still controls the game reminders. Verify responsive text reflow, touch targets, compact settings and account/guest preference compatibility.
 
 Local validation: 239 unit tests, 136 full-suite browser tests plus the new focused Appearance regression, production build, offline verification (32 routes), and release/update checks passed. Reviewed Settings at 320, 360 and 768px. Existing WCAG findings and actual-device acceptance remain separate.
+
+## December 19 — daily puzzle status (0.17.5)
+
+Wordle, Sudoku and Sum Logic now display Not tried, Started, Attempted (exhausted attempts/lives) or Solved on their daily menu action. Status is UTC-date and variant specific; the latest date/status per variant persists separately from the active puzzle, with monotonic account-profile merging so a stale device cannot undo completion. Older saved daily boards can populate the indicator when opened; no historical completion can be inferred after an earlier board was replaced. Wordle selects from the bundled 83-answer pool; Sudoku and Sum Logic deterministically generate unique-solution puzzles from date, level and versioned seeds. No external daily feed or midnight server task is required. Wordle answers can repeat over time. The daily menu rolls over at UTC midnight and on focus/visibility changes. No API change.
+
+The v0.17.4 Pages run failed its Tonk continuation regression on a naturally settled new deal and did not deploy. Keying the Tonk result by round ensures consecutive instant results receive a fresh dialog; a deterministic regression reproduces the natural Tonk case. Version 0.17.5 includes the sizing patch.
+
+Local validation: 243 unit tests, 143 browser/accessibility tests (including five daily status tests and the natural Tonk regression), production build, offline/32-route verification, and release/update checks passed. Reviewed daily menu at 320, 360 and 768px. Existing accessibility findings and real-device cross-account/daily acceptance remain open.
+
+Final UI refinements: daily actions omit the UTC suffix (the reset remains UTC); sync uses a symmetric two-arrow refresh glyph, spins only during checking/saving and remains static for reduced motion, offline, settled or attention states.
+After the final label/glyph changes, 49 affected browser tests passed (including active/idle/reduced-motion sync and menu accessibility), along with rebuild, offline verification and release/update checks. The complete 143-test run passed before those final refinements; CI reruns the full suite on the exact release commit.

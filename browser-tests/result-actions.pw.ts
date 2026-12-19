@@ -149,3 +149,17 @@ test('Wordle menu restart preserves an in-progress word when cancelled',async({p
   await expect(page.locator('.word-tile').first()).toHaveText('');
   await expect(page.locator('.arc-score')).toContainText('Wins 2');
 });
+
+
+test('Tonk immediately settled next round gets a new result dialog',async({page})=>{
+  const state={...tonk(()=>.5),phase:'round-end',winner:0,scores:[1,0],round:1};
+  await page.addInitScript(state=>localStorage.setItem('arcade:tonk:v1',JSON.stringify(state)),state);
+  await page.goto('/games/tonk/');
+  await page.locator('.round-finish[open]').getByRole('button',{name:'View game'}).click();
+  await page.evaluate(()=>{Math.random=()=>.2});
+  await page.getByRole('button',{name:'Game menu'}).click();
+  await page.locator('#game-options').getByRole('button',{name:'Next round',exact:true}).click();
+  await expect(page.locator('.arc-score')).toContainText('Round 2');
+  await expect(page.locator('.round-finish[open]')).toContainText('Natural Tonk');
+  await expect(page.locator('button[data-reviewed]')).toHaveCount(0);
+});

@@ -123,7 +123,7 @@ test('Sum Logic settings stay in the menu and protect an active puzzle',async({p
   await menu.click();
   await expect(settings.getByRole('checkbox',{name:'Three-life challenge'})).toBeChecked();
   await expect(settings.locator('summary')).toContainText('Mensa');
-  await expect(page.locator('.solo-options').getByRole('button',{name:'Daily puzzle (UTC)'})).toBeVisible();
+  await expect(page.locator('.solo-options').getByRole('button',{name:'Daily puzzle'})).toBeVisible();
 });
 
 test('offline controls retain their slots, disable network actions, and keep local settings usable',async({page,context})=>{

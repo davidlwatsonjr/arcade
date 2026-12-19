@@ -3,6 +3,7 @@ import { isGameSave } from './saves';
 
 export const SaveAccount = createContext<string | null>(null);
 export const SaveAccountPending = createContext(false);
+export const SaveProfilePending = createContext(false);
 export const saveChanged = 'arcade:save-changed';
 export const saveRestored = 'arcade:save-restored';
 

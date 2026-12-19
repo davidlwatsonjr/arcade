@@ -14,8 +14,11 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
       await page.route('https://identitytoolkit.googleapis.com/**', route=>route.fulfill({json:
         route.request().url().includes('accounts:lookup') ? {users:[account]} :
         {...account,idToken:'local-test',refreshToken:'fixture',expiresIn:'3600'}}));
+      let releaseInitial!:()=>void;
+      const initialCheck=new Promise<void>(resolve=>{releaseInitial=resolve});
       await page.route('**/v1/saves/**', async route=>{
         const request=route.request(), id=new URL(request.url()).pathname.split('/').pop()!;
+        if(id===key && request.method()==='GET') await initialCheck;
         const old=saves.get(id);
         if(request.method()==='PUT'){
           const {baseRevision,value}=request.postDataJSON();
@@ -29,7 +32,16 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
       await page.getByRole('button',{name:'Continue'}).click();
       await expect(page.getByText('You’re signed in.')).toBeVisible();
       await page.goto('/games/tic-tac-toe/');
-      await expect(page.locator('.live-save')).toHaveText('Synced',{timeout:10000});
+      const indicator=page.locator('.live-save');
+      await expect(indicator).toHaveAttribute('data-sync',/^(checking|saving)$/);
+      await expect(indicator.locator('svg path')).toHaveCount(2);
+      await expect(indicator.locator('svg')).toHaveCSS('animation-name','account-spin');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await expect(indicator.locator('svg')).toHaveCSS('animation-name','none');
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      releaseInitial();
+      await expect(indicator).toHaveText('Synced',{timeout:10000});
+      await expect(indicator.locator('svg')).toHaveCSS('animation-name','none');
       await expect(page.locator('.live-save')).toHaveRole('status');
       expect(await page.locator('.live-save').evaluate(el=>({tag:el.tagName,tabIndex:(el as HTMLElement).tabIndex}))).toEqual({tag:'SPAN',tabIndex:-1});
       await page.setViewportSize({width:320,height:800});

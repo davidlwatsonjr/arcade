@@ -1,6 +1,7 @@
 import {GameSetupChoice} from '../../settings/GameSettings';
 import { LearningTip } from '../../learning/Learning';
-import { GameAction, SoloAction } from '../../components/GameFeedback';
+import { GameAction } from '../../components/GameFeedback';
+import { DailyAction } from '../../daily/DailyAction';
 import { useProfileState } from '../../hooks/useProfileState';
 import './style.css';
 import {useEffect,useRef,useState} from 'react';
@@ -26,5 +27,5 @@ export function SumLogic({onBack}:{onBack:()=>void}){
  </div>
  <div className="sum-side">{s.puzzle.regions.length>0&&<div className="sum-regions" tabIndex={0} role="group" aria-label="Region targets">{s.puzzle.regions.map((r,i)=><span key={r.id}>Region {r.id+1} {target(ts[2*n+i],r.target)}</span>)}</div>}
  <div className="sum-controls sum-play-actions"><button aria-pressed={mode===1} className={mode===1?'active':''} onClick={()=>setMode(1)}>◯ Circle</button><button aria-pressed={mode===-1} className={mode===-1?'active':''} onClick={()=>setMode(-1)}>× Erase</button><button disabled={!s.undo.length||s.won||lost} onClick={()=>set(x=>history(x))}>Undo</button><button disabled={!s.redo.length||s.won||lost} onClick={()=>set(x=>history(x,true))}>Redo</button><button disabled={s.won||lost} onClick={hint}>Hint</button></div>
- </div></div><div className="arc-message" aria-live="polite">{s.won?'Solved in '+clock(s.seconds)+'!':lost?'Out of lives. Start a new puzzle.':msg||'Tap or drag across numbers to mark them.'}</div><SoloAction onClick={()=>next(s.level,true)}>Daily puzzle (UTC)</SoloAction><GameAction result={s.won||lost ? s.won?'Puzzle solved!':'Out of lives' : null} victory={s.won} detail={'Time '+clock(s.seconds)} onClick={()=>next(s.level)}>New puzzle</GameAction>{s.daily&&<p>Daily challenge: {s.daily}</p>}<div className="arc-info"><h2>Statistics</h2>{levels.map(l=><p key={l}>{l}: {s.stats[l].completed} solved · Best {s.stats[l].best===null?'—':clock(s.stats[l].best!)}</p>)}</div></main>
+ </div></div><div className="arc-message" aria-live="polite">{s.won?'Solved in '+clock(s.seconds)+'!':lost?'Out of lives. Start a new puzzle.':msg||'Tap or drag across numbers to mark them.'}</div><DailyAction label="Daily puzzle" variant={'sum-logic:'+s.level} activeDate={s.daily} status={s.won?3:lost?2:1} onClick={()=>next(s.level,true)}/><GameAction result={s.won||lost ? s.won?'Puzzle solved!':'Out of lives' : null} victory={s.won} detail={'Time '+clock(s.seconds)} onClick={()=>next(s.level)}>New puzzle</GameAction>{s.daily&&<p>Daily challenge: {s.daily}</p>}<div className="arc-info"><h2>Statistics</h2>{levels.map(l=><p key={l}>{l}: {s.stats[l].completed} solved · Best {s.stats[l].best===null?'—':clock(s.stats[l].best!)}</p>)}</div></main>
 }

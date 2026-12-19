@@ -7,7 +7,7 @@
 .arcade-navigation{padding:16px 12px;display:block}.nav-items{display:grid;gap:6px}.nav-items :is(a,button){display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;text-align:left;color:#f0e8ff;font-weight:650;background:transparent;border:1px solid transparent;border-radius:11px;text-decoration:none;font-size:.95rem}.nav-items :is(a,button):hover,.nav-items :is(a,button):focus-visible{background:var(--disclosure-hover-bg);border-color:var(--disclosure-hover-border)}
 .nav-icon{display:grid;place-items:center;width:30px;height:30px;flex:none;background:#44345f;border-radius:8px;color:#dac6ff;font-size:1.12rem}.nav-secondary{border-top:1px solid #615075;margin-top:16px;padding-top:16px}
 .game-tools .live-save{position:relative;display:grid;place-items:center;flex:0 0 48px;width:48px;height:44px;color:#c8b1ff;cursor:default}
-.live-save svg{width:21px;height:21px}.live-save[data-sync=current]{color:#90dcb8}.live-save[data-sync=offline]{color:#c2b8d7}.live-save[data-sync=conflict],.live-save[data-sync=retrying]{color:#ffe0a1}
+.live-save svg{width:24px;height:24px;transform-origin:center}.live-save[data-sync=current]{color:#90dcb8}.live-save[data-sync=offline]{color:#c2b8d7}.live-save[data-sync=conflict],.live-save[data-sync=retrying]{color:#ffe0a1}
 .sync-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){.live-save:is([data-sync=saving],[data-sync=checking]) svg{animation:account-spin 1s linear infinite}}
 @media(max-width:600px){.shell>header .brand-group{grid-area:1/1;gap:5px}.shell>header .brand-group .brand{grid-area:auto}.brand-group #navigation-trigger{min-width:44px;height:44px}}

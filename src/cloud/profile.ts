@@ -3,6 +3,7 @@ import { solitaireHintsKey } from '../games/solitaire/settings';
 import { playTimeKey } from '../stats/playTime';
 import { statsKey } from '../lobby/playStats';
 import { accountKey, saveChanged } from './local';
+import { dailyProgressKey, mergeDailyProgress } from '../daily/progress';
 
 export const profileKey = 'profile-preferences';
 export const accessibilityKey = 'arcade:accessibility:v2';
@@ -10,7 +11,7 @@ export const overridesKey = 'arcade:game-overrides:v1';
 export const pinsKey = 'arcade:lobby:pins';
 const bestKey = 'arcade:snake:best';
 const preferenceKeys = [
-  accessibilityKey, overridesKey, pinsKey, 'arcade:lobby:layout', 'arcade:lobby:order',
+  dailyProgressKey, accessibilityKey, overridesKey, pinsKey, 'arcade:lobby:layout', 'arcade:lobby:order',
   'arcade.tictactoe.difficulty.v1', 'arcade:ultimate-ttt:level', 'arcade:snake:speed',
   'arcade:sudoku:check', 'arcade:sum-logic:auto', 'arcade:sum-logic:challenge', earlySpadeLeadsKey, solitaireHintsKey,
 ];
@@ -85,6 +86,7 @@ export function initializeProfile(uid: string) {
 
 export function mergeProfile(local: Profile, remote: Profile, baseline: Settings, firstSync: boolean): Profile {
   function mergeSetting(key: string, left: unknown, right: unknown, previous: unknown): unknown {
+    if (key === dailyProgressKey) return mergeDailyProgress(left, right);
     if (left === undefined) return right;
     if (right === undefined) return left;
     if (key === pinsKey && Array.isArray(left) && Array.isArray(right)) {

@@ -56,3 +56,7 @@
 #game-options summary:focus-visible,#game-options label:focus-within{outline:2px solid #ffe278;outline-offset:-2px}
 
 #game-options .game-menu-settings legend .account-spinner{display:inline-block;vertical-align:middle;margin-left:4px;width:10px;height:10px}
+
+#game-options .daily-action{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#game-options .daily-status{font-size:.72rem;font-weight:650;white-space:nowrap;min-width:5rem;text-align:right;color:#d2c3e9}
+#game-options .daily-status[data-daily-status="3"]{color:#b7ebc5}

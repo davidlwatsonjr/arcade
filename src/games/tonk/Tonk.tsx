@@ -40,7 +40,7 @@ export function Tonk({onBack}:{onBack:()=>void}){
  {canKnock&&<button className="tonk-knock" onClick={()=>{if(confirm('Knock with '+total(hand)+' points? The opponent wins double if their total is equal or lower.'))action(s=>s.turn===0?knock(s):s)}}>Knock ({total(hand)} points)</button>}</div>
  <p className="card-drop-hint">Drag stock/discard to your hand to draw. Drag a card to discard or select cards and drag to meld.</p>
  <div className="arc-message" aria-live="polite">{game.message}</div>
- {game.phase==='round-end'&&<GameAction result={game.phase==='round-end' ? game.winner===0?'You win!':game.winner===1?'Computer wins':'Draw' : null} victory={game.winner===0} detail={game.message} className="play arc-action" onClick={()=>action(nextRound)}>Next round</GameAction>}
+ {game.phase==='round-end'&&<GameAction key={game.round} result={game.phase==='round-end' ? game.winner===0?'You win!':game.winner===1?'Computer wins':'Draw' : null} victory={game.winner===0} detail={game.message} className="play arc-action" onClick={()=>action(nextRound)}>Next round</GameAction>}
  <div className="arc-score">Round {game.round} · Your wins {game.scores[0]} · Computer wins {game.scores[1]} · Stock {game.deck.length}</div>
  <GameAction className="arc-secondary" onClick={()=>{if(confirm('Reset Tonk match scores?')){setGame(fresh());setSelected([])}}}>Reset match</GameAction></main>
 }
