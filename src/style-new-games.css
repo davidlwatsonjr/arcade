@@ -4,8 +4,8 @@
 .bj-card{width:67px;height:92px;border-radius:8px;background:#fff8ff;color:#23172c;border:2px solid #e2d9ed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:800;font-size:30px;box-shadow:0 4px 8px #0005}
 .bj-card small{font-size:21px}.bj-card.bj-red{color:#cf3152}.bj-card.bj-back{background:repeating-linear-gradient(35deg,#4b2a87,#4b2a87 6px,#6d4bc0 7px,#6d4bc0 12px);color:#eee3ff}
 .bj-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:18px auto}
-.bj-actions button{border:1px solid #bb9df4;border-radius:10px;background:#50317d;padding:12px 17px;color:#fff;font-weight:700;min-width:55px}
-.bj-actions button:hover:not(:disabled){background:#7650b8}.bj-actions button:disabled{opacity:.35}
+.bj-actions button:where(:not(.play)){border:1px solid #bb9df4;border-radius:10px;background:#50317d;padding:12px 17px;color:#fff;font-weight:700;min-width:55px}
+.bj-actions button:hover:not(:disabled,.play){background:#7650b8}.bj-actions button:disabled{opacity:.35}
 .yh-dice{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:20px auto}
 .yh-dice button{border:2px solid #665487;border-radius:14px;padding:7px;background:#25243e;color:#e7d3ff;width:64px;min-height:91px}
 .yh-dice button.held{border-color:#d6b35d;background:#4b3b43}

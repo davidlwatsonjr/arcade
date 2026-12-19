@@ -120,3 +120,6 @@
 /* Keep feedback and the trailing score separate, without oversized vertical gaps. */
 .game-content .hm-tools { justify-content: center; flex-wrap: wrap; }
 .game-content .hidden-round-choices { margin-block: 12px 0; }
+
+/* Primary phase controls share the same treatment without adding space inside action rows. */
+.game-content :is(.ex-actions,.dom-actions,.bj-actions) button.play{margin:0;min-height:44px}

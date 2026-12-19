@@ -76,8 +76,8 @@ export function InvitationActions({match,user,online,busy=false,inline=false}:{m
       <div className="invitation-recovery">
         <p role="status" className="invitation-note">{!online?'Reconnect to retrieve your invitation.':current?.error??'Retrieving invitation…'}</p>
         {current?.error&&online&&<div className="invitation-buttons">
-          <button type="button" disabled={disabled} onClick={retry}>Try again</button>
-          {current.legacy&&<button type="button" className="play" disabled={disabled} onClick={replace}>Replace link</button>}
+          <button type="button" className="play" disabled={disabled} onClick={retry}>Try again</button>
+          {current.legacy&&<button type="button" disabled={disabled} onClick={replace}>Replace link</button>}
         </div>}
       </div>:<p className="invitation-note">The link is available in the browser that created the match.</p>}
     {!online?<p role="status" className="invitation-feedback">Offline — reconnect to share.</p>:<p role="status" className="invitation-feedback">{feedback}</p>}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import './custom-select.css';
+import {DisclosureChevron} from './DisclosureChevron';
 
 export interface DropdownOption {value:string; label:string; icon?:ReactNode}
 interface BaseProps {label:string; options:readonly DropdownOption[]; disabled?:boolean; className?:string}
@@ -69,7 +70,7 @@ export function CustomSelect(props:Props) {
       {currentIcon}
       <span className="custom-select__text"><span className="custom-select__label">{label}:</span>
         <span className="custom-select__value">{current}</span></span>
-      <span className={'custom-select__chevron'+(open?' is-open':'')} aria-hidden="true">⌄</span>
+      <DisclosureChevron/>
     </button>
     {open && <div className="custom-select__menu">
       <div id={id} role="listbox" aria-label={label} aria-multiselectable={multiple||undefined}
@@ -80,8 +81,9 @@ export function CustomSelect(props:Props) {
             tabIndex={focused===i?0:-1} aria-selected={checked}
             className={'custom-select__option'+(checked?' is-selected':'')}
             onFocus={()=>setFocused(i)} onClick={()=>choose(o.value)}>
-            <span className="custom-select__check" aria-hidden="true">{checked?'✓':''}</span>
-            {o.icon}<span>{o.label}</span>
+            {multiple&&<span className="custom-select__check" aria-hidden="true">{checked?'✓':''}</span>}
+            {o.icon}<span className="custom-select__option-label">{o.label}</span>
+            {!multiple&&<span className="custom-select__selected-mark" aria-hidden="true">{checked?'✓':''}</span>}
           </button>;
         })}
       </div>

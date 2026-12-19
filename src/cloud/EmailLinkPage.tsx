@@ -41,7 +41,7 @@ export default function EmailLinkPage({ url }: { url: string }) {
         <p>Confirm the address that received the link.</p>
         <label className="email-link-field">Email address <input type="email" autoComplete="email" required value={email}
           onChange={event => setEmail(event.target.value)} disabled={busy} /></label>
-        {' '}<button className="access-settings" disabled={busy}>{busy ? 'Working…' : 'Continue'}</button>
+        {' '}<button className="play" disabled={busy}>{busy ? 'Working…' : 'Continue'}</button>
         {feedback && <p role="alert">{feedback}</p>}
       </form> : <p>This sign-in link is invalid or missing. Request another link from Arcade.</p>}
     {complete ? <a href={destination} className="play">{destination==='/'?'Back to Arcade':'Return to game'}</a>

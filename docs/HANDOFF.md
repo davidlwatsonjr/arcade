@@ -262,4 +262,12 @@ Pinned, In Progress and Multiplayer matches now retain explicit disclosure choic
 
 Owner acceptance: on a signed-in lobby with populated personal sections, close each one, wait for background saves or match refreshes, reload, reopen a section, and reload again. Repeat in a second browser to confirm independent presentation choices. Confirm layout and sort still sync. Resume Milestone 1 item 3 and G15 signed-in invitation recovery after acceptance.
 
-Local validation: 251 unit and 150 browser tests passed, including signed-in delayed profile reconciliation, stale-tab profile writes, reloads, guest disclosure persistence and responsive checks. Production build, offline/32-route and release/update checks passed. Existing accessibility baseline findings remain.
+Local validation: 251 unit and 150 browser tests passed, including signed-in delayed profile reconciliation, stale-tab profile writes, reloads, guest disclosure persistence and responsive checks. Production build, offline/32-route and release/update checks passed. Existing accessibility baseline findings remain. The same regression failed on v0.18.1 at the stale profile write. Main df46205, Pages run 50499847935 succeeded; live v0.18.2 manifest/footer and guest collapse/reload verified.
+
+## December 19 — Picker and primary-action polish (0.18.3)
+
+The Play a friend dialog is compact, with aligned full-width game selector, listbox and centered primary Create match action. Single-select options use leading game icons and a trailing selected check instead of checkbox-like boxes; shared SVG chevrons rotate appropriately. Keyboard list navigation and mobile internal scrolling are retained. Generic modal and multiplayer rules no longer override primary styling, fixing match create/join, invite copy and Hangman Set word. Email link Continue, invitation retry, required Farkle roll/keep, Dominoes pass and Blackjack refill use the primary style. Strategic alternatives and utility actions remain neutral; legacy invite replacement still requires confirmation. No API change.
+
+Owner acceptance: G14–G16, check picker visual alignment, selection and primary buttons on phone/tablet/desktop, then Milestone 1 item 3 signed-in continuity.
+
+Local validation: 251 unit and 152 browser tests passed, including narrow/wide picker alignment, keyboard selection, scoped axe, primary action styling and all 32 game viewport checks. Production build, offline/32-route and release/update checks passed. Visual review of open picker at 360px and 1280px confirmed fit and hierarchy; physical-device owner acceptance and existing WCAG baseline findings remain open.

@@ -81,12 +81,14 @@ test('lobby multiplayer picker creates a match and the same stored link can be s
   const link=await dialog.getByLabel('Invite link').inputValue();
   expect(link).toContain('/games/reversi/#match='+id+'&invite='+token);
   await expect(page).toHaveURL(new RegExp('/games/reversi/#match='+id+'$'));
+  await expect(dialog.getByRole('button',{name:'Copy invite link'})).toHaveCSS('background-color','rgb(168, 134, 244)');
   await dialog.getByRole('button',{name:'Copy invite link'}).click();
   await expect(dialog.getByRole('button',{name:'Copied'})).toBeVisible();
   expect(await page.evaluate(()=>sessionStorage.getItem('copied'))).toBe(link);
   await dialog.getByRole('button',{name:'Close invitation'}).click();
   const inline=page.locator('.invitation-inline');
   await expect(inline.getByLabel('Invite link')).toHaveValue(link);
+  await expect(inline.getByRole('button',{name:'Copy invite link'})).toHaveCSS('background-color','rgb(168, 134, 244)');
   await inline.getByRole('button',{name:'Share link'}).click();
   expect(await page.evaluate(()=>sessionStorage.getItem('shared'))).toBe(link);
   await page.reload();
@@ -191,4 +193,43 @@ test('signed-in creator recovers the original invitation in fresh browsers and a
     await expect(second.locator('.invitation-inline').getByLabel('Invite link')).toHaveValue(link);
     expect(recoveries).toBeGreaterThanOrEqual(5);
   }finally{await Promise.all(contexts.map(context=>context.close()));}
+});
+
+test('Play a friend picker uses shared chevron, aligned options and primary action at narrow and wide sizes',async({page})=>{
+  await page.goto('/');
+  const cta=page.getByRole('button',{name:'Play a friend',exact:true});
+  await expect(cta).toBeEnabled();
+  const primary=await cta.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,weight:getComputedStyle(el).fontWeight}));
+  await cta.click();
+  const dialog=page.getByRole('dialog',{name:'Play a friend'});
+  const trigger=dialog.getByRole('button',{name:/Game:/});
+  const submit=dialog.getByRole('button',{name:'Create match'});
+  const chevron=trigger.locator('svg.disclosure-chevron');
+  await expect(chevron).toHaveCount(1);
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveCSS('cursor','not-allowed');
+  await dialog.getByLabel('Nickname').fill('Host');
+  await expect(submit).toBeEnabled();
+  await expect(submit).toHaveCSS('background-color',primary.background);
+  await expect(submit).toHaveCSS('color',primary.color);
+  await expect(submit).toHaveCSS('font-weight',primary.weight);
+  await expect(submit).toHaveCSS('justify-content','center');
+  for(const width of [320,768,1366]){
+    await page.setViewportSize({width,height:800});
+    await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded','true');
+    await expect(dialog.getByRole('option',{selected:true})).toHaveCount(1);
+    await expect(dialog.locator('.custom-select__check')).toHaveCount(0);
+    const a=(await trigger.boundingBox())!, b=(await dialog.locator('.custom-select__menu').boundingBox())!, c=(await submit.boundingBox())!;
+    expect(Math.abs(a.width-b.width)).toBeLessThan(2);
+    expect(Math.abs(a.width-c.width)).toBeLessThan(2);
+    expect(await dialog.evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual((await dialog.boundingBox())!.width+1);
+    expect((await new AxeBuilder({page}).include('#create-match-panel').analyze()).violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveAttribute('aria-expanded','false');
+    await expect(trigger).toBeFocused();
+  }
+  await dialog.getByRole('button',{name:'Close play a friend'}).click();
+  await cta.focus();
+  await expect(cta).toBeFocused();
 });

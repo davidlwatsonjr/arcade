@@ -35,7 +35,7 @@ test('a fresh browser asks for email before exchanging the action code', async (
   await page.goto('/auth/email-link/?mode=signIn&oobCode=fresh-profile&apiKey=local-test');
   await expect(page.getByLabel('Email address')).toHaveValue('');
   await expect(page).toHaveURL(/\/auth\/email-link\/$/);
-  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue' })).toHaveCSS('background-color','rgb(168, 134, 244)');
 });
 
 for (const width of [320, 1280]) {
