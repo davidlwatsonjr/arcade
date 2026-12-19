@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {EventEmitter} from 'node:events';
 import {matchHandler} from './server.mjs';
 import {reject} from './matches.mjs';
+import {invitationCrypto} from './invitations.mjs';
 
   const {DatabaseSync}=await import('node:sqlite');
   const db=new DatabaseSync(process.env.PILOT_DB??'pilot.sqlite');
@@ -13,5 +14,5 @@ import {reject} from './matches.mjs';
     create:m=>db.prepare('INSERT INTO matches VALUES(?,?)').run(m.id,JSON.stringify(m)),
     update:(id,change)=>{const m=change(get(id));db.prepare('UPDATE matches SET data=? WHERE id=?').run(JSON.stringify(m),id);events.emit(id,m);return m;}};
 
-createServer(matchHandler(store,process.env.PILOT_ORIGIN??'http://localhost:5173'))
+createServer(matchHandler(store,process.env.PILOT_ORIGIN??'http://localhost:5173',undefined,undefined,process.env.ARCADE_INVITE_KEY?invitationCrypto(process.env.ARCADE_INVITE_KEY):undefined))
   .listen(Number(process.env.PORT??8080),'127.0.0.1');

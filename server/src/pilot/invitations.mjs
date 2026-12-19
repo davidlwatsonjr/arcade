@@ -1,5 +1,5 @@
 import {createCipheriv,createDecipheriv,randomBytes,timingSafeEqual} from 'node:crypto';
-import {digest,invitationExpired,reject} from './matches.mjs';
+import {canReinvite,digest,invitationExpired,matchHost,recordMatchEvent,reject} from './matches.mjs';
 
 // Versioned authenticated encryption; bind ciphertext to the specific match and creator.
 export function invitationCrypto(keyHex) {
@@ -47,5 +47,36 @@ export function recoverInvitation(match,uid,request,crypto) {
     const token=randomBytes(24).toString('hex');
     match.invite=digest(token);match.invitationCipher=crypto.seal(match,token);
   }else reject(409,'The original link is not available here. Open the browser that created it, or replace the invitation link.');
+  return match;
+}
+
+// Separate authenticated-encryption domain from ordinary invitations. Bind
+// to the host, match and exact reserved seat; the digest authorizes the claim.
+const replacementEnvelope = match => ({
+  id:match.id+':guest-seat:'+match.replacement.seat,
+  seats:[matchHost(match)],invite:match.replacement.invite,
+  invitationCipher:match.replacement.cipher,
+});
+export function openReinvitation(match,crypto) {
+  return crypto.open(replacementEnvelope(match));
+}
+export function reinviteGuest(match,uid,request,crypto) {
+  if(!canReinvite(match,uid))reject(404,'Guest seat re-invitation unavailable.');
+  if(request.type==='recover'){
+    if(!match.replacement)reject(404,'No re-invitation is pending.');
+    if(Date.now()>=match.replacement.expires)reject(410,'This re-invitation expired. Create a new link.');
+    return match;
+  }
+  if(request.type!=='issue'||request.confirm!==true)reject(400,'Confirm that the guest seat will be reassigned.');
+  if(request.revision!==match.revision)reject(409,'Match changed. Review the latest board.');
+  const seat=2-match.seats.indexOf(uid), previous=match.replacement?.previous??match.seats[seat-1];
+  const token=randomBytes(24).toString('hex');
+  match.host=uid;
+  match.replacement={seat,previous,invite:digest(token),expires:Date.now()+48*60*60*1000};
+  match.replacement.cipher=crypto.seal(replacementEnvelope(match),token);
+  // Keep arrays and all gameplay state intact; null explicitly reserves the seat.
+  match.seats[seat-1]=null;
+  match.revision++;match.updated=Date.now();
+  recordMatchEvent(match,uid,'seat-invited');
   return match;
 }

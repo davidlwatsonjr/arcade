@@ -16,14 +16,14 @@ export function listMatches(matches, uid) {
   const ids = new Set(matches.map(match => match.id));
   return matches.filter(match => !match.hiddenFor?.includes(uid)).map(match => ({
     ...view(match, uid),
-    rematchStarted: match.outcome !== null && match.seats.length === 2 && ids.has(rematchId(match.id)),
+    rematchStarted: match.outcome !== null && match.seats.length === 2 && match.seats.every(Boolean) && ids.has(rematchId(match.id)),
   }));
 }
 export function newMatch(game, uid, name, invite) {
   if (!['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors'].includes(game)) reject(400,'Choose a supported game.');
   const width = game === 'reversi' ? 8 : game === 'connect-four' ? 7 : 3;
   return { id: randomUUID(), game, width, board: game === 'reversi' ? openingBoard() : Array(width === 7 ? 42 : 9).fill(0),
-    seats: [uid], names: [nickname(name)], invite: digest(invite), turn: game === 'rock-paper-scissors' ? 0 : 1, outcome: null,
+    host: uid, seats: [uid], names: [nickname(name)], invite: digest(invite), turn: game === 'rock-paper-scissors' ? 0 : 1, outcome: null,
     revision: 0, receipts: [], created: Date.now(), updated: Date.now() };
 }
 function nickname(value) {
@@ -35,14 +35,33 @@ export function recordMatchEvent(match, actor, type) {
   match.events = [...(match.events ?? []).slice(-15), event];
 }
 
+// New matches record their host independently of seat order. Legacy joined
+// matches retain the consumed invitation; rematches retain their creator event
+// while it is available. Never guess the host for ambiguous legacy rematches.
+export function matchHost(match) {
+  return match.host ?? (match.closedInvite || match.seats.length===1 ? match.seats[0]
+    : match.events?.find(event=>event.type==='rematch')?.actor);
+}
+export function canReinvite(match,uid) {
+  if (matchHost(match)!==uid || !match.seats.includes(uid) || match.seats.length!==2 ||
+      match.outcome!==null || Date.now()-match.updated>30*day ||
+      !['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors'].includes(match.game)) return false;
+  const other=match.seats[1-match.seats.indexOf(uid)];
+  return match.replacement ? other===null&&match.replacement.seat===2-match.seats.indexOf(uid)
+    : typeof other==='string'&&other.startsWith('guest-');
+}
+
 export function view(match, uid) {
   const seat = match.seats.indexOf(uid) + 1;
   if (!seat) reject(404,'Match unavailable.');
-  const {seats,invite,closedInvite,invitationCipher,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,...publicState} = match;
+  const {host,seats,invite,closedInvite,invitationCipher,replacement,seatTransfers,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,...publicState} = match;
   const notifications = (events ?? [])
     .filter(event => event.actor !== uid && event.revision > (readThrough?.[uid] ?? -1))
     .map(({ revision, type, at }) => ({ revision, type, at }));
-  return {...publicState, ...hiddenView(match, seat), seat, notifications};
+  return {...publicState, ...hiddenView(match, seat), seat, notifications,
+    canReinvite:canReinvite(match,uid),
+    ...(replacement?{replacementPending:{seat:replacement.seat,expires:replacement.expires}}:{}),
+    ...(seatTransfers?.length?{lastSeatTransfer:{seat:seatTransfers.at(-1).seat,at:seatTransfers.at(-1).at}}:{})};
 }
 export function change(m, uid, action) {
   const seat = m.seats.indexOf(uid) + 1;
@@ -58,6 +77,19 @@ export function change(m, uid, action) {
   }
   let event;
   if (action.type === 'join') {
+    if (m.replacement && typeof action.invite==='string' && digest(action.invite)===m.replacement.invite) {
+      if(seat)reject(409,'You already have a seat in this match.');
+      if(m.outcome!==null||m.seats[m.replacement.seat-1]!==null)reject(404,'Invitation unavailable.');
+      if(Date.now()>=m.replacement.expires)reject(410,'This re-invitation expired. Ask the host for a new one.');
+      const name=nickname(action.name), replacement=m.replacement;
+      m.seats[replacement.seat-1]=uid; m.names[replacement.seat-1]=name;
+      m.seatTransfers=[...(m.seatTransfers??[]).slice(-14),{seat:replacement.seat,previous:replacement.previous,next:uid,at:Date.now()}];
+      m.readThrough={...m.readThrough,[uid]:m.revision};
+      m.hiddenFor=(m.hiddenFor??[]).filter(identity=>identity!==uid);
+      delete m.replacement;
+      m.revision++;m.updated=Date.now();recordMatchEvent(m,uid,'seat-rejoined');
+      return m;
+    }
     if (seat) return m;
     // Only disclose a reason to someone with the actual invitation.
     const supplied = typeof action.invite === 'string' && digest(action.invite);
@@ -82,11 +114,12 @@ export function change(m, uid, action) {
     if (action.type === 'remove') {
       if (m.outcome === null) {
         if (action.confirmActive !== true) reject(409, 'Confirm that you want to end this match.');
-        m.outcome = m.seats.length === 1 ? 'cancelled' : 3 - seat;
+        m.outcome = m.seats.length === 1 || m.replacement ? 'cancelled' : 3 - seat;
+        delete m.replacement;
         if (m.invite) m.closedInvite = m.invite;
         m.invite = null; delete m.invitationCipher;
         m.updated = Date.now();
-        if (m.seats.length === 2) {
+        if (m.seats.every(Boolean) && m.seats.length === 2) {
           m.finishReason = 'resigned';
           event = 'resigned';
         }
@@ -99,15 +132,17 @@ export function change(m, uid, action) {
     }
     if (m.outcome !== null || Date.now()-m.updated > 30*day) reject(409,'This match has ended.');
     if (action.type === 'resign') {
-      m.outcome = m.seats.length === 1 ? 'cancelled' : 3-seat;
+      m.outcome = m.seats.length === 1 || m.replacement ? 'cancelled' : 3-seat;
+      delete m.replacement;
       if (m.invite) { m.closedInvite = m.invite; m.invite = null; delete m.invitationCipher; }
-      if (m.seats.length === 2) {
+      if (m.seats.every(Boolean) && m.seats.length === 2) {
         m.finishReason = 'resigned';
         event = 'resigned';
       }
     }
     else {
-      if (action.type !== 'move' || m.seats.length !== 2 || (m.turn !== 0 && seat !== m.turn)) reject(409,'Wait for your turn.');
+      if (m.replacement) reject(409,'Wait for the re-invited guest to join.');
+      if (action.type !== 'move' || m.seats.length !== 2 || !m.seats.every(Boolean) || (m.turn !== 0 && seat !== m.turn)) reject(409,'Wait for your turn.');
       if (m.game === 'hangman' || m.game === 'rock-paper-scissors') {
         if (!playHiddenRound(m, seat, action.target)) reject(409, 'That move is unavailable.');
       } else if (m.game === 'reversi') {
