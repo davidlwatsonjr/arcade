@@ -21,7 +21,7 @@ test('lobby screensaver waits for inactivity and wakes without activating the lo
   await expect(screensaver).toBeHidden();
   await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeHidden();
   await settings.click();
-  await page.getByLabel('Screensaver after 3 minutes (includes game reminders)').uncheck();
+  await page.getByLabel('Screensaver & reminders').uncheck();
   await page.reload();
   await expect(settings).toBeVisible();
   await page.clock.fastForward(180_000);

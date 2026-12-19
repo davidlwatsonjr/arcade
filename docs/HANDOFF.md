@@ -204,3 +204,9 @@ All 32 solo result continuations remain in Game actions while their board shortc
 Acceptance: check both action surfaces after View game on each game, restart or continue without losing cumulative records, and verify multiplayer rematch and invitation availability offline/online. Physical-device acceptance remains open for Milestone 1.
 
 Local validation: 238 unit tests, 136 browser/accessibility tests (all 32 completed solo games, all five online games, Wordle cancellation/acceptance and rematch creation/opening), production-configured build, offline/32-route verification and release/update checks passed. The release browser check passed on retry after a transient local Chromium timeout. Existing accessibility baseline findings remain; production deployment and physical-device acceptance are separate gates.
+
+## December 19 — default accessible sizing (0.17.4)
+
+Removed Larger text and Larger controls from Appearance and made their typography and touch-target rules default, ignoring legacy saved values. System reduced-motion behavior remains honored. Simplified Appearance labels and removed redundant introductory text; the screensaver setting still controls the game reminders. Verify responsive text reflow, touch targets, compact settings and account/guest preference compatibility.
+
+Local validation: 239 unit tests, 136 full-suite browser tests plus the new focused Appearance regression, production build, offline verification (32 routes), and release/update checks passed. Reviewed Settings at 320, 360 and 768px. Existing WCAG findings and actual-device acceptance remain separate.

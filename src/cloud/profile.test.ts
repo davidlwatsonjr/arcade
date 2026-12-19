@@ -18,20 +18,20 @@ describe('profile sync', () => {
   });
 
   it('keeps separate preference changes and preserves pin additions and removals', () => {
-    const previous = { [pinsKey]: ['chess'], [accessibilityKey]: { contrast: false, largeText: false } };
-    const local = { settings: { [pinsKey]: [], [accessibilityKey]: { contrast: true, largeText: false } }, devices: {}, best: 0 };
-    const remote = { settings: { [pinsKey]: ['chess', 'spades'], [accessibilityKey]: { contrast: false, largeText: true } }, devices: {}, best: 0 };
+    const previous = { [pinsKey]: ['chess'], [accessibilityKey]: { contrast: false, screensaver: false } };
+    const local = { settings: { [pinsKey]: [], [accessibilityKey]: { contrast: true, screensaver: false } }, devices: {}, best: 0 };
+    const remote = { settings: { [pinsKey]: ['chess', 'spades'], [accessibilityKey]: { contrast: false, screensaver: true } }, devices: {}, best: 0 };
     expect(mergeProfile(local, remote, previous, false).settings).toEqual({
-      [pinsKey]: ['spades'], [accessibilityKey]: { contrast: true, largeText: true },
+      [pinsKey]: ['spades'], [accessibilityKey]: { contrast: true, screensaver: true },
     });
   });
 
   it('keeps existing account settings while bringing in local-only settings and pins', () => {
     const layout = 'arcade:lobby:layout';
-    const local = { settings: { [layout]: 'list', [pinsKey]: ['chess'], [accessibilityKey]: { largeText: true } }, devices: {}, best: 0 };
+    const local = { settings: { [layout]: 'list', [pinsKey]: ['chess'], [accessibilityKey]: { screensaver: true } }, devices: {}, best: 0 };
     const remote = { settings: { [layout]: 'grid', [pinsKey]: ['spades'] }, devices: {}, best: 0 };
     expect(mergeProfile(local, remote, local.settings, true).settings).toEqual({
-      [layout]: 'grid', [pinsKey]: ['chess', 'spades'], [accessibilityKey]: { largeText: true },
+      [layout]: 'grid', [pinsKey]: ['chess', 'spades'], [accessibilityKey]: { screensaver: true },
     });
   });
 });

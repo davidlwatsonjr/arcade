@@ -11,7 +11,7 @@ export function useAccessibility(account: string | null) {
   const changed=Object.entries(next).filter(([key, setting])=>setting!==value[key as keyof Preferences]);
   if(changed.length) setStored(current=>({...current,...Object.fromEntries(changed)}));
  };
- useEffect(()=>{const root=document.documentElement;root.classList.toggle('accessible-colors',value.palette==='friendly');root.classList.toggle('mono-colors',value.palette==='mono');root.classList.toggle('high-contrast',value.contrast);root.classList.toggle('large-text',value.largeText);root.classList.toggle('large-targets',value.largeTargets);root.classList.toggle('reduce-motion',value.motion==='reduced');root.classList.toggle('hide-timers',!value.timers);root.dataset.gameSpeed=value.speed;root.dataset.announcements=String(value.announcements);},[value]);
+ useEffect(()=>{const root=document.documentElement;root.classList.toggle('accessible-colors',value.palette==='friendly');root.classList.toggle('mono-colors',value.palette==='mono');root.classList.toggle('high-contrast',value.contrast);root.classList.toggle('reduce-motion',value.motion==='reduced');root.classList.toggle('hide-timers',!value.timers);root.dataset.gameSpeed=value.speed;root.dataset.announcements=String(value.announcements);},[value]);
  return [value,setValue] as const}
 import { Modal } from '../components/Modal';
 type SettingsTab='appearance'|'gameplay';
@@ -22,13 +22,11 @@ export function AccessibilitySettings({value,onChange,onClose,notifications,pend
  return <Modal id="access-panel" title="Settings" closeLabel="Close settings" onClose={onClose}>
   <div className="settings-tabs" role="tablist" aria-label="Settings categories">{tabs.map(([key,label])=><button id={'settings-tab-'+key} type="button" key={key} role="tab" aria-selected={tab===key} aria-controls="settings-tabpanel" tabIndex={tab===key?0:-1} onClick={()=>setTab(key)} onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const index=tabs.findIndex(([t])=>t===tab),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;setTab(tabs[next][0]);document.getElementById('settings-tab-'+tabs[next][0])?.focus()}}>{label}</button>)}</div>
   <div id="settings-tabpanel" role="tabpanel" aria-labelledby={'settings-tab-'+tab} className="settings-dialog-body" tabIndex={0}>
-  {tab==='appearance'&&<><p>Choose how Arcade looks.</p><fieldset disabled={pending} aria-busy={pending||undefined}><legend>Appearance</legend>
-  <CustomSelect label="Color palette" value={value.palette} onChange={next=>change('palette',next as Preferences['palette'])} options={[{value:'standard',label:'Standard'},{value:'friendly',label:'Color-vision friendly'},{value:'mono',label:'Monochrome'}]}/>
+  {tab==='appearance'&&<><fieldset className="appearance-settings" disabled={pending} aria-busy={pending||undefined}><legend className="sr-only">Appearance</legend>
+  <CustomSelect className="appearance-palette" label="Palette" value={value.palette} onChange={next=>change('palette',next as Preferences['palette'])} options={[{value:'standard',label:'Standard'},{value:'friendly',label:'Color-vision friendly'},{value:'mono',label:'Monochrome'}]}/>
   <label><input type="checkbox" checked={value.contrast} onChange={e=>change('contrast',e.target.checked)}/> High contrast</label>
-  <label><input type="checkbox" checked={value.largeText} onChange={e=>change('largeText',e.target.checked)}/> Larger text</label>
-  <label><input type="checkbox" checked={value.largeTargets} onChange={e=>change('largeTargets',e.target.checked)}/> Larger controls</label>
-  <label><input type="checkbox" checked={value.motion==='reduced'} onChange={e=>change('motion',e.target.checked?'reduced':'system')}/> Reduce motion (system preference always respected)</label>
-  <label><input type="checkbox" checked={value.screensaver} onChange={e=>change('screensaver',e.target.checked)}/> Screensaver after 3 minutes (includes game reminders)</label>
+  <label><input type="checkbox" checked={value.motion==='reduced'} onChange={e=>change('motion',e.target.checked?'reduced':'system')}/> Reduce motion</label>
+  <label><input type="checkbox" title="Screensaver after 3 minutes; also controls game reminders" checked={value.screensaver} onChange={e=>change('screensaver',e.target.checked)}/> Screensaver &amp; reminders</label>
   </fieldset><button type="button" disabled={pending} onClick={()=>onChange(defaults)}>Restore defaults</button></>}
   {tab==='gameplay'&&<><p>Preferences shared by all games.</p><fieldset disabled={pending} aria-busy={pending||undefined}><legend>Gameplay</legend>
   <label><input type="checkbox" checked={value.announcements} onChange={e=>change('announcements',e.target.checked)}/> Additional game announcements</label>

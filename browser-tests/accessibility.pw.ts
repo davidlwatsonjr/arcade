@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';import AxeBuilder from '@axe-core/playwright';import {mkdir,writeFile,readFile} from 'node:fs/promises';
 const catalog: {name:string;slug:string}[] = JSON.parse(await readFile(new URL('../src/game-catalog.json',import.meta.url),'utf8'));
-test('lobby keyboard navigation and persistent preferences',async({page})=>{await page.goto('/');await page.getByRole('link',{name:'Skip to main content'}).waitFor({state:'attached'});await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to main content'})).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#main-content')).toBeFocused();await page.getByRole('button',{name:'Settings'}).click();await expect(page.getByRole('heading',{name:'Settings',exact:true})).toBeFocused();await page.getByRole('button',{name:/Color palette:/}).click();await page.getByRole('option',{name:'Color-vision friendly'}).click();await page.getByLabel('Larger controls').check();await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();await page.reload();await expect(page.locator('html')).toHaveClass(/accessible-colors/);await expect(page.locator('html')).toHaveClass(/large-targets/)});
+test('lobby keyboard navigation and persistent preferences',async({page})=>{await page.goto('/');await page.getByRole('link',{name:'Skip to main content'}).waitFor({state:'attached'});await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to main content'})).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#main-content')).toBeFocused();await page.getByRole('button',{name:'Settings'}).click();await expect(page.getByRole('heading',{name:'Settings',exact:true})).toBeFocused();await page.getByRole('button',{name:/Palette:/}).click();await page.getByRole('option',{name:'Color-vision friendly'}).click();await expect(page.getByLabel('Larger controls')).toHaveCount(0);await expect(page.getByLabel('Larger text')).toHaveCount(0);await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();await page.reload();await expect(page.locator('html')).toHaveClass(/accessible-colors/);await expect(page.locator('.pin-game').first()).toHaveCSS('min-width','44px')});
 
 test('game tile opens directly while pin remains an independent control',async({page})=>{
  await page.goto('/');
@@ -183,4 +183,30 @@ test('shared header opens instructions and sign-in on the lobby and game pages',
     await account.getByRole('button', { name: 'Close sign-in' }).click();
     await expect(signIn).toBeFocused();
   }
+});
+
+test('Appearance has compact labels and default sizing despite legacy preferences',async({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await page.addInitScript(()=>localStorage.setItem('arcade:accessibility:v2',JSON.stringify({palette:'friendly',largeText:false,largeTargets:false})));
+  await page.goto('/');
+  await expect(page.locator('.card-content p').first()).toHaveCSS('font-size','18.4px');
+  await expect(page.locator('.pin-game').first()).toHaveCSS('min-width','44px');
+  await page.getByRole('button',{name:'Settings'}).click();
+  const appearance=page.locator('.appearance-settings');
+  await expect(appearance.getByRole('checkbox')).toHaveCount(3);
+  for(const label of ['High contrast','Reduce motion','Screensaver & reminders']){
+    const control=appearance.getByLabel(label,{exact:true});
+    await expect(control).toBeVisible();
+    const row=await control.locator('..').boundingBox();
+    expect(row!.height).toBeGreaterThanOrEqual(44);
+    expect(row!.height).toBeLessThanOrEqual(48);
+  }
+  await expect(appearance.locator('.custom-select__value')).toHaveText('Color-vision friendly');
+  expect(await appearance.locator('.custom-select__text').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await expect(appearance.locator('.custom-select__value')).toBeVisible();
+  await appearance.getByLabel('Reduce motion').check();
+  await expect(page.locator('html')).toHaveClass(/reduce-motion/);
+  await page.getByRole('button',{name:'Restore defaults'}).click();
+  await expect(appearance.getByLabel('Reduce motion')).not.toBeChecked();
+  await expect(page.locator('.card-content p').first()).toHaveCSS('font-size','18.4px');
 });
