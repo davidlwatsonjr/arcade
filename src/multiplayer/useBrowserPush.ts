@@ -41,6 +41,7 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
   const currentOwner = useRef(owner);
   currentOwner.current = owner;
   const operation = useRef(false);
+  const workerChecked = useRef(false);
   const [binding, setBinding] = useState(readBinding);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -95,6 +96,15 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
       if (!previous) return;
       if (previous.owner !== owner || Notification.permission !== 'granted') void update(false, false);
       else if (Date.now() - previous.checked >= recheck) void update(true, false);
+      else if (!workerChecked.current) {
+        // The push worker has its own scope; normal Arcade page navigations
+        // do not necessarily refresh it. Check once per page without rotating tokens.
+        workerChecked.current = true;
+        const scope = new URL('/push-notifications/', location.origin).href;
+        void navigator.serviceWorker.getRegistration(scope).then(registration => {
+          if (registration?.scope === scope) return registration.update();
+        }).catch(() => undefined);
+      }
     }
     reconcile();
     window.addEventListener('focus', reconcile);

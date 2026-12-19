@@ -271,3 +271,13 @@ The Play a friend dialog is compact, with aligned full-width game selector, list
 Owner acceptance: G14–G16, check picker visual alignment, selection and primary buttons on phone/tablet/desktop, then Milestone 1 item 3 signed-in continuity.
 
 Local validation: 251 unit and 152 browser tests passed, including narrow/wide picker alignment, keyboard selection, scoped axe, primary action styling and all 32 game viewport checks. Production build, offline/32-route and release/update checks passed. Visual review of open picker at 360px and 1280px confirmed fit and hierarchy; physical-device owner acceptance and existing WCAG baseline findings remain open.
+
+## December 19 — Growing picker and Android notification badge (0.18.4)
+
+Play a friend retains viewport-relative top/bottom clearance as the supported catalog grows. The list shrinks and scrolls independently, keeps nickname/Create match reachable, and permits body scrolling on exceptionally short screens. New 96px transparent monochrome cabinet badge is generated and precached alongside the existing full-color icon, passed as the push notification badge, and verified during build. Existing opted-in browsers check their dedicated push registration for updates without rotating tokens. Match links and privacy remain unchanged; no API deployment needed.
+
+Owner acceptance: G14, test expanded picker in portrait and short landscape; G16 and G15 remain open. Reopen or update Arcade on Android, then receive a new background match notification and verify the small arcade cabinet badge and correct match deep link. Browser/Android may choose its own fallback icon; real-device appearance is not verified locally.
+
+Design discussion only: combine active/pending multiplayer and solo saves into In Progress cards, keep individual matches keyed by match ID, show turn/opponent/unread and pending invitation share, reserve game-level pins, and keep My matches as management/history rather than duplicating active cards. Confirm before changing the lobby and sidebar. Next: Milestone 1 item 3.
+
+Local validation: 253 unit and 154 browser tests passed, including 40-option picker stress tests and opted-in push registration refresh. Production-configured build, offline/32-route and release/update checks passed. Checked the cabinet badge transparency and monochrome pixels. Existing accessibility baseline findings and real-device acceptance remain open.

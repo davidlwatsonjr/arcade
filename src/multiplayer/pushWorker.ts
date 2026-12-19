@@ -2,20 +2,12 @@
 import { initializeApp } from 'firebase/app';
 import { getMessaging, onBackgroundMessage } from 'firebase/messaging/sw';
 import { firebaseConfig } from '../cloud/config';
+import { matchNotification, matchNotificationUrl } from './pushNotification';
 
 const worker = globalThis as unknown as ServiceWorkerGlobalScope;
 
-function matchUrl(value: unknown) {
-  if (typeof value !== 'string') return null;
-  const url = URL.parse(value, worker.location.origin);
-  if (!url || url.origin !== worker.location.origin || url.search ||
-    !/^\/games\/(tic-tac-toe|connect-four|reversi|hangman|rock-paper-scissors)\/$/.test(url.pathname) ||
-    !/^#match=[0-9a-f-]{36}$/.test(url.hash)) return null;
-  return url;
-}
-
 worker.addEventListener('notificationclick', event => {
-  const url = matchUrl(event.notification.data);
+  const url = matchNotificationUrl(event.notification.data, worker.location.origin);
   if (!url) return;
   event.stopImmediatePropagation();
   event.notification.close();
@@ -29,11 +21,6 @@ worker.addEventListener('notificationclick', event => {
 
 const messaging = getMessaging(initializeApp(firebaseConfig));
 onBackgroundMessage(messaging, async payload => {
-  const url = matchUrl(payload.data?.url);
-  if (url) await worker.registration.showNotification('Arcade', {
-    body: 'There’s an update in one of your matches.',
-    icon: '/icon-192.png',
-    tag: 'arcade-' + url.hash.slice('#match='.length),
-    data: url.href,
-  });
+  const options = matchNotification(payload.data?.url, worker.location.origin);
+  if (options) await worker.registration.showNotification('Arcade', options);
 });

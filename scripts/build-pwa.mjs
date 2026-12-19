@@ -18,8 +18,32 @@ if(rounded(x,y,size*.24,size*.65,size*.76,size*.75,size*.025))color=[103,53,173,
 if((u-.38)**2+(v-.69)**2<.035**2)color=[241,146,207,255];
 if((u-.59)**2+(v-.69)**2<.021**2||(u-.65)**2+(v-.69)**2<.021**2)color=[198,183,255,255];
 for(let c=0;c<4;c++)raw[p+c]=color[c]}
-const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
+return png(size,raw)}
+function png(size,raw){const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
 return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',deflateSync(raw)),chunk('IEND',Buffer.alloc(0))])}
+// A simplified arcade cabinet from the app icon: Android uses the alpha mask
+// as a small monochrome status-bar badge, not the full-color launcher image.
+function notificationBadge(size=96){
+ const raw=Buffer.alloc(size*(size*4+1));
+ function silhouette(x,y){
+   const halfWidth=y<.17?.22:y<.59?.25:y<.72?.32:.29;
+   const body=y>=.10&&y<=.90&&Math.abs(x-.5)<=halfWidth;
+   const screen=y>=.25&&y<=.53&&x>=.31&&x<=.69;
+   const stick=(x-.38)**2+(y-.66)**2<.055**2;
+   const button=(x-.61)**2+(y-.66)**2<.043**2;
+   const base=y>=.79&&y<=.83&&x>=.37&&x<=.63;
+   return body&&!screen&&!stick&&!button&&!base;
+ }
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   let covered=0;
+   for(let sy=0;sy<4;sy++)for(let sx=0;sx<4;sx++)
+     if(silhouette((x+(sx+.5)/4)/size,(y+(sy+.5)/4)/size))covered++;
+   const p=y*(size*4+1)+1+x*4;
+   raw[p]=raw[p+1]=raw[p+2]=255;raw[p+3]=Math.round(255*covered/16);
+ }
+ return png(size,raw);
+}
+await writeFile(join(output,'notification-badge.png'),notificationBadge());
 await Promise.all([[192,'icon-192.png'],[512,'icon-512.png'],[180,'apple-touch-icon.png']].map(async([size,file])=>writeFile(join(output,file),icon(size))));
 const walk=async dir=>{const names=await readdir(dir,{withFileTypes:true});const result=[];for(const item of names){const full=join(dir,item.name);if(item.isDirectory())result.push(...await walk(full));else result.push(full)}return result};
 const paths=(await walk(output)).filter(p=>!p.endsWith('/sw.js')&&!p.endsWith('/CNAME')).sort();

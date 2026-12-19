@@ -233,3 +233,55 @@ test('Play a friend picker uses shared chevron, aligned options and primary acti
   await cta.focus();
   await expect(cta).toBeFocused();
 });
+
+test('game picker scrolls an expanded future catalog within the viewport without obscuring create match',async({page})=>{
+  await page.setViewportSize({width:360,height:640});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Play a friend',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Play a friend'});
+  const trigger=dialog.getByRole('button',{name:/Game:/});
+  const submit=dialog.getByRole('button',{name:'Create match'});
+  await dialog.getByLabel('Nickname').fill('Host');
+  await trigger.click();
+  const list=dialog.getByRole('listbox',{name:'Game'});
+  // Grow the real layout's listbox to represent a future larger catalog;
+  // current keyboard navigation is separately exercised on React's actual options.
+  await list.evaluate(el=>{
+    const original=el.querySelector('button')!;
+    for(let i=0;i<35;i++){
+      const row=original.cloneNode(true) as HTMLButtonElement;
+      row.querySelector('.custom-select__option-label')!.textContent='Future multiplayer game '+(i+1);
+      row.setAttribute('aria-selected','false');row.tabIndex=-1;
+      row.classList.remove('is-selected');el.append(row);
+    }
+  });
+  for(const [width,height] of [[360,640],[320,480],[768,500],[1366,768]]){
+    await page.setViewportSize({width,height});
+    const bounds=(await dialog.boundingBox())!,action=(await submit.boundingBox())!,options=(await list.boundingBox())!;
+    expect(bounds.y).toBeGreaterThanOrEqual(11);
+    expect(bounds.y+bounds.height).toBeLessThanOrEqual(height-11);
+    expect(action.y+action.height).toBeLessThanOrEqual(bounds.y+bounds.height);
+    expect(options.height).toBeGreaterThanOrEqual(44);
+    expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+    await list.evaluate(el=>{el.scrollTop=el.scrollHeight});
+    await expect.poll(()=>list.evaluate(el=>Math.abs(el.scrollHeight-el.clientHeight-el.scrollTop))).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize({width:640,height:360});
+  await submit.scrollIntoViewIfNeeded();
+  const short=(await dialog.boundingBox())!,action=(await submit.boundingBox())!;
+  expect(short.y).toBeGreaterThanOrEqual(11);
+  expect(short.y+short.height).toBeLessThanOrEqual(349);
+  expect(action.y+action.height).toBeLessThanOrEqual(short.y+short.height);
+  await page.reload();
+  await page.setViewportSize({width:360,height:480});
+  await page.getByRole('button',{name:'Play a friend',exact:true}).click();
+  await trigger.click();
+  await expect(dialog.getByRole('option',{selected:true})).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(dialog.getByRole('option').first()).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(dialog.getByRole('option').last()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(trigger).toHaveAttribute('aria-expanded','false');
+  await expect(trigger).toBeFocused();
+});

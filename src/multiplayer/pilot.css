@@ -97,13 +97,19 @@
 .nav-match-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px}
 #navigation-panel .nav-match-row .invitation-share-icon{min-width:44px;min-height:44px;justify-content:center;padding:6px;color:#dac6ff}
 #navigation-panel .nav-match-row:not(:has(.invitation-share-icon)){grid-template-columns:minmax(0,1fr)}
-#create-match-panel{max-width:480px;height:auto}
-.create-match-form{display:grid;align-content:start;gap:14px}
-.settings-layer .create-match-form .custom-select{max-width:none}
-.create-match-form .custom-select__trigger{min-height:58px}
+/* Let the option list absorb height changes; keep the form actions reachable.
+   At exceptionally short heights the existing dialog body can also scroll. */
+.settings-layer:has(#create-match-panel){padding-block:clamp(12px,3vh,24px);padding-block:clamp(12px,3dvh,24px)}
+#create-match-panel{max-width:480px;height:auto;max-height:100%;max-height:calc(100dvh - 2 * clamp(12px,3dvh,24px))}
+.create-match-form{display:flex;flex-direction:column;gap:14px}
+.create-match-form>:not(.custom-select){flex:none}
+.settings-layer .create-match-form .custom-select{display:flex;flex-direction:column;flex:0 1 auto;min-height:44px;max-width:none}
+.create-match-form .custom-select:has(.custom-select__menu){min-height:120px}
+.create-match-form .custom-select__trigger{flex:none;min-height:58px}
 .create-match-form .custom-select__value{font-size:1rem}
 .create-match-form .custom-select__label{font-size:.78rem}
-.settings-layer .create-match-form .custom-select__menu{position:static;margin-top:6px;width:100%;max-width:none;box-shadow:none}
-.create-match-form .custom-select__option{min-height:44px}
+.settings-layer .create-match-form .custom-select__menu{position:static;margin-top:6px;width:100%;max-width:none;box-shadow:none;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.create-match-form .custom-select__options{min-height:0;max-height:min(42vh,310px);max-height:min(42dvh,310px);overscroll-behavior:contain;scrollbar-width:thin}
+.create-match-form .custom-select__option{flex:none;min-height:44px}
 .create-match-form .nav-game-icon{width:34px;height:34px;border-radius:8px;font-size:20px;margin:0;flex:none}
 .create-match-form .create-match-submit{margin:0;width:100%;min-height:48px;font-size:1rem}
