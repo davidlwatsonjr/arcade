@@ -227,3 +227,9 @@ After the final label/glyph changes, 49 affected browser tests passed (including
 Wordle retains its existing on-screen Enter key and adds a primary Submit guess button after keyboard feedback, in the same position as the reviewed New word continuation. Both use the existing guess handler; the primary button stays disabled until the input is a valid five-letter dictionary word and disappears on completion. No new game or save rules.
 
 The board height reserves space for the additional primary action on short displays without moving or resizing the keyboard. Local validation: 243 unit tests; production build, offline/32-route verification and update-release check; 49 related result/daily/viewport checks plus both Wordle submission tests after correcting their sign-in readiness setup. Reviewed phone layout at 320 and 360px. The exact commit receives the full CI gate.
+
+## December 19 — Wordle answer variety (0.17.7)
+
+The accepted-guess dictionary was already over 14,000 words, but playable answers numbered only 83. Expanded the curated answer pool to 1,577 recognizable five-letter words, independent of the accepted-guess dictionary. Random puzzles retain encountered answers in their game save, including the current answer from an older save; they cycle only after exhausting the pool, avoiding an immediate boundary repeat. Historical random encounters before this update cannot be reconstructed. Daily schedules through December 19 stay unchanged; from December 20 UTC the expanded pool follows a fixed deterministic shuffled cycle. Preserve historical daily schedules when changing the pool in a future release. No API changes; the full history fits the existing 64 KiB save limit.
+
+Local validation: 247 unit tests, eight focused Wordle/daily browser tests (including persistent repeat prevention), production build, offline/32-route and release/update checks passed (the latter on retry). Full CI and physical-device acceptance remain separate.

@@ -49,7 +49,7 @@ All 32 games have optional solo guidance (off by default), accessible from the g
 
 - **Sum Logic** — number-selection puzzles with five board sizes, unique-solution validation, extra region targets on Mensa and Ridiculous, tap/drag marking, undo/redo, hints, optional three-life mode, daily UTC puzzles and local saves. Difficulty is initially size-based.
 
-- **Wordle** — five-letter guessing, six attempts, duplicate-aware letter feedback, keyboard Enter and a primary valid-guess submission button, expanded MIT-licensed dictionary of 14,855 five-letter guesses plus legacy words, random and daily games.
+- **Wordle** — five-letter guessing, six attempts, duplicate-aware letter feedback, keyboard Enter and a primary valid-guess submission button, expanded MIT-licensed dictionary of 14,855 five-letter guesses plus legacy words, 1,577 curated answers, random and daily games.
 - **Spider Solitaire** — one, two and four suits, legal stack movement, stock dealing, eight completed runs, drag/tap and undo.
 - **FreeCell Solitaire** — four free cells, eight columns, four foundations, capacity-limited supermoves, drag/tap and undo.
 
@@ -90,7 +90,7 @@ Every game has a real static route at `/games/<slug>/` with an individual title,
 Card games support always-enabled pointer-based drag and drop as well as tap/click and keyboard controls. Drag legal cards to the target areas shown in each game; the rules engine still validates each move.
 
 
-The lobby supports persistent grid/list layouts, alphabetical/category ordering, pinned favorites, and an In Progress section based on unfinished saved games. Favorites and in-progress games also remain in All Games. The Wordle answer pool is kept separate from its larger accepted-guess dictionary to preserve daily puzzle consistency. Dictionary attribution is in `src/games/wordle/DICTIONARY-LICENSE.txt`. Daily Wordle uses a date hash of the bundled 83-answer pool (answers may repeat over time); Sudoku and Sum Logic generate unique-solution puzzles from versioned UTC date and difficulty seeds. All three work offline, roll over at 00:00 UTC, and show the latest daily status in the game menu, even after switching to a random puzzle. Signed-in status merges across devices.
+The lobby supports persistent grid/list layouts, alphabetical/category ordering, pinned favorites, and an In Progress section based on unfinished saved games. Favorites and in-progress games also remain in All Games. The Wordle answer pool is kept separate from its larger accepted-guess dictionary to preserve daily puzzle consistency. Dictionary attribution is in `src/games/wordle/DICTIONARY-LICENSE.txt`. Random Wordle avoids repeats in the saved answer history until the 1,577-answer pool is exhausted (and avoids an immediate repeat at the cycle boundary). Daily Wordle retains the legacy schedule through December 19, 2026 and uses a deterministic shuffled cycle of all 1,577 answers from December 20; Sudoku and Sum Logic generate unique-solution puzzles from versioned UTC date and difficulty seeds. All three work offline, roll over at 00:00 UTC, and show the latest daily status in the game menu, even after switching to a random puzzle. Signed-in status merges across devices.
 
 - **Ultimate Tic-Tac-Toe** — nine-board strategy against an offline AI; move-directed mini-boards, wins/draws, and difficulty settings. No online multiplayer.
 - **Snake** — offline reflex game with mobile swipe/on-screen and keyboard controls, adjustable speed, pause and local best score. No multiplayer.

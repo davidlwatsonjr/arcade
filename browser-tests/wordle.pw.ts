@@ -43,3 +43,27 @@ for(const [width,height] of [[360,640],[768,1024]]) {
     await expect(page.locator('.arc-score')).toContainText('Wins 1');
   });
 }
+
+test('Wordle tracks distinct random answers across menu restarts and reload',async({page})=>{
+  const key='arcade:wordle:v1';
+  await page.addInitScript(key=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({answer:'APPLE',guesses:[],input:'',daily:null,wins:4,losses:2}));
+  },key);
+  await page.goto('/games/wordle/');
+  await page.waitForFunction(()=>!document.querySelector('[data-solo-game]')?.hasAttribute('inert'));
+  const played=['APPLE'];
+  for(let i=0;i<10;i++){
+    if(i===5){
+      await page.reload();
+      await page.waitForFunction(()=>!document.querySelector('[data-solo-game]')?.hasAttribute('inert'));
+    }
+    await page.getByRole('button',{name:'Game menu'}).click();
+    await page.locator('#game-options').getByRole('button',{name:'New word',exact:true}).click();
+    await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).answer,key)).not.toBe(played.at(-1));
+    const state=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key);
+    expect(played).not.toContain(state.answer);
+    played.push(state.answer);
+    expect(state.seenAnswers).toEqual(played);
+    expect([state.wins,state.losses]).toEqual([4,2]);
+  }
+});
