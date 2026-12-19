@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import './custom-select.css';
 
-export interface DropdownOption {value:string; label:string}
+export interface DropdownOption {value:string; label:string; icon?:ReactNode}
 interface BaseProps {label:string; options:readonly DropdownOption[]; disabled?:boolean; className?:string}
 type Props = BaseProps & (
   {multiple:true; value:readonly string[]; onChange:(next:string[])=>void; allLabel?:string} |
@@ -23,7 +23,8 @@ export function CustomSelect(props:Props) {
   const current=multiple
     ? (allSelected ? allLabel : options.filter(o=>selected.includes(o.value)).map(o=>o.label).join(' + '))
     : options.find(o=>o.value===selected[0])?.label || options[0]?.label || '';
-  const choices=multiple ? [{value:'__all__',label:allLabel},...options] : [...options];
+  const currentIcon=!multiple?options.find(o=>o.value===selected[0])?.icon:undefined;
+  const choices:DropdownOption[]=multiple ? [{value:'__all__',label:allLabel},...options] : [...options];
   useEffect(()=>{
     function outside(e:MouseEvent){if(root.current && !root.current.contains(e.target as Node))setOpen(false);}
     document.addEventListener('mousedown',outside);
@@ -65,6 +66,7 @@ export function CustomSelect(props:Props) {
     <button ref={trigger} type="button" className="custom-select__trigger" disabled={disabled}
       aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
       onClick={()=>setOpen(v=>!v)}>
+      {currentIcon}
       <span className="custom-select__text"><span className="custom-select__label">{label}:</span>
         <span className="custom-select__value">{current}</span></span>
       <span className={'custom-select__chevron'+(open?' is-open':'')} aria-hidden="true">⌄</span>
@@ -79,7 +81,7 @@ export function CustomSelect(props:Props) {
             className={'custom-select__option'+(checked?' is-selected':'')}
             onFocus={()=>setFocused(i)} onClick={()=>choose(o.value)}>
             <span className="custom-select__check" aria-hidden="true">{checked?'✓':''}</span>
-            <span>{o.label}</span>
+            {o.icon}<span>{o.label}</span>
           </button>;
         })}
       </div>

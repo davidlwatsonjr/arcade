@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { requestMatches, titles, type Match } from './client';
+import {ShareInvitationButton} from './Invitation';
 import { findRematches, groupMatches, matchStatus, needsMove } from './matchPresentation';
 
 const formatActivity = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export function MatchList({ matches, onOpen, onRemoved, user, online=true }: {
+export function MatchList({ matches, onOpen, onRemoved, user, online=true, onShare }: {
   matches: readonly Match[];
   onOpen?: (id: string) => void;
   onRemoved?: (id: string) => void;
   user: User | null;
   online?: boolean;
+  onShare?:(match:Match,trigger:HTMLElement)=>void;
 }) {
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   const [removing, setRemoving] = useState<string>();
@@ -74,11 +76,14 @@ export function MatchList({ matches, onOpen, onRemoved, user, online=true }: {
         {onOpen
           ? <button type="button" className="match-list-card" disabled={!online} onClick={() => onOpen(match.id)}>{content}</button>
           : <a className="match-list-card" href={online?'/games/' + match.game + '/#match=' + match.id:undefined} role="link" aria-disabled={!online||undefined}>{content}</a>}
+        <div className="match-list-actions">
+        {onShare&&<ShareInvitationButton match={match} online={online} onShare={onShare}/>}
         <button type="button" className="access-settings match-list-remove" disabled={!online||removing !== undefined} title={!online?"Offline — reconnect to remove matches":undefined}
           aria-label={'Remove ' + (titles[match.game] ?? match.game) + (opponent ? ' match with ' + opponent : ' invitation')}
           onClick={() => void remove(match)}>
           {removing === match.id ? 'Removing…' : 'Remove'}
         </button>
+        </div>
       </li>;
     })}</ul>;
   }

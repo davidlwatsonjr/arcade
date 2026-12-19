@@ -64,7 +64,7 @@ test('game-specific preferences live only in the current game menu',async({page}
  await page.getByRole('button',{name:'Game menu'}).click();
  await expect(page.getByRole('checkbox',{name:'Allow leading unbroken spades'})).toBeVisible();
  await expect(page.getByRole('checkbox',{name:/dragging/i})).toHaveCount(0);
- await expect(page.locator('#game-options summary').filter({hasText:'Computer pacing:'})).toBeVisible();
+ await expect(page.locator('#game-options summary').filter({hasText:'Computer pacing:'})).toHaveCount(0);
 });
 
 test('Most Played sorts by launch counts and keeps pinned games in All Games',async({page})=>{
@@ -103,14 +103,14 @@ test('Settings overlay stays within viewport, scrolls internally, and switches t
 test('mobile game menu settings and nested choices fit the viewport',async({browser})=>{
  const page=await browser.newPage({viewport:{width:320,height:620},isMobile:true,hasTouch:true});
  try{
-  await page.goto('/games/spades/');
+  await page.goto('/games/tic-tac-toe/');
   await page.getByRole('button',{name:'Game menu'}).click();
-  await page.locator('#game-options summary').filter({hasText:'Computer pacing:'}).click();
+  await page.locator('#game-options summary').filter({hasText:'Difficulty:'}).click();
   const bounds=await page.locator('#game-options').boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(320);
-  await page.getByRole('radio',{name:'Fast'}).check();
-  await expect(page.getByRole('radio',{name:'Fast'})).toBeChecked();
+  await page.getByRole('radio',{name:'Hard'}).check();
+  await expect(page.getByRole('radio',{name:'Hard'})).toBeChecked();
  }finally{await page.close()}
 });
 

@@ -8,10 +8,11 @@ import type { User } from 'firebase/auth';
 import './pilot.css';
 import { legal } from '../games/reversi/engine';
 
-import { MatchRequestError, requestMatches, titles, unavailable, type Match } from './client';
+import { MatchRequestError, requestMatches, createMatch, titles, unavailable, type Match } from './client';
 
 import { MatchList } from './MatchList';
 import { matchStatus, needsMove, rematchId } from './matchPresentation';
+import {InvitationActions,isPendingInvitation} from './Invitation';
 import { useReadNotifications } from './MatchNotifications';
 
 export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElement|null;user:User|null;game:string;onMatch:(active:boolean)=>void}){
@@ -19,8 +20,7 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   const [nickname,setNickname]=useState(()=>localStorage.getItem('arcade:match-name')??'');
   const name=user ? (user.displayName?.trim() || 'Player').slice(0,32) : nickname.trim();
   const [askName,setAskName]=useState(false);
-  const [sharing,setSharing]=useState(false);
-  const [copied,setCopied]=useState(false);
+  const [sharing,setSharing]=useState(initial.get('share')==='1');
   const [showList,setShowList]=useState(false);
   const [loaded,setLoaded]=useState(false);
   const [matches,setMatches]=useState<Match[]>([]);
@@ -40,7 +40,6 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     requestMatches(user,path,body,revision,signal),[user]);
   useReadNotifications(user, m, online);
   const open = useCallback((next: string) => {
-    setCopied(false);
     setSharing(false);
     setShowList(false);
     select(next);
@@ -114,11 +113,10 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   async function act(type:string,target?:number|string){
     if(busy||!navigator.onLine)return;setBusy(true);setError('');
     try{
-      if(!user)localStorage.setItem('arcade:match-name',name);
+      if(!user&&type!=='create')localStorage.setItem('arcade:match-name',name);
       let next:Match;
       if(type==='create'){
-        next=await request('',{name,game});
-        localStorage.setItem('arcade:invite:'+next.id,next.invite!);
+        next=await createMatch(user,game,name);
       }else{
         const signature=JSON.stringify([id,m?.revision,type,target]);
         if(retry.current?.signature!==signature)retry.current={signature,actionId:crypto.randomUUID()};
@@ -131,8 +129,6 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     }catch(e){setError(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
     finally{setBusy(false);}
   }
-  const token=m&&localStorage.getItem('arcade:invite:'+m.id);
-  const link=m&&token?location.origin+location.pathname+'#match='+m.id+'&invite='+token:'';
   function start(){
     if(!name){setAskName(true);return;}
     void act(invite?'join':'create');
@@ -141,7 +137,14 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   const discBoard = reversi && m ? m.board.map(cell => cell === 2 ? -1 : cell) : [];
   const legalCells = reversi && m ? new Set(legal(discBoard, m.turn === 1 ? 1 : -1)) : new Set<number>();
 const lastPlacement = useLastPlacement(m?.board ?? [], id);
-  const pending = m && m.names.length===1 && m.outcome===null;
+  const pending = Boolean(m&&isPendingInvitation(m));
+  useEffect(()=>{
+    const params=new URLSearchParams(location.hash.slice(1));
+    if(m&&params.get('share')==='1'){
+      params.delete('share');
+      history.replaceState(null,'',location.pathname+'#'+params.toString());
+    }
+  },[m]);
   const close = () => {
     if (busy) return;
     setShowList(false);
@@ -150,10 +153,6 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     if (invite) open('');
     document.getElementById('game-menu')?.focus({preventScroll:true});
   };
-  async function copyLink() {
-    try { await navigator.clipboard.writeText(link);setCopied(true); }
-    catch {setError('Select and copy the invite link above.');}
-  }
   const canRematch = m && m.outcome !== null && m.names.length === 2;
   const rematchLabel = successor?.previous === id ? 'Open rematch' : 'Rematch';
   const continueMatch = () => {
@@ -167,7 +166,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       ? (m && online && !busy && !error && needsMove(m) ? 'ready' : 'waiting') : undefined}>
     {menuHost && createPortal(<>
       {!id && <button disabled={!online||busy} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
-      {pending && <button disabled={!online||busy} onClick={()=>setSharing(true)}>Share invitation</button>}
+      {pending && <button disabled={!online||busy} title={!online?"Offline — reconnect to share invitations":undefined} onClick={()=>setSharing(true)}>Share invitation</button>}
       {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{open('');setShowList(true);setLoaded(false);}}>My matches</button>}
       {canRematch && <button disabled={!online||busy}
         title={!online?"Offline — reconnect to start or open a rematch":undefined}
@@ -183,26 +182,19 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       closeLabel="Close invitation" onClose={close}>
       <div className="settings-dialog-body">
         <strong>{titles[game]}</strong>
-        {sharing && pending ? <>
-          {link ? <>
-            <p>Send this private link to one friend. It expires 48 hours after creation.</p>
-            <label>Invite link<input readOnly value={link} onFocus={e=>e.target.select()} /></label>
-            <button className="play" onClick={copyLink}>{copied?'Copied':'Copy invite link'}</button>
-            {typeof navigator.share==='function' && <button className="access-settings" onClick={()=>void navigator.share({title:titles[game],url:link})
-              .catch(e=>{if(e.name!=='AbortError')setError('Use Copy invite link instead.');})}>Share link</button>}
-          </> : <p>Open this invitation in the browser that created it to copy its link, or create a new match.</p>}
-        </> : <form onSubmit={event=>{event.preventDefault();start();}}>
+        {sharing && pending && m ? <InvitationActions key={m.id} match={m} online={online} busy={busy}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
           <p>{invite?'Take the open seat and start playing.':'Create a private match, then send your friend the link.'}</p>
           {user ? <p>Playing as <strong>{name}</strong></p> : <label>Nickname
             <input maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} />
           </label>}
           <button className="play" disabled={!online||busy||!name}>{busy?'Connecting…':invite?'Join match':'Create match'}</button>
         </form>}
-        {!online ? <p role="alert">Reconnect to continue.</p> : error && <p role="alert">{error}</p>}
+        {!online && !(sharing&&pending) ? <p role="alert">Reconnect to continue.</p> : error && <p role="alert">{error}</p>}
       </div>
     </Modal>}
     {!inviting && !showList && (!online&&id?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
-    {m?<section><h2 className="match-players">{m.names.join(' vs ')}</h2>
+    {m?<section inert={inviting||showList}><h2 className="match-players">{m.names.join(' vs ')}</h2>
+      {pending&&<InvitationActions key={m.id} match={m} online={online} busy={busy} inline/>}
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
       {m.game === 'hangman' ? (m.word ? <GuessBoard word={m.word} guesses={m.guesses ?? []}
         disabled={!online || busy || m.outcome !== null || m.turn !== m.seat}
@@ -220,8 +212,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>}
-      {pending && <button className="play arc-action" disabled={!online||busy} onClick={()=>setSharing(true)}>Share invitation</button>}
-      <div className="arc-message" role="status">{matchStatus(m)}</div>
+      {!pending&&<div className="arc-message" role="status">{matchStatus(m)}</div>}
       {canRematch && (
         <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
           victory={m.outcome === m.seat} disabled={!online || busy}
@@ -237,7 +228,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
         {error && <p role="alert">{error}</p>}
         {loaded&&matches.length===0&&<p>No matches yet.</p>}
         {!online?<p role="status">Offline — reconnect to see matches.</p>:!loaded && !error && <p role="status">Loading matches…</p>}
-        {loaded && <MatchList matches={matches} user={user} onOpen={open} online={online} />}
+        {loaded && <MatchList matches={matches} user={user} onOpen={open} online={online} onShare={match=>{open(match.id);setSharing(true)}} />}
       </section>
     </Modal>}
   </section>;

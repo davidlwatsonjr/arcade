@@ -1,16 +1,14 @@
 import {createContext, useContext, useId, useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
-import {overridesKey, readProfileSetting, subscribeProfile, writeProfileSetting} from '../cloud/profile';
+import {readProfileSetting, subscribeProfile, writeProfileSetting} from '../cloud/profile';
 import {earlySpadeLeadsKey} from '../games/spades/settings';
 import {solitaireHintsKey} from '../games/solitaire/settings';
 import {SaveBlocked} from '../cloud/local';
 import {DisclosureChevron} from '../components/DisclosureChevron';
 
 const choices=[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}];
-type GameSettingsValue='slow'|'normal'|'fast'|'default';
 const names:Record<string,string>={'tic-tac-toe':'arcade.tictactoe.difficulty.v1','ultimate-tic-tac-toe':'arcade:ultimate-ttt:level','snake':'arcade:snake:speed','sudoku':'arcade:sudoku:check','sum-logic':'arcade:sum-logic:auto','sum-logic-challenge':'arcade:sum-logic:challenge'};
-const computerGames=new Set(['spades','tonk','dominoes','chess','checkers','backgammon','chinese-checkers','hearts','blackjack','uno','go-fish','gin-rummy','euchre','cribbage','battleship','mancala','farkle','reversi']);
-export type GameOverrides=Record<string,{speed?:GameSettingsValue,learning?:boolean}>;
+export type GameOverrides=Record<string,{learning?:boolean}>;
 function saved<T>(key:string,fallback:T):T{try{const raw=readProfileSetting(key);return raw===null?fallback:JSON.parse(raw) as T}catch{return fallback}}
 function updateSaved(key:string,value:unknown){writeProfileSetting(key,value,undefined)}
 type Choice<T extends string | number>={value:T;label:string};
@@ -36,9 +34,7 @@ function Check({label,checked,onChange}:{label:string;checked:boolean;onChange:(
  return <label className="game-setting-check"><input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)}/>{label}</label>;
 }
 export function GameSettings({slug,host,disabled,learning,setLearning}:{slug:string;host:(el:HTMLDivElement|null)=>void;disabled:boolean;learning:boolean;setLearning:(value:boolean)=>void}){
- useSyncExternalStore(subscribeProfile, () => JSON.stringify([...Object.values(names), overridesKey, earlySpadeLeadsKey, solitaireHintsKey].map(key => readProfileSetting(key))));
- const current=saved<GameOverrides>(overridesKey,{})?.[slug]??{};
- const setOverride=(patch:Partial<GameOverrides[string]>)=>writeProfileSetting<GameOverrides>(overridesKey,all=>({...all,[slug]:{...all[slug],...patch}}),{});
+ useSyncExternalStore(subscribeProfile, () => JSON.stringify([...Object.values(names), earlySpadeLeadsKey, solitaireHintsKey].map(key => readProfileSetting(key))));
  const check=(key:string,label:string,fallback:boolean)=> <Check label={label} checked={saved(key,fallback)} onChange={v=>updateSaved(key,v)}/>;
  return <div className="game-menu-settings-group"><fieldset className="game-menu-settings" disabled={disabled} aria-busy={disabled||undefined} title={disabled?"Checking account settings…":undefined}>
   <legend>Settings {disabled&&<span className="account-spinner" aria-hidden="true"/>}</legend>
@@ -51,7 +47,5 @@ export function GameSettings({slug,host,disabled,learning,setLearning}:{slug:str
   {slug==='sum-logic'&&<>{check(names[slug],'Auto-erase completed lines',false)}{check(names['sum-logic-challenge'],'Three-life challenge',false)}</>}
   {slug==='spades'&&check(earlySpadeLeadsKey,'Allow leading unbroken spades',false)}
   {slug==='solitaire'&&check(solitaireHintsKey,'Enable hints',false)}
-  {computerGames.has(slug)&&<SettingChoice label="Computer pacing" value={current.speed||'default'} onChange={v=>setOverride({speed:v})}
-    options={[{value:'default',label:'Use general setting'},{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>}
  </fieldset></div>;
 }

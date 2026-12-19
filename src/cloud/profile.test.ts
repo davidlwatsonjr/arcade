@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessibilityKey, mergeProfile, overridesKey, pinsKey, readProfile } from './profile';
+import { accessibilityKey, mergeProfile, overridesKey, pinsKey, lobbySectionsKey, lastMultiplayerGameKey, readProfile } from './profile';
 import { statsKey } from '../lobby/playStats';
 import { solitaireHintsKey } from '../games/solitaire/settings';
 
@@ -48,4 +48,12 @@ it('merges learning per game independently of other overrides',()=>{
   const b=profile({[overridesKey]:{chess:{learning:false,speed:'slow'},spades:{learning:true}}});
   const result=mergeProfile(a,b,base,false);
   expect(readProfile(JSON.stringify(result)).settings[overridesKey]).toEqual({chess:{learning:true,speed:'slow'},spades:{learning:true}});
+});
+
+it('syncs independent lobby disclosure preferences and the last selected multiplayer game',()=>{
+ const profile=(settings:Record<string,unknown>)=>readProfile(JSON.stringify({settings,devices:{},best:0}));
+ const base={[lobbySectionsKey]:{pinned:true,'in-progress':true},[lastMultiplayerGameKey]:'reversi'};
+ const local=profile({...base,[lobbySectionsKey]:{pinned:false,'in-progress':true}});
+ const remote=profile({...base,[lobbySectionsKey]:{pinned:true,'in-progress':false},[lastMultiplayerGameKey]:'hangman'});
+ expect(mergeProfile(local,remote,base,false).settings).toEqual({[lobbySectionsKey]:{pinned:false,'in-progress':false},[lastMultiplayerGameKey]:'hangman'});
 });

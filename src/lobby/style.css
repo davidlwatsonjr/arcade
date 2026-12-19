@@ -54,3 +54,9 @@
 .lobby-toolbar button{min-height:44px}
 #main-content>.hero h1 em{display:inline-block}
 .lobby .lobby-disclosable{margin-top:10px}
+
+.lobby-catalog-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 12px}
+.lobby-catalog-heading .lobby-group-title{margin:0;min-width:0}
+.lobby-catalog-heading .lobby-play-friend{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;margin:0;white-space:nowrap;font-size:.92rem}
+.lobby-play-friend svg{width:20px;height:20px;flex:none}
+@media(max-width:360px){.lobby-catalog-heading{gap:6px}.lobby-catalog-heading .lobby-play-friend{padding:7px 10px;font-size:.84rem}.lobby-play-friend svg{width:18px;height:18px}}

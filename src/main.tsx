@@ -24,6 +24,9 @@ import { GameHelp } from './components/GameHelp';
 import { cloudSavesEnabled, emailLinkEnabled, matchApiUrl } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
 import LobbyMatches from './multiplayer/LobbyMatches';
+import {CreateMatchDialog} from './multiplayer/CreateMatchDialog';
+import {InvitationDialog} from './multiplayer/Invitation';
+import {hasMatchIdentity,type Match} from './multiplayer/client';
 import { ArcadeScreensaver } from './components/ArcadeScreensaver';
 import { recordGameLaunch, statsKey, type PlayCounts } from './lobby/playStats';
 import { GameTile } from './lobby/GameTile';
@@ -203,14 +206,35 @@ function App() {
   const [panel, setPanel] = useState<Panel | null>(
     !activeGame && window.location.hash === '#sign-in' ? 'account' : null,
   );
-  const [lobbyMatchesOpen,setLobbyMatchesOpen]=useState(!activeGame && location.hash==='#multiplayer-matches');
+  const [creatingMatch,setCreatingMatch]=useState(false);
+  const [shareTarget,setShareTarget]=useState<{id:string;account:string|null}>();
+  const shareTrigger=React.useRef<HTMLElement|null>(null);
   const [navMatchesOpen,setNavMatchesOpen]=useState(false);
   const catalogState=useLobbyCatalog(games, account, !activeGame || panel==='navigation');
+  const [directMatchesOpen,setDirectMatchesOpen]=useState(!activeGame&&location.hash==='#multiplayer-matches');
+  const lobbyMatchesOpen=directMatchesOpen||(catalogState.sectionOpen['multiplayer-matches']??true);
+  const setLobbyMatchesOpen=(open:boolean)=>{if(!profilePending){setDirectMatchesOpen(false);catalogState.setSectionOpen(old=>({...old,'multiplayer-matches':open}));}};
   const matchesAvailable=Boolean(matchApiUrl && online && !checkingSession);
   const accountUnavailable=checkingSession || !online && !user;
   const headerAccountLabel = !online ? "Offline" : checkingSession ? "Checking sign-in status" : accountLabel;
-  const directory=useMatchDirectory(user??null, matchesAvailable && (!activeGame || (panel==='navigation' && navMatchesOpen)),
-    lobbyMatchesOpen || (panel==='navigation' && navMatchesOpen));
+  const browsingMatches=panel==='navigation'&&navMatchesOpen;
+  const sharingMatch=shareTarget?.account===account&&Boolean(shareTarget);
+  const directory=useMatchDirectory(user??null, matchesAvailable && ((!activeGame&&hasMatchIdentity(user??null))||browsingMatches||sharingMatch),
+    (!activeGame&&lobbyMatchesOpen)||browsingMatches||sharingMatch);
+  function shareInvitation(match:Match,trigger:HTMLElement){
+    if(!matchesAvailable)return;
+    shareTrigger.current=trigger;
+    setPanel(null);
+    setNavMatchesOpen(false);
+    setShareTarget({id:match.id,account});
+  }
+  function closeInvitation(){
+    setShareTarget(undefined);
+    requestAnimationFrame(()=>{
+      const trigger=shareTrigger.current;
+      (trigger?.isConnected?trigger:document.getElementById('navigation-trigger'))?.focus({preventScroll:true});
+    });
+  }
   const navOrigin=React.useRef(false);
   const headerRef=React.useRef<HTMLElement>(null);
   React.useLayoutEffect(() => {
@@ -262,7 +286,10 @@ function App() {
         </div>
       </header>
       {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={next=>{setNavMatchesOpen(false);setPanel(next)}} online={online} signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError}
-        catalog={catalogState} showMatches={Boolean(matchApiUrl)} matchesOpen={navMatchesOpen} setMatchesOpen={setNavMatchesOpen} directory={directory} checkingSession={checkingSession} profilePending={profilePending} />}
+        catalog={catalogState} showMatches={Boolean(matchApiUrl)} matchesOpen={navMatchesOpen} setMatchesOpen={setNavMatchesOpen} directory={directory} checkingSession={checkingSession} profilePending={profilePending} onShare={shareInvitation} />}
+      {creatingMatch&&!checkingSession&&<CreateMatchDialog key={account??'guest'} games={games} user={user??null} online={online}
+        initialGame={catalogState.lastMultiplayerGame} onCreated={game=>{if(!profilePending)catalogState.setLastMultiplayerGame(game)}} onClose={()=>{setCreatingMatch(false);document.getElementById('play-friend-trigger')?.focus({preventScroll:true})}}/>}
+      {sharingMatch&&!checkingSession&&<InvitationDialog match={directory.matches?.find(match=>match.id===shareTarget?.id)} online={online} onClose={closeInvitation}/>}
       {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" onClose={closePanel}><Statistics games={games} signedIn={!!user} pending={profilePending}/></Modal>}
       {panel === 'help' && (
         <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" onClose={closePanel}>
@@ -311,7 +338,9 @@ function App() {
             <h1>Pick a game. <em>Make your move.</em></h1>
             <p>Classic favorites, computer opponents, and friendly competition.</p>
           </section>
-          <Lobby catalog={catalogState} checkingSession={profilePending} multiplayer={matchApiUrl && <LobbyMatches key={account ?? 'guest'} user={user ?? null} open={lobbyMatchesOpen} setOpen={setLobbyMatchesOpen} directory={directory} online={online} checking={checkingSession} />}/>
+          <Lobby catalog={catalogState} checkingSession={profilePending} playFriend={matchApiUrl&&<button id="play-friend-trigger" type="button" className="play lobby-play-friend"
+            aria-haspopup="dialog" aria-expanded={creatingMatch} disabled={!matchesAvailable||profilePending}
+            title={!online?'Offline — reconnect to play multiplayer':profilePending?'Checking account settings…':undefined} onClick={()=>setCreatingMatch(true)}><NavigationIcon name="players"/>Play a friend</button>} multiplayer={matchApiUrl && <LobbyMatches key={account ?? 'guest'} user={user ?? null} open={lobbyMatchesOpen} setOpen={setLobbyMatchesOpen} directory={directory} online={online} checking={profilePending} onShare={shareInvitation} />}/>
         </main>
       )}
       {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}

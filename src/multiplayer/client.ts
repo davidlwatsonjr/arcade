@@ -58,3 +58,12 @@ async function requestPilot(user: User | null, path: string, body?: object, revi
   if (!response.ok) throw new MatchRequestError(data.error === 'not_found' ? unavailable : data.error, response.status);
   return data;
 }
+
+// The server returns the private token only when creating the match; never put it
+// in a synced profile or match list. Subsequent sharing uses the original browser.
+export async function createMatch(user:User|null,game:string,name:string):Promise<Match>{
+  if(!user)localStorage.setItem('arcade:match-name',name);
+  const match:Match=await requestMatches(user,'',{game,name});
+  if(match.invite)localStorage.setItem('arcade:invite:'+match.id,match.invite);
+  return match;
+}

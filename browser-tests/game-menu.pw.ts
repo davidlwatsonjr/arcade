@@ -160,12 +160,13 @@ test('offline controls retain their slots, disable network actions, and keep loc
   await expect(nav.getByRole('button',{name:'Sign In'})).toBeEnabled();
   await page.keyboard.press('Escape');
   await page.goto('/');
-  const matches=page.getByRole('button',{name:'Multiplayer matches',exact:true});
-  await expect(matches).toBeEnabled();
-  const box=await matches.boundingBox();
+  const cta=page.getByRole('button',{name:'Play a friend',exact:true});
+  await expect(cta).toBeEnabled();
+  await expect(page.getByRole('region',{name:'Multiplayer matches'})).toHaveCount(0);
+  const box=await cta.boundingBox();
   await context.setOffline(true);
-  await expect(matches).toBeDisabled();
-  expect(await matches.boundingBox()).toEqual(box);
+  await expect(cta).toBeDisabled();
+  expect(await cta.boundingBox()).toEqual(box);
   await context.setOffline(false);
 });
 

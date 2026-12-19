@@ -1,6 +1,6 @@
 import {useCallback, useState, useSyncExternalStore} from 'react';
 import {gameStorageKey, saveChanged, saveRestored} from '../cloud/local';
-import {pinsKey} from '../cloud/profile';
+import {pinsKey,lobbySectionsKey,lastMultiplayerGameKey} from '../cloud/profile';
 import {useProfileState} from '../hooks/useProfileState';
 import {multiplayerGames} from '../multiplayer/games';
 import {organize, togglePin, type Game, type Layout, type Order} from './organize';
@@ -20,6 +20,8 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
   const [query, setQuery] = useState('');
   const [layout, setLayout] = useProfileState<Layout>('arcade:lobby:layout', 'grid', account);
   const [order, setOrder] = useProfileState<Order>('arcade:lobby:order', 'alphabetical', account);
+  const [sectionOpen, setSectionOpen] = useProfileState<Record<string,boolean>>(lobbySectionsKey, {}, account);
+  const [lastMultiplayerGame, setLastMultiplayerGame] = useProfileState(lastMultiplayerGameKey, 'tic-tac-toe', account);
   const [savedCounts] = useProfileState(statsKey, {}, account);
   const [pins, setPins] = useProfileState<string[]>(pinsKey, [], account);
   const readProgress = useCallback(() => visible ? inProgressSlugs({
@@ -38,6 +40,6 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
   });
   const filters = ['All', ...Array.from(new Set(games.map(game => game.category))).sort(), 'Multiplayer'];
   return {games, groups, pins, pin: (slug: string) => setPins(old => togglePin(old, slug)),
-    filter, setFilter, filters, query, setQuery, layout, setLayout, order, setOrder};
+    filter, setFilter, filters, query, setQuery, layout, setLayout, order, setOrder, sectionOpen, setSectionOpen, lastMultiplayerGame, setLastMultiplayerGame};
 }
 export type LobbyCatalog = ReturnType<typeof useLobbyCatalog>;

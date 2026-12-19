@@ -2,6 +2,8 @@ import {useState, type MouseEvent, type ReactNode} from 'react';
 import type {LobbyCatalog} from '../lobby/useLobbyCatalog';
 import type {Game} from '../lobby/organize';
 import type {MatchDirectory} from '../multiplayer/useMatchDirectory';
+import {ShareInvitationButton} from '../multiplayer/Invitation';
+import type {Match} from '../multiplayer/client';
 import {groupMatches, matchStatus} from '../multiplayer/matchPresentation';
 import {Modal} from './Modal';
 import type {LiveStatus} from '../cloud/live';
@@ -79,7 +81,7 @@ function GameLinks({games, catalog, go, empty}:{games:Game[];catalog:LobbyCatalo
  })}</ul>;
 }
 
-function MatchLinks({directory,catalog,go,online}:{directory:MatchDirectory;catalog:LobbyCatalog;go:Navigate;online:boolean}){
+function MatchLinks({directory,catalog,go,online,onShare}:{directory:MatchDirectory;catalog:LobbyCatalog;go:Navigate;online:boolean;onShare:(match:Match,trigger:HTMLElement)=>void}){
  const {matches,error}=directory;
  const grouped=groupMatches(matches??[]);
  return <>
@@ -95,22 +97,22 @@ function MatchLinks({directory,catalog,go,online}:{directory:MatchDirectory;cata
          const href='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
          const opponent=match.names[match.seat===1?1:0];
          const unread=match.notifications?.length??0;
-         return <li key={match.id}><a href={online?href:undefined} role="link" aria-disabled={!online||undefined} tabIndex={online?undefined:-1} onClick={event=>{if(online)go(event,href);else event.preventDefault()}}>
+         return <li key={match.id} className="nav-match-row"><a href={online?href:undefined} role="link" aria-disabled={!online||undefined} tabIndex={online?undefined:-1} onClick={event=>{if(online)go(event,href);else event.preventDefault()}}>
            <GameIcon game={game} index={catalog.games.indexOf(game)}/>
            <span className="nav-match-text"><span>{game.name}</span>
              <span className="nav-match-detail">{opponent?'vs '+opponent:'Waiting for a player'}</span>
              <span className="nav-match-status" data-turn={label==='Your turn'}>{matchStatus(match)}{unread>0?' · '+unread+' unread':''}</span>
            </span>
-         </a></li>;
+         </a><ShareInvitationButton match={match} online={online} onShare={onShare}/></li>;
        })}</ul>
      </div>
    ))}
  </>;
 }
 
-export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,matchesOpen,setMatchesOpen,directory,checkingSession,profilePending}:{
+export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,matchesOpen,setMatchesOpen,directory,checkingSession,profilePending,onShare}:{
  onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean;catalog:LobbyCatalog;showMatches:boolean;
- matchesOpen:boolean;setMatchesOpen:(open:boolean)=>void;directory:MatchDirectory;checkingSession:boolean;profilePending:boolean;
+ matchesOpen:boolean;setMatchesOpen:(open:boolean)=>void;directory:MatchDirectory;checkingSession:boolean;profilePending:boolean;onShare:(match:Match,trigger:HTMLElement)=>void;
 }&ProfileAppearance){
  const [expanded,setExpanded]=useState<string[]>([]);
  const lobby=!location.pathname.replace(/\/index\.html$|\/$/g,'');
@@ -167,7 +169,7 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
        })}
        {showMatches&&<Disclosure id="nav-matches" icon="players" label="Multiplayer Matches" count={!checkingSession?directory.matches?.length:undefined} disabled={!online||checkingSession} reason={!online?"Offline — reconnect to see matches":checkingSession?"Checking sign-in status…":undefined}
          open={matchesOpen} onToggle={()=>setMatchesOpen(!matchesOpen)}>
-         <MatchLinks directory={directory} catalog={catalog} go={go} online={online&&!checkingSession}/>
+         <MatchLinks directory={directory} catalog={catalog} go={go} online={online&&!checkingSession} onShare={onShare}/>
        </Disclosure>}
      </div>
      <div className="nav-items nav-secondary">

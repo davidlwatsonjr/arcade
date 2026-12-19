@@ -106,6 +106,7 @@ test('sidebar and lobby share match status and removed matches; same-game links 
   const first='00000000-0000-4000-8000-000000000001';
   const second='00000000-0000-4000-8000-000000000002';
   const third='00000000-0000-4000-8000-000000000003';
+  await page.addInitScript(()=>localStorage.setItem('arcade:match-guest','a'.repeat(64)));
   let matches=[match(first,{names:['Host','First rival'],notifications:[{revision:1,type:'moved',at:1797090000000}]}),
     match(second,{names:['Host','Second rival'],turn:2}),match(third,{outcome:'draw',names:['Host','Finished rival']})];
   await page.route('**/v1/pilot/matches**',route=>{
@@ -119,7 +120,6 @@ test('sidebar and lobby share match status and removed matches; same-game links 
   });
   await page.goto('/');
   const lobby=page.locator('#lobby-matches');
-  await page.getByRole('button',{name:/^Multiplayer matches/i}).click();
   await expect(lobby.getByRole('link',{name:/Tic-Tac-Toe Your turn vs First rival/})).toBeVisible();
   await lobby.getByText('Finished (1)',{exact:true}).click();
   await lobby.getByRole('button',{name:/Remove Tic-Tac-Toe match with Finished rival/}).click();

@@ -23,6 +23,7 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
     match('draw', { outcome: 'draw' }),
     match('pending', { names: ['Host'] }),
   ];
+  await page.addInitScript(()=>localStorage.setItem('arcade:match-guest','a'.repeat(64)));
   await page.setViewportSize({ width: 320, height: 740 });
   await page.route('**/v1/pilot/matches**', async route => {
     const id = new URL(route.request().url()).pathname.split('/matches/')[1];
@@ -30,7 +31,6 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
   });
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Multiplayer matches' }).click();
   const lobby = page.locator('#lobby-matches');
   await expect(lobby.getByRole('heading', { name: 'Your turn (2)' })).toBeVisible();
   await expect(lobby.getByRole('heading', { name: 'Waiting (2)' })).toBeVisible();
@@ -119,7 +119,6 @@ test('opening an unread update clears it while your turn stays actionable', asyn
   await page.goto('/');
   const matchesButton=page.getByRole('button',{name:'Multiplayer matches',exact:true});
   await expect(matchesButton).toHaveAccessibleDescription('1 item, 1 your turn, 1 unread');
-  await matchesButton.click();
   await page.getByText('Match updates (1 unread)', { exact: true }).click();
   await page.getByRole('link', { name: /Guest made a move/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
@@ -210,13 +209,11 @@ for (const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper
     await menu.click();
     current=match(id,{game,board,width:game==='reversi'?8:game==='connect-four'?7:3,names:['Host']});
     await page.reload();
-    const share=online.getByRole('button',{name:'Share invitation',exact:true});
-    await expect(share).toBeVisible();
+    await expect(online.locator('.invitation-inline')).toBeVisible();
     await menu.click();
     await expect(page.locator('#game-options').getByRole('button',{name:'Share invitation',exact:true})).toBeEnabled();
     await expect(page.locator('#game-options').getByRole('button',{name:'Rematch',exact:true})).toHaveCount(0);
-    await menu.click();
-    await share.click();
+    await page.locator('#game-options').getByRole('button',{name:'Share invitation',exact:true}).click();
     await expect(page.getByRole('dialog',{name:'Invite a friend'})).toBeVisible();
   });
 }

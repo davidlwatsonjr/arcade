@@ -9,9 +9,11 @@ export const profileKey = 'profile-preferences';
 export const accessibilityKey = 'arcade:accessibility:v2';
 export const overridesKey = 'arcade:game-overrides:v1';
 export const pinsKey = 'arcade:lobby:pins';
+export const lobbySectionsKey = 'arcade:lobby:sections';
+export const lastMultiplayerGameKey = 'arcade:lobby:last-multiplayer-game';
 const bestKey = 'arcade:snake:best';
 const preferenceKeys = [
-  dailyProgressKey, accessibilityKey, overridesKey, pinsKey, 'arcade:lobby:layout', 'arcade:lobby:order',
+  dailyProgressKey, accessibilityKey, overridesKey, pinsKey, lobbySectionsKey, lastMultiplayerGameKey, 'arcade:lobby:layout', 'arcade:lobby:order',
   'arcade.tictactoe.difficulty.v1', 'arcade:ultimate-ttt:level', 'arcade:snake:speed',
   'arcade:sudoku:check', 'arcade:sum-logic:auto', 'arcade:sum-logic:challenge', earlySpadeLeadsKey, solitaireHintsKey,
 ];
