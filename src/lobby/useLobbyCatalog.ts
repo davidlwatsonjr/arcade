@@ -1,7 +1,8 @@
 import {useCallback, useState, useSyncExternalStore} from 'react';
 import {gameStorageKey, saveChanged, saveRestored} from '../cloud/local';
-import {pinsKey,lobbySectionsKey,lastMultiplayerGameKey} from '../cloud/profile';
+import {pinsKey,lastMultiplayerGameKey} from '../cloud/profile';
 import {useProfileState} from '../hooks/useProfileState';
+import {useLobbySections} from './useLobbySections';
 import {multiplayerGames} from '../multiplayer/games';
 import {organize, togglePin, type Game, type Layout, type Order} from './organize';
 import {inProgressSlugs} from './progress';
@@ -20,7 +21,7 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
   const [query, setQuery] = useState('');
   const [layout, setLayout] = useProfileState<Layout>('arcade:lobby:layout', 'grid', account);
   const [order, setOrder] = useProfileState<Order>('arcade:lobby:order', 'alphabetical', account);
-  const [sectionOpen, setSectionOpen] = useProfileState<Record<string,boolean>>(lobbySectionsKey, {}, account);
+  const [sectionOpen, setSectionOpen] = useLobbySections(account);
   const [lastMultiplayerGame, setLastMultiplayerGame] = useProfileState(lastMultiplayerGameKey, 'tic-tac-toe', account);
   const [savedCounts] = useProfileState(statsKey, {}, account);
   const [pins, setPins] = useProfileState<string[]>(pinsKey, [], account);

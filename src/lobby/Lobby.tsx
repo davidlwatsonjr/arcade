@@ -40,7 +40,7 @@ export function Lobby({catalog,checkingSession,multiplayer,playFriend}:{catalog:
        : <p className="lobby-empty">{isCatalog ? 'No games match your search.' : ''}</p>}
    </>;
    return isCatalog?<div key={id}>{multiplayer}<section id={id} className="lobby-group" aria-label={group.title}><div className="lobby-catalog-heading"><h2 className="lobby-group-title">{group.title} <small>{visible.length}</small></h2>{playFriend}</div>{content}</section></div>:
-     <LobbySection key={id} title={group.title} id={id} icon={group.title==="Pinned"?"pin":"clock"} count={visible.length} open={open} onToggle={()=>setSectionOpen(old=>({...old,[id]:!open}))}>{content}</LobbySection>;
+     <LobbySection key={id} title={group.title} id={id} icon={group.title==="Pinned"?"pin":"clock"} count={visible.length} open={open} onToggle={()=>setSectionOpen(old=>({...old,[id]:!(old[id]??true)}))}>{content}</LobbySection>;
  })}
  </section>
 }

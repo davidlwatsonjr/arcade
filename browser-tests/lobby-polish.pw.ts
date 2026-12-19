@@ -58,3 +58,67 @@ test('Wordle uses the same compact tile symbol in lobby, game and sidebar',async
  await nav.getByRole('searchbox').fill('wordle');
  await expect(nav.getByRole('link',{name:'Wordle',exact:true}).locator('.wordle-glyph i')).toHaveCount(6);
 });
+
+test('signed-in lobby disclosures survive delayed cloud reconciliation and reload',async({page})=>{
+ test.skip(process.env.VITE_ARCADE_EMAIL_LINK_ENABLED!=='true','Requires configured Firebase web build');
+ const account={localId:'disclosures-fixture',email:'test@example.com',emailVerified:true};
+ const profileKey='arcade:account:'+account.localId+':profile-preferences';
+ const sectionKey='arcade:lobby:sections';
+ const legacySections={'in-progress':true,'multiplayer-matches':true,pinned:true};
+ const profile=(sections:Record<string,boolean>)=>({settings:{'arcade:lobby:pins':['chess'],[sectionKey]:sections},devices:{},best:0});
+ let remote={revision:1,value:{schemaVersion:1,storageKey:'profile-preferences',json:JSON.stringify(profile(legacySections))}};
+ const gameSave={revision:1,value:{schemaVersion:1,storageKey:'arcade:ultimate-ttt:v1',json:JSON.stringify({moves:3,winner:null})}};
+ const match={id:'pending',game:'tic-tac-toe',names:['Host'],width:3,seat:1,turn:1,revision:0,updated:Date.now(),outcome:null,board:Array(9).fill(0)};
+ await page.route('https://identitytoolkit.googleapis.com/**',route=>route.fulfill({json:
+   route.request().url().includes('accounts:lookup')?{users:[account]}:{...account,idToken:'local-test',refreshToken:'fixture',expiresIn:'3600'}}));
+ await page.route('**/v1/pilot/matches**',route=>route.fulfill({json:[match]}));
+ await page.route('**/v1/saves',route=>route.fulfill({json:{saves:[{key:'profile-preferences',revision:remote.revision},{key:'game-ultimate-tic-tac-toe',revision:1}]}}));
+ let holdRead:Promise<void>|undefined;
+ let readStarted=false;
+ await page.route('**/v1/saves/**',async route=>{
+   if(route.request().url().endsWith('/game-ultimate-tic-tac-toe'))return route.fulfill({json:gameSave});
+   if(!route.request().url().endsWith('/profile-preferences'))return route.fulfill({status:404,json:{error:'save_not_found'}});
+   if(route.request().method()==='PUT'){
+     const {baseRevision,value}=route.request().postDataJSON();
+     if(baseRevision!==remote.revision)return route.fulfill({status:409,json:{}});
+     remote={revision:baseRevision+1,value};
+   } else if(holdRead){readStarted=true;await holdRead;}
+   return route.fulfill({json:remote});
+ });
+ await page.goto('/auth/email-link/?mode=signIn&oobCode=fixture&apiKey=test');
+ await page.getByLabel('Email address').fill(account.email);
+ await page.getByRole('button',{name:'Continue'}).click();
+ await expect(page.getByText('You’re signed in.')).toBeVisible();
+ await page.goto('/');
+ const library=page.getByRole('region',{name:'Game library'});
+ const names=['Pinned','In Progress','Multiplayer matches'];
+ const buttons=names.map(name=>library.getByRole('button',{name,exact:true}));
+ for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','true');
+ let releaseRead!:()=>void;
+ holdRead=new Promise<void>(resolve=>{releaseRead=resolve});
+ // A different browser (or an older still-open app version) saves its open preferences.
+ remote={...remote,revision:remote.revision+1,value:{...remote.value,json:JSON.stringify(profile(legacySections))}};
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect.poll(()=>readStarted).toBe(true);
+ for(const button of buttons){
+   await button.click();
+   await expect(button).toHaveAttribute('aria-expanded','false');
+ }
+ const delayedRevision=remote.revision;
+ releaseRead();
+ await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key+':cloud')??'{}').revision,profileKey)).toBeGreaterThanOrEqual(delayedRevision);
+ for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','false');
+ // Also simulate the shared profile being rewritten by an old app tab.
+ await page.evaluate(({key,json})=>{
+   localStorage.setItem(key,json);
+   window.dispatchEvent(new StorageEvent('storage',{key,newValue:json}));
+ },{key:profileKey,json:JSON.stringify(profile(legacySections))});
+ for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','false');
+ await page.reload();
+ for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','false');
+ await buttons[0].click();
+ await expect(buttons[0]).toHaveAttribute('aria-expanded','true');
+ await page.reload();
+ await expect(buttons[0]).toHaveAttribute('aria-expanded','true');
+ for(const button of buttons.slice(1))await expect(button).toHaveAttribute('aria-expanded','false');
+});
