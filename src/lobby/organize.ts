@@ -4,8 +4,8 @@ export function organize(games:Game[],pinned:string[],order:Order,progress:strin
  const pins=new Set(pinned),current=new Set(progress),sorted=[...games].sort((a,b)=>a.name.localeCompare(b.name));
  const all=order==='category'?[...sorted].sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name)):order==='most-played'?[...sorted].sort((a,b)=>(counts[b.slug]||0)-(counts[a.slug]||0)||a.name.localeCompare(b.name)):sorted;
  return [
-  {title:'Pinned',games:sorted.filter(g=>pins.has(g.slug))},
   {title:'In Progress',games:sorted.filter(g=>current.has(g.slug))},
+  {title:'Pinned',games:sorted.filter(g=>pins.has(g.slug))},
   {title:'All Games',games:all}
  ];
 }

@@ -1,6 +1,6 @@
 import type {Game} from './organize';
 import type {Match} from '../multiplayer/client';
-import {groupMatches} from '../multiplayer/matchPresentation';
+import {groupMatches,isInvitationPending} from '../multiplayer/matchPresentation';
 
 export type ProgressEntry = {game:Game;match?:Match};
 
@@ -12,5 +12,5 @@ export function progressEntries(solo:readonly Game[], games:readonly Game[], mat
     const game=lookup.get(match.game);
     return game?[{game,match}]:[];
   });
-  return [...entries(groups['Your turn']),...solo.map(game=>({game})),...entries(groups.Waiting)];
+  return [...entries(groups['Your turn']),...entries(groups.Waiting.filter(isInvitationPending)),...entries(groups.Waiting.filter(match=>!isInvitationPending(match))),...solo.map(game=>({game}))];
 }

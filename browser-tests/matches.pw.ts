@@ -227,7 +227,7 @@ for (const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper
 
 test('unified progress preserves independent solo and multiplayer cards, pins, offline status and history',async({page,context})=>{
  const active=match('active',{names:['Host','First rival'],updated:3,notifications:[{revision:1,type:'moved',at:3}]});
- const waiting=match('waiting',{names:['Host','Second rival'],turn:2,updated:2});
+ const waiting=match('waiting',{names:['Host','Second rival'],turn:2,updated:8});
  const pending=match('pending',{names:['Host'],updated:1});
  const finished=match('finished',{outcome:'draw',names:['Host','Finished rival'],notifications:[{revision:2,type:'finished',at:4}]});
  await page.addInitScript(()=>{
@@ -243,12 +243,14 @@ test('unified progress preserves independent solo and multiplayer cards, pins, o
  const progress=page.locator('#in-progress');
  await expect(progress.locator('.game-card')).toHaveCount(5);
  await expect(progress.locator('.game-card').first()).toHaveAttribute('data-match-id','active');
+ expect(await progress.locator('.game-card').evaluateAll(cards=>cards.map(c=>c.getAttribute('data-match-id')))).toEqual(['active','pending','waiting',null,null]);
  await expect(progress.getByRole('link',{name:'Play Tic-Tac-Toe',exact:true})).toBeVisible();
  await expect(progress.getByRole('link',{name:/Finished rival/})).toHaveCount(0);
  const card=progress.locator('[data-match-id="active"]');
  await card.getByRole('button',{name:'Pin Tic-Tac-Toe'}).click();
  await expect(progress.locator('[data-match-id="waiting"]').getByRole('button',{name:'Unpin Tic-Tac-Toe'})).toBeVisible();
  await expect(page.locator('#pinned').getByRole('link',{name:'Play Tic-Tac-Toe'})).toBeVisible();
+ expect((await page.locator('#in-progress').boundingBox())!.y).toBeLessThan((await page.locator('#pinned').boundingBox())!.y);
  await expect(page.getByRole('button',{name:'Open navigation'})).toHaveAccessibleDescription('2 unread match updates');
  for(const layout of ['Grid','List']){
    await page.getByRole('button',{name:new RegExp(layout+'$')}).click();
@@ -271,6 +273,10 @@ test('unified progress preserves independent solo and multiplayer cards, pins, o
  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
  await expect(nav.getByRole('button',{name:'My matches',exact:true})).toBeDisabled();
  await nav.getByRole('button',{name:'In Progress',exact:true}).click();
+ expect((await nav.getByRole('button',{name:'In Progress',exact:true}).boundingBox())!.y).toBeLessThan((await nav.getByRole('button',{name:'Pinned Games',exact:true}).boundingBox())!.y);
+ expect(await nav.locator('#nav-progress .nav-game-list a').evaluateAll(links=>links.map(a=>a.textContent))).toEqual(expect.arrayContaining([expect.stringContaining('First rival'),expect.stringContaining('Invitation pending'),expect.stringContaining('Second rival')]));
+ const labels=await nav.locator('#nav-progress .nav-game-list a').allTextContents();
+ expect(labels[0]).toContain('First rival');expect(labels[1]).toContain('Invitation pending');expect(labels[2]).toContain('Second rival');
  await expect(nav.getByRole('link',{name:/First rival/})).toHaveAttribute('aria-disabled','true');
  await expect(nav.getByRole('link',{name:'Tic-Tac-Toe',exact:true})).toBeVisible();
  await context.setOffline(false);

@@ -24,7 +24,7 @@ export function MatchList({ matches, onOpen, onNavigate, onRemoved, user, online
     if(!online)return;
     const active = match.outcome === null;
     if (active) {
-      const message = match.names.length === 1
+      const message = (match.names.length === 1 || match.replacementPending)
         ? 'Cancel this invitation and remove it from your list?'
         : 'Resign and remove this match from your list? Your opponent will see the result.';
       if (!window.confirm(message)) return;

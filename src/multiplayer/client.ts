@@ -3,11 +3,11 @@ import { matchApiUrl } from '../cloud/config';
 
 export type MatchNotification = {
   revision: number;
-  type: 'joined' | 'moved' | 'finished' | 'resigned' | 'rematch';
+  type: 'joined' | 'moved' | 'finished' | 'resigned' | 'rematch' | 'seat-invited' | 'seat-rejoined';
   at: number;
 };
 
-export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; created?:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; notifications?:MatchNotification[]};
+export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; created?:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; notifications?:MatchNotification[]; canReinvite?:boolean; replacementPending?:{seat:number;expires:number}; lastSeatTransfer?:{seat:number;at:number}};
 export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four',reversi:'Reversi',hangman:'Hangman','rock-paper-scissors':'Rock, Paper, Scissors'};
 const guestKey = 'arcade:match-guest';
 
@@ -75,4 +75,12 @@ export async function createMatch(user:User|null,game:string,name:string):Promis
   const match:Match=await requestMatches(user,'',{game,name});
   if(match.invite)localStorage.setItem('arcade:invite:'+match.id,match.invite);
   return match;
+}
+
+
+export async function matchReinvitation(user:User|null,match:Match,type:'issue'|'recover',signal?:AbortSignal):Promise<{invite:string;match:Match}> {
+  const result=await requestMatches(user,'/'+match.id+'/reinvitation',type==='issue'?{type,confirm:true,revision:match.revision}:{type},undefined,signal);
+  if(typeof result.invite!=='string'||!/^[a-f0-9]{48}$/.test(result.invite)||result.match?.id!==match.id||!result.match.replacementPending)
+    throw new Error('Re-invitation link unavailable. Try again.');
+  return result;
 }

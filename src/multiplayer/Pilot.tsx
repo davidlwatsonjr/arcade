@@ -8,7 +8,7 @@ import type { User } from 'firebase/auth';
 import './pilot.css';
 import { legal } from '../games/reversi/engine';
 
-import { MatchRequestError, requestMatches, createMatch, titles, unavailable, type Match } from './client';
+import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titles, unavailable, type Match } from './client';
 
 import { MatchList } from './MatchList';
 import { matchStatus, needsMove, rematchId } from './matchPresentation';
@@ -28,6 +28,14 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   const [listError,setListError]=useState('');
   const [id,select]=useState(initial.get('match')??'');
   const [invite,setInvite]=useState(initial.get('invite')??'');
+  const incomingReinvite=initial.get('rejoin')==='1';
+  // External links can change only the fragment on an already-open game.
+  // Reinitialize the invitation rather than resubmitting a stale credential.
+  useEffect(()=>{
+    const followInvitation=()=>{if(new URLSearchParams(location.hash.slice(1)).has('invite'))location.reload();};
+    window.addEventListener('hashchange',followInvitation);
+    return()=>window.removeEventListener('hashchange',followInvitation);
+  },[]);
   const [successor, setSuccessor] = useState<{ previous: string; match: Match }>();
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
   const retry=useRef<{signature:string;actionId:string}|null>(null);
@@ -101,7 +109,13 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
             }
           }
         if(!done)setError(old=>(old.startsWith('Could not refresh') || old===unavailable)?'':old);}
-      catch(e){if(!done && !active.signal.aborted)setError(e instanceof Error && e.message===unavailable ? unavailable : 'Could not refresh matches. Reconnecting…');}
+      catch(e){if(!done && !active.signal.aborted){
+        if(e instanceof MatchRequestError&&e.status===404){
+          setMatches(old=>old.filter(match=>match.id!==id));
+          setError('Match unavailable. Ask the host for a new invitation.');
+          foundSuccessor=true;
+        }else setError(e instanceof Error && e.message===unavailable ? unavailable : 'Could not refresh matches. Reconnecting…');
+      }}
       finally{if(!done && !active.signal.aborted && !foundSuccessor)timer=setTimeout(poll,interval);}
     }
     void poll();window.addEventListener('online',poll);document.addEventListener('visibilitychange',poll);
@@ -149,6 +163,20 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     }catch(e){setError(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
     finally{setBusy(false);}
   }
+  async function reinvite(){
+    if(!m?.canReinvite||busy||!online)return;
+    const opponent=m.names[m.seat===1?1:0];
+    const question=m.replacementPending?'Create a new re-invitation link? The previous link will stop working.':
+      'Re-invite '+opponent+'? Their current access will be revoked immediately and the game will wait for whoever accepts the new link. Share it only with your intended guest.';
+    if(!window.confirm(question))return;
+    setBusy(true);setError('');
+    try{
+      const {match}=await matchReinvitation(user,m,'issue');
+      setMatches(old=>[match,...old.filter(item=>item.id!==match.id)]);
+      setSharing(true);
+    }catch(e){setError(e instanceof Error?e.message:'Could not re-invite the guest. Try again.');}
+    finally{setBusy(false);}
+  }
   function start(){
     if(!name){setAskName(true);return;}
     void act(invite?'join':'create');
@@ -173,7 +201,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     if (invite) open('');
     document.getElementById('game-menu')?.focus({preventScroll:true});
   };
-  const canRematch = m && m.outcome !== null && m.names.length === 2;
+  const canRematch = m && m.outcome !== null && m.outcome!=='cancelled' && m.names.length === 2;
   const rematchLabel = successor?.previous === id ? 'Open rematch' : 'Rematch';
   const continueMatch = () => {
     if (!online || busy) return;
@@ -186,6 +214,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       ? (m && online && !busy && !error && needsMove(m) ? 'ready' : 'waiting') : undefined}>
     {menuHost && createPortal(<>
       {!id && <button disabled={!online||busy} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
+      {m?.canReinvite&&<button disabled={!online||busy} title={!online?'Offline — reconnect to re-invite the guest':undefined} onClick={()=>void reinvite()}>{m.replacementPending?'New re-invitation link':'Re-invite guest'}</button>}
       {pending && <button disabled={!online||busy} title={!online?"Offline — reconnect to share invitations":undefined} onClick={()=>setSharing(true)}>Share invitation</button>}
       {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{setShowList(true);setLoaded(false);setListError('');}}>My matches</button>}
       {canRematch && <button disabled={!online||busy}
@@ -196,14 +225,14 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
         onClick={()=>{if(confirm(pending?'Cancel this invitation?':'Resign this match?'))void act('resign');}}>
         {pending?'Cancel invitation':'Resign'}</button>}
       {!online && <p role="status" className="game-menu-status" title="Offline — reconnect to use multiplayer">Offline</p>}
-      {id && !m && online && <p role="status" className="game-menu-status" title={error||"Loading match…"}>{error?"Retrying…":"Loading…"}</p>}
+      {id && !m && online && <p role="status" className="game-menu-status" title={error||"Loading match…"}>{error.startsWith("Match unavailable")?"Unavailable":error?"Retrying…":"Loading…"}</p>}
     </>,menuHost)}
-    {inviting && <Modal id="invite-panel" title={invite?'Join match':pending?'Invite a friend':'Play a friend'}
+    {inviting && <Modal id="invite-panel" title={invite?'Join match':m?.replacementPending?'Re-invite guest':pending?'Invite a friend':'Play a friend'}
       closeLabel="Close invitation" onClose={close}>
       <div className="settings-dialog-body">
         <strong>{titles[game]}</strong>
-        {sharing && pending && m ? <InvitationActions key={m.id} match={m} user={user} online={online} busy={busy}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
-          <p>{invite?'Take the open seat and start playing.':'Create a private match, then send your friend the link.'}</p>
+        {sharing && pending && m ? <InvitationActions key={m.id+':'+(m.replacementPending?m.revision:'original')} match={m} user={user} online={online} busy={busy}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
+          <p>{invite?incomingReinvite?'Take the reserved guest seat and continue the existing match.':'Take the open seat and start playing.':'Create a private match, then send your friend the link.'}</p>
           {user ? <p>Playing as <strong>{name}</strong></p> : <label>Nickname
             <input maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} />
           </label>}
@@ -214,22 +243,23 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     </Modal>}
     {!inviting && !showList && (!online&&id?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
     {m?<section inert={inviting||showList}><h2 className="match-players">{m.names.join(' vs ')}</h2>
-      {pending&&<InvitationActions key={m.id} match={m} user={user} online={online} busy={busy} inline/>}
+      {m.lastSeatTransfer&&!m.replacementPending&&<p className="invitation-note">Guest seat {m.lastSeatTransfer.seat} rejoined.</p>}
+      {pending&&<InvitationActions key={m.id+':'+(m.replacementPending?m.revision:'original')} match={m} user={user} online={online} busy={busy} inline/>}
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
       {m.game === 'hangman' ? (m.word ? <GuessBoard word={m.word} guesses={m.guesses ?? []}
-        disabled={!online || busy || m.outcome !== null || m.turn !== m.seat}
-        guess={letter => void act('move', letter)} /> : m.names.length === 2 && m.seat === 1 && m.outcome === null &&
+        disabled={!online || busy || Boolean(m.replacementPending) || m.outcome !== null || m.turn !== m.seat}
+        guess={letter => void act('move', letter)} /> : m.names.length === 2 && m.seat === 1 && m.outcome === null && !m.replacementPending &&
         <form onSubmit={event => { event.preventDefault(); void act('move', wordEntry.trim().toUpperCase()); }}>
           <label>Secret word <input value={wordEntry} autoComplete="off" maxLength={20}
             onChange={event => setWordEntry(event.target.value)} /></label>
           <button className="play arc-action" type="submit" disabled={!online || busy || !/^[A-Za-z]{3,20}$/.test(wordEntry.trim())}>Set word</button>
         </form>) : m.game === 'rock-paper-scissors' ? <>
           <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
-          {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || m.choice != null}
+          {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
             choose={choice => void act('move', choice)} />}
         </> : <div className={reversi ? "match-board reversi-match-grid" : m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
         {m.board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={reversi ? "reversi-match-cell p"+cell : m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((reversi ? ['empty','lavender disc','gold disc'] : m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
-          disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
+          disabled={!online||busy||Boolean(m.replacementPending)||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>}
       {!pending&&<div className="arc-message" role="status">{matchStatus(m)}</div>}

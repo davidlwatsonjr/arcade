@@ -2,8 +2,10 @@ import { winner, type Player } from '../games/connect-four/engine';
 import { outcome, type Cell } from '../games/tic-tac-toe/logic';
 import type { Match } from './client';
 
+export function isInvitationPending(match:Match){return match.outcome===null&&(match.names.length===1||Boolean(match.replacementPending));}
+
 export function needsMove(match: Match) {
-  return match.outcome === null && match.names.length === 2 &&
+  return match.outcome === null && !match.replacementPending && match.names.length === 2 &&
     (match.turn === match.seat || (match.turn === 0 && match.choice === null));
 }
 
@@ -24,7 +26,7 @@ export function matchStatus(match: Match) {
     }
     return won ? 'You won' : 'You lost';
   }
-  if (match.names.length === 1) return 'Invitation pending';
+  if (isInvitationPending(match)) return 'Invitation pending';
   return needsMove(match) ? 'Your turn' : 'Waiting for opponent';
 }
 

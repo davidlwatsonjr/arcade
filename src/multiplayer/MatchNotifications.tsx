@@ -8,6 +8,8 @@ const messages: Record<MatchNotification['type'], string> = {
   finished: 'played the final move',
   resigned: 'resigned',
   rematch: 'started a rematch',
+  'seat-invited': 'reserved a guest seat',
+  'seat-rejoined': 'joined the re-invited seat',
 };
 
 export function MatchNotifications({ matches, online=true, onOpen }: { matches: readonly Match[]; online?:boolean; onOpen?:(match:Match)=>void }) {

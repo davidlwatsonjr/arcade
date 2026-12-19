@@ -114,8 +114,8 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
  const lobby=!location.pathname.replace(/\/index\.html$|\/$/g,'');
  const normalize=(path:string)=>path.replace(/\/index\.html$|\/$/g,'');
  const sections=[
-   {title:'Pinned',label:'Pinned Games',icon:'pin',id:'nav-pinned',empty:'No pinned games yet.'},
    {title:'In Progress',label:'In Progress',icon:'clock',id:'nav-progress',empty:'No games in progress.'},
+   {title:'Pinned',label:'Pinned Games',icon:'pin',id:'nav-pinned',empty:'No pinned games yet.'},
    {title:'All Games',label:'All Games',icon:'grid',id:'nav-all-games',empty:'No games match your search.'},
  ];
  function go(event:MouseEvent<HTMLAnchorElement>,href:string){
