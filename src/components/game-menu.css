@@ -34,8 +34,8 @@
 
 
 
-#game-options .game-menu-group + :is(.game-menu-group,.game-menu-settings),
-#game-options .game-menu-settings + .game-menu-group {border-top:1px solid #64577d;margin-top:.35rem;padding-top:.35rem}
+#game-options .game-menu-group + :is(.game-menu-group,.game-menu-settings-group),
+#game-options .game-menu-settings-group + .game-menu-group {border-top:1px solid #64577d;margin-top:.35rem;padding-top:.35rem}
 #game-options .game-menu-group h2,#game-options .game-menu-settings legend {font:700 .78rem system-ui;color:#c9b9e6;margin:0;padding:.45rem .85rem;text-transform:uppercase;letter-spacing:.045em}
 #game-options .game-menu-settings {min-width:0;margin:0;padding:0;border:0;display:block}
 #game-options .game-menu-group{position:relative}
@@ -43,12 +43,15 @@
 #game-options .solo-group:not(:has(.solo-options > *)){display:none}
 #game-options .solo-options{display:flex;flex-direction:column}
 #game-options .game-setting-check,#game-options .game-setting-values label,#game-options summary{display:flex;align-items:center;gap:.65rem;min-height:44px;padding:.5rem .85rem;font:600 .95rem system-ui;color:#f2ecff;border-radius:10px;cursor:pointer;overflow-wrap:anywhere}
-#game-options summary{display:list-item;list-style-position:inside}
+#game-options summary{display:flex;list-style:none;justify-content:space-between;border:1px solid transparent;border-radius:8px}
+#game-options summary::-webkit-details-marker{display:none}
+#game-options summary>span{flex:1;min-width:0}
+#game-options details[open]>summary{background:var(--disclosure-expanded-bg);border-color:var(--disclosure-expanded-border)}
 #game-options summary b{font-weight:500;color:#c9b9e6}
-#game-options .game-setting-values{margin:0 0 .4rem .85rem;border-inline-start:1px solid #64577d}
-#game-options input{flex:none;width:1.1rem;height:1.1rem;accent-color:#be9aff}
+#game-options .game-setting-values{margin:3px 0 4px 14px;padding-inline-start:10px;border-inline-start:1px solid var(--disclosure-guide)}
 #game-options label:has(input:disabled),#game-options fieldset:disabled summary{color:#bcb2d1;cursor:not-allowed}
-#game-options :is(label,summary):hover{background:#40335b}
+#game-options label:hover{background:#40335b}
+#game-options summary:is(:hover,:focus-visible){background:var(--disclosure-hover-bg);border-color:var(--disclosure-hover-border)}
 #game-options :is(button,input):disabled{cursor:not-allowed}
 #game-options summary:focus-visible,#game-options label:focus-within{outline:2px solid #ffe278;outline-offset:-2px}
 

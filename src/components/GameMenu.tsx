@@ -34,6 +34,13 @@ export function GameMenu({ game, children, host, soloHost, pending, multiplayer,
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     const menu = root.current!;
+    const focusOutside = (event: FocusEvent) => {
+      // A label press can focus the enclosing tabindex=-1 game region before
+      // native label activation forwards the click to its input. Keep the
+      // menu mounted; real outside pointer presses and focusable peers close it.
+      if (event.target instanceof Node && event.target.contains(menu)) return;
+      outside(event);
+    };
     const dismiss = () => { setOpen(false); trigger.current?.focus({preventScroll:true}); };
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -49,12 +56,12 @@ export function GameMenu({ game, children, host, soloHost, pending, multiplayer,
     menu.addEventListener('keydown', escape);
     menu.addEventListener('click', select);
     document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', outside);
+    document.addEventListener('focusin', focusOutside);
     return () => {
       menu.removeEventListener('keydown', escape);
       menu.removeEventListener('click', select);
       document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', outside);
+      document.removeEventListener('focusin', focusOutside);
     };
   }, [open]);
   return <div className="game-tools">

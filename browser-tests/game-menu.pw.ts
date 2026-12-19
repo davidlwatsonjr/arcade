@@ -1,6 +1,96 @@
 import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+for(const [width,height] of [[360,640],[768,1024],[1366,768]]){
+  test(`whole setting rows toggle and select without closing at ${width}px`,async({page})=>{
+    await page.setViewportSize({width,height});
+    await page.goto('/games/tic-tac-toe/');
+    await expect(page.locator('#account-trigger')).toBeVisible();
+    const menu=page.getByRole('button',{name:'Game menu'});
+    await menu.click();
+    const groups=page.locator('#game-options > :is(.game-menu-group,.game-menu-settings-group)');
+    const separators=await groups.evaluateAll(elements=>elements.map(el=>{const style=getComputedStyle(el);return [style.borderTopWidth,style.borderTopStyle,style.borderTopColor,style.paddingTop,style.marginTop]}));
+    expect(separators[0][0]).toBe('0px');
+    expect(separators[1][0]).toBe('1px');
+    expect(separators[1]).toEqual(separators[2]);
+    await expect(page.getByRole('group',{name:'Settings',exact:true})).toHaveCSS('border-top-width','0px');
+    const row=page.locator('label').filter({has:page.getByRole('checkbox',{name:'Learning Mode'})});
+    const learning=page.getByRole('checkbox',{name:'Learning Mode'});
+    await expect(learning).not.toBeChecked();
+    await expect(learning).toHaveCSS('border-radius','6px');
+    await row.click({position:{x:60,y:22}});
+    await expect(learning).toBeChecked();
+    await expect(menu).toHaveAttribute('aria-expanded','true');
+    await row.click({position:{x:(await row.boundingBox())!.width-6,y:22}});
+    await expect(learning).not.toBeChecked();
+    await expect(menu).toHaveAttribute('aria-expanded','true');
+    const summary=page.locator('#game-options summary');
+    const chevron=summary.locator('.disclosure-chevron');
+    await expect(chevron).toHaveCSS('transform','none');
+    await summary.click();
+    await page.mouse.move(1,1);
+    await expect(chevron).toHaveCSS('transform','matrix(0, 1, -1, 0, 0, 0)');
+    await expect(summary).toHaveCSS('background-color','rgb(56, 45, 80)');
+    await expect(summary).toHaveCSS('border-top-color','rgb(101, 81, 127)');
+    const hard=page.getByRole('radio',{name:'Hard'});
+    const choice=page.locator('label').filter({has:hard});
+    await choice.click({position:{x:50,y:22}});
+    await expect(hard).toBeChecked();
+    await expect(menu).toHaveAttribute('aria-expanded','true');
+    const easy=page.getByRole('radio',{name:'Easy'});
+    const easyRow=page.locator('label').filter({has:easy});
+    await easyRow.click({position:{x:(await easyRow.boundingBox())!.width-6,y:22}});
+    await expect(easy).toBeChecked();
+    await expect(menu).toHaveAttribute('aria-expanded','true');
+    await page.getByRole('heading',{name:'Tic-Tac-Toe',exact:true}).click();
+    await expect(menu).toHaveAttribute('aria-expanded','false');
+  });
+}
+
+test('touch rows activate native controls and keyboard focus can leave the menu',async({browser,baseURL})=>{
+  const page=await browser.newPage({baseURL,hasTouch:true,viewport:{width:390,height:844}});
+  try{
+    await page.goto('/games/tic-tac-toe/');
+    await expect(page.locator('#account-trigger')).toBeVisible();
+    const menu=page.getByRole('button',{name:'Game menu'});
+    await menu.tap();
+    const learning=page.getByRole('checkbox',{name:'Learning Mode'});
+    await page.locator('label').filter({has:learning}).tap({position:{x:65,y:22}});
+    await expect(learning).toBeChecked();
+    await expect(menu).toHaveAttribute('aria-expanded','true');
+    await page.locator('#game-options summary').tap();
+    const hard=page.getByRole('radio',{name:'Hard'});
+    await page.locator('label').filter({has:hard}).tap({position:{x:70,y:22}});
+    await expect(hard).toBeChecked();
+    await expect(menu).toHaveAttribute('aria-expanded','true');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('radio',{name:'Medium'})).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveAttribute('aria-expanded','true');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await menu.press('Enter');
+    await page.getByRole('button',{name:'Cell 1 empty'}).focus();
+    await expect(menu).toHaveAttribute('aria-expanded','false');
+  }finally{await page.close()}
+});
+
+test('checked controls retain native system styling in forced colors',async({page})=>{
+  await page.emulateMedia({forcedColors:'active'});
+  await page.goto('/games/tic-tac-toe/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
+  await page.getByRole('button',{name:'Game menu'}).click();
+  const learning=page.getByRole('checkbox',{name:'Learning Mode'});
+  await expect(learning).toHaveCSS('appearance','auto');
+  await learning.check();
+  await expect(learning).toBeChecked();
+  await page.locator('#game-options summary').click();
+  const hard=page.getByRole('radio',{name:'Hard'});
+  await expect(hard).toHaveCSS('appearance','auto');
+  await hard.check();
+  await expect(hard).toBeChecked();
+});
+
 test('Sum Logic settings stay in the menu and protect an active puzzle',async({page})=>{
   await page.setViewportSize({width:360,height:640});
   await page.goto('/games/sum-logic/');
@@ -14,13 +104,14 @@ test('Sum Logic settings stay in the menu and protect an active puzzle',async({p
   await settings.getByRole('checkbox',{name:'Three-life challenge'}).check();
   await expect(page.locator('.arc-score')).toContainText('Lives');
   await settings.locator('summary').click();
-  const select=settings.getByRole('radio',{name:'Mensa'});
+  const select=page.getByRole('radio',{name:'Mensa'});
+  const choice=settings.locator('label').filter({has:select});
   page.once('dialog',dialog=>dialog.dismiss());
-  await select.click();
+  await choice.click({position:{x:55,y:22}});
   await expect(select).not.toBeChecked();
   await expect(page.locator('.arc-score')).toContainText(current.split(' · ')[0]);
   page.once('dialog',dialog=>dialog.accept());
-  await select.check();
+  await choice.click({position:{x:(await choice.boundingBox())!.width-6,y:22}});
   await expect(page.locator('.arc-score')).toContainText('Mensa');
   await expect(menu).toHaveAttribute('aria-expanded','true');
   const audit=await new AxeBuilder({page}).include('#game-options').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();

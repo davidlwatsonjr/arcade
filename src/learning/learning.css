@@ -35,7 +35,6 @@
 .learning-help label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
 .learning-help label input { width: 20px; height: 20px; flex-shrink: 0; }
 .game-screen .learning-tip { max-width: 30rem; }
-.learning-help input[type="checkbox"] { accent-color: #b69af9; }
 .learning-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; width:min(168px,100%); margin:.5rem auto 1rem; }
 .learning-grid span { display:grid; place-items:center; aspect-ratio:1; background:#25213c; border:1px solid #8b7ab0; border-radius:6px; font-size:1.5rem; }
 .learning-grid span[data-mark="X"] {color:#c5a8ff}

@@ -6,6 +6,7 @@ import {groupMatches, matchStatus} from '../multiplayer/matchPresentation';
 import {Modal} from './Modal';
 import type {LiveStatus} from '../cloud/live';
 import './navigation.css';
+import {DisclosureChevron} from './DisclosureChevron';
 
 export type Panel='help'|'settings'|'account'|'navigation'|'statistics';
 export function SyncIndicator({online,state}:{online:boolean;state:LiveStatus}){
@@ -56,7 +57,7 @@ function Disclosure({id, icon, label, count, open, onToggle, children, disabled=
      aria-description={count === undefined ? undefined : count + (count === 1 ? ' item' : ' items')} onClick={onToggle}>
      <NavIcon name={icon}/><span className="nav-section-label">{label}</span>
      {count !== undefined && <span className="nav-count" aria-hidden="true">{count}</span>}
-     <svg className="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+     <DisclosureChevron/>
    </button>
    <div id={id} className="nav-section-content" hidden={!open}>{open && children}</div>
  </div>;

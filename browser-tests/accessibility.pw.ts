@@ -57,11 +57,13 @@ test('game-specific preferences live only in the current game menu',async({page}
  await page.goto('/');
  await page.getByRole('button',{name:'Settings'}).click();
  await expect(page.getByRole('tab',{name:'Game Settings'})).toHaveCount(0);
+ await page.getByRole('tab',{name:'Gameplay'}).click();
+ await expect(page.getByRole('checkbox',{name:/dragging/i})).toHaveCount(0);
  await page.keyboard.press('Escape');
  await page.goto('/games/spades/');
  await page.getByRole('button',{name:'Game menu'}).click();
  await expect(page.getByRole('checkbox',{name:'Allow leading unbroken spades'})).toBeVisible();
- await expect(page.getByRole('checkbox',{name:'Enable dragging'})).toBeVisible();
+ await expect(page.getByRole('checkbox',{name:/dragging/i})).toHaveCount(0);
  await expect(page.locator('#game-options summary').filter({hasText:'Computer pacing:'})).toBeVisible();
 });
 

@@ -8,8 +8,6 @@
 .card-drop-hint{font-size:12px;color:#c2acd9;margin:8px 0}
 .card-drop-zone{border:1px dashed #82719e;border-radius:10px;min-height:48px;padding:12px;margin:10px auto;color:#d9c6ef;background:#232339;text-align:center}
 
-.no-drag .solitaire-game [data-card-drag] { touch-action:manipulation!important }
-
 .solitaire-game .sol-waste-three { width:min(23%,130px); }
 .sol-waste-fan { display:flex; align-items:stretch; width:100%; height:100%; overflow:hidden; border-radius:6px; }
 .sol-waste-peek { flex:0 0 20%; display:flex; flex-direction:column; align-items:center; gap:2px; padding-top:4px; border-right:1px solid #bcb0c7; background:#f1e5f2; color:#30253c; font-size:clamp(10px,2.6vw,13px); font-weight:800; }

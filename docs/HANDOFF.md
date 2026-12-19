@@ -24,6 +24,14 @@ All 32 solo games share the Settings group (Learning Mode, game-specific toggles
 
 Local validation: all 238 unit and 128 browser regressions passed (118 general and 10 auth-enabled); production-configured build, offline/32-route and update-release verification passed. Reviewed complex menus at phone, tablet and desktop sizes. Existing WCAG baseline findings remain; physical-device and production acceptance are separate.
 
+Pages deployment [50446514874](https://github.com/davidlwatsonjr/arcade/actions/runs/50446514874) for bc10c6a succeeded; live footer and Tic-Tac-Toe menu verified. Owner reported label/padding clicks dismissing menus and inconsistent group separators.
+
+## December 19 — menu interaction polish (0.17.1)
+
+Native checkbox and radio label clicks now activate the whole row without closing the menu; focus that briefly lands on the enclosing game region no longer dismisses it. Actual outside clicks, focus leaving to another control, Escape and action selection still dismiss as appropriate. Full-width section dividers sit above headings (not through the Settings legend). Game disclosures reuse the drawer’s right-side rotating chevron, expanded background/border and nested guide. A shared rounded purple checkbox and radio style applies to game menus, global Settings and How to Play, retaining native keyboard interaction and forced-colors rendering. Removed global and per-game drag preferences and their runtime gates; legacy values are ignored, leaving legal drag, click/tap and keyboard routes available. Current-save reset confirmations remain intact.
+
+Local checks: 238 unit tests, 9 focused menu tests (including forced colors), 13 sidebar and card-dragging regressions, production build, offline/32-route and update-release verification passed. Reviewed menu screenshots at 360, 768 and 1366px. Full browser suite is the CI deployment gate; production and real-device acceptance are separate.
+
 ## December 18 usability release
 
 Memory is the 32nd game. Solo play provides shuffled 12-, 24- or 36-tile boards, attempts, progress, elapsed time and per-size bests (fewest attempts, fastest time, wins). A mismatch conceals after 850 ms; matched tiles stay visible. Changing size or restarting an active board requires confirmation. The shared result dialog, Learning Mode, catalog/search, in-progress detection, offline assets and account-scoped solo save support are included. As with other timed games, timer-only changes stay local until a gameplay checkpoint to avoid save conflicts. Competitive multiplayer is a future consideration.

@@ -3,7 +3,7 @@
 .skip-link{position:fixed;left:12px;top:12px;z-index:9999;padding:12px;background:#fff;color:#121020;border-radius:6px;transform:translateY(-200%)}.skip-link:focus{transform:none}
 .game-content{min-width:0}.access-panel fieldset{display:grid;gap:10px;border:1px solid #a698bd;border-radius:8px;margin:12px 0;padding:12px}.access-panel label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.access-panel select{background:#24213a;color:#fff;padding:8px;border:1px solid #b8aad1;border-radius:6px}.access-panel input[type=checkbox]{width:20px;height:20px}.access-panel button{min-height:36px}.access-panel p{color:#e1daef}.access-settings{min-height:28px}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.hide-timers .game-timer{display:none}.no-drag [data-card-drag]{touch-action:auto!important;cursor:pointer!important}
+.hide-timers .game-timer{display:none}
 .large-text .game-content p,.large-text .game-content .arc-message,.large-text .game-content .arc-score,.large-text .card-content p{font-size:1.15rem!important;line-height:1.5}.large-targets .access-panel button,.large-targets .lobby-toolbar button,.large-targets .pin-game,.large-targets .arc-action,.large-targets .arc-secondary,.large-targets .ex-actions button,.large-targets .sudoku-tools button,.large-targets .sum-controls button,.large-targets .tonk-actions button,.large-targets .stack-tools button,.large-targets .word-keyboard button{min-height:44px!important}.large-targets .pin-game{min-width:44px}
 .high-contrast .game-card,.high-contrast .access-panel,.high-contrast .arc-score,.high-contrast .game-about{border:2px solid #e2dcf5!important}.high-contrast .game-content p,.high-contrast .card-content p,.high-contrast .hero p,.high-contrast .game-about,.high-contrast .arc-message{color:#fff!important}.high-contrast .game-content button:not(:disabled){border-color:#e3dcf5}.high-contrast .game-card{background:#111120}.mono-colors .game-content{filter:grayscale(1)}.mono-colors .game-icon{filter:grayscale(1)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
@@ -23,3 +23,20 @@ footer a{color:#cbb8fa}
 .shell .custom-select__menu{box-shadow:0 15px 30px #0009}
 .shell .access-panel{overflow:visible}
 @media(max-width:400px){.shell .difficulty .custom-select{max-width:60%}}
+
+/* Shared checked-control treatment; retain native input semantics and system rendering
+   in forced-colors mode. A checkmark, not color alone, communicates selection. */
+label:has(>input:is([type=checkbox],[type=radio])){min-height:44px;cursor:pointer}
+label:has(>input:is([type=checkbox],[type=radio]):disabled){cursor:not-allowed}
+input:is([type=checkbox],[type=radio]){flex:none;inline-size:20px;block-size:20px;accent-color:#be9aff;cursor:pointer}
+@media(forced-colors:none){
+  input:is([type=checkbox],[type=radio]){appearance:none;display:inline-grid;place-content:center;margin:0;border:1.5px solid #a89ac8;border-radius:6px;background:#1b192d;color:#211536}
+  input[type=checkbox]:checked{background:#be9aff;border-color:#be9aff}
+  input[type=checkbox]:checked::before{content:"";width:6px;height:10px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+  input[type=radio]{border-radius:50%}
+  input[type=radio]:checked{border-color:#be9aff}
+  input[type=radio]:checked::before{content:"";width:10px;height:10px;border-radius:50%;background:#be9aff}
+  input:is([type=checkbox],[type=radio]):enabled:hover{border-color:#e5d7ff}
+  input:is([type=checkbox],[type=radio]):disabled{opacity:.55}
+  .high-contrast input:is([type=checkbox],[type=radio]){border-color:#f2ecff}
+}

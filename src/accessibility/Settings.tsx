@@ -11,7 +11,7 @@ export function useAccessibility(account: string | null) {
   const changed=Object.entries(next).filter(([key, setting])=>setting!==value[key as keyof Preferences]);
   if(changed.length) setStored(current=>({...current,...Object.fromEntries(changed)}));
  };
- useEffect(()=>{const root=document.documentElement;root.classList.toggle('accessible-colors',value.palette==='friendly');root.classList.toggle('mono-colors',value.palette==='mono');root.classList.toggle('high-contrast',value.contrast);root.classList.toggle('large-text',value.largeText);root.classList.toggle('large-targets',value.largeTargets);root.classList.toggle('reduce-motion',value.motion==='reduced');root.classList.toggle('no-drag',!value.drag);root.classList.toggle('hide-timers',!value.timers);root.dataset.gameSpeed=value.speed;root.dataset.announcements=String(value.announcements);},[value]);
+ useEffect(()=>{const root=document.documentElement;root.classList.toggle('accessible-colors',value.palette==='friendly');root.classList.toggle('mono-colors',value.palette==='mono');root.classList.toggle('high-contrast',value.contrast);root.classList.toggle('large-text',value.largeText);root.classList.toggle('large-targets',value.largeTargets);root.classList.toggle('reduce-motion',value.motion==='reduced');root.classList.toggle('hide-timers',!value.timers);root.dataset.gameSpeed=value.speed;root.dataset.announcements=String(value.announcements);},[value]);
  return [value,setValue] as const}
 import { Modal } from '../components/Modal';
 type SettingsTab='appearance'|'gameplay';
@@ -31,7 +31,6 @@ export function AccessibilitySettings({value,onChange,onClose,notifications,pend
   <label><input type="checkbox" checked={value.screensaver} onChange={e=>change('screensaver',e.target.checked)}/> Screensaver after 3 minutes (includes game reminders)</label>
   </fieldset><button type="button" disabled={pending} onClick={()=>onChange(defaults)}>Restore defaults</button></>}
   {tab==='gameplay'&&<><p>Preferences shared by all games.</p><fieldset disabled={pending} aria-busy={pending||undefined}><legend>Gameplay</legend>
-  <label><input type="checkbox" checked={value.drag} onChange={e=>change('drag',e.target.checked)}/> Enable card dragging</label>
   <label><input type="checkbox" checked={value.announcements} onChange={e=>change('announcements',e.target.checked)}/> Additional game announcements</label>
   <label><input type="checkbox" checked={value.timers} onChange={e=>change('timers',e.target.checked)}/> Show running game timers</label>
   <CustomSelect label="Computer speed" value={value.speed} onChange={next=>change('speed',next as Preferences['speed'])} options={[{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>

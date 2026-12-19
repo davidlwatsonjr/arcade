@@ -312,7 +312,7 @@ function App() {
         <AutoSave onLive={setLive} online={online} panel={savePanel} onAttention={setSaveAttention} games={games} activeSlug={activeGame?.slug} onAccount={updateAccount} onRestore={restoreGame} onProfileChecked={onProfileChecked} />
       </React.Suspense>}
       {GameComponent && activeGame ? <><div id="main-content" tabIndex={-1} className="game-content">
-        <GameMenu game={activeGame} host={setMenuHost} soloHost={setSoloHost} pending={Boolean(Pilot) && supportsMatches && checkingSession} multiplayer={Boolean(Pilot) && supportsMatches} offline={!online} inMatch={inMatch} settings={<GameSettings slug={activeGame.slug} host={setSettingsHost} disabled={profilePending} dragAvailable={access.drag} learning={learning} setLearning={setLearning}/>}>
+        <GameMenu game={activeGame} host={setMenuHost} soloHost={setSoloHost} pending={Boolean(Pilot) && supportsMatches && checkingSession} multiplayer={Boolean(Pilot) && supportsMatches} offline={!online} inMatch={inMatch} settings={<GameSettings slug={activeGame.slug} host={setSettingsHost} disabled={profilePending} learning={learning} setLearning={setLearning}/>}>
         <div className="sync-slot">{user && !inMatch && <SyncIndicator online={online} state={live} />}</div>
         </GameMenu>
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={menuHost ? createPortal(<PendingMatchActions offline={!online} match={inMatch}/>,menuHost):null}>

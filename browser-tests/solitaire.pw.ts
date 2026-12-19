@@ -66,6 +66,9 @@ for (const touch of [false,true]) {
   test(`Solitaire keeps freely placed foundation stacks on ${touch?'mobile':'desktop'}`,async ({browser,baseURL})=>{
     const page=await browser.newPage({baseURL,hasTouch:touch,viewport:touch?{width:375,height:812}:{width:1200,height:800}});
     await page.addInitScript(()=>{
+      // Retired preferences must not prevent mouse or touch dragging.
+      localStorage.setItem('arcade:accessibility:v2',JSON.stringify({drag:false}));
+      localStorage.setItem('arcade:game-overrides:v1',JSON.stringify({solitaire:{drag:false}}));
       const card=(suit:string,rank:number)=>({id:suit+rank,suit,rank,up:true});
       if (!localStorage.getItem('arcade:solitaire:v1')) {
         localStorage.setItem('arcade:solitaire:v1',JSON.stringify({
