@@ -182,7 +182,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       closeLabel="Close invitation" onClose={close}>
       <div className="settings-dialog-body">
         <strong>{titles[game]}</strong>
-        {sharing && pending && m ? <InvitationActions key={m.id} match={m} online={online} busy={busy}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
+        {sharing && pending && m ? <InvitationActions key={m.id} match={m} user={user} online={online} busy={busy}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
           <p>{invite?'Take the open seat and start playing.':'Create a private match, then send your friend the link.'}</p>
           {user ? <p>Playing as <strong>{name}</strong></p> : <label>Nickname
             <input maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} />
@@ -194,7 +194,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     </Modal>}
     {!inviting && !showList && (!online&&id?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
     {m?<section inert={inviting||showList}><h2 className="match-players">{m.names.join(' vs ')}</h2>
-      {pending&&<InvitationActions key={m.id} match={m} online={online} busy={busy} inline/>}
+      {pending&&<InvitationActions key={m.id} match={m} user={user} online={online} busy={busy} inline/>}
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
       {m.game === 'hangman' ? (m.word ? <GuessBoard word={m.word} guesses={m.guesses ?? []}
         disabled={!online || busy || m.outcome !== null || m.turn !== m.seat}

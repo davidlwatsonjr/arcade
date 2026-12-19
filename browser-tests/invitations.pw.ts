@@ -119,3 +119,76 @@ test('lobby multiplayer picker creates a match and the same stored link can be s
   await expect(lobbyShare).toBeDisabled();
   expect(posts).toBe(1);
 });
+
+test('signed-in creator recovers the original invitation in fresh browsers and all share surfaces',async({browser,baseURL})=>{
+  test.skip(process.env.VITE_ARCADE_EMAIL_LINK_ENABLED!=='true','Requires configured Firebase web build.');
+  const id='12345678-1234-4000-8000-123456789016',token='d'.repeat(48);
+  const match={id,game:'tic-tac-toe',names:['Host'],width:3,seat:1,turn:1,revision:0,updated:Date.now(),created:Date.now(),outcome:null,board:Array(9).fill(0)};
+  const contexts=await Promise.all([0,1].map(()=>browser.newContext({baseURL,viewport:{width:360,height:780},serviceWorkers:'block'})));
+  let pending=false,available=true,recoveries=0,replacing=false;
+  try{
+    for(const context of contexts){
+      const account={localId:'invite-creator',email:'host@example.com',emailVerified:true,displayName:'Host'};
+      await context.route('https://identitytoolkit.googleapis.com/**',route=>route.fulfill({json:route.request().url().includes('accounts:lookup')?{users:[account]}:{...account,idToken:'creator-test',refreshToken:'fixture',expiresIn:'3600'}}));
+      await context.route('**/v1/saves**',route=>route.fulfill({status:404,json:{error:'save_not_found'}}));
+      await context.route('**/v1/pilot/matches**',async route=>{
+        const req=route.request(),path=new URL(req.url()).pathname;
+        if(path.endsWith('/invitation')){
+          expect(req.headers().authorization).toBe('Bearer creator-test');
+          expect(req.method()).toBe('POST');
+          recoveries++;
+          const body=req.postDataJSON();
+          if(!available&&!body.replace)return route.fulfill({status:409,json:{error:'The original link is not available here. Open the browser that created it, or replace the invitation link.'}});
+          if(body.replace){replacing=true;available=true;}
+          return route.fulfill({json:{invite:token}});
+        }
+        if(req.method()==='POST'){pending=true;return route.fulfill({json:{...match,invite:token}});}
+        return route.fulfill({json:path.endsWith('/'+id)?match:pending?[match]:[]});
+      });
+    }
+    async function signIn(context:typeof contexts[number]){
+      const page=await context.newPage();
+      await page.goto('/auth/email-link/?mode=signIn&oobCode=invite-fixture&apiKey=test');
+      await page.getByLabel('Email address').fill('host@example.com');
+      await page.getByRole('button',{name:'Continue'}).click();
+      await expect(page.getByText('You’re signed in.')).toBeVisible();
+      return page;
+    }
+    const first=await signIn(contexts[0]);await first.goto('/');
+    await first.getByRole('button',{name:'Play a friend',exact:true}).click();
+    const picker=first.getByRole('dialog',{name:'Play a friend'});
+    await picker.getByRole('button',{name:'Create match'}).click();
+    const firstDialog=first.getByRole('dialog',{name:'Invite a friend'});
+    await expect(firstDialog.getByLabel('Invite link')).toHaveValue(new RegExp('&invite='+token));
+    const link=await firstDialog.getByLabel('Invite link').inputValue();
+    await expect.poll(()=>first.evaluate(id=>localStorage.getItem('arcade:invite:'+id),id)).toBeNull();
+    const second=await signIn(contexts[1]);await second.goto('/');
+    expect(await second.evaluate(id=>localStorage.getItem('arcade:invite:'+id),id)).toBeNull();
+    const share=second.getByRole('button',{name:'Share Tic-Tac-Toe invitation',exact:true});
+    await share.click();
+    const dialog=second.getByRole('dialog',{name:'Invite a friend'});
+    await expect(dialog.getByLabel('Invite link')).toHaveValue(link);
+    await dialog.getByRole('button',{name:'Close invitation'}).click();
+    await second.getByRole('button',{name:'Open navigation'}).click();
+    const nav=second.getByRole('navigation',{name:'Arcade navigation'});
+    await nav.getByRole('button',{name:'Multiplayer Matches',exact:true}).click();
+    await nav.getByRole('button',{name:'Share Tic-Tac-Toe invitation',exact:true}).click();
+    await expect(dialog.getByLabel('Invite link')).toHaveValue(link);
+    await dialog.getByRole('button',{name:'Close invitation'}).click();
+    available=false;
+    await share.click();
+    await expect(dialog.getByRole('button',{name:'Replace link'})).toBeVisible();
+    await expect(dialog.getByLabel('Invite link')).toHaveCount(0);
+    second.once('dialog',d=>d.dismiss());
+    await dialog.getByRole('button',{name:'Replace link'}).click();
+    expect(replacing).toBe(false);
+    second.once('dialog',d=>d.accept());
+    await dialog.getByRole('button',{name:'Replace link'}).click();
+    await expect(dialog.getByLabel('Invite link')).toHaveValue(link);
+    expect(replacing).toBe(true);
+    await dialog.getByRole('button',{name:'Close invitation'}).click();
+    await second.goto('/games/tic-tac-toe/#match='+id);
+    await expect(second.locator('.invitation-inline').getByLabel('Invite link')).toHaveValue(link);
+    expect(recoveries).toBeGreaterThanOrEqual(5);
+  }finally{await Promise.all(contexts.map(context=>context.close()));}
+});
