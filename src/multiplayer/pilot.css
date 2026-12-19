@@ -4,9 +4,6 @@
 .match-pilot button{margin:.2rem}.match-pilot a{color:#d8c8ff}
 .match-board{display:grid;gap:.25rem;max-width:28rem;margin:1rem auto}.match-board button{margin:0;aspect-ratio:1;font-weight:bold;font-size:1.3rem}.match-board button:disabled{color:#d2c8e6}
 
-.lobby-section-content .match-notifications ul { padding-inline-start: 1.5rem; }
-.lobby-section-content .match-notifications li + li { margin-block-start: .5rem; }
-.lobby-section-content .match-notifications a { color: #d0b9ff; }
 
 .match-list { display: grid; gap: .85rem; margin-block: .65rem; text-align: start; }
 .match-list h2, .match-list summary { margin: 0 0 .4rem; font-size: 1rem; font-weight: 700; }
@@ -113,3 +110,6 @@
 .create-match-form .custom-select__option{flex:none;min-height:44px}
 .create-match-form .nav-game-icon{width:34px;height:34px;border-radius:8px;font-size:20px;margin:0;flex:none}
 .create-match-form .create-match-submit{margin:0;width:100%;min-height:48px;font-size:1rem}
+#match-history-panel .match-notifications ul{padding-inline-start:1.5rem}
+#match-history-panel .match-notifications a{display:inline-block;color:#d0b9ff;min-height:44px;padding:8px 0}
+#match-history-panel .match-notifications li+li{margin-block-start:.5rem}

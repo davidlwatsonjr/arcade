@@ -60,3 +60,27 @@
 .lobby-catalog-heading .lobby-play-friend{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;margin:0;white-space:nowrap;font-size:.92rem}
 .lobby-play-friend svg{width:20px;height:20px;flex:none}
 @media(max-width:360px){.lobby-catalog-heading{gap:6px}.lobby-catalog-heading .lobby-play-friend{padding:7px 10px;font-size:.84rem}.lobby-play-friend svg{width:18px;height:18px}}
+
+/* Match cards retain the same title, icon and pin as solo cards. */
+.card-multiplayer-icon{position:absolute;top:20px;right:59px;width:24px;height:24px;color:#d2b7ff;display:grid;place-items:center}
+.card-multiplayer-icon svg{width:22px;height:22px}
+.multiplayer-card .card-match-details{display:grid;gap:4px;overflow-wrap:anywhere}
+.multiplayer-card .card-match-status{font-weight:650}
+.multiplayer-card[data-turn=true] .card-match-status{color:#a5e6c5}
+.multiplayer-card .card-match-unread{color:#e3caff;font-weight:700}
+.lobby-library .multiplayer-card .invitation-share-icon{z-index:2;align-self:flex-end;margin-top:10px}
+.lobby-library .multiplayer-card[data-offline=true],.lobby-library .multiplayer-card[data-offline=true] .game-card-link{cursor:not-allowed}
+.lobby-library .multiplayer-card[data-offline=true]:hover{transform:none}
+.lobby-library.list-layout .multiplayer-card{grid-template-columns:48px minmax(0,1fr) 24px 44px}
+.list-layout .multiplayer-card .pin-game{grid-column:4}
+.list-layout .card-multiplayer-icon{position:static;grid-column:3;grid-row:1}
+.lobby-library.list-layout .multiplayer-card .invitation-share-icon{grid-column:2 / 5;justify-self:end;margin:0}
+@media(max-width:480px){
+ .lobby-library.list-layout .multiplayer-card{grid-template-columns:40px minmax(0,1fr) 24px 44px}
+ .grid-layout .card-multiplayer-icon{right:56px;top:17px}
+ #in-progress .grid-layout .game-icon{width:44px;height:44px;font-size:26px;border-radius:11px;margin-right:0}
+}
+
+/* Keep the shared pin aligned at the far right, including the global narrow layout. */
+#in-progress .list-layout .game-card:not(.multiplayer-card){grid-template-columns:48px minmax(0,1fr) 44px}
+@media(max-width:480px){#in-progress .list-layout .game-card:not(.multiplayer-card){grid-template-columns:40px minmax(0,1fr) 44px}}

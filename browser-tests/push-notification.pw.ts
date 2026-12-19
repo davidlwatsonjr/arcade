@@ -3,7 +3,9 @@ import {expect,test} from '@playwright/test';
 test('an enabled device refreshes only its dedicated push worker without re-subscribing',async({page,request})=>{
   const worker=await request.get('/arcade-push-sw.js');
   test.skip(!worker.ok(),'Requires production-configured push worker build');
-  expect(await worker.text()).toContain('/notification-badge.png');
+  const source=await worker.text();
+  expect(source).toContain('/notification-badge.png');
+  expect(source).toContain('arcade:notification-wake');
   const badge=await request.get('/notification-badge.png');
   expect(badge.ok()).toBe(true);
   expect(badge.headers()['content-type']).toContain('image/png');

@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const sections=['Pinned Games','In Progress','All Games','Multiplayer Matches'];
+const sections=['Pinned Games','In Progress','All Games'];
 const match=(id:string,overrides={})=>({id,game:'tic-tac-toe',board:Array(9).fill(0),
   names:['Host','Rival'],width:3,turn:1,seat:1,revision:1,outcome:null,updated:1797090000000,...overrides});
 
@@ -94,7 +94,7 @@ test('pinned and in-progress links update from storage, resume the game, and wor
   await other.close();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await context.setOffline(true);
-  await expect(nav.getByRole('button',{name:'Multiplayer Matches',exact:true})).toBeDisabled();
+  await expect(nav.getByRole('button',{name:'My matches',exact:true})).toBeDisabled();
   await nav.getByRole('button',{name:'In Progress',exact:true}).click();
   await expect(nav.locator('#nav-progress').getByRole('link',{name:'Tic-Tac-Toe',exact:true})).toBeVisible();
   await nav.locator('#nav-pinned').getByRole('link',{name:'Memory',exact:true}).click();
@@ -119,14 +119,19 @@ test('sidebar and lobby share match status and removed matches; same-game links 
     return route.fulfill({json:id?matches.find(m=>m.id===id):matches});
   });
   await page.goto('/');
-  const lobby=page.locator('#lobby-matches');
-  await expect(lobby.getByRole('link',{name:/Tic-Tac-Toe Your turn vs First rival/})).toBeVisible();
+  const progress=page.locator('#in-progress');
+  await expect(progress.getByRole('link',{name:/Tic-Tac-Toe Your turn vs First rival/})).toBeVisible();
+  await expect(progress.getByText('Finished rival',{exact:false})).toHaveCount(0);
+  await page.getByRole('button',{name:'Open navigation'}).click();
+  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+  await nav.getByRole('button',{name:'My matches',exact:true}).click();
+  const lobby=page.getByRole('dialog',{name:'My matches'});
   await lobby.getByText('Finished (1)',{exact:true}).click();
   await lobby.getByRole('button',{name:/Remove Tic-Tac-Toe match with Finished rival/}).click();
   await expect(lobby.getByText('Match removed from your list.')).toBeVisible();
+  await lobby.getByRole('button',{name:'Close matches'}).click();
   await page.getByRole('button',{name:'Open navigation'}).click();
-  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
-  await nav.getByRole('button',{name:'Multiplayer Matches',exact:true}).click();
+  await nav.getByRole('button',{name:'In Progress',exact:true}).click();
   await expect(nav.getByRole('link',{name:/Tic-Tac-Toe.*First rival.*Your turn.*1 unread/})).toBeVisible();
   await expect(nav.getByRole('link',{name:/Tic-Tac-Toe.*Second rival.*Waiting for opponent/})).toBeVisible();
   await expect(nav.getByText('Finished rival',{exact:false})).toHaveCount(0);
@@ -134,7 +139,7 @@ test('sidebar and lobby share match status and removed matches; same-game links 
   await expect(page).toHaveURL(new RegExp(first+'$'));
   await expect(page.locator('.match-board')).toBeVisible();
   await page.getByRole('button',{name:'Open navigation'}).click();
-  await nav.getByRole('button',{name:'Multiplayer Matches',exact:true}).click();
+  await nav.getByRole('button',{name:'In Progress',exact:true}).click();
   await nav.getByRole('link',{name:/Tic-Tac-Toe.*Second rival/}).click();
   await expect(page).toHaveURL(new RegExp(second+'$'));
   await expect(page.locator('.match-board')).toBeVisible();

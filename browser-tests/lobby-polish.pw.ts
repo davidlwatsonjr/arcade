@@ -9,7 +9,7 @@ test('empty personal sections are hidden and populated disclosures persist acros
  await expect(page.locator('#account-trigger')).toBeEnabled();
  await expect(page.locator('#main-content .stat')).toHaveCount(0);
  const library=page.getByRole('region',{name:'Game library'});
- const sections=['Pinned','In Progress','Multiplayer matches'];
+ const sections=['Pinned','In Progress'];
  for(const name of sections)await expect(library.getByRole('region',{name,exact:true})).toHaveCount(0);
  const catalog=library.getByRole('region',{name:'All Games'});
  await expect(catalog.getByRole('button',{name:'Play a friend',exact:true})).toBeEnabled();
@@ -37,9 +37,12 @@ test('empty personal sections are hidden and populated disclosures persist acros
  await expect(catalog.getByRole('link',{name:'Play Wordle'})).toBeVisible();
  await page.goto('/#multiplayer-matches');
  await page.reload();
- await expect(library.getByRole('button',{name:'Multiplayer matches',exact:true})).toHaveAttribute('aria-expanded','true');
- await library.getByRole('button',{name:'Multiplayer matches',exact:true}).click();
- await expect(library.getByRole('button',{name:'Multiplayer matches',exact:true})).toHaveAttribute('aria-expanded','false');
+ const history=page.getByRole('dialog',{name:'My matches'});
+ await expect(history).toBeVisible();
+ await expect(history.getByRole('link',{name:/Tic-Tac-Toe Invitation pending/})).toBeVisible();
+ await history.getByRole('button',{name:'Close matches'}).click();
+ await expect(library.getByRole('button',{name:'In Progress',exact:true})).toHaveAttribute('aria-expanded','false');
+ await expect(library.getByRole('region',{name:'Multiplayer matches',exact:true})).toHaveCount(0);
  for(const width of [320,360,768,1366]){
    await page.setViewportSize({width,height:800});
    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -91,7 +94,7 @@ test('signed-in lobby disclosures survive delayed cloud reconciliation and reloa
  await expect(page.getByText('You’re signed in.')).toBeVisible();
  await page.goto('/');
  const library=page.getByRole('region',{name:'Game library'});
- const names=['Pinned','In Progress','Multiplayer matches'];
+ const names=['Pinned','In Progress'];
  const buttons=names.map(name=>library.getByRole('button',{name,exact:true}));
  for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','true');
  let releaseRead!:()=>void;

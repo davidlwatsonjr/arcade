@@ -2,7 +2,7 @@
 import { initializeApp } from 'firebase/app';
 import { getMessaging, onBackgroundMessage } from 'firebase/messaging/sw';
 import { firebaseConfig } from '../cloud/config';
-import { matchNotification, matchNotificationUrl } from './pushNotification';
+import { matchNotification, matchNotificationUrl, notificationWake } from './pushNotification';
 
 const worker = globalThis as unknown as ServiceWorkerGlobalScope;
 
@@ -14,8 +14,15 @@ worker.addEventListener('notificationclick', event => {
   event.waitUntil((async () => {
     const tabs = await worker.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const openMatch = tabs.find(tab => tab.url === url.href);
-    if (openMatch) await openMatch.focus();
-    else await worker.clients.openWindow(url.href);
+    if (openMatch) {
+      // The OS can focus an already-visible PWA without a visibility change.
+      openMatch.postMessage({type:notificationWake,url:url.href});
+      await openMatch.focus();
+    } else {
+      const opened=await worker.clients.openWindow(url.href);
+      // Android may reuse an installed app window rather than creating a new one.
+      opened?.postMessage({type:notificationWake,url:url.href});
+    }
   })());
 });
 

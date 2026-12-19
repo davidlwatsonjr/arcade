@@ -5,7 +5,7 @@
 /* Offset content destinations, not the sticky controls themselves. Root
    scroll-padding also applies to the sticky header and can move the page
    when a browser scrolls a header control into view before focusing it. */
-:is(#main-content,.lobby-group,#multiplayer-matches){scroll-margin-top:calc(var(--arcade-header-height,94px) + 8px)}
+:is(#main-content,.lobby-group){scroll-margin-top:calc(var(--arcade-header-height,94px) + 8px)}
 .shell :is(main,.game-content) :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{scroll-margin-top:calc(var(--arcade-header-height,94px) + 12px)}
 .shell{--header-gutter:28px}
 .shell>header{position:sticky;top:0;z-index:200;flex-shrink:0;column-gap:12px;background:#0e1020}

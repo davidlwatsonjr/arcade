@@ -24,6 +24,8 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   const [showList,setShowList]=useState(false);
   const [loaded,setLoaded]=useState(false);
   const [matches,setMatches]=useState<Match[]>([]);
+  const [listMatches,setListMatches]=useState<Match[]>([]);
+  const [listError,setListError]=useState('');
   const [id,select]=useState(initial.get('match')??'');
   const [invite,setInvite]=useState(initial.get('invite')??'');
   const [successor, setSuccessor] = useState<{ previous: string; match: Match }>();
@@ -51,7 +53,7 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   }, []);
   useEffect(()=>{onMatch(Boolean(id));return ()=>onMatch(false);},[id,onMatch]);
   useEffect(()=>{
-    if(invite || (!id && !showList))return;
+    if(invite || !id)return;
     let done=false,timer:ReturnType<typeof setTimeout>,revision:number|undefined;
     let controller:AbortController|undefined;
     let watchedLive = false;
@@ -63,9 +65,9 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
       clearTimeout(timer);
       controller?.abort();
       const active=new AbortController();controller=active;
-      let interval=id?1500:8000;
+      let interval=1500;
       if(document.hidden || !navigator.onLine){if(!done)timer=setTimeout(poll,3000);return;}
-      try{if(id && !invite){
+      try{
           const match = completed ?? await request('/' + id, undefined, revision, active.signal) as Match;
           if (done || active.signal.aborted) return;
           if(!done && !active.signal.aborted && match.game!==game){
@@ -98,16 +100,34 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
               return;
             }
           }
-        } else {
-          const list:Match[]=await request('',undefined,undefined,active.signal);if(!done && !active.signal.aborted){setMatches(list.filter(x=>x.game===game));setLoaded(true);}
-        }
         if(!done)setError(old=>(old.startsWith('Could not refresh') || old===unavailable)?'':old);}
       catch(e){if(!done && !active.signal.aborted)setError(e instanceof Error && e.message===unavailable ? unavailable : 'Could not refresh matches. Reconnecting…');}
       finally{if(!done && !active.signal.aborted && !foundSuccessor)timer=setTimeout(poll,interval);}
     }
     void poll();window.addEventListener('online',poll);document.addEventListener('visibilitychange',poll);
     return()=>{done=true;controller?.abort();clearTimeout(timer);window.removeEventListener('online',poll);document.removeEventListener('visibilitychange',poll);};
-  },[request,id,invite,showList,game,open]);
+  },[request,id,invite,game,open]);
+  // The directory is independent of the selected live board. Browsing the list
+  // must not clear the match hash, stop its updates or restore the solo save.
+  useEffect(()=>{
+    if(!showList||!online)return;
+    let timer:ReturnType<typeof setTimeout>;
+    let controller:AbortController|undefined;
+    let done=false;
+    async function refresh(){
+      clearTimeout(timer);
+      controller?.abort();
+      if(document.hidden)return;
+      const active=new AbortController();controller=active;
+      try{
+        const list:Match[]=await request('',undefined,undefined,AbortSignal.any([active.signal,AbortSignal.timeout(10000)]));
+        if(!done&&!active.signal.aborted){setListMatches(list.filter(x=>x.game===game));setLoaded(true);setListError('');}
+      }catch{if(!done&&!active.signal.aborted)setListError('Could not refresh matches. Reconnecting…');}
+      finally{if(!done&&!active.signal.aborted)timer=setTimeout(refresh,8000);}
+    }
+    void refresh();document.addEventListener('visibilitychange',refresh);
+    return()=>{done=true;clearTimeout(timer);controller?.abort();document.removeEventListener('visibilitychange',refresh);};
+  },[request,showList,online,game]);
   const [wordEntry, setWordEntry] = useState('');
   useEffect(() => setWordEntry(''), [id]);
   async function act(type:string,target?:number|string){
@@ -167,7 +187,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     {menuHost && createPortal(<>
       {!id && <button disabled={!online||busy} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
       {pending && <button disabled={!online||busy} title={!online?"Offline — reconnect to share invitations":undefined} onClick={()=>setSharing(true)}>Share invitation</button>}
-      {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{open('');setShowList(true);setLoaded(false);}}>My matches</button>}
+      {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{setShowList(true);setLoaded(false);setListError('');}}>My matches</button>}
       {canRematch && <button disabled={!online||busy}
         title={!online?"Offline — reconnect to start or open a rematch":undefined}
         onClick={continueMatch}>{rematchLabel}</button>}
@@ -223,12 +243,12 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       )}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
-    {showList&&!id&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" onClose={close}>
+    {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" onClose={close}>
       <section className="settings-dialog-body" aria-label="My matches">
-        {error && <p role="alert">{error}</p>}
-        {loaded&&matches.length===0&&<p>No matches yet.</p>}
-        {!online?<p role="status">Offline — reconnect to see matches.</p>:!loaded && !error && <p role="status">Loading matches…</p>}
-        {loaded && <MatchList matches={matches} user={user} onOpen={open} online={online} onShare={match=>{open(match.id);setSharing(true)}} />}
+        {listError && <p role="alert">{listError}</p>}
+        {loaded&&listMatches.length===0&&<p>No matches yet.</p>}
+        {!online?<p role="status">Offline — reconnect to see matches.</p> :!loaded && !listError && <p role="status">Loading matches…</p>}
+        {loaded && <MatchList matches={listMatches} user={user} onOpen={next=>{if(next===id)close();else open(next);}} online={online} onRemoved={removed=>{setListMatches(old=>old.filter(match=>match.id!==removed));if(removed===id){open('');setShowList(true);}}} onShare={match=>{open(match.id);setSharing(true)}} />}
       </section>
     </Modal>}
   </section>;

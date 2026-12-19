@@ -1,5 +1,6 @@
 import {multiplayerGames} from './games';
 
+export const notificationWake = 'arcade:notification-wake';
 export const pushBadge = '/notification-badge.png';
 
 export function matchNotificationUrl(value: unknown, origin: string) {

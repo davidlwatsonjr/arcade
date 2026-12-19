@@ -103,7 +103,7 @@ test('lobby multiplayer picker creates a match and the same stored link can be s
   await expect(lobbyShare).toBeFocused();
   await page.getByRole('button',{name:'Open navigation'}).click();
   const nav=page.getByRole('navigation',{name:'Arcade navigation'});
-  await nav.getByRole('button',{name:'Multiplayer Matches',exact:true}).click();
+  await nav.getByRole('button',{name:'In Progress',exact:true}).click();
   await nav.getByRole('button',{name:'Share Reversi invitation',exact:true}).click();
   await expect(dialog.getByLabel('Invite link')).toHaveValue(link);
   await dialog.getByRole('button',{name:'Close invitation'}).click();
@@ -173,7 +173,7 @@ test('signed-in creator recovers the original invitation in fresh browsers and a
     await dialog.getByRole('button',{name:'Close invitation'}).click();
     await second.getByRole('button',{name:'Open navigation'}).click();
     const nav=second.getByRole('navigation',{name:'Arcade navigation'});
-    await nav.getByRole('button',{name:'Multiplayer Matches',exact:true}).click();
+    await nav.getByRole('button',{name:'In Progress',exact:true}).click();
     await nav.getByRole('button',{name:'Share Tic-Tac-Toe invitation',exact:true}).click();
     await expect(dialog.getByLabel('Invite link')).toHaveValue(link);
     await dialog.getByRole('button',{name:'Close invitation'}).click();

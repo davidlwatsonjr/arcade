@@ -31,7 +31,12 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
   });
 
   await page.goto('/');
-  const lobby = page.locator('#lobby-matches');
+  const progress=page.locator('#in-progress');
+  await expect(progress.locator('.multiplayer-card')).toHaveCount(4);
+  await expect(progress.locator('.game-card-link').first()).toHaveAccessibleName(/Tic-Tac-Toe Your turn vs Rematch opponent/);
+  await page.getByRole('button',{name:'Open navigation'}).click();
+  await page.getByRole('navigation',{name:'Arcade navigation'}).getByRole('button',{name:'My matches',exact:true}).click();
+  const lobby = page.getByRole('dialog',{name:'My matches'});
   await expect(lobby.getByRole('heading', { name: 'Your turn (2)' })).toBeVisible();
   await expect(lobby.getByRole('heading', { name: 'Waiting (2)' })).toBeVisible();
   await expect(lobby.getByRole('link').first()).toContainText('Rematch opponent');
@@ -42,7 +47,7 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
   await expect(lobby.getByText('You resigned', { exact: true })).toBeVisible();
   await expect(lobby.getByText('Draw', { exact: true })).toBeVisible();
   await expect(lobby.getByText('Updated', { exact: false }).first()).toBeVisible();
-  expect((await new AxeBuilder({ page }).include('#lobby-matches').analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).include('#match-history-panel').analyze()).violations).toEqual([]);
 
   await lobby.getByRole('link', { name: /^Tic-Tac-Toe Your turn vs Rematch opponent/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
@@ -117,8 +122,10 @@ test('opening an unread update clears it while your turn stays actionable', asyn
   });
 
   await page.goto('/');
-  const matchesButton=page.getByRole('button',{name:'Multiplayer matches',exact:true});
+  const matchesButton=page.getByRole('button',{name:'In Progress',exact:true});
   await expect(matchesButton).toHaveAccessibleDescription('1 item, 1 your turn, 1 unread');
+  await page.getByRole('button',{name:'Open navigation'}).click();
+  await page.getByRole('navigation',{name:'Arcade navigation'}).getByRole('button',{name:'My matches',exact:true}).click();
   await page.getByText('Match updates (1 unread)', { exact: true }).click();
   await page.getByRole('link', { name: /Guest made a move/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
@@ -217,3 +224,93 @@ for (const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper
     await expect(page.getByRole('dialog',{name:'Invite a friend'})).toBeVisible();
   });
 }
+
+test('unified progress preserves independent solo and multiplayer cards, pins, offline status and history',async({page,context})=>{
+ const active=match('active',{names:['Host','First rival'],updated:3,notifications:[{revision:1,type:'moved',at:3}]});
+ const waiting=match('waiting',{names:['Host','Second rival'],turn:2,updated:2});
+ const pending=match('pending',{names:['Host'],updated:1});
+ const finished=match('finished',{outcome:'draw',names:['Host','Finished rival'],notifications:[{revision:2,type:'finished',at:4}]});
+ await page.addInitScript(()=>{
+   localStorage.setItem('arcade:match-guest','a'.repeat(64));
+   localStorage.setItem('arcade:ultimate-ttt:v1',JSON.stringify({moves:3,winner:null}));
+ });
+ // Seed a real solo Tic-Tac-Toe board, using the existing game save schema.
+ await page.route('**/v1/pilot/matches**',route=>route.fulfill({json:[active,waiting,pending,finished]}));
+ await page.goto('/games/tic-tac-toe/');
+ await page.locator('.cell').nth(4).click();
+ await expect(page.locator('.cell.computer')).toHaveCount(1);
+ await page.goto('/');
+ const progress=page.locator('#in-progress');
+ await expect(progress.locator('.game-card')).toHaveCount(5);
+ await expect(progress.locator('.game-card').first()).toHaveAttribute('data-match-id','active');
+ await expect(progress.getByRole('link',{name:'Play Tic-Tac-Toe',exact:true})).toBeVisible();
+ await expect(progress.getByRole('link',{name:/Finished rival/})).toHaveCount(0);
+ const card=progress.locator('[data-match-id="active"]');
+ await card.getByRole('button',{name:'Pin Tic-Tac-Toe'}).click();
+ await expect(progress.locator('[data-match-id="waiting"]').getByRole('button',{name:'Unpin Tic-Tac-Toe'})).toBeVisible();
+ await expect(page.locator('#pinned').getByRole('link',{name:'Play Tic-Tac-Toe'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Open navigation'})).toHaveAccessibleDescription('2 unread match updates');
+ for(const layout of ['Grid','List']){
+   await page.getByRole('button',{name:new RegExp(layout+'$')}).click();
+   for(const width of [320,360,768,1366]){
+     await page.setViewportSize({width,height:800});
+     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+     const [glyph,pin]=await Promise.all([card.locator('.card-multiplayer-icon').boundingBox(),card.locator('.pin-game').boundingBox()]);
+     expect(glyph!.x+glyph!.width).toBeLessThanOrEqual(pin!.x+1);
+     expect((await pin!.width)).toBeGreaterThanOrEqual(44);
+   }
+ }
+ expect((await new AxeBuilder({page}).include('#in-progress').analyze()).violations).toEqual([]);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await context.setOffline(true);
+ await expect(card.getByRole('link')).toHaveAttribute('aria-disabled','true');
+ await expect(card.getByRole('link')).not.toHaveAttribute('href',/./);
+ await expect(progress.getByRole('button',{name:'Share Tic-Tac-Toe invitation'})).toBeDisabled();
+ await expect(progress.getByRole('link',{name:'Play Tic-Tac-Toe',exact:true})).toHaveAttribute('href','/games/tic-tac-toe/');
+ await page.getByRole('button',{name:'Open navigation'}).click();
+ const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+ await expect(nav.getByRole('button',{name:'My matches',exact:true})).toBeDisabled();
+ await nav.getByRole('button',{name:'In Progress',exact:true}).click();
+ await expect(nav.getByRole('link',{name:/First rival/})).toHaveAttribute('aria-disabled','true');
+ await expect(nav.getByRole('link',{name:'Tic-Tac-Toe',exact:true})).toBeVisible();
+ await context.setOffline(false);
+ await nav.getByRole('button',{name:'My matches',exact:true}).click();
+ const history=page.getByRole('dialog',{name:'My matches'});
+ await expect(history.getByText('Match updates (2 unread)')).toBeVisible();
+ await history.getByText('Finished (1)',{exact:true}).click();
+ await expect(history.getByRole('link',{name:/Finished rival/})).toBeVisible();
+});
+
+test('game My matches keeps the selected live board and only switches on explicit selection',async({page})=>{
+ const first=match('00000000-0000-4000-8000-000000000001',{names:['Host','First'],board:[1,0,0,0,2,0,0,0,0]});
+ const second=match('00000000-0000-4000-8000-000000000002',{names:['Host','Second'],turn:2});
+ const list=[first,second];
+ await page.route('**/v1/pilot/matches**',route=>{
+   const id=new URL(route.request().url()).pathname.split('/matches/')[1];
+   return route.fulfill({json:id?list.find(m=>m.id===id):list});
+ });
+ await page.goto('/games/tic-tac-toe/#match='+first.id);
+ await expect(page.locator('.match-board')).toBeVisible();
+ const openList=async()=>{
+   await page.getByRole('button',{name:'Game menu'}).click();
+   await page.locator('#game-options').getByRole('button',{name:'My matches',exact:true}).click();
+ };
+ await openList();
+ const dialog=page.getByRole('dialog',{name:'My matches'});
+ await expect(dialog.getByRole('button',{name:/Tic-Tac-Toe Your turn vs First/})).toBeVisible();
+ await expect(page).toHaveURL(new RegExp(first.id+'$'));
+ await expect(page.locator('[data-solo-game]')).toBeHidden();
+ await dialog.getByRole('button',{name:'Close matches'}).click();
+ await expect(page.locator('.match-board')).toBeVisible();
+ await expect(page.locator('.match-board button').first()).toHaveText('X');
+ await expect(page).toHaveURL(new RegExp(first.id+'$'));
+ await openList();
+ await dialog.getByRole('button',{name:/Tic-Tac-Toe Your turn vs First/}).click();
+ await expect(dialog).toBeHidden();
+ await expect(page).toHaveURL(new RegExp(first.id+'$'));
+ await openList();
+ await dialog.getByRole('button',{name:/Tic-Tac-Toe Waiting for opponent vs Second/}).click();
+ await expect(dialog).toBeHidden();
+ await expect(page).toHaveURL(new RegExp(second.id+'$'));
+ await expect(page.locator('.match-players')).toHaveText('Host vs Second');
+});

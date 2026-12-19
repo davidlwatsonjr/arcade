@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import './screensaver.css';
+import {matchNotificationUrl, notificationWake} from '../multiplayer/pushNotification';
 
 const idleDelay = 3 * 60 * 1000;
 const activityEvents = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'click'] as const;
@@ -65,7 +66,7 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
 
     function checkIdle() {
       window.clearTimeout(timer);
-      if (dialog.open) return;
+      if (dialog.open || document.hidden) return;
 
       const elapsed = Date.now() - lastActivity;
       prompt.hidden = true;
@@ -102,9 +103,33 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
     }
 
     function dismiss() {
-      dialog.close();
+      if(dialog.open)dialog.close();
       root.classList.remove('arcade-screensaver-open');
       reset();
+    }
+
+    // Returning from the OS launcher/app switcher is itself user activity.
+    // Never synthesize a board click or dismiss another modal.
+    function wake() {
+      if(document.hidden)return;
+      suppressClick=false;
+      dismiss();
+    }
+    function visibilityChanged(){
+      if(document.hidden){window.clearTimeout(timer);prompt.hidden=true;}
+      else wake();
+    }
+    function pageShown(event:PageTransitionEvent){
+      if(event.persisted)wake();
+      else checkIdle();
+    }
+    function focusReturned(){
+      if(matchMedia('(display-mode: standalone)').matches&&matchMedia('(pointer: coarse)').matches)wake();
+    }
+    function message(event:MessageEvent){
+      if(event.data?.type!==notificationWake)return;
+      const route=matchNotificationUrl(event.data.url,location.origin);
+      if(route?.href===location.href)wake();
     }
 
     function handleActivity(event: Event) {
@@ -145,8 +170,10 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
       window.addEventListener(type, handleActivity, { capture: true, passive: false });
     }
     dialog.addEventListener('cancel', handleCancel);
-    window.addEventListener('pageshow', checkIdle);
-    document.addEventListener('visibilitychange', checkIdle);
+    window.addEventListener('pageshow', pageShown);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    window.addEventListener('focus', focusReturned);
+    navigator.serviceWorker?.addEventListener('message',message);
 
     return () => {
       window.clearTimeout(timer);
@@ -155,8 +182,10 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
       root.classList.remove('arcade-screensaver-open');
       for (const type of activityEvents) window.removeEventListener(type, handleActivity, true);
       dialog.removeEventListener('cancel', handleCancel);
-      window.removeEventListener('pageshow', checkIdle);
-      document.removeEventListener('visibilitychange', checkIdle);
+      window.removeEventListener('pageshow', pageShown);
+      document.removeEventListener('visibilitychange', visibilityChanged);
+      window.removeEventListener('focus', focusReturned);
+      navigator.serviceWorker?.removeEventListener('message',message);
     };
   }, [game]);
 

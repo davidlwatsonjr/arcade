@@ -1,7 +1,16 @@
 import {GameGlyph} from '../components/GameGlyph';
 import type {Game} from './organize';
-export function GameTile({game,index,pinned,onPin,pinDisabled}:{game:Game,index:number,pinned?:boolean,onPin?:()=>void,pinDisabled?:boolean}){
-return <article className={'game-card available '+(pinned?'is-pinned':'')}>
+import type {Match} from '../multiplayer/client';
+import {matchStatus,needsMove} from '../multiplayer/matchPresentation';
+import {NavigationIcon} from '../components/ArcadeNavigation';
+import {ShareInvitationButton} from '../multiplayer/Invitation';
+export function GameTile({game,index,pinned,onPin,pinDisabled,match,online=true,onShare}:{game:Game,index:number,pinned?:boolean,onPin?:()=>void,pinDisabled?:boolean,match?:Match,online?:boolean,onShare?:(match:Match,trigger:HTMLElement)=>void}){
+ const opponent=match?.names[match.seat===1?1:0];
+ const status=match?matchStatus(match):undefined;
+ const unread=match?.notifications?.length??0;
+ const label=match?[game.name,status,opponent?"vs "+opponent:undefined,unread?unread+" unread":undefined].filter(Boolean).join(" "):"Play "+game.name;
+return <article className={'game-card available '+(pinned?'is-pinned':'')+(match?' multiplayer-card':'')} data-match-id={match?.id} data-turn={match?needsMove(match):undefined} data-offline={match&&!online||undefined}>
+ {match&&<span className="card-multiplayer-icon" role="img" aria-label="Multiplayer" title="Multiplayer"><NavigationIcon name="players"/></span>}
  {onPin && (
    <button type="button" className="pin-game" aria-pressed={!!pinned} disabled={pinDisabled} aria-busy={pinDisabled||undefined}
      aria-label={(pinned ? 'Unpin ' : 'Pin ') + game.name}
@@ -14,6 +23,12 @@ return <article className={'game-card available '+(pinned?'is-pinned':'')}>
    </button>
  )}
  <div className={'game-icon icon-'+(index%8)} aria-hidden="true"><GameGlyph game={game}/></div>
- <div className="card-content"><h3>{game.name}</h3><p>{game.subtitle}</p></div>
- <a className="game-card-link" href={'/games/'+game.slug+'/'} aria-label={'Play '+game.name}><span className="sr-only">Open {game.name}</span></a>
+ <div className="card-content"><h3>{game.name}</h3>{match?<div className="card-match-details">
+   {opponent&&<p className="card-opponent">vs {opponent}</p>}
+   <p className="card-match-status">{status}</p>
+   {unread>0&&<p className="card-match-unread">{unread} unread</p>}
+   {!online&&<p>Offline</p>}
+ </div>:<p>{game.subtitle}</p>}</div>
+ {match&&onShare&&<ShareInvitationButton match={match} online={online} onShare={onShare}/>}
+ <a className="game-card-link" href={match&&!online?undefined:'/games/'+game.slug+'/'+(match?'#match='+encodeURIComponent(match.id):'')} role="link" aria-disabled={match&&!online||undefined} aria-label={label}><span className="sr-only">{label}</span></a>
 </article>}

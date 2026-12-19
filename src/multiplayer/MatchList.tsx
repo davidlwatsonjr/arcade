@@ -6,8 +6,9 @@ import { findRematches, groupMatches, matchStatus, needsMove } from './matchPres
 
 const formatActivity = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export function MatchList({ matches, onOpen, onRemoved, user, online=true, onShare }: {
+export function MatchList({ matches, onOpen, onNavigate, onRemoved, user, online=true, onShare }: {
   matches: readonly Match[];
+  onNavigate?: (match:Match) => void;
   onOpen?: (id: string) => void;
   onRemoved?: (id: string) => void;
   user: User | null;
@@ -75,7 +76,9 @@ export function MatchList({ matches, onOpen, onRemoved, user, online=true, onSha
       return <li key={match.id} data-turn={needsMove(match)} data-win={match.outcome===match.seat} data-finished={match.outcome !== null} data-restarted={restarted} data-unread={unread > 0}>
         {onOpen
           ? <button type="button" className="match-list-card" disabled={!online} onClick={() => onOpen(match.id)}>{content}</button>
-          : <a className="match-list-card" href={online?'/games/' + match.game + '/#match=' + match.id:undefined} role="link" aria-disabled={!online||undefined}>{content}</a>}
+          : <a className="match-list-card" href={online?'/games/' + match.game + '/#match=' + match.id:undefined} role="link" aria-disabled={!online||undefined} onClick={event=>{
+              if(onNavigate&&online&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onNavigate(match);}
+            }}>{content}</a>}
         <div className="match-list-actions">
         {onShare&&<ShareInvitationButton match={match} online={online} onShare={onShare}/>}
         <button type="button" className="access-settings match-list-remove" disabled={!online||removing !== undefined} title={!online?"Offline — reconnect to remove matches":undefined}

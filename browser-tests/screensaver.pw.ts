@@ -140,3 +140,70 @@ test('pointer activity defers a nudge without resetting game progress time', asy
   await page.clock.fastForward(100000);
   await expect(page.locator('.arcade-screensaver')).toBeHidden();
 });
+
+test('returning from the background wakes Arcade without touching the board or closing an open modal',async({page})=>{
+  await page.clock.install();
+  await page.goto('/games/tic-tac-toe/');
+  await expect(page.locator('.cell').first()).toBeEnabled();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  const settings=page.getByRole('dialog',{name:'Settings',exact:true});
+  const saver=page.locator('.arcade-screensaver');
+  await page.clock.fastForward(180000);
+  await expect(saver).toBeVisible();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.clock.fastForward(180000);
+  await expect(saver).toBeVisible();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:false});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(saver).toBeHidden();
+  await expect(settings).toBeVisible();
+  await expect(page.locator('.cell.human')).toHaveCount(0);
+  await page.clock.fastForward(179000);
+  await expect(saver).toBeHidden();
+  await page.clock.fastForward(1000);
+  await expect(saver).toBeVisible();
+});
+
+test('a matching notification wake signal dismisses only the screensaver',async({page})=>{
+  const id='00000000-0000-4000-8000-000000000001';
+  const match={id,game:'tic-tac-toe',board:Array(9).fill(0),names:['Host','Guest'],width:3,turn:1,seat:1,outcome:null,revision:1,updated:Date.now()};
+  await page.route('**/v1/pilot/matches**',route=>route.fulfill({json:match}));
+  await page.clock.install();
+  await page.goto('/games/tic-tac-toe/#match='+id);
+  await expect(page.locator('.match-board')).toBeVisible();
+  await page.clock.fastForward(180000);
+  const saver=page.locator('.arcade-screensaver');
+  await expect(saver).toBeVisible();
+  await page.evaluate(()=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'arcade:notification-wake',url:location.origin+'/games/reversi/#match=00000000-0000-4000-8000-000000000002'}})));
+  await expect(saver).toBeVisible();
+  await page.evaluate(()=>navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'arcade:notification-wake',url:location.href}})));
+  await expect(saver).toBeHidden();
+  await expect(page.locator('.match-board button').first()).toBeEnabled();
+  await expect(page).toHaveURL(new RegExp(id+'$'));
+});
+
+test('installed touch app focus wakes the saver even without a visibility event',async({page})=>{
+  await page.addInitScript(()=>{
+    const media=window.matchMedia.bind(window);
+    window.matchMedia=query=>{
+      const result=media(query);
+      if(query==='(display-mode: standalone)'||query==='(pointer: coarse)')Object.defineProperty(result,'matches',{value:true});
+      return result;
+    };
+  });
+  await page.clock.install();
+  await page.goto('/');
+  await expect(page.getByRole('button',{name:'Settings',exact:true})).toBeVisible();
+  await page.clock.fastForward(180000);
+  const saver=page.locator('.arcade-screensaver');
+  await expect(saver).toBeVisible();
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(saver).toBeHidden();
+  await page.clock.fastForward(179000);
+  await expect(saver).toBeHidden();
+});

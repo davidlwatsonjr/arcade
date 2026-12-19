@@ -4,14 +4,15 @@ import type {Game} from '../lobby/organize';
 import type {MatchDirectory} from '../multiplayer/useMatchDirectory';
 import {ShareInvitationButton} from '../multiplayer/Invitation';
 import type {Match} from '../multiplayer/client';
-import {groupMatches, matchStatus} from '../multiplayer/matchPresentation';
+import {progressEntries} from '../lobby/progressEntries';
+import {needsMove, matchStatus} from '../multiplayer/matchPresentation';
 import {Modal} from './Modal';
 import type {LiveStatus} from '../cloud/live';
 import './navigation.css';
 import {GameGlyph} from './GameGlyph';
 import {DisclosureChevron} from './DisclosureChevron';
 
-export type Panel='help'|'settings'|'account'|'navigation'|'statistics';
+export type Panel='help'|'settings'|'account'|'navigation'|'statistics'|'matches';
 export function SyncIndicator({online,state}:{online:boolean;state:LiveStatus}){
  const status=!online?'Saved locally':{checking:'Checking progress…',saving:'Saving…',current:'Synced',conflict:'Save conflict — open Profile to choose which save to keep',retrying:'Saved locally · retrying'}[state];
  const kind=!online?'offline':state;
@@ -81,40 +82,35 @@ function GameLinks({games, catalog, go, empty}:{games:Game[];catalog:LobbyCatalo
  })}</ul>;
 }
 
-function MatchLinks({directory,catalog,go,online,onShare}:{directory:MatchDirectory;catalog:LobbyCatalog;go:Navigate;online:boolean;onShare:(match:Match,trigger:HTMLElement)=>void}){
- const {matches,error}=directory;
- const grouped=groupMatches(matches??[]);
+function ProgressLinks({entries,catalog,go,online,onShare,loading,error}:{entries:ReturnType<typeof progressEntries>;catalog:LobbyCatalog;go:Navigate;online:boolean;onShare:(match:Match,trigger:HTMLElement)=>void;loading:boolean;error:boolean}){
  return <>
-   {online&&error && <p className="nav-empty" role="status">Couldn’t load matches. Retrying…</p>}
-   {!online?<p className="nav-empty" role="status">Offline — reconnect to see matches.</p>:!matches && !error && <p className="nav-empty" role="status">Loading matches…</p>}
-   {matches?.length===0&&!error&&<p className="nav-empty">No multiplayer matches yet.</p>}
-   {(['Your turn','Waiting','Finished'] as const).map(label=>grouped[label].length>0&&(
-     <div key={label} className="nav-match-group">
-       <h3>{label}</h3>
-       <ul className="nav-game-list">{grouped[label].map(match=>{
-         const game=catalog.games.find(game=>game.slug===match.game);
-         if(!game)return null;
-         const href='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
-         const opponent=match.names[match.seat===1?1:0];
-         const unread=match.notifications?.length??0;
-         return <li key={match.id} className="nav-match-row"><a href={online?href:undefined} role="link" aria-disabled={!online||undefined} tabIndex={online?undefined:-1} onClick={event=>{if(online)go(event,href);else event.preventDefault()}}>
-           <GameIcon game={game} index={catalog.games.indexOf(game)}/>
-           <span className="nav-match-text"><span>{game.name}</span>
-             <span className="nav-match-detail">{opponent?'vs '+opponent:'Waiting for a player'}</span>
-             <span className="nav-match-status" data-turn={label==='Your turn'}>{matchStatus(match)}{unread>0?' · '+unread+' unread':''}</span>
-           </span>
-         </a><ShareInvitationButton match={match} online={online} onShare={onShare}/></li>;
-       })}</ul>
-     </div>
-   ))}
+   {online&&error&&<p className="nav-empty" role="status">Couldn’t load matches. Retrying…</p>}
+   {loading&&<p className="nav-empty" role="status">Loading matches…</p>}
+   {!entries.length&&!loading&&!error&&<p className="nav-empty">No games in progress.</p>}
+   <ul className="nav-game-list">{entries.map(({game,match})=>{
+     const href='/games/'+game.slug+'/'+(match?'#match='+encodeURIComponent(match.id):'');
+     const opponent=match?.names[match.seat===1?1:0];
+     const unread=match?.notifications?.length??0;
+     const disabled=Boolean(match&&!online);
+     return <li key={match?'match:'+match.id:'solo:'+game.slug} className={match?'nav-match-row':undefined}>
+       <a href={disabled?undefined:href} role="link" aria-disabled={disabled||undefined} onClick={event=>disabled?event.preventDefault():go(event,href)}>
+         <GameIcon game={game} index={catalog.games.indexOf(game)}/>
+         {match?<span className="nav-match-text"><span className="nav-match-title">{game.name}<NavigationIcon name="players"/></span>
+           {opponent&&<span className="nav-match-detail">vs {opponent}</span>}
+           <span className="nav-match-status" data-turn={needsMove(match)}>{matchStatus(match)}{unread>0?' · '+unread+' unread':''}{disabled?' · Offline':''}</span>
+         </span>:<span>{game.name}</span>}
+       </a>{match&&<ShareInvitationButton match={match} online={online} onShare={onShare}/>}
+     </li>;
+   })}</ul>
  </>;
 }
 
-export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,matchesOpen,setMatchesOpen,directory,checkingSession,profilePending,onShare}:{
+export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,directory,checkingSession,profilePending,onShare}:{
  onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean;catalog:LobbyCatalog;showMatches:boolean;
- matchesOpen:boolean;setMatchesOpen:(open:boolean)=>void;directory:MatchDirectory;checkingSession:boolean;profilePending:boolean;onShare:(match:Match,trigger:HTMLElement)=>void;
+ directory:MatchDirectory;checkingSession:boolean;profilePending:boolean;onShare:(match:Match,trigger:HTMLElement)=>void;
 }&ProfileAppearance){
  const [expanded,setExpanded]=useState<string[]>([]);
+ const unread=directory.matches?.reduce((n,m)=>n+(m.notifications?.length??0),0)??0;
  const lobby=!location.pathname.replace(/\/index\.html$|\/$/g,'');
  const normalize=(path:string)=>path.replace(/\/index\.html$|\/$/g,'');
  const sections=[
@@ -151,8 +147,9 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
          const games=catalog.groups.find(group=>group.title===section.title)?.games??[];
          const open=expanded.includes(section.id);
          const pending=profilePending&&section.title!=='All Games';
+         const progress=section.title==='In Progress'?progressEntries(games,catalog.games,directory.matches??[]):undefined;
          return <Disclosure key={section.id} id={section.id} label={section.label} icon={section.icon}
-           count={pending?undefined:games.length} open={open}
+           count={pending?undefined:progress?.length??games.length} open={open}
            onToggle={()=>setExpanded(old=>open?old.filter(id=>id!==section.id):[...old,section.id])}>
            {section.title==='All Games'&&<>
              <a className="nav-browse" href="/#all-games" onClick={event=>go(event,'/#all-games')}>Browse game library <span aria-hidden="true">↗</span></a>
@@ -164,13 +161,13 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
              </div>
            </>}
            {pending?<p className="nav-empty" role="status">Checking saved games…</p>
-             :<GameLinks games={games} catalog={catalog} go={go} empty={section.empty}/>}
+             :progress?<ProgressLinks entries={progress} catalog={catalog} go={go} online={online&&!checkingSession} onShare={onShare} loading={showMatches&&online&&!checkingSession&&!directory.matches&&!directory.error} error={directory.error}/>:<GameLinks games={games} catalog={catalog} go={go} empty={section.empty}/>}
          </Disclosure>;
        })}
-       {showMatches&&<Disclosure id="nav-matches" icon="players" label="Multiplayer Matches" count={!checkingSession?directory.matches?.length:undefined} disabled={!online||checkingSession} reason={!online?"Offline — reconnect to see matches":checkingSession?"Checking sign-in status…":undefined}
-         open={matchesOpen} onToggle={()=>setMatchesOpen(!matchesOpen)}>
-         <MatchLinks directory={directory} catalog={catalog} go={go} online={online&&!checkingSession} onShare={onShare}/>
-       </Disclosure>}
+       {showMatches&&<button type="button" className="nav-my-matches" aria-haspopup="dialog" disabled={!online||checkingSession}
+         title={!online?"Offline — reconnect to see matches":checkingSession?"Checking sign-in status…":undefined}
+         aria-description={!checkingSession&&unread?unread+" unread match updates":undefined}
+         onClick={()=>onPanel('matches')}><NavIcon name="players"/><span className="nav-section-label">My matches</span>{!checkingSession&&unread>0&&<span className="nav-unread" aria-hidden="true">{unread} unread</span>}</button>}
      </div>
      <div className="nav-items nav-secondary">
        <button type="button" onClick={()=>onPanel('statistics')}><NavIcon name="stats"/>Statistics</button>

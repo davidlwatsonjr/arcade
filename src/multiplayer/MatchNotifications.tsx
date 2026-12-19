@@ -10,7 +10,7 @@ const messages: Record<MatchNotification['type'], string> = {
   rematch: 'started a rematch',
 };
 
-export function MatchNotifications({ matches, online=true }: { matches: readonly Match[]; online?:boolean }) {
+export function MatchNotifications({ matches, online=true, onOpen }: { matches: readonly Match[]; online?:boolean; onOpen?:(match:Match)=>void }) {
   const updates = matches.flatMap(match => (match.notifications ?? []).map(event => ({ match, event })))
     .sort((a, b) => b.event.at - a.event.at);
   if (!updates.length) return null;
@@ -19,7 +19,9 @@ export function MatchNotifications({ matches, online=true }: { matches: readonly
     <ul>
       {updates.slice(0, 15).map(({ match, event }) => (
         <li key={match.id + ':' + event.revision}>
-          <a href={online?'/games/' + match.game + '/#match=' + match.id:undefined} role="link" aria-disabled={!online||undefined}>
+          <a href={online?'/games/' + match.game + '/#match=' + match.id:undefined} role="link" aria-disabled={!online||undefined} onClick={event=>{
+            if(onOpen&&online&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onOpen(match);}
+          }}>
             {titles[match.game]} · {match.names[match.seat === 1 ? 1 : 0]} {messages[event.type]}
           </a>
         </li>
