@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
+import {recoverInvitation} from './invitations.mjs';
 import { change, digest, listMatches, newMatch, recordMatchEvent, reject, rematchId, view } from './matches.mjs';
 
-export function matchHandler(store, origin, verifyAccount, push) {
+export function matchHandler(store, origin, verifyAccount, push, invitationCrypto) {
   return async(req,res)=>{
     function send(status,value){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(value));}
     try {
@@ -36,6 +37,7 @@ export function matchHandler(store, origin, verifyAccount, push) {
       }
       if(path==='/matches' && req.method==='GET') return send(200,listMatches(await store.list(uid),uid));
       const route=/^\/matches\/([a-f0-9-]{36})$/.exec(path);
+      const invitationRoute=/^\/matches\/([a-f0-9-]{36})\/invitation$/.exec(path);
       if(route && req.method==='GET'){
         const id=route[1], current=view(await store.get(id),uid);
         const since=req.headers['if-none-match'];
@@ -51,15 +53,25 @@ export function matchHandler(store, origin, verifyAccount, push) {
         },()=>{cleanup();if(!res.destroyed && !res.writableEnded)send(503,{error:'Refresh unavailable.'});});
         return;
       }
-      if(req.method!=='POST'||(!route && path!=='/matches' && !pushRoute)) reject(404,'Unavailable.');
+      if(req.method!=='POST'||(!route && !invitationRoute && path!=='/matches' && !pushRoute)) reject(404,'Unavailable.');
       let body='';
       for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>4096)reject(413,'Request too large.');}
       let a;try{a=JSON.parse(body)}catch{reject(400,'Invalid request.');}
       if(!a || typeof a!=='object')reject(400,'Invalid request.');
       if(pushRoute){await push.configure(uid,a);return send(200,{ok:true});}
+      if(invitationRoute){
+        if(!uid.startsWith('account-'))reject(404,'Invitation unavailable.');
+        if(!invitationCrypto)reject(503,'Invitation recovery is temporarily unavailable.');
+        const match=await store.update(invitationRoute[1],m=>recoverInvitation(m,uid,a,invitationCrypto));
+        return send(200,{invite:invitationCrypto.open(match)});
+      }
       if(!route){
         const invite=randomBytes(24).toString('hex');
         const m=newMatch(a.game,uid,a.name,invite);
+        if(uid.startsWith('account-')){
+          if(!invitationCrypto)reject(503,'Invitation creation is temporarily unavailable.');
+          m.invitationCipher=invitationCrypto.seal(m,invite);
+        }
         await store.create(m);return send(201,{...view(m,uid),invite});
       }
       if(a.type==='rematch'){

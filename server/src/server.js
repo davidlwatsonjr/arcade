@@ -1,4 +1,5 @@
 import {matchHandler} from './pilot/server.mjs';
+import {invitationCrypto} from './pilot/invitations.mjs';
 import {createMatchStore} from './pilot/firestore.mjs';
 import {reject} from './pilot/matches.mjs';
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
@@ -17,7 +18,7 @@ const allowedOrigins=(process.env.CORS_ORIGINS||'https://arcade.davidlwatsonjr.c
 const port=Number(process.env.PORT||8080);
 const pilot = process.env.PILOT_ENABLED === "true" ? matchHandler(createMatchStore(getFirestore(app)),allowedOrigins[0],async token=>{
   try{return (await getAuth(app).verifyIdToken(token)).uid;}catch{reject(401,'Invalid player identity.');}
-}, createPushService(getFirestore(app), getMessaging(app), allowedOrigins[0])) : undefined;
+}, createPushService(getFirestore(app), getMessaging(app), allowedOrigins[0]), invitationCrypto(process.env.ARCADE_INVITE_KEY)) : undefined;
 const server=createApp({store,pilot,verifyToken: token=>getAuth(app).verifyIdToken(token),allowedOrigins});
 server.listen(port,'0.0.0.0',()=>console.log('arcade-api listening',port));
 for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>server.close(()=>process.exit(0)));

@@ -1,0 +1,48 @@
+import {createCipheriv,createDecipheriv,randomBytes,timingSafeEqual} from 'node:crypto';
+import {digest,invitationExpired,reject} from './matches.mjs';
+
+// Versioned authenticated encryption; bind ciphertext to the specific match and creator.
+export function invitationCrypto(keyHex) {
+  if(!/^[a-f0-9]{64}$/i.test(keyHex??''))throw new Error('ARCADE_INVITE_KEY must contain 32 random bytes encoded as hex.');
+  const key=Buffer.from(keyHex,'hex');
+  const aad=match=>Buffer.from(JSON.stringify([match.id,match.seats[0]]));
+  return {
+    seal(match,token){
+      const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);
+      cipher.setAAD(aad(match));
+      const data=Buffer.concat([cipher.update(token,'utf8'),cipher.final()]);
+      return ['v1',iv.toString('base64url'),cipher.getAuthTag().toString('base64url'),data.toString('base64url')].join(':');
+    },
+    open(match){
+      const [version,iv,tag,data]=match.invitationCipher.split(':');
+      if(version!=='v1')throw new Error('Unsupported invitation encryption version.');
+      const decipher=createDecipheriv('aes-256-gcm',key,Buffer.from(iv,'base64url'));
+      decipher.setAAD(aad(match));decipher.setAuthTag(Buffer.from(tag,'base64url'));
+      const token=Buffer.concat([decipher.update(Buffer.from(data,'base64url')),decipher.final()]).toString('utf8');
+      if(!matchesToken(match,token))throw new Error('Invitation integrity check failed.');
+      return token;
+    },
+  };
+}
+function matchesToken(match,token) {
+  return typeof token==='string'&&/^[a-f0-9]{48}$/.test(token)&&/^[a-f0-9]{64}$/.test(match.invite??'')&&
+    timingSafeEqual(Buffer.from(digest(token),'hex'),Buffer.from(match.invite,'hex'));
+}
+
+// Run against the authoritative document inside its transaction. No revisions or
+// gameplay changes are needed for saving the original token.
+export function recoverInvitation(match,uid,request,crypto) {
+  if(!uid.startsWith('account-')||match.seats[0]!==uid)reject(404,'Invitation unavailable.');
+  if(match.seats.length!==1||match.outcome!==null||!match.invite)reject(404,'This invitation is no longer pending.');
+  if(invitationExpired(match))reject(410,'This invitation expired after 48 hours.');
+  if(match.invitationCipher)return match;
+  if(matchesToken(match,request.original)){
+    match.invitationCipher=crypto.seal(match,request.original);
+  }else if(request.replace===true){
+    // Only legacy hash-only matches can be replaced, and only after confirmation.
+    // Keep the original expiry and match identity. The previous URL stops working.
+    const token=randomBytes(24).toString('hex');
+    match.invite=digest(token);match.invitationCipher=crypto.seal(match,token);
+  }else reject(409,'The original link is not available here. Open the browser that created it, or replace the invitation link.');
+  return match;
+}

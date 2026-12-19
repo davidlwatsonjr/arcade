@@ -71,4 +71,5 @@ jobs:
             --allow-unauthenticated \
             --min-instances=0 --max-instances=2 \
             --concurrency=40 --memory=512Mi \
+            --update-secrets="ARCADE_INVITE_KEY=arcade-invitation-key:1" \
             --update-env-vars="PILOT_ENABLED=true,FIREBASE_PROJECT_ID=davidlwatsonjr-arcade,CORS_ORIGINS=https://arcade.davidlwatsonjr.com"

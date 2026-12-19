@@ -22,3 +22,20 @@ The [API workflow](../.github/workflows/deploy-api.yml) checks server changes an
 Grant federation to the Arcade repository identity and configure Cloud Run source-deploy permissions, its build identity, and runtime Firestore access in the destination project. Configure the destination default Firestore database before the first deploy. The default API smoke check is `bash server/scripts/smoke-test.sh https://SERVICE_URL`. Follow it with a guest match creation, join, move, and reload against the destination before switching the frontend.
 
 Run the API workflow from main for the initial deployment. Set the **repository** variable ARCADE_API_DEPLOY_ENABLED to true to deploy backend changes automatically on pushes to main after setup. The Pages workflow publishes the frontend dist directory separately.
+
+## Pending invitation recovery
+
+The Cloud Run runtime requires the dedicated Secret Manager secret `arcade-invitation-key`, version 1, mapped to `ARCADE_INVITE_KEY`. Create it once with 32 cryptographically random bytes encoded as 64 hex characters; do not use the repository, CI logs, or a profile to store the key.
+
+```sh
+PROJECT=davidlwatsonjr-arcade
+KEY=arcade-invitation-key
+RUNTIME=$(gcloud run services describe arcade-api --project="$PROJECT" --region=us-east1 --format='value(spec.template.spec.serviceAccountName)')
+gcloud services enable secretmanager.googleapis.com --project="$PROJECT"
+openssl rand -hex 32 | tr -d '\n' | gcloud secrets create "$KEY" --project="$PROJECT" --replication-policy=automatic --data-file=-
+gcloud secrets add-iam-policy-binding "$KEY" --project="$PROJECT" --member="serviceAccount:$RUNTIME" --role=roles/secretmanager.secretAccessor
+```
+
+Run only if the secret does not already exist. Do not replace the existing version or grant project-wide secret access. The API workflow binds the pinned version; verify the API deployment before deploying the frontend. Plan a versioned-key migration before rotation so still-valid invitations remain recoverable. A production pilot with a missing or invalid key fails startup rather than silently storing plaintext.
+
+The private, no-store `POST /v1/pilot/matches/:id/invitation` requires the authenticated original creator, a pending single-seat match and the original 48-hour validity window. Tokens are encrypted with AES-256-GCM, random nonces, and match/creator-bound authenticated data; digests continue to authorize joins. The endpoint transactionally migrates matching legacy tokens supplied in the request body. For older hash-only matches with a lost token, explicit replacement invalidates the old link but preserves match ID and expiry. Encryption metadata is excluded from regular match views; accepted and cancelled matches drop ciphertext. Expired invites cannot be retrieved. Guest tokens remain local only.
