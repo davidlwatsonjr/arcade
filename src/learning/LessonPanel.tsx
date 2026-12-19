@@ -29,7 +29,7 @@ function Practice({ exercise, onSuccess }: { exercise: Exercise; onSuccess?: () 
   </section>;
 }
 
-export function LessonPanel({ slug, solo }: { slug: string; solo: boolean }) {
+export function LessonPanel({ slug, solo, pending=false }: { slug: string; solo: boolean; pending?:boolean }) {
   const [enabled, setEnabled] = useLearningMode(slug);
   const [view, setView] = useState<'tutorial'|'practice'|'strategy'|null>(null);
   const [step, setStep] = useState(0);
@@ -38,7 +38,7 @@ export function LessonPanel({ slug, solo }: { slug: string; solo: boolean }) {
   if (!lesson) return null;
   const select = (next: typeof view) => {setView(next===view?null:next);setStep(0);setPassed(false)};
   return <section className="learning-help" aria-label="Learn this game">
-    {solo&&<label><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> Learning mode during solo play</label>}
+    {solo&&<label><input type="checkbox" checked={enabled} disabled={pending} title={pending?"Checking account settings…":undefined} onChange={e=>setEnabled(e.target.checked)}/> Learning mode during solo play</label>}
     <p>Learn at your own pace. Tutorials and practice do not affect your game or statistics.</p>
     <nav aria-label="Learning activities">
       {(['tutorial','practice','strategy'] as const).map((item,i)=><button type="button" key={item}

@@ -94,7 +94,7 @@ test('pinned and in-progress links update from storage, resume the game, and wor
   await other.close();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await context.setOffline(true);
-  await expect(nav.getByRole('button',{name:'Multiplayer Matches',exact:true})).toHaveCount(0);
+  await expect(nav.getByRole('button',{name:'Multiplayer Matches',exact:true})).toBeDisabled();
   await nav.getByRole('button',{name:'In Progress',exact:true}).click();
   await expect(nav.locator('#nav-progress').getByRole('link',{name:'Tic-Tac-Toe',exact:true})).toBeVisible();
   await nav.locator('#nav-pinned').getByRole('link',{name:'Memory',exact:true}).click();

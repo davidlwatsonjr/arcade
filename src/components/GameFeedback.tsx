@@ -6,6 +6,11 @@ import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from 'r
 import './game-feedback.css';
 export const SoloMenu = createContext<HTMLDivElement | null>(null);
 
+export function SoloAction({children,...props}:ButtonHTMLAttributes<HTMLButtonElement>){
+  const host=useContext(SoloMenu),blocked=useContext(SaveBlocked);
+  return host?createPortal(<button type="button" {...props} disabled={blocked||props.disabled}>{children}</button>,host):null;
+}
+
 export function Thinking({ label = 'Thinking' }: { label?: string }) {
   return <span className="turn-pulse" role="status">{label}<i /><i /><i /></span>;
 }

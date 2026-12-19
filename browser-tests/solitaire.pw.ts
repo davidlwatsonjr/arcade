@@ -11,6 +11,7 @@ for (const touch of [false, true]) {
       }));
     });
     await page.goto('/games/solitaire/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
     const twice = async (selector:string) => {
       const card = page.locator(selector);
       if (touch) { await card.tap(); await card.tap(); }
@@ -30,6 +31,7 @@ for (const touch of [false, true]) {
 
 test('New deal protects a started deal and leaves fresh deals immediate', async ({page}) => {
   await page.goto('/games/solitaire/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
   const menu = page.getByRole('button',{name:'Game menu'});
   const deal = page.getByRole('button',{name:'New deal'});
   const score = page.locator('.arc-score');
@@ -74,6 +76,7 @@ for (const touch of [false,true]) {
       }
     });
     await page.goto('/games/solitaire/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
     const hearts=page.getByRole('button',{name:'Ace of hearts',exact:true});
     const clubs=page.getByRole('button',{name:'Ace of clubs',exact:true});
     const slot=(i:number)=>page.locator('[data-card-drop="foundation:'+i+'"]');
@@ -115,6 +118,7 @@ test('draw mode changes protect started deals, retain draw count on replay, and 
   await page.setViewportSize({width:375,height:812});
   await page.clock.install();
   await page.goto('/games/solitaire/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arcade:solitaire:v1')!));
   const menu=page.getByRole('button',{name:'Game menu'});
   const stock=page.getByRole('button',{name:'Draw from stock'});
@@ -122,8 +126,11 @@ test('draw mode changes protect started deals, retain draw count on replay, and 
   const score=page.locator('.arc-score');
   const switchMode=async(count:number)=>{
     await menu.click();
-    await page.getByRole('button',{name:'Switch to '+count+'-card draw'}).click();
+    await page.locator('#game-options summary').filter({hasText:'Draw mode:'}).click();
+    await page.getByRole('radio',{name:count+'-card draw'}).check();
+    await page.keyboard.press('Escape');await page.keyboard.press('Escape');
   };
+  await expect.poll(saved).not.toBeNull();
   const initial=await saved();
   await expect(score).toContainText('Draw 1');
   await page.clock.runFor(2000);
@@ -149,7 +156,9 @@ test('draw mode changes protect started deals, retain draw count on replay, and 
   await menu.click();
   await page.clock.runFor(2000);
   await expect(timer).toContainText('0:02');
-  await page.getByRole('button',{name:'Switch to 1-card draw'}).click();
+  await page.locator('#game-options summary').filter({hasText:'Draw mode:'}).click();
+  await page.getByRole('radio',{name:'1-card draw'}).click();
+  await page.keyboard.press('Escape');await page.keyboard.press('Escape');
   await expect(score).toContainText('Draw 3');
   expect((await saved()).stock).toEqual(drawn.stock);
   expect((await saved()).waste).toEqual(drawn.waste);
@@ -183,6 +192,7 @@ test('hints are opt-in, highlight a legal move, and undo restores a saved deal a
     }));
   });
   await page.goto('/games/solitaire/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
   const menu=page.getByRole('button',{name:'Game menu'});
   const score=page.locator('.arc-score');
   const undo=page.getByRole('button',{name:'Undo',exact:true});
@@ -191,12 +201,11 @@ test('hints are opt-in, highlight a legal move, and undo restores a saved deal a
   await expect(page.getByRole('button',{name:'Hint',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Auto-complete'})).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await page.getByRole('tab',{name:'Game Settings'}).click();
-  const checkbox=page.getByLabel('Enable hints in Solitaire');
+  await menu.click();
+  const checkbox=page.getByLabel('Enable hints');
   await expect(checkbox).not.toBeChecked();
   await checkbox.check();
-  await page.getByRole('button',{name:'Close settings'}).click();
+  await page.keyboard.press('Escape');
   await menu.click();
   await page.getByRole('button',{name:'Hint',exact:true}).click();
   const ace=page.getByRole('button',{name:'Ace of hearts',exact:true});
@@ -240,6 +249,7 @@ test('auto-complete requires a menu action and records a result only once',async
     }));
   });
   await page.goto('/games/solitaire/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
   const menu=page.getByRole('button',{name:'Game menu'});
   const finish=page.getByRole('button',{name:'Auto-complete'});
   const score=page.locator('.arc-score');

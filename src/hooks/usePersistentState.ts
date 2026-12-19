@@ -1,8 +1,9 @@
 import { onlyClockChanged } from '../cloud/live';
 import { useContext, useEffect, useRef, useState } from 'react';
-import { gameStorageKey, SaveAccount, saveChanged } from '../cloud/local';
+import { gameStorageKey, SaveAccount, SaveAccountPending, saveChanged } from '../cloud/local';
 
 export function usePersistentState<T>(key: string, initial: T | (() => T)) {
+  const pending=useContext(SaveAccountPending);
   const storageKey = gameStorageKey(useContext(SaveAccount), key);
   const [value, setValue] = useState<T>(() => {
     const fallback = () => typeof initial === 'function' ? (initial as () => T)() : initial;
@@ -16,6 +17,7 @@ export function usePersistentState<T>(key: string, initial: T | (() => T)) {
   const initialValue = useRef(value);
   const last = useRef(value);
   useEffect(() => {
+    if(pending)return;
     try {
       const previous = last.current;
       last.current = value;
@@ -28,6 +30,6 @@ export function usePersistentState<T>(key: string, initial: T | (() => T)) {
       window.dispatchEvent(new Event(saveChanged));
     }
     catch (error) { console.warn('Unable to save arcade progress', error); }
-  }, [key, storageKey, value]);
+  }, [key, storageKey, value, pending]);
   return [value, setValue] as const;
 }

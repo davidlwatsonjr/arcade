@@ -8,3 +8,10 @@
 .brand,.game-card a.play{text-decoration:none}.game-about{max-width:850px;margin:0 auto 48px;width:100%;border-top:1px solid #38334d;padding:22px 0;color:#b9b3d0;line-height:1.6}.game-about h2,.game-about h3{color:#f4f2ff}.game-about nav a{display:inline-block;margin:5px 15px 5px 0;color:#c8adff}.game-about nav{margin-top:20px}.sp-hand-scroll [data-card-drag],.hearts-hand [data-card-drag]{touch-action:pan-x}
 
 .difficulty .custom-select{min-width:140px}
+
+/* Unavailable actions remain visible and communicate why they cannot be used. */
+button:disabled, input:disabled, select:disabled, fieldset:disabled :is(button,label,input){cursor:not-allowed!important}
+#game-options button:disabled,#navigation-panel button:disabled,.header-meta button:disabled,.lobby-matches button:disabled,.settings-dialog button:disabled{opacity:.65}
+.sync-slot{flex:0 0 48px;display:flex;justify-content:center;align-items:center}
+
+a[aria-disabled=true]{cursor:not-allowed!important;opacity:.65}

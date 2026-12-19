@@ -14,7 +14,7 @@ type Game = { slug: string; name: string };
 type SyncStatus = 'syncing' | 'up-to-date' | 'retrying';
 type Conflict = { game: Game; local: string; remote: CloudVersion };
 
-export default function AutoSave({ games, activeSlug, onLive, onAccount, onRestore, panel, onAttention, online }: {
+export default function AutoSave({ games, activeSlug, onLive, onAccount, onRestore, onProfileChecked, panel, onAttention, online }: {
   online: boolean;
   panel: HTMLDivElement | null;
   onAttention: (needed: boolean) => void;
@@ -23,6 +23,7 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
   onLive: (status: LiveStatus) => void;
   onAccount: (user: User | null) => void;
   onRestore: () => void;
+  onProfileChecked: (uid:string) => void;
 }) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<SyncStatus>('syncing');
@@ -139,6 +140,8 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
           refreshProfile = true;
           if (error instanceof SaveConflict) raced = true;
           else failed = true;
+        } finally {
+          if(current()) onProfileChecked(uid);
         }
         for (const game of games) {
           if (!current()) return;
@@ -270,7 +273,7 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
     // stale tap against a board that may have changed underneath it.
     const guard = (event: Event) => {
       if (!activeSlug || !current() || !visible() || !(event.target instanceof Element)) return;
-      if (!event.target.closest('[data-solo-game], #game-options .solo-options') && !(event.type === 'keydown' && event.target === document.body)) return;
+      if (!event.target.closest('[data-solo-game], #game-options .solo-options, #game-options .game-setup-options') && !(event.type === 'keydown' && event.target === document.body)) return;
       if (event.target.closest('dialog') || (event instanceof KeyboardEvent && ['Tab','Escape'].includes(event.key))) return;
       if (locked || (Date.now() - lastCheck > staleMs && !automatic() && !failedOpen)) {
         event.preventDefault();
@@ -297,7 +300,7 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('storage', onStorage);
     };
-  }, [activeSlug, games, onRestore, onLive, user, online]);
+  }, [activeSlug, games, onRestore, onLive, onProfileChecked, user, online]);
 
   function chooseImport(importGames: boolean) {
     if (!user) return;
@@ -335,21 +338,21 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
     <section className="auto-save" aria-labelledby="cloud-sync-heading">
       <h3 id="cloud-sync-heading">Cloud Sync</h3>
       <p role="status">{syncMessage}</p>
-      {online && importNeeded && (
+      {importNeeded && (
         <div>
           <p>Add guest games from this device to your account? Your existing account saves are kept.</p>
-          <button type="button" onClick={() => chooseImport(true)}>Add guest games</button>
-          <button type="button" onClick={() => chooseImport(false)}>Skip</button>
+          <button type="button" disabled={!online} onClick={() => chooseImport(true)}>Add guest games</button>
+          <button type="button" disabled={!online} onClick={() => chooseImport(false)}>Skip</button>
         </div>
       )}
-      {online && conflicts.map(conflict => (
+      {conflicts.map(conflict => (
         <div key={conflict.game.slug}>
           <p>{conflict.game.name} has different saves on this device and in the cloud.</p>
-          <button type="button" onClick={() => {
+          <button type="button" disabled={!online} onClick={() => {
             choice.current = { conflict, keepLocal: true };
             wake.current();
           }}>Keep this device’s game</button>
-          <button type="button" onClick={() => {
+          <button type="button" disabled={!online} onClick={() => {
             choice.current = { conflict, keepLocal: false };
             wake.current();
           }}>Use cloud save</button>

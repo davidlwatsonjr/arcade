@@ -3,13 +3,14 @@ import { useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import { emailLinkError, sendArcadeEmailLink } from './emailLink';
 
-export default function EmailLinkForm({ user }: { user: User | null }) {
+export default function EmailLinkForm({ user, online }: { user: User | null; online:boolean }) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(!online||busy)return;
     setBusy(true);
     setStatus('');
     try {
@@ -26,7 +27,7 @@ export default function EmailLinkForm({ user }: { user: User | null }) {
   return <form className="email-link-form" onSubmit={event => void send(event)}>
     {!user && <label className="email-link-field">Email address <input type="email" required autoComplete="email"
       value={email} onChange={event => setEmail(event.target.value)} /></label>}
-    <p><button type="submit" disabled={busy}>{busy ? 'Sending…' : user ? 'Add email sign-in' : 'Email me a sign-in link'}</button></p>
+    <p><button type="submit" disabled={busy||!online} title={!online?"Offline — reconnect to send email":undefined}>{busy ? 'Sending…' : user ? 'Add email sign-in' : 'Email me a sign-in link'}</button></p>
     <p role="status">{status}</p>
   </form>;
 }

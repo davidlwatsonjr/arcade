@@ -84,6 +84,7 @@ test('activity dismisses a reminder and restarts the countdown', async ({page}) 
   await page.clock.install();
   await page.addInitScript(() => { Math.random = () => 0; });
   await page.goto('/games/wordle/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
   const nudge = page.locator('.move-reminder');
   await expect(page.locator('.word-grid')).toBeVisible();
   await page.clock.fastForward(75000);
@@ -111,6 +112,7 @@ test('no reminders while reviewing a result', async ({page}) => {
 test('puzzle clock pauses under the screensaver and resumes after wake', async ({page}) => {
   await page.clock.install();
   await page.goto('/games/sudoku/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
   const time = page.locator('.sudoku-game .game-timer');
   await expect(time).toBeAttached();
   await page.clock.fastForward(180_000);
@@ -127,6 +129,7 @@ test('pointer activity defers a nudge without resetting game progress time', asy
   await page.clock.install();
   await page.addInitScript(() => { Math.random = () => 0; });
   await page.goto('/games/wordle/');
+  await expect(page.locator('#account-trigger')).toBeVisible();
   await expect(page.locator('.word-grid')).toBeVisible();
   await page.clock.fastForward(70000);
   await page.mouse.move(30,50);

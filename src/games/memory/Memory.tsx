@@ -1,3 +1,4 @@
+import {GameSetupChoice} from '../../settings/GameSettings';
 import { useEffect } from 'react';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { GameAction } from '../../components/GameFeedback';
@@ -28,7 +29,7 @@ export function Memory({onBack}: {onBack:()=>void}) {
   const best=state.best[state.size];
   return <main className="arc-game memory-game">
     <LearningTip tip={()=>complete?'Try a larger board or beat your best moves.':state.open.length===2?'Remember both positions for later.':state.open.length===1?'Find the matching symbol. If you haven’t seen it yet, explore another tile.':'Reveal one tile, then find its matching symbol. Use the positions of previously revealed tiles.'}/>
-    <div className="memory-heading"><div><h2>{complete?'Every pair found!':'Flip. Remember. Match.'}</h2></div><div className="memory-difficulty" aria-label="Board size" role="group">{sizes.map(size=><button key={size} type="button" aria-pressed={state.size===size} onClick={()=>size!==state.size&&reset(size)}>{size}</button>)}</div></div>
+    <div className="memory-heading"><div><h2>{complete?'Every pair found!':'Flip. Remember. Match.'}</h2></div><GameSetupChoice label="Board size" value={state.size} options={sizes.map(value=>({value,label:value+" tiles"}))} onChange={reset}/></div>
     <div className="memory-score" aria-label="Game progress">
       <div><strong>{state.matched.length/2}/{state.size/2}</strong><span>Pairs</span></div>
       <div><strong>{state.moves}</strong><span>Attempts</span></div>

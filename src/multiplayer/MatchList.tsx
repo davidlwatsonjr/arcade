@@ -5,11 +5,12 @@ import { findRematches, groupMatches, matchStatus, needsMove } from './matchPres
 
 const formatActivity = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export function MatchList({ matches, onOpen, onRemoved, user }: {
+export function MatchList({ matches, onOpen, onRemoved, user, online=true }: {
   matches: readonly Match[];
   onOpen?: (id: string) => void;
   onRemoved?: (id: string) => void;
   user: User | null;
+  online?: boolean;
 }) {
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   const [removing, setRemoving] = useState<string>();
@@ -17,6 +18,7 @@ export function MatchList({ matches, onOpen, onRemoved, user }: {
   const visible = matches.filter(match => !hiddenIds.has(match.id));
 
   async function remove(match: Match) {
+    if(!online)return;
     const active = match.outcome === null;
     if (active) {
       const message = match.names.length === 1
@@ -70,9 +72,9 @@ export function MatchList({ matches, onOpen, onRemoved, user }: {
       </>;
       return <li key={match.id} data-turn={needsMove(match)} data-win={match.outcome===match.seat} data-finished={match.outcome !== null} data-restarted={restarted} data-unread={unread > 0}>
         {onOpen
-          ? <button type="button" className="match-list-card" onClick={() => onOpen(match.id)}>{content}</button>
-          : <a className="match-list-card" href={'/games/' + match.game + '/#match=' + match.id}>{content}</a>}
-        <button type="button" className="access-settings match-list-remove" disabled={removing !== undefined}
+          ? <button type="button" className="match-list-card" disabled={!online} onClick={() => onOpen(match.id)}>{content}</button>
+          : <a className="match-list-card" href={online?'/games/' + match.game + '/#match=' + match.id:undefined} role="link" aria-disabled={!online||undefined}>{content}</a>}
+        <button type="button" className="access-settings match-list-remove" disabled={!online||removing !== undefined} title={!online?"Offline — reconnect to remove matches":undefined}
           aria-label={'Remove ' + (titles[match.game] ?? match.game) + (opponent ? ' match with ' + opponent : ' invitation')}
           onClick={() => void remove(match)}>
           {removing === match.id ? 'Removing…' : 'Remove'}

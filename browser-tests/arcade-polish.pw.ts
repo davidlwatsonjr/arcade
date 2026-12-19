@@ -14,7 +14,7 @@ test('Memory board is playable, persists, and celebrates a completed game',async
  await page.reload();
  await expect(page.getByRole('dialog',{name:'You matched them all!'})).toBeVisible();
  await page.getByRole('button',{name:'New game'}).click();
- await page.getByRole('button',{name:'36',exact:true}).click();
+ {await page.getByRole('button',{name:'Game menu'}).click();await page.locator('#game-options summary').filter({hasText:'Board size:'}).click();await page.getByRole('radio',{name:'36 tiles'}).check();await page.keyboard.press('Escape');await page.keyboard.press('Escape');}
  await expect(board.getByRole('button')).toHaveCount(36);
 });
 test('mobile sidebar opens, navigates and exposes statistics',async({page})=>{

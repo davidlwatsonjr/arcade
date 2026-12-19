@@ -48,11 +48,11 @@ function NavIcon({name}:{name:string}){
  return <span className="nav-icon" aria-hidden="true"><NavigationIcon name={name}/></span>;
 }
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
-function Disclosure({id, icon, label, count, open, onToggle, children}: {
- id: string; icon: string; label: string; count?: number; open: boolean; onToggle: () => void; children: ReactNode;
+function Disclosure({id, icon, label, count, open, onToggle, children, disabled=false, reason}: {
+ id: string; icon: string; label: string; count?: number; open: boolean; onToggle: () => void; children: ReactNode; disabled?:boolean; reason?:string;
 }){
  return <div className="nav-section">
-   <button type="button" className="nav-disclosure" aria-expanded={open} aria-controls={id}
+   <button type="button" className="nav-disclosure" aria-expanded={open} aria-controls={id} disabled={disabled} title={reason}
      aria-description={count === undefined ? undefined : count + (count === 1 ? ' item' : ' items')} onClick={onToggle}>
      <NavIcon name={icon}/><span className="nav-section-label">{label}</span>
      {count !== undefined && <span className="nav-count" aria-hidden="true">{count}</span>}
@@ -76,12 +76,12 @@ function GameLinks({games, catalog, go, empty}:{games:Game[];catalog:LobbyCatalo
  })}</ul>;
 }
 
-function MatchLinks({directory,catalog,go}:{directory:MatchDirectory;catalog:LobbyCatalog;go:Navigate}){
+function MatchLinks({directory,catalog,go,online}:{directory:MatchDirectory;catalog:LobbyCatalog;go:Navigate;online:boolean}){
  const {matches,error}=directory;
  const grouped=groupMatches(matches??[]);
  return <>
-   {error && <p className="nav-empty" role="status">Couldn’t load matches. Retrying…</p>}
-   {!matches && !error && <p className="nav-empty" role="status">Loading matches…</p>}
+   {online&&error && <p className="nav-empty" role="status">Couldn’t load matches. Retrying…</p>}
+   {!online?<p className="nav-empty" role="status">Offline — reconnect to see matches.</p>:!matches && !error && <p className="nav-empty" role="status">Loading matches…</p>}
    {matches?.length===0&&!error&&<p className="nav-empty">No multiplayer matches yet.</p>}
    {(['Your turn','Waiting','Finished'] as const).map(label=>grouped[label].length>0&&(
      <div key={label} className="nav-match-group">
@@ -92,7 +92,7 @@ function MatchLinks({directory,catalog,go}:{directory:MatchDirectory;catalog:Lob
          const href='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
          const opponent=match.names[match.seat===1?1:0];
          const unread=match.notifications?.length??0;
-         return <li key={match.id}><a href={href} onClick={event=>go(event,href)}>
+         return <li key={match.id}><a href={online?href:undefined} role="link" aria-disabled={!online||undefined} tabIndex={online?undefined:-1} onClick={event=>{if(online)go(event,href);else event.preventDefault()}}>
            <GameIcon game={game} index={catalog.games.indexOf(game)}/>
            <span className="nav-match-text"><span>{game.name}</span>
              <span className="nav-match-detail">{opponent?'vs '+opponent:'Waiting for a player'}</span>
@@ -105,9 +105,9 @@ function MatchLinks({directory,catalog,go}:{directory:MatchDirectory;catalog:Lob
  </>;
 }
 
-export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,matchesOpen,setMatchesOpen,directory,checkingSession}:{
+export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,matchesOpen,setMatchesOpen,directory,checkingSession,profilePending}:{
  onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean;catalog:LobbyCatalog;showMatches:boolean;
- matchesOpen:boolean;setMatchesOpen:(open:boolean)=>void;directory:MatchDirectory;checkingSession:boolean;
+ matchesOpen:boolean;setMatchesOpen:(open:boolean)=>void;directory:MatchDirectory;checkingSession:boolean;profilePending:boolean;
 }&ProfileAppearance){
  const [expanded,setExpanded]=useState<string[]>([]);
  const lobby=!location.pathname.replace(/\/index\.html$|\/$/g,'');
@@ -145,7 +145,7 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
        {sections.map(section=>{
          const games=catalog.groups.find(group=>group.title===section.title)?.games??[];
          const open=expanded.includes(section.id);
-         const pending=checkingSession&&section.title!=='All Games';
+         const pending=profilePending&&section.title!=='All Games';
          return <Disclosure key={section.id} id={section.id} label={section.label} icon={section.icon}
            count={pending?undefined:games.length} open={open}
            onToggle={()=>setExpanded(old=>open?old.filter(id=>id!==section.id):[...old,section.id])}>
@@ -162,16 +162,18 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
              :<GameLinks games={games} catalog={catalog} go={go} empty={section.empty}/>}
          </Disclosure>;
        })}
-       {showMatches&&<Disclosure id="nav-matches" icon="players" label="Multiplayer Matches" count={directory.matches?.length}
+       {showMatches&&<Disclosure id="nav-matches" icon="players" label="Multiplayer Matches" count={!checkingSession?directory.matches?.length:undefined} disabled={!online||checkingSession} reason={!online?"Offline — reconnect to see matches":checkingSession?"Checking sign-in status…":undefined}
          open={matchesOpen} onToggle={()=>setMatchesOpen(!matchesOpen)}>
-         <MatchLinks directory={directory} catalog={catalog} go={go}/>
+         <MatchLinks directory={directory} catalog={catalog} go={go} online={online&&!checkingSession}/>
        </Disclosure>}
      </div>
      <div className="nav-items nav-secondary">
        <button type="button" onClick={()=>onPanel('statistics')}><NavIcon name="stats"/>Statistics</button>
        <button type="button" onClick={()=>onPanel('help')}><NavIcon name="help"/>How to Play</button>
        <button type="button" onClick={()=>onPanel('settings')}><NavIcon name="settings"/>Settings</button>
-       {(online||signedIn)&&<button type="button" onClick={()=>onPanel('account')}><span className="nav-icon" aria-hidden="true"><ProfileIcon signedIn={signedIn} photo={photo} onPhotoError={onPhotoError}/></span>{signedIn?'Profile':'Sign In'}</button>}
+       <button type="button" disabled={checkingSession||!online&&!signedIn} aria-busy={checkingSession||undefined}
+         title={!online&&!signedIn?'Offline — reconnect to sign in':checkingSession?'Checking sign-in status…':undefined}
+         onClick={()=>onPanel('account')}><span className="nav-icon" aria-hidden="true">{checkingSession?<span className="account-spinner"/>:<ProfileIcon signedIn={signedIn} photo={photo} onPhotoError={onPhotoError}/>}</span>{checkingSession?'Checking account…':signedIn?'Profile':'Sign In'}</button>
      </div>
    </nav>
  </Modal>

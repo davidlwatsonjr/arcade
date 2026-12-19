@@ -4,6 +4,8 @@ For every new or changed game, use Hangman as the visual quality reference. Pres
 
 - Give the player an inviting first screen, a recognizable play area and a clear next action. Show progress through the game itself as well as text.
 - Prefer visual and DOM order: board/table (with current-seat context), player hand or tiles, turn actions, narration/feedback, then cumulative score/record. Keep setup and decision-critical live counters near the board; a scorecard that accepts a move is an action, not a historical scoreboard. Keep hand visibility stable during trick resolution.
+- Use the three-dot game menu for grouped Multiplayer, Settings and Game actions; global Settings is app-wide. Keep immediate gameplay controls and live state near the board. Use inline checked choices and confirmation for replacing saves. Do not duplicate Back to Lobby in the menu.
+- Keep network-dependent actions visible and disabled offline, including an unavailable cursor and reason. Show pending sign-in/profile data in stable reserved slots; avoid presenting guest data as account data or writing transient guest saves. Hide only contextually irrelevant actions, not temporarily unavailable ones.
 - Reuse shared score, status and action styles in src/style-games.css and src/style-play-first.css. Avoid browser-default controls. Reserve space for changing status and align controls across states.
 - Check solo and supported multiplayer views. Keep hidden information private. Show waiting, outcome and replay states clearly.
 - Verify keyboard focus, touch targets, reduced motion, larger controls and color-vision settings. Include text or symbols with color feedback.

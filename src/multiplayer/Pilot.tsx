@@ -112,7 +112,7 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   const [wordEntry, setWordEntry] = useState('');
   useEffect(() => setWordEntry(''), [id]);
   async function act(type:string,target?:number|string){
-    if(busy)return;setBusy(true);setError('');
+    if(busy||!navigator.onLine)return;setBusy(true);setError('');
     try{
       if(!user)localStorage.setItem('arcade:match-name',name);
       let next:Match;
@@ -155,18 +155,19 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     catch {setError('Select and copy the invite link above.');}
   }
   const inviting = Boolean(invite || askName || (sharing && pending));
-  if(!online && !id && !askName)return null;
   return <section className="match-pilot" aria-label="Multiplayer"
     data-match-turn={id || invite || askName || showList
       ? (m && online && !busy && !error && needsMove(m) ? 'ready' : 'waiting') : undefined}>
     {menuHost && createPortal(<>
-      {!id && online && <button disabled={busy} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
-      {pending && <button onClick={()=>setSharing(true)}>Share invitation</button>}
-      {online && <button disabled={busy} onClick={()=>{open('');setShowList(true);setLoaded(false);}}>My matches</button>}
+      {!id && <button disabled={!online||busy} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
+      {pending && <button disabled={!online||busy} onClick={()=>setSharing(true)}>Share invitation</button>}
+      {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{open('');setShowList(true);setLoaded(false);}}>My matches</button>}
       {id && <button disabled={busy} onClick={()=>open('')}>Back to solo</button>}
       {m && m.outcome===null && <button className="end-match" disabled={!online||busy}
         onClick={()=>{if(confirm(pending?'Cancel this invitation?':'Resign this match?'))void act('resign');}}>
         {pending?'Cancel invitation':'Resign'}</button>}
+      {!online && <p role="status" className="game-menu-status" title="Offline — reconnect to use multiplayer">Offline</p>}
+      {id && !m && online && <p role="status" className="game-menu-status" title={error||"Loading match…"}>{error?"Retrying…":"Loading…"}</p>}
     </>,menuHost)}
     {inviting && <Modal id="invite-panel" title={invite?'Join match':pending?'Invite a friend':'Play a friend'}
       closeLabel="Close invitation" onClose={close}>
@@ -190,7 +191,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
         {!online ? <p role="alert">Reconnect to continue.</p> : error && <p role="alert">{error}</p>}
       </div>
     </Modal>}
-    {!inviting && !showList && (!online?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
+    {!inviting && !showList && (!online&&id?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
     {m?<section><h2 className="match-players">{m.names.join(' vs ')}</h2>
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
       {m.game === 'hangman' ? (m.word ? <GuessBoard word={m.word} guesses={m.guesses ?? []}
@@ -209,7 +210,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           disabled={!online||busy||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>}
-      {pending && <button className="play arc-action" onClick={()=>setSharing(true)}>Share invitation</button>}
+      {pending && <button className="play arc-action" disabled={!online||busy} onClick={()=>setSharing(true)}>Share invitation</button>}
       <div className="arc-message" role="status">{matchStatus(m)}</div>
       {m.outcome !== null && m.names.length === 2 && (
         <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
@@ -225,8 +226,8 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       <section className="settings-dialog-body" aria-label="My matches">
         {error && <p role="alert">{error}</p>}
         {loaded&&matches.length===0&&<p>No matches yet.</p>}
-        {!loaded && !error && <p role="status">Loading matches…</p>}
-        {loaded && <MatchList matches={matches} user={user} onOpen={open} />}
+        {!online?<p role="status">Offline — reconnect to see matches.</p>:!loaded && !error && <p role="status">Loading matches…</p>}
+        {loaded && <MatchList matches={matches} user={user} onOpen={open} online={online} />}
       </section>
     </Modal>}
   </section>;

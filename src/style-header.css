@@ -70,3 +70,5 @@ footer a{color:#d0b9ff}
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.header-meta .profile-data-spinner{width:11px;height:11px;position:absolute;top:3px;right:3px;border-width:2px;color:#ffe0a1}

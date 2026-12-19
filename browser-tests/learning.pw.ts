@@ -11,7 +11,8 @@ test('every game has opt-in guidance, with no panel by default',async({page})=>{
     await expect(page.locator('.game-content')).toBeVisible();
     await expect(page.locator('.learning-tip'),slug).toHaveCount(0);
     await page.getByRole('button',{name:'Game menu'}).click();
-    await page.getByRole('button',{name:'Turn on learning mode'}).click();
+    await page.getByRole('checkbox',{name:'Learning Mode',exact:true}).check();
+    await page.keyboard.press('Escape');
     const tip=page.getByRole('complementary',{name:'Learning guidance'});
     await expect(tip,slug).toBeVisible();
     await expect(tip.locator('p'),slug).not.toBeEmpty();
@@ -21,7 +22,8 @@ test('every game has opt-in guidance, with no panel by default',async({page})=>{
     }
     await page.setViewportSize({width:360,height:800});
     await page.getByRole('button',{name:'Game menu'}).click();
-    await page.getByRole('button',{name:'Turn off learning mode'}).click();
+    await page.getByRole('checkbox',{name:'Learning Mode',exact:true}).uncheck();
+    await page.keyboard.press('Escape');
     await expect(tip).toHaveCount(0);
   }
 });
@@ -33,7 +35,8 @@ test('toggle mid-game, persist separately and practice without writing gameplay'
   const getSave=()=>page.evaluate(()=>localStorage.getItem('arcade.tictactoe.board.v1'));
   const before=await getSave();
   await page.getByRole('button',{name:'Game menu'}).click();
-  await page.getByRole('button',{name:'Turn on learning mode'}).click();
+  await page.getByRole('checkbox',{name:'Learning Mode',exact:true}).check();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('complementary',{name:'Learning guidance'})).toBeVisible();
   expect(await getSave()).toBe(before);
   await page.reload();
@@ -73,7 +76,7 @@ test('solo learning mode is not exposed in a human match',async({page})=>{
   await expect(page.locator('.match-board')).toBeVisible();
   await expect(page.locator('.learning-tip')).toHaveCount(0);
   await page.getByRole('button',{name:'Game menu'}).click();
-  await expect(page.getByRole('button',{name:/turn (on|off) learning mode/i})).toHaveCount(0);
+  await expect(page.getByRole('checkbox',{name:'Learning Mode',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'How to Play'}).click();
   await expect(page.getByRole('dialog').getByLabel('Learning mode during solo play')).toHaveCount(0);
 });

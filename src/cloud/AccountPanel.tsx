@@ -5,7 +5,7 @@ import { emailLinkEnabled } from './config';
 
 const EmailLinkForm = emailLinkEnabled ? lazy(() => import('./EmailLinkForm')) : null;
 
-export default function AccountPanel({ user }: { user: User | null }) {
+export default function AccountPanel({ user, online }: { user: User | null; online:boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,10 +28,10 @@ export default function AccountPanel({ user }: { user: User | null }) {
       {user.displayName && <p><strong>{user.displayName}</strong></p>}
       {user.email && <p>{user.email}</p>}
     </> : <p>Sign in to sync your games across devices.</p>}
-    <button type="button" disabled={busy} onClick={() => void changeSession()}>
+    <button type="button" disabled={busy||!online} title={!online?"Offline — reconnect to change account":undefined} onClick={() => void changeSession()}>
       {user ? 'Sign out' : 'Sign in with Google'}
     </button>
-    {EmailLinkForm && <Suspense fallback={null}><EmailLinkForm key={user?.uid ?? 'guest'} user={user} /></Suspense>}
-    <p role="status">{busy ? 'Working…' : error}</p>
+    {EmailLinkForm && <Suspense fallback={null}><EmailLinkForm key={user?.uid ?? 'guest'} user={user} online={online} /></Suspense>}
+    <p role="status">{!online?'Offline — reconnect to change account':busy ? 'Working…' : error}</p>
   </>;
 }

@@ -6,9 +6,9 @@
 .game-actions { position:relative; z-index:8; flex:none }
 #game-menu { color:#e1d6ff; background:#25213c; border:1px solid #776693; border-radius:12px; min-width:48px; min-height:44px; letter-spacing:2px; font-weight:800 }
 #game-menu[aria-expanded=true] { background:#be9aff; color:#211536 }
-#game-options { position:absolute; top:calc(100% + .35rem); right:0; width:min(255px,86vw); padding:.4rem; background:#211e36; border:1px solid #817098; border-radius:16px; box-shadow:0 14px 55px #060515b0; max-height:65dvh; overflow:auto }
-#game-options :is(button,a,span) { display:flex; align-items:center; text-align:left; width:100%; padding:.65rem .85rem; min-height:44px; border:0; border-radius:10px; font:600 .95rem system-ui; text-decoration:none; color:#f2ecff; background:none }
-#game-options button:disabled,#game-options span {color:#bcb2d1}
+#game-options { position:absolute; top:calc(100% + .35rem); right:0; width:min(310px,86vw); padding:.4rem; background:#211e36; border:1px solid #817098; border-radius:16px; box-shadow:0 14px 55px #060515b0; max-height:65dvh; overflow:auto }
+#game-options :is(button,a) { display:flex; align-items:center; text-align:left; width:100%; padding:.65rem .85rem; min-height:44px; border:0; border-radius:10px; font:600 .95rem system-ui; text-decoration:none; color:#f2ecff; background:none }
+#game-options button:disabled {color:#bcb2d1}
 #game-options :is(button,a):is(:hover,:focus-visible) {background:#40335b}
 #game-options .end-match {color:#ffb2c9;font-weight:650}
 #invite-panel, #account-panel, #email-confirm { height:auto; max-height:90dvh; width:min(94vw,29rem); background:radial-gradient(ellipse at top left,#393052,transparent 70%),#1d1b30; border-radius:22px; border:1px solid #8570aa }
@@ -32,4 +32,24 @@
   @keyframes turn-start {from{opacity:0;translate:0 4px}}
 }
 
-#game-options .solo-options:not(:empty) { border-top:1px solid #64577d; margin-top:.35rem; padding-top:.35rem }
+
+
+#game-options .game-menu-group + :is(.game-menu-group,.game-menu-settings),
+#game-options .game-menu-settings + .game-menu-group {border-top:1px solid #64577d;margin-top:.35rem;padding-top:.35rem}
+#game-options .game-menu-group h2,#game-options .game-menu-settings legend {font:700 .78rem system-ui;color:#c9b9e6;margin:0;padding:.45rem .85rem;text-transform:uppercase;letter-spacing:.045em}
+#game-options .game-menu-settings {min-width:0;margin:0;padding:0;border:0;display:block}
+#game-options .game-menu-group{position:relative}
+#game-options .game-menu-status{position:absolute;top:0;right:.85rem;font-size:.78rem;color:#c9b9e6;margin:0;padding:.45rem 0;line-height:1.1}
+#game-options .solo-group:not(:has(.solo-options > *)){display:none}
+#game-options .solo-options{display:flex;flex-direction:column}
+#game-options .game-setting-check,#game-options .game-setting-values label,#game-options summary{display:flex;align-items:center;gap:.65rem;min-height:44px;padding:.5rem .85rem;font:600 .95rem system-ui;color:#f2ecff;border-radius:10px;cursor:pointer;overflow-wrap:anywhere}
+#game-options summary{display:list-item;list-style-position:inside}
+#game-options summary b{font-weight:500;color:#c9b9e6}
+#game-options .game-setting-values{margin:0 0 .4rem .85rem;border-inline-start:1px solid #64577d}
+#game-options input{flex:none;width:1.1rem;height:1.1rem;accent-color:#be9aff}
+#game-options label:has(input:disabled),#game-options fieldset:disabled summary{color:#bcb2d1;cursor:not-allowed}
+#game-options :is(label,summary):hover{background:#40335b}
+#game-options :is(button,input):disabled{cursor:not-allowed}
+#game-options summary:focus-visible,#game-options label:focus-within{outline:2px solid #ffe278;outline-offset:-2px}
+
+#game-options .game-menu-settings legend .account-spinner{display:inline-block;vertical-align:middle;margin-left:4px;width:10px;height:10px}

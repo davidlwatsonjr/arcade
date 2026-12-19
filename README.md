@@ -6,13 +6,15 @@ See the [product roadmap](docs/ROADMAP.md) for priorities and the [project hando
 
 ## Navigation
 
-Open the drawer to expand Pinned Games, In Progress, All Games or Multiplayer Matches when online. Select a game or match directly; All Games shares the lobby search and filters.
+Open the drawer to expand Pinned Games, In Progress, All Games or Multiplayer Matches (disabled offline). Select a game or match directly; All Games shares the lobby search and filters.
+
+Use the game’s three-dot menu for grouped Multiplayer, Settings and Game actions. Game-specific preferences and variants live here; the header Settings dialog is for Arcade-wide preferences. Network-only actions stay visible but disabled while offline.
 
 ## Learning mode
 
 Memory supports 12/24/36-tile boards, saved progress and personal bests. Open the navigation drawer or Profile → View play statistics to see active play time and launch counts by game. Active time excludes background, modal, results, waiting and idle periods; signed-in accounts sync statistics.
 
-All 32 games have optional solo guidance (off by default), accessible from the game menu, How to Play or Game Settings. How to Play includes guided lessons, independent practice scenarios and strategy tips. The per-game preference syncs through the existing account profile. Practice does not change game saves or scores; live hints are disabled in human matches.
+All 32 games have optional solo guidance (off by default), accessible from the game menu’s Settings group or How to Play. How to Play includes guided lessons, independent practice scenarios and strategy tips. The per-game preference syncs through the existing account profile. Practice does not change game saves or scores; live hints are disabled in human matches.
 
 ## Games
 

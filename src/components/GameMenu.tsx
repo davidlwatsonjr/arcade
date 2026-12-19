@@ -1,29 +1,49 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import './game-menu.css';
 
-export function GameMenu({ game, children, host, soloHost, pending, learningAction }: {
+export function PendingMatchActions({offline=false,match=false}:{offline?:boolean;match?:boolean}){
+  const reason=offline?'Offline — reconnect to use multiplayer':'Checking multiplayer…';
+  return <div aria-busy={!offline||undefined} title={reason}>
+    {!match && <button disabled>Play a friend</button>}
+    <button disabled>My matches</button>
+    {match && <button disabled>Back to solo</button>}
+    <p className="game-menu-status" role="status" title={reason}>{offline?"Offline":"Checking…"}</p>
+  </div>;
+}
+
+export function GameMenu({ game, children, host, soloHost, pending, multiplayer, offline, inMatch, settings }: {
   game: { name: string; icon: string };
   children: ReactNode;
   host: (element: HTMLDivElement | null) => void;
   soloHost: (element: HTMLDivElement | null) => void;
   pending: boolean;
-  learningAction?: ReactNode;
+  multiplayer: boolean;
+  offline: boolean;
+  inMatch: boolean;
+  settings?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      root.current?.querySelectorAll('details[open]').forEach(el=>el.removeAttribute('open'));
+      return;
+    }
     const outside = (event: Event) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
-    // Multiplayer actions render through a portal with a separate React ancestry.
     const menu = root.current!;
-    const dismiss = () => { setOpen(false); trigger.current?.focus(); };
+    const dismiss = () => { setOpen(false); trigger.current?.focus({preventScroll:true}); };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dismiss();
+      if (event.key === 'Escape') {
+        const detail=(event.target as Element).closest('details[open]');
+        if(detail){detail.removeAttribute('open');detail.querySelector('summary')?.focus();event.preventDefault();}
+        else dismiss();
+      }
     };
     const select = (event: MouseEvent) => {
+      // Only actions dismiss. Checkboxes, choices and disclosures stay open.
       if ((event.target as Element).closest('#game-options button, #game-options a')) dismiss();
     };
     menu.addEventListener('keydown', escape);
@@ -44,11 +64,16 @@ export function GameMenu({ game, children, host, soloHost, pending, learningActi
       <button type="button" id="game-menu" aria-label="Game menu" ref={trigger}
         aria-expanded={open} aria-controls="game-options" onClick={()=>setOpen(!open)}>•••</button>
       <div id="game-options" hidden={!open}>
-        {pending && <span>Checking multiplayer…</span>}
-        <div ref={host} />
-        <a href="/">Back to Lobby</a>
-        {learningAction}
-        <div className="solo-options" ref={soloHost} />
+        {multiplayer && <section className="game-menu-group" aria-label="Multiplayer actions">
+          <h2>Multiplayer</h2>
+          {pending && <PendingMatchActions offline={offline} match={inMatch}/>}
+          <div ref={host} />
+        </section>}
+        {!inMatch && settings}
+        <section className="game-menu-group solo-group" aria-label="Game actions">
+          <h2>Game actions</h2>
+          <div className="solo-options" ref={soloHost} />
+        </section>
       </div>
     </div>
   </div>;

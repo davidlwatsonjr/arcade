@@ -1,3 +1,4 @@
+import {GameSetupChoice} from '../../settings/GameSettings';
 import { LearningTip } from '../../learning/Learning';
 import { GameAction, SoloMenu } from '../../components/GameFeedback';
 import {spokenCard} from '../../accessibility/cardSpeech';
@@ -152,6 +153,7 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
       <span className="sol-draw-count">Draw {drawCount}</span>
       <span className="game-timer" aria-label={'Time '+elapsed}>{elapsed}</span>
     </div>
+    <GameSetupChoice label="Draw mode" value={drawCount} options={([1,3] as const).map(value=>({value,label:value+"-card draw"}))} onChange={switchDrawCount}/>
     {soloMenu && createPortal(<>
       {!completed && <button type="button" disabled={blocked || !canUndo(game)} onClick={()=>{
         clearInteraction(); setGame(undo);
@@ -161,8 +163,6 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
         clearInteraction(); setGame(autoComplete);
       }}>Auto-complete</button>}
       <button type="button" onClick={()=>setShowStats(true)}>Statistics</button>
-      <button type="button" className={started&&!completed?'end-match':undefined}
-        disabled={blocked} onClick={switchDrawCount}>Switch to {nextDraw}-card draw</button>
     </>, soloMenu)}
     {showStats && <SolitaireStatistics state={game} onClose={()=>{
       setShowStats(false); document.getElementById('game-menu')?.focus();

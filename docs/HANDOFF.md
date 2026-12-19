@@ -14,7 +14,15 @@ The drawer now opens with collapsed, independently expandable Pinned Games, In P
 
 Local checks passed: 238 unit tests, all 124 browser regression/accessibility checks (including sidebar, saved progress, account isolation, live sync, search, match navigation and sticky header), production-configured build, offline/32-route verification and release/update regression. Existing recorded WCAG findings remain; no claim of full conformance. Reviewed drawer screenshots at 360, 768 and 1366px. CI/Pages and physical-device acceptance are separate gates.
 
+Pages deployment [50366387334](https://github.com/davidlwatsonjr/arcade/actions/runs/50366387334) for merged commit 3196286 succeeded. Owner acceptance: the v0.16.0 update notice appeared promptly in two live windows (screensaver active/inactive) with Game Over open; correct z-order, explicit refresh in under one second, and restored Game Over. Sidebar appearance and behavior accepted. Defer/offline launch after update and broader physical device coverage remain open.
+
 Next: Milestone 1 item 3, signed-in solo continuity and existing multiplayer recovery. Repeat cross-device moves and recovery on two real signed-in devices, timed puzzles, paused Snake, conflict safety, account/guest isolation, and signed-in Reversi recovery; verify simultaneous matches and rematches across all five online games. Keep the release-update physical-device test and real sidebar usability check open. Item 4 invitation reliability follows. Additional game modes and multiplayer tables are post-v1.
+
+## December 18 — grouped game settings and availability (0.17.0)
+
+All 32 solo games share the Settings group (Learning Mode, game-specific toggles, inline choice disclosures with current values); Sudoku/Sum Logic difficulty, Memory size, Spider suit count, and Solitaire draw mode are active-save variants with the original reset confirmation and conflict guard. Daily puzzle/word commands join local Game actions, while live tools remain on the board. Multiplayer actions have a separate group; remove the redundant Back to Lobby link from the three-dot menu. Global Settings retains app-wide Appearance and Gameplay. Sign-in, multiplayer and account operations that require connectivity retain disabled controls; cached match lists remain visible but noninteractive offline. Session and first profile-data checks display pending states, with reserved header and save slots, and account-specific controls disabled until usable. Offline local play and preferences remain available; controls irrelevant to the current game/mode are omitted.
+
+Local validation: all 238 unit and 128 browser regressions passed (118 general and 10 auth-enabled); production-configured build, offline/32-route and update-release verification passed. Reviewed complex menus at phone, tablet and desktop sizes. Existing WCAG baseline findings remain; physical-device and production acceptance are separate.
 
 ## December 18 usability release
 

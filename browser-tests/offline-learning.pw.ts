@@ -7,7 +7,8 @@ test('cached game assets, learning and practice survive an offline reload',async
   await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
   await page.getByRole('button',{name:'Game menu'}).click();
-  await page.getByRole('button',{name:'Turn on learning mode'}).click();
+  await page.getByRole('checkbox',{name:'Learning Mode',exact:true}).check();
+  await page.keyboard.press('Escape');
   await expect(page.locator('.learning-tip')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('group',{name:'Backgammon board'})).toBeVisible();

@@ -1,8 +1,8 @@
 import type {Game} from './organize';
-export function GameTile({game,index,pinned,onPin}:{game:Game,index:number,pinned?:boolean,onPin?:()=>void}){
+export function GameTile({game,index,pinned,onPin,pinDisabled}:{game:Game,index:number,pinned?:boolean,onPin?:()=>void,pinDisabled?:boolean}){
 return <article className={'game-card available '+(pinned?'is-pinned':'')}>
  {onPin && (
-   <button type="button" className="pin-game" aria-pressed={!!pinned}
+   <button type="button" className="pin-game" aria-pressed={!!pinned} disabled={pinDisabled} aria-busy={pinDisabled||undefined}
      aria-label={(pinned ? 'Unpin ' : 'Pin ') + game.name}
      title={(pinned ? 'Unpin ' : 'Pin ') + game.name} onClick={onPin}>
      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
