@@ -3,8 +3,11 @@ import {digest,invitationExpired,reject} from './matches.mjs';
 
 // Versioned authenticated encryption; bind ciphertext to the specific match and creator.
 export function invitationCrypto(keyHex) {
-  if(!/^[a-f0-9]{64}$/i.test(keyHex??''))throw new Error('ARCADE_INVITE_KEY must contain 32 random bytes encoded as hex.');
-  const key=Buffer.from(keyHex,'hex');
+  // Secret Manager values may end with a shell-generated newline. Only trim
+  // surrounding whitespace; reject any malformed or incorrectly sized key.
+  const normalized=typeof keyHex==='string'?keyHex.trim():'';
+  if(!/^[a-f0-9]{64}$/i.test(normalized))throw new Error('ARCADE_INVITE_KEY must contain 32 random bytes encoded as hex.');
+  const key=Buffer.from(normalized,'hex');
   const aad=match=>Buffer.from(JSON.stringify([match.id,match.seats[0]]));
   return {
     seal(match,token){

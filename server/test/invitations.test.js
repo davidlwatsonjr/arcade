@@ -91,3 +91,14 @@ test('expired, cancelled, resigned or guest invitations cannot be recovered',()=
   assert.throws(()=>recoverInvitation(m,'guest-owner',{original:token},crypto),{status:404});
   assert.throws(()=>invitationCrypto('bad'));
 });
+
+test('Secret Manager key accepts surrounding whitespace but no malformed bytes',()=>{
+  const key=randomBytes(32).toString('hex'),token=randomBytes(24).toString('hex');
+  const match=newMatch('tic-tac-toe','account-owner','Host',token);
+  match.invitationCipher=invitationCrypto(key+'\n').seal(match,token);
+  assert.equal(invitationCrypto(key).open(match),token);
+  assert.equal(invitationCrypto(' '+key+'\r\n').open(match),token);
+  for(const invalid of [undefined,key+'x',key.slice(1),key.slice(0,32)+'\n'+key.slice(32),key.slice(0,63)+'g']){
+    assert.throws(()=>invitationCrypto(invalid),/ARCADE_INVITE_KEY/);
+  }
+});
