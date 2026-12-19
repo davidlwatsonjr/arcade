@@ -1,9 +1,11 @@
-import {useEffect} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
+import {LobbySection} from './LobbySection';
 import './style.css';
 import {GameTile} from './GameTile';
 import type {LobbyCatalog} from './useLobbyCatalog';
 
-export function Lobby({catalog,checkingSession}:{catalog:LobbyCatalog;checkingSession:boolean}){
+export function Lobby({catalog,checkingSession,multiplayer}:{catalog:LobbyCatalog;checkingSession:boolean;multiplayer?:ReactNode}){
+ const [sectionOpen,setSectionOpen]=useState<Record<string,boolean>>({});
  const {games, groups, pins, pin, filter, setFilter, filters, query, setQuery, layout, setLayout, order, setOrder} = catalog;
  useEffect(()=>{if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'}))},[]);
  return <section className="lobby" aria-label="Game library">
@@ -12,8 +14,9 @@ export function Lobby({catalog,checkingSession}:{catalog:LobbyCatalog;checkingSe
    const isCatalog = group.title === 'All Games';
    const pending=checkingSession&&!isCatalog;
    const visible = pending?[]:group.games;
-   return <section id={group.title.toLowerCase().replaceAll(' ','-')} className="lobby-group" key={group.title} aria-label={group.title}>
-     <h2 className="lobby-group-title">{group.title} <small>{pending?"…":visible.length}</small></h2>
+   const id=group.title.toLowerCase().replaceAll(" ","-");
+   const open=sectionOpen[id]??visible.length>0;
+   const content=<>
      {isCatalog && <div className="lobby-search">
        <label htmlFor="game-search">Search games</label>
        <div>
@@ -38,7 +41,9 @@ export function Lobby({catalog,checkingSession}:{catalog:LobbyCatalog;checkingSe
        : <p className="lobby-empty">{isCatalog ? 'No games match your search.' :
          group.title === 'Pinned' ? 'Pin a favorite game to keep it here.' :
          'Games you have started and not yet finished will appear here.'}</p>}
-   </section>;
+   </>;
+   return isCatalog?<div key={id}>{multiplayer}<section id={id} className="lobby-group" aria-label={group.title}><h2 className="lobby-group-title">{group.title} <small>{visible.length}</small></h2>{content}</section></div>:
+     <LobbySection key={id} title={group.title} id={id} icon={group.title==="Pinned"?"pin":"clock"} count={pending?undefined:visible.length} open={open} onToggle={()=>setSectionOpen(old=>({...old,[id]:!open}))}>{content}</LobbySection>;
  })}
  </section>
 }

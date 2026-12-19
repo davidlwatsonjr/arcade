@@ -6,6 +6,7 @@ import {groupMatches, matchStatus} from '../multiplayer/matchPresentation';
 import {Modal} from './Modal';
 import type {LiveStatus} from '../cloud/live';
 import './navigation.css';
+import {GameGlyph} from './GameGlyph';
 import {DisclosureChevron} from './DisclosureChevron';
 
 export type Panel='help'|'settings'|'account'|'navigation'|'statistics';
@@ -29,7 +30,8 @@ const icons:Record<string,string>={
  players:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-3a6 6 0 0 1 12 0v3M17 3a4 4 0 0 1 0 8M17 14a6 6 0 0 1 5 6',
  stats:'M4 20V10h4v10M10 20V4h4v16M16 20v-6h4v6M2 20h20',
  help:'M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 4M12 18h.01',
- settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M10 2h4l1 4 3-1 2 3-2 3 2 3-2 3-3-1-1 4h-4l-1-4-3 1-2-3 2-3-2-3 2-3 3 1z',
+ settings:'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2h4l.6 3a8 8 0 0 1 2 .9l2.7-1.5 2 3.5-2.2 2.1a8 8 0 0 1 0 4l2.2 2.1-2 3.5-2.7-1.5a8 8 0 0 1-2 .9l-.6 3h-4l-.6-3a8 8 0 0 1-2-.9l-2.7 1.5-2-3.5 2.2-2.1a8 8 0 0 1 0-4L2.7 7.9l2-3.5 2.7 1.5a8 8 0 0 1 2-.9z',
+ offline:'M3 3l18 18M2 8.8a16 16 0 0 1 3-2.2M8.5 5.2A16 16 0 0 1 22 8.8M5 12a11 11 0 0 1 4-2.3M13.5 9.9A11 11 0 0 1 19 12M8.5 15.5a5 5 0 0 1 5-1M12 20h.01',
  profile:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-2a8 8 0 0 1 16 0v2'
 };
 export function NavigationIcon({name}:{name:string}){
@@ -64,7 +66,7 @@ function Disclosure({id, icon, label, count, open, onToggle, children, disabled=
 }
 
 function GameIcon({game,index}:{game:Game;index:number}){
- return <span className={'nav-game-icon game-icon icon-'+(index%8)} aria-hidden="true">{game.icon}</span>;
+ return <span className={'nav-game-icon game-icon icon-'+(index%8)} aria-hidden="true"><GameGlyph game={game}/></span>;
 }
 
 function GameLinks({games, catalog, go, empty}:{games:Game[];catalog:LobbyCatalog;go:Navigate;empty:string}){
@@ -174,7 +176,7 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
        <button type="button" onClick={()=>onPanel('settings')}><NavIcon name="settings"/>Settings</button>
        <button type="button" disabled={checkingSession||!online&&!signedIn} aria-busy={checkingSession||undefined}
          title={!online&&!signedIn?'Offline — reconnect to sign in':checkingSession?'Checking sign-in status…':undefined}
-         onClick={()=>onPanel('account')}><span className="nav-icon" aria-hidden="true">{checkingSession?<span className="account-spinner"/>:<ProfileIcon signedIn={signedIn} photo={photo} onPhotoError={onPhotoError}/>}</span>{checkingSession?'Checking account…':signedIn?'Profile':'Sign In'}</button>
+         onClick={()=>onPanel('account')}><span className="nav-icon" aria-hidden="true">{!online?<NavigationIcon name="offline"/>:checkingSession?null:<ProfileIcon signedIn={signedIn} photo={photo} onPhotoError={onPhotoError}/>}</span>{!online?'Offline':checkingSession?'Checking account…':signedIn?'Profile':'Sign In'}</button>
      </div>
    </nav>
  </Modal>

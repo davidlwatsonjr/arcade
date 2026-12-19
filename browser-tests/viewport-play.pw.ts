@@ -39,7 +39,7 @@ for(const viewport of viewports){
     for(const [slug,selectors] of Object.entries(boards)){
       await page.goto('/games/'+slug+'/');
       await expect(page.locator('.game-content')).toBeVisible();
-      await expect(page.locator('#account-trigger')).toBeVisible();
+      await expect(page.locator('#account-trigger')).toBeEnabled();
       if(slug==='memory'){await page.getByRole('button',{name:'Game menu'}).click();await page.locator('#game-options summary').filter({hasText:'Board size:'}).click();await page.getByRole('radio',{name:'36 tiles'}).check();await page.keyboard.press('Escape');await page.keyboard.press('Escape');}
       await fits(page,selectors);
       if(slug==='battleship'&&viewport.width<=700){

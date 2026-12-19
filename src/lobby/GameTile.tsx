@@ -1,3 +1,4 @@
+import {GameGlyph} from '../components/GameGlyph';
 import type {Game} from './organize';
 export function GameTile({game,index,pinned,onPin,pinDisabled}:{game:Game,index:number,pinned?:boolean,onPin?:()=>void,pinDisabled?:boolean}){
 return <article className={'game-card available '+(pinned?'is-pinned':'')}>
@@ -12,7 +13,7 @@ return <article className={'game-card available '+(pinned?'is-pinned':'')}>
      </svg>
    </button>
  )}
- <div className={'game-icon icon-'+(index%8)} aria-hidden="true">{game.icon}</div>
+ <div className={'game-icon icon-'+(index%8)} aria-hidden="true"><GameGlyph game={game}/></div>
  <div className="card-content"><h3>{game.name}</h3><p>{game.subtitle}</p></div>
  <a className="game-card-link" href={'/games/'+game.slug+'/'} aria-label={'Play '+game.name}><span className="sr-only">Open {game.name}</span></a>
 </article>}

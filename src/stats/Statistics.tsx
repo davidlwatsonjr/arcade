@@ -1,3 +1,4 @@
+import {GameGlyph} from '../components/GameGlyph';
 import {useState} from 'react';
 import {useProfileState} from '../hooks/useProfileState';
 import {statsKey} from '../lobby/playStats';
@@ -20,7 +21,7 @@ export function Statistics({games, signedIn, pending=false}:{games:Game[];signed
     <div className="stats-table" role="table" aria-label="Per-game play statistics">
       <div className="stats-row stats-header" role="row"><span role="columnheader">Game</span><span role="columnheader">Time</span><span role="columnheader">Launches</span></div>
       {sorted.map(g=><div className="stats-row" role="row" key={g.slug}>
-        <span role="cell"><a href={'/games/'+g.slug+'/'}><span aria-hidden="true">{g.icon}</span> {g.name}</a><span aria-hidden="true" className="stats-bar"><i style={{width:g.seconds/max*100+'%'}}/></span></span>
+        <span role="cell"><a href={'/games/'+g.slug+'/'}><span aria-hidden="true"><GameGlyph game={g}/></span> {g.name}</a><span aria-hidden="true" className="stats-bar"><i style={{width:g.seconds/max*100+'%'}}/></span></span>
         <span role="cell">{pending?"—":formatPlayTime(g.seconds)}</span><span role="cell">{pending?"—":g.launches}</span>
       </div>)}
     </div>

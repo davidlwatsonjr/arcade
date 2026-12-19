@@ -32,6 +32,12 @@ Native checkbox and radio label clicks now activate the whole row without closin
 
 Local checks: 238 unit tests, 9 focused menu tests (including forced colors), 13 sidebar and card-dragging regressions, production build, offline/32-route and update-release verification passed. Reviewed menu screenshots at 360, 768 and 1366px. Full browser suite is the CI deployment gate; production and real-device acceptance are separate.
 
+## December 19 — lobby and header polish (0.17.2)
+
+Account header reserves an actual disabled blank button until online sign-in state resolves; offline shows a disconnected icon on compact screens and icon plus Offline on wide screens. Known signed-in users retain access to cached Profile information offline; online-only account actions remain disabled. Corrected the shared Settings gear. The lobby removes the redundant game count and uses a more compact introduction. Pinned, In Progress and Multiplayer matches use the shared disclosure treatment; empty personal groups start collapsed and populated groups open by default, with explicit toggles respected. All Games stays open. Multiplayer retains its shared directory, turn/unread indicators and match lifecycle, without a new page or API. Wordle now uses one compact tile glyph across cards, headers, navigation and statistics.
+
+Next: continue the Milestone 1 manual acceptance plan, especially physical-device header/lobby/keyboard checks and signed-in cross-device solo/multiplayer recovery. No backend or save-schema changes.
+
 ## December 18 usability release
 
 Memory is the 32nd game. Solo play provides shuffled 12-, 24- or 36-tile boards, attempts, progress, elapsed time and per-size bests (fewest attempts, fastest time, wins). A mismatch conceals after 850 ms; matched tiles stay visible. Changing size or restarting an active board requires confirmation. The shared result dialog, Learning Mode, catalog/search, in-progress detection, offline assets and account-scoped solo save support are included. As with other timed games, timer-only changes stay local until a gameplay checkpoint to avoid save conflicts. Competitive multiplayer is a future consideration.

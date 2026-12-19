@@ -16,7 +16,7 @@ test('Go Fish has one ask target per held rank and supports click, keyboard and 
   await page.addInitScript(({key,state})=>localStorage.setItem(key,JSON.stringify(state)),{key,state:fixture()});
   await page.setViewportSize({width:390,height:844});
   await page.goto('/games/go-fish/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   const hand=page.getByRole('group',{name:'Your ranks'});
   const ace=hand.getByRole('button',{name:'Ask for A, 2 in hand'});
   await expect(hand.getByRole('button')).toHaveCount(2);

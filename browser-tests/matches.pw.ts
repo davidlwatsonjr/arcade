@@ -113,13 +113,15 @@ test('opening an unread update clears it while your turn stays actionable', asyn
   });
 
   await page.goto('/');
-  await page.getByRole('button', { name: /Multiplayer matches.*1 your turn.*1 unread/ }).click();
+  const matchesButton=page.getByRole('button',{name:'Multiplayer matches',exact:true});
+  await expect(matchesButton).toHaveAccessibleDescription('1 item, 1 your turn, 1 unread');
+  await matchesButton.click();
   await page.getByText('Match updates (1 unread)', { exact: true }).click();
   await page.getByRole('link', { name: /Guest made a move/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
   await expect.poll(() => unread.length).toBe(0);
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Multiplayer matches · 1 your turn', exact: true })).toBeVisible();
+  await expect(matchesButton).toHaveAccessibleDescription('1 item, 1 your turn, 0 unread');
 });
 
 test('idle reminders wait for a playable multiplayer turn', async ({page}) => {

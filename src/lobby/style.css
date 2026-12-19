@@ -20,3 +20,37 @@
 .lobby-search .catalog-filters { display:flex; gap:.4rem; max-width:none; flex-wrap:wrap; margin:.65rem 0 1.35rem }
 .catalog-filters button { border-radius:2rem; padding:6px 14px; font-size:.875rem }
 .catalog-filters button[aria-pressed=true] { color:#1b102d; font-weight:750; background:#be9cff; border-color:#be9cff }
+
+/* Personal groups and online matches share one disclosure treatment. */
+.lobby-disclosable{margin-top:12px}
+.lobby-disclosable .lobby-group-title{margin:0 0 8px}
+.lobby-disclosure{width:100%;min-height:54px;display:flex;align-items:center;gap:12px;text-align:left;padding:8px 13px;border:1px solid #5c4c78;border-radius:12px;background:#24203a;color:#f4edff;font-size:16px;font-weight:700}
+.lobby-disclosure[aria-expanded=true]{background:var(--disclosure-expanded-bg);border-color:var(--disclosure-expanded-border)}
+.lobby-disclosure:not(:disabled):hover{background:var(--disclosure-hover-bg);border-color:var(--disclosure-hover-border)}
+.lobby-disclosure:disabled{cursor:not-allowed;color:#b9afcc}
+.lobby-section-icon{display:grid;place-items:center;background:#44345f;color:#dac6ff;border-radius:8px;width:32px;height:32px;flex:none}
+.lobby-section-icon svg{width:20px;height:20px}
+.lobby-section-name{flex:1;min-width:0}
+.lobby-section-count{font-size:13px;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums;color:#d6c7f0}
+.lobby-match-summary{display:flex;gap:8px;font-size:12px;color:#cdbce7;font-weight:600}
+.lobby-match-summary span{white-space:nowrap;color:#e4d7ff}
+.lobby-section-content{margin:0 0 14px;padding:5px 0 0}
+.lobby-section-content[hidden]{display:none}
+.lobby-section-content>p:not(.lobby-empty){color:#d1c2e6;line-height:1.5;padding:0 12px}
+.lobby-section-content>p a{color:#d0b9ff}
+.lobby-disclosable .lobby-empty{margin-bottom:8px}
+@media(max-width:600px){.lobby-disclosure{gap:8px;padding:8px 10px;font-size:15px}.lobby-match-summary{flex-direction:column;gap:2px;line-height:1.2;font-size:11px}.lobby-section-icon{width:30px;height:30px}}
+/* Reserve the status strip height regardless of loading/connection state. */
+.lobby-match-summary{min-height:28px;align-items:center}
+@media(max-width:600px){.lobby-match-summary{min-height:28px;justify-content:center;align-items:flex-end}}
+/* The lobby is a game picker: put useful navigation higher in the viewport. */
+#main-content>.hero{max-width:none;padding:30px 0 22px}
+#main-content>.hero h1{font-size:clamp(32px,4vw,54px);letter-spacing:-1.5px;line-height:1.12;margin:0 0 12px}
+#main-content>.hero p{max-width:660px;margin:0;line-height:1.5;font-size:16px}
+@media(max-width:600px){#main-content>.hero{padding:22px 0 18px}#main-content>.hero h1{font-size:32px;letter-spacing:-1px}#main-content>.hero p{font-size:14px}}
+.lobby-disclosable .lobby-group-title{margin-bottom:0}
+.lobby-disclosable:has(.lobby-disclosure[aria-expanded=true]) .lobby-group-title{margin-bottom:8px}
+.lobby-toolbar{margin-bottom:12px}
+.lobby-toolbar button{min-height:44px}
+#main-content>.hero h1 em{display:inline-block}
+.lobby .lobby-disclosable{margin-top:10px}

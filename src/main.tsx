@@ -23,6 +23,7 @@ import { Modal } from './components/Modal';
 import { GameHelp } from './components/GameHelp';
 import { cloudSavesEnabled, emailLinkEnabled, matchApiUrl } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
+import LobbyMatches from './multiplayer/LobbyMatches';
 import { ArcadeScreensaver } from './components/ArcadeScreensaver';
 import { recordGameLaunch, statsKey, type PlayCounts } from './lobby/playStats';
 import { GameTile } from './lobby/GameTile';
@@ -112,7 +113,6 @@ const components = {
 
 type PlayableGameName = keyof typeof components;
 const games = catalog;
-const playableCount = games.length;
 const route = window.location.pathname.replace(/\/index\.html$/, '/').replace(/\/+$/, '');
 const activeGame = games.find(g => route === '/games/' + g.slug);
 const home = () => window.location.assign('/');
@@ -138,9 +138,6 @@ function subscribeConnectivity(update: () => void) {
 
 const Pilot = matchApiUrl
   ? React.lazy(() => import('./multiplayer/Pilot')) : null;
-
-const LobbyMatches = matchApiUrl
-  ? React.lazy(() => import('./multiplayer/LobbyMatches')) : null;
 
 const supportsMatches = Boolean(activeGame && multiplayerGames.has(activeGame.slug));
 if (!activeGame && location.hash.startsWith('#pilot')) {
@@ -185,12 +182,6 @@ function App() {
       recordGameLaunch(slug, localStorage);
     }
   }, [checkingSession, user]);
-  const [showSessionSpinner, setShowSessionSpinner] = useState(false);
-  useEffect(() => {
-    if (!checkingSession) return;
-    const timer = window.setTimeout(() => setShowSessionSpinner(true), 500);
-    return () => window.clearTimeout(timer);
-  }, [checkingSession]);
   const [failedAvatar, setFailedAvatar] = useState<string>();
   const [savePanel, setSavePanel] = useState<HTMLDivElement | null>(null);
   const [saveAttention, setSaveAttention] = useState(false);
@@ -217,6 +208,7 @@ function App() {
   const catalogState=useLobbyCatalog(games, account, !activeGame || panel==='navigation');
   const matchesAvailable=Boolean(matchApiUrl && online && !checkingSession);
   const accountUnavailable=checkingSession || !online && !user;
+  const headerAccountLabel = !online ? "Offline" : checkingSession ? "Checking sign-in status" : accountLabel;
   const directory=useMatchDirectory(user??null, matchesAvailable && (!activeGame || (panel==='navigation' && navMatchesOpen)),
     lobbyMatchesOpen || (panel==='navigation' && navMatchesOpen));
   const navOrigin=React.useRef(false);
@@ -249,31 +241,24 @@ function App() {
         <div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setNavMatchesOpen(false);setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>
         <div className="header-meta">
           {headerActions.map(action => (
-            action.id === 'account' && checkingSession ? (
-              <span key={action.id} className="access-settings account-slot account-pending" role="status">
-                {showSessionSpinner && <>
-                  <span className="account-spinner" aria-hidden="true" />
-                  <span className="account-status-text">Checking sign-in status</span>
-                </>}
-              </span>
-            ) : (
             <button key={action.id} type="button" id={action.id + '-trigger'}
-              className={action.id === 'account' ? "access-settings account-slot" : "access-settings"} aria-haspopup="dialog"
-              aria-label={action.id === 'account' ? accountLabel : action.label}
-              title={action.id === 'account' ? !online && !user ? 'Offline — reconnect to sign in' : accountLabel : action.label}
+              className={action.id === 'account' ? 'access-settings account-slot'+(checkingSession&&online?' account-pending':'') : "access-settings"} aria-haspopup="dialog"
+              aria-label={action.id === 'account' ? headerAccountLabel : action.label}
+              title={action.id === 'account' ? !online ? 'Offline — reconnect to change account' : headerAccountLabel : action.label}
+              aria-busy={action.id==='account' && checkingSession && online || undefined}
               aria-description={action.id === 'account' && online && user ? saveAttention?'Saved games need attention':profileLoading?'Checking account data':undefined : undefined}
               disabled={action.id==='account' && accountUnavailable}
               aria-expanded={panel === action.id}
               aria-controls={panel === action.id ? action.panelId : undefined}
               onClick={() => {navOrigin.current=false;setPanel(action.id)}}>
               {action.id === 'account'
-                ? <ProfileIcon signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError}/>
+                ? !online ? <NavigationIcon name="offline"/> : checkingSession ? null : <ProfileIcon signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError}/>
                 : <NavigationIcon name={action.id}/>}
-              <span className="header-action-label">{action.id === 'account' ? accountLabel : action.label}</span>
+              {!(action.id==='account' && checkingSession && online) && <span className="header-action-label">{action.id === 'account' ? headerAccountLabel : action.label}</span>}
               {action.id==='account' && profileLoading && !saveAttention && <span className="profile-data-spinner account-spinner" role="status" aria-label="Checking account data"/>}
               {action.id === 'account' && online && user && saveAttention && <span className="save-indicator" role="img" aria-label="Saved games need attention" />}
             </button>
-          )))}
+          ))}
         </div>
       </header>
       {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={next=>{setNavMatchesOpen(false);setPanel(next)}} online={online} signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError}
@@ -323,17 +308,10 @@ function App() {
       </React.Fragment></div></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">
-            <div className="eyebrow">WELCOME TO THE ARCADE</div>
-            <h1>Pick a game.<br /><em>Make your move.</em></h1>
-            <p>Classic favorites, smart computer opponents, and a little friendly competition. Your next game starts here.</p>
-            <div className="stat">
-              <strong>{games.length}</strong> games in the library <span>·</span> <strong>{playableCount}</strong> ready to play
-            </div>
+            <h1>Pick a game. <em>Make your move.</em></h1>
+            <p>Classic favorites, computer opponents, and friendly competition.</p>
           </section>
-          {LobbyMatches && <React.Suspense fallback={<section className="lobby-matches"><button className="access-settings" disabled>Multiplayer matches</button></section>}>
-            <LobbyMatches key={account ?? 'guest'} user={user ?? null} open={lobbyMatchesOpen} setOpen={setLobbyMatchesOpen} directory={directory} online={online} checking={checkingSession} />
-          </React.Suspense>}
-          <Lobby catalog={catalogState} checkingSession={profilePending} />
+          <Lobby catalog={catalogState} checkingSession={profilePending} multiplayer={matchApiUrl && <LobbyMatches key={account ?? 'guest'} user={user ?? null} open={lobbyMatchesOpen} setOpen={setLobbyMatchesOpen} directory={directory} online={online} checking={checkingSession} />}/>
         </main>
       )}
       {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}

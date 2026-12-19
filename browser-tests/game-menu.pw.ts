@@ -5,7 +5,7 @@ for(const [width,height] of [[360,640],[768,1024],[1366,768]]){
   test(`whole setting rows toggle and select without closing at ${width}px`,async({page})=>{
     await page.setViewportSize({width,height});
     await page.goto('/games/tic-tac-toe/');
-    await expect(page.locator('#account-trigger')).toBeVisible();
+    await expect(page.locator('#account-trigger')).toBeEnabled();
     const menu=page.getByRole('button',{name:'Game menu'});
     await menu.click();
     const groups=page.locator('#game-options > :is(.game-menu-group,.game-menu-settings-group)');
@@ -51,7 +51,7 @@ test('touch rows activate native controls and keyboard focus can leave the menu'
   const page=await browser.newPage({baseURL,hasTouch:true,viewport:{width:390,height:844}});
   try{
     await page.goto('/games/tic-tac-toe/');
-    await expect(page.locator('#account-trigger')).toBeVisible();
+    await expect(page.locator('#account-trigger')).toBeEnabled();
     const menu=page.getByRole('button',{name:'Game menu'});
     await menu.tap();
     const learning=page.getByRole('checkbox',{name:'Learning Mode'});
@@ -78,7 +78,7 @@ test('touch rows activate native controls and keyboard focus can leave the menu'
 test('checked controls retain native system styling in forced colors',async({page})=>{
   await page.emulateMedia({forcedColors:'active'});
   await page.goto('/games/tic-tac-toe/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   await page.getByRole('button',{name:'Game menu'}).click();
   const learning=page.getByRole('checkbox',{name:'Learning Mode'});
   await expect(learning).toHaveCSS('appearance','auto');
@@ -143,6 +143,8 @@ test('offline controls retain their slots, disable network actions, and keep loc
   await expect(create).toBeDisabled();
   await expect(list).toBeDisabled();
   await expect(account).toBeDisabled();
+  await expect(account).toHaveAccessibleName('Offline');
+  await expect(account.locator('svg')).toBeVisible();
   await expect(create).toHaveCSS('cursor','not-allowed');
   expect(await page.locator('.header-meta').boundingBox()).toEqual(before);
   expect(await Promise.all([create.boundingBox(),list.boundingBox()])).toEqual(actions);
@@ -152,7 +154,7 @@ test('offline controls retain their slots, disable network actions, and keep loc
   await page.getByRole('button',{name:'Open navigation'}).click();
   const nav=page.getByRole('navigation',{name:'Arcade navigation'});
   await expect(nav.getByRole('button',{name:'Multiplayer Matches'})).toBeDisabled();
-  await expect(nav.getByRole('button',{name:'Sign In'})).toBeDisabled();
+  await expect(nav.getByRole('button',{name:'Offline'})).toBeDisabled();
   await context.setOffline(false);
   await expect(nav.getByRole('button',{name:'Multiplayer Matches'})).toBeEnabled();
   await expect(nav.getByRole('button',{name:'Sign In'})).toBeEnabled();
@@ -176,6 +178,8 @@ test('delayed session leaves account and multiplayer slots stable while controls
     await page.route('**/assets/AutoSave-*.js',async route=>{await gate;await route.continue()});
     await page.goto('/games/tic-tac-toe/',{waitUntil:'domcontentloaded'});
     await expect(page.locator('.account-pending')).toBeVisible();
+    await expect(page.locator('#account-trigger')).toBeDisabled();
+    await expect(page.locator('#account-trigger')).toBeEmpty();
     await page.getByRole('button',{name:'Game menu'}).click();
     const create=page.getByRole('button',{name:'Play a friend'}),list=page.getByRole('button',{name:'My matches'});
     await expect(create).toBeDisabled();

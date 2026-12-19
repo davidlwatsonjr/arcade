@@ -16,7 +16,7 @@ test('Spades bidding starts blank on a new hand and a fresh match',async({page})
   await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
   await page.setViewportSize({width:390,height:844});
   await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   await page.getByRole('button',{name:/Deal next hand/}).click();
   const confirm=page.getByRole('button',{name:'Confirm bid',exact:true});
   await expect(confirm).toBeDisabled();
@@ -52,7 +52,7 @@ test('Spades fits the full hand at 768px and keeps it swipeable on mobile',async
   },game);
   await page.setViewportSize({width:768,height:900});
   await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   const hand=page.getByRole('group',{name:'Your cards'});
   await expect(hand.getByRole('button')).toHaveCount(13);
   await expect.poll(()=>hand.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
@@ -80,7 +80,7 @@ test('Spades early leads are optional, apply to the current hand, and persist',a
   game.hands[0]=[{suit:'S',rank:2},{suit:'H',rank:7}];
   await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
   await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   const spade=page.getByRole('group',{name:'Your cards'}).getByRole('button',{name:'2 of spades'});
   const setting=page.getByRole('checkbox',{name:'Allow leading unbroken spades'});
   const openSettings=async()=>{
@@ -102,7 +102,7 @@ test('Spades keeps the hand above bids and feedback below actions',async({page})
   const game=startHand();
   await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
   await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   for(const width of [360,1280]){
     await page.setViewportSize({width,height:800});
     const selectors=['.sp-table','.sp-hand','.sp-bidding','.sp-message','.sp-match-footer'];
@@ -134,7 +134,7 @@ test('Spades keeps remaining cards visible during trick resolution',async({page}
   await page.clock.install();
   await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
   await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   const hand=page.getByRole('group',{name:'Your cards'});
   await expect(hand.getByRole('button')).toHaveCount(12);
   await expect(hand).toBeVisible();
@@ -146,7 +146,7 @@ for(const viewport of [{width:360,height:640},{width:768,height:1024},{width:128
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.setViewportSize(viewport);
     await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
     const hand=page.locator('.sp-hand');
     await expect.poll(()=>hand.evaluate(el=>Math.round(el.getBoundingClientRect().top-document.querySelector('.shell>header')!.getBoundingClientRect().bottom))).toBe(8);
     await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0);
@@ -174,7 +174,7 @@ test('Spades defers automatic bidding scroll until settings close',async({page})
   game=placeBid(game,game.currentPlayer,3);
   await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
   await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   await page.getByRole('button',{name:'Settings',exact:false}).click();
   await page.clock.fastForward(3000);
   await expect(page.locator('.sp-bidding')).toBeVisible();
@@ -187,7 +187,7 @@ test('Spades smooth phase scrolling also works on a landscape tablet',async({pag
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.setViewportSize({width:1024,height:768});
   await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   await expect.poll(()=>page.locator('.sp-hand').evaluate(el=>Math.round(el.getBoundingClientRect().top-document.querySelector('.shell>header')!.getBoundingClientRect().bottom))).toBe(8);
   await page.getByRole('button',{name:'2',exact:true}).click();
   await page.getByRole('button',{name:'Confirm 2 bid →'}).click();
@@ -206,7 +206,7 @@ test('all played Spades cards remain separate on short viewports',async({page})=
   await page.clock.install();
   await page.addInitScript(saved=>localStorage.setItem('arcade.spades.match.v1',JSON.stringify(saved)),game);
   await page.goto('/games/spades/');
-  await expect(page.locator('#account-trigger')).toBeVisible();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
   for(const viewport of [{width:360,height:640},{width:1024,height:768}]){
     await page.setViewportSize(viewport);
     const cards=page.locator('.sp-played .sp-card');

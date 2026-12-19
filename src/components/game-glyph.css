@@ -1,0 +1,5 @@
+.wordle-glyph{display:inline-grid;grid-template-columns:repeat(3,1fr);gap:.065em;width:.92em;vertical-align:middle;flex:none}
+.wordle-glyph i{display:block;aspect-ratio:1;border-radius:.035em;border:1px solid currentColor;background:transparent}
+.wordle-glyph i:nth-child(2),.wordle-glyph i:nth-child(4),.wordle-glyph i:nth-child(6){background:#9bd8b3;border-color:#9bd8b3}
+.wordle-glyph i:nth-child(3){background:#e4c47b;border-color:#e4c47b}
+@media(forced-colors:active){.wordle-glyph i:nth-child(2),.wordle-glyph i:nth-child(3),.wordle-glyph i:nth-child(4),.wordle-glyph i:nth-child(6){background:ButtonText;border-color:ButtonText}}
