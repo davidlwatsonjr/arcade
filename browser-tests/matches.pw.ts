@@ -85,14 +85,18 @@ test('live viewers follow a rematch while history keeps the final board', async 
     await Promise.all([starter, viewer].map(page => expect(page.locator('.match-board button').first()).toBeEnabled()));
     previous = match(oldId, { outcome: 1, revision: 2, board: [1, 1, 1, 2, 2, 0, 0, 0, 0] });
     await expect(viewer.getByText('You won', { exact: true })).toBeVisible();
-    await starter.getByRole('button', { name: 'Rematch', exact: true }).click();
+    await starter.locator('.round-finish[open]').getByRole('button',{name:'View game'}).click();
+    await starter.getByRole('button',{name:'Game menu'}).click();
+    await starter.locator('#game-options').getByRole('button', { name: 'Rematch', exact: true }).click();
     await expect(viewer).toHaveURL(new RegExp(nextId + '$'));
     await expect(viewer.locator('.match-board button').first()).toHaveAttribute('aria-label', /empty/);
 
     await historyPage.goto(url);
     await expect(historyPage.getByText('You won', { exact: true })).toBeVisible();
     await expect(historyPage).toHaveURL(new RegExp(oldId + '$'));
-    await historyPage.getByRole('button', { name: 'Open rematch', exact: true }).click();
+    await historyPage.locator('.round-finish[open]').getByRole('button',{name:'View game'}).click();
+    await historyPage.getByRole('button',{name:'Game menu'}).click();
+    await historyPage.locator('#game-options').getByRole('button', { name: 'Open rematch', exact: true }).click();
     await expect(historyPage).toHaveURL(new RegExp(nextId + '$'));
   } finally {
     await Promise.all(contexts.map(context => context.close()));
@@ -193,10 +197,25 @@ for (const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper
           && el.getBoundingClientRect().height>=44;
       })).toBe(true);
     }
+    const menu=page.getByRole('button',{name:'Game menu'});
+    await menu.click();
+    const menuRematch=page.locator('#game-options').getByRole('button',{name:'Rematch',exact:true});
+    await expect(menuRematch).toBeEnabled();
+    await page.context().setOffline(true);
+    await expect(menuRematch).toBeDisabled();
+    await expect(menuRematch).toHaveCSS('cursor','not-allowed');
+    await expect(action).toBeDisabled();
+    await page.context().setOffline(false);
+    await expect(menuRematch).toBeEnabled();
+    await menu.click();
     current=match(id,{game,board,width:game==='reversi'?8:game==='connect-four'?7:3,names:['Host']});
     await page.reload();
     const share=online.getByRole('button',{name:'Share invitation',exact:true});
     await expect(share).toBeVisible();
+    await menu.click();
+    await expect(page.locator('#game-options').getByRole('button',{name:'Share invitation',exact:true})).toBeEnabled();
+    await expect(page.locator('#game-options').getByRole('button',{name:'Rematch',exact:true})).toHaveCount(0);
+    await menu.click();
     await share.click();
     await expect(page.getByRole('dialog',{name:'Invite a friend'})).toBeVisible();
   });

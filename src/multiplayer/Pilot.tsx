@@ -154,6 +154,13 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     try { await navigator.clipboard.writeText(link);setCopied(true); }
     catch {setError('Select and copy the invite link above.');}
   }
+  const canRematch = m && m.outcome !== null && m.names.length === 2;
+  const rematchLabel = successor?.previous === id ? 'Open rematch' : 'Rematch';
+  const continueMatch = () => {
+    if (!online || busy) return;
+    if (successor?.previous === id) open(successor.match.id);
+    else void act('rematch');
+  };
   const inviting = Boolean(invite || askName || (sharing && pending));
   return <section className="match-pilot" aria-label="Multiplayer"
     data-match-turn={id || invite || askName || showList
@@ -162,6 +169,9 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {!id && <button disabled={!online||busy} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
       {pending && <button disabled={!online||busy} onClick={()=>setSharing(true)}>Share invitation</button>}
       {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{open('');setShowList(true);setLoaded(false);}}>My matches</button>}
+      {canRematch && <button disabled={!online||busy}
+        title={!online?"Offline — reconnect to start or open a rematch":undefined}
+        onClick={continueMatch}>{rematchLabel}</button>}
       {id && <button disabled={busy} onClick={()=>open('')}>Back to solo</button>}
       {m && m.outcome===null && <button className="end-match" disabled={!online||busy}
         onClick={()=>{if(confirm(pending?'Cancel this invitation?':'Resign this match?'))void act('resign');}}>
@@ -212,12 +222,12 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       </div>}
       {pending && <button className="play arc-action" disabled={!online||busy} onClick={()=>setSharing(true)}>Share invitation</button>}
       <div className="arc-message" role="status">{matchStatus(m)}</div>
-      {m.outcome !== null && m.names.length === 2 && (
+      {canRematch && (
         <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
           victory={m.outcome === m.seat} disabled={!online || busy}
           detail={m.game === 'hangman' ? m.word : m.names.join(' vs ')}
-          onClick={() => successor?.previous === id ? open(successor.match.id) : void act('rematch')}>
-          {successor?.previous === id ? 'Open rematch' : 'Rematch'}
+          onClick={continueMatch}>
+          {rematchLabel}
         </GameAction>
       )}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}

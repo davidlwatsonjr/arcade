@@ -196,3 +196,11 @@ All Games searches titles and tags instantly across 31 games. Check combined cat
 - The API source lives in [server](../server/README.md). Independent API checks and Cloud Run deployments target davidlwatsonjr-arcade. The Pages workflow uses the dedicated Firebase project and Cloud Run service for production.
 
 Keep roadmap and handoff in GitHub and Projects/Arcade aligned. Keep earlier architecture documents as decision history. Record locally verified, production verified and pending work separately.
+
+## December 19 — persistent game actions (0.17.3)
+
+All 32 solo result continuations remain in Game actions while their board shortcuts are visible. The shared handler retains active-save confirmation and conflict/pending guards without adding an abandonment prompt to completed rounds. All five multiplayer games keep Rematch / Open rematch in Multiplayer alongside the board continuation, with the same offline and busy guards. Invitation sharing remains available in both locations. Phase-specific actions are shown only when applicable. No API or save-schema changes.
+
+Acceptance: check both action surfaces after View game on each game, restart or continue without losing cumulative records, and verify multiplayer rematch and invitation availability offline/online. Physical-device acceptance remains open for Milestone 1.
+
+Local validation: 238 unit tests, 136 browser/accessibility tests (all 32 completed solo games, all five online games, Wordle cancellation/acceptance and rematch creation/opening), production-configured build, offline/32-route verification and release/update checks passed. The release browser check passed on retry after a transient local Chromium timeout. Existing accessibility baseline findings remain; production deployment and physical-device acceptance are separate gates.

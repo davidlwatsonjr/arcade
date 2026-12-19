@@ -14,7 +14,7 @@ For every new or changed game, use Hangman as the visual quality reference. Pres
 - Run npm test, npm run build and npm run test:a11y. The catalog layout check covers new games automatically. Record any unverified states in the handoff.
 - Schedule computer decisions with computerDelay and cancel stale timers. Show Thinking during those decisions. Keep human multiplayer turns, puzzle input, timers and real-time controls immediate.
 - After a round ends, show the board and outcome feedback, then the primary replay/next hand/rematch action, then detailed summaries and cumulative records. Live counters may remain by the board. Keep active move/invitation controls near play and destructive actions in the menu. Use the shared primary continuation style; do not bury it below statistics.
-- Use GameAction for results. Connect the existing continuation handler so replay preserves records and the next hand keeps the match score. Test the result, board review and restart on narrow screens.
+- Use GameAction for results. Keep applicable menu actions visible even when the same action is offered by a board button or result dialog; share the handler and disabled state, including multiplayer rematches and invitations. Confirm abandoning active progress, not continuing a completed round. Connect the existing continuation handler so replay preserves records and the next hand keeps the match score. Test the result, board review and restart on narrow screens.
 
 ## Project workflow
 

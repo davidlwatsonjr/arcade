@@ -103,7 +103,49 @@ for (const [slug,key,state,board,status,record] of cases) {
       expect.soft(layout,slug+' at '+width).toMatchObject({board:true,status:true,record:true,overflow:false});
       expect.soft(layout.height).toBeGreaterThanOrEqual(44);
     }
-    await action.click();
+    const label = (await action.innerText()).trim();
+    const menu = page.getByRole('button',{name:'Game menu'});
+    await menu.click();
+    const menuAction = page.locator('.solo-options').getByRole('button',{name:label,exact:true});
+    await expect(menuAction).toHaveCount(1);
+    await expect(menuAction).toBeVisible();
+    await expect(menuAction).toBeEnabled();
+    if (slug === 'wordle' || slug === 'memory' || slug === 'tic-tac-toe') {
+      const prompts: string[] = [];
+      page.on('dialog', async dialog => { prompts.push(dialog.message()); await dialog.dismiss(); });
+      await menuAction.click();
+      expect(prompts).toEqual([]);
+      await expect(menu).toHaveAttribute('aria-expanded','false');
+      if (slug === 'wordle') {
+        await expect(page.locator('.arc-score')).toContainText('Wins 1');
+        await menu.click();
+        await expect(menuAction).toBeEnabled();
+        await menu.click();
+      }
+    } else {
+      await menu.click();
+      await action.click();
+    }
     await expect(page.locator('button[data-reviewed]')).toHaveCount(0);
   });
 }
+
+test('Wordle menu restart preserves an in-progress word when cancelled',async({page})=>{
+  await page.addInitScript(({wl})=>localStorage.setItem('arcade:wordle:v1',JSON.stringify({...wl,input:'STA',wins:2})),{wl});
+  await page.goto('/games/wordle/');
+  const menu=page.getByRole('button',{name:'Game menu'});
+  await menu.click();
+  const action=page.locator('.solo-options').getByRole('button',{name:'New word',exact:true});
+  const prompt=page.waitForEvent('dialog');
+  const click=action.click();
+  const dialog=await prompt;
+  expect(dialog.message()).toContain('Replace this puzzle?');
+  await dialog.dismiss();
+  await click;
+  await expect(page.locator('.word-tile').first()).toHaveText('S');
+  await menu.click();
+  page.once('dialog',dialog=>dialog.accept());
+  await action.click();
+  await expect(page.locator('.word-tile').first()).toHaveText('');
+  await expect(page.locator('.arc-score')).toContainText('Wins 2');
+});

@@ -22,21 +22,19 @@ type ActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   victory?: boolean;
 };
 
-// Keep a single action handler for the board and the result dialog.
+// Keep the menu action available alongside the board and result dialog.
 export function GameAction({ result, detail, victory, inProgress, ...button }: ActionProps) {
   const host = useContext(SoloMenu);
   const blocked = useContext(SaveBlocked);
-  if (!result) {
-    if (!host) return null;
-    return createPortal(<button type="button" className="end-match"
-      disabled={blocked || button.disabled}
-      onClick={event => {
-        if (inProgress && !window.confirm(button.children + '? Current progress will be lost.')) return;
-        button.onClick?.(event);
-      }}>{button.children}</button>, host);
-  }
-  if (blocked) return <button {...button} className={`round-next ${button.className ?? ''}`} disabled />;
-  return <Finish title={result} detail={detail} victory={victory} button={button} />;
+  const menu = host && createPortal(<button type="button" className={result ? undefined : "end-match"}
+    disabled={blocked || button.disabled}
+    onClick={event => {
+      if (!result && inProgress && !window.confirm(button.children + '? Current progress will be lost.')) return;
+      button.onClick?.(event);
+    }}>{button.children}</button>, host);
+  return <>{menu}{result && (blocked
+    ? <button {...button} className={`round-next ${button.className ?? ''}`} disabled />
+    : <Finish title={result} detail={detail} victory={victory} button={button} />)}</>;
 }
 
 function Finish({ title, detail, victory, button }: {
