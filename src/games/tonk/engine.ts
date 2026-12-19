@@ -2,7 +2,7 @@ export type Side=0|1;
 export type Suit='♠'|'♥'|'♦'|'♣';
 export type Card={id:string;rank:number;suit:Suit};
 export type Phase='draw'|'action'|'round-end';
-export type State={hands:[Card[],Card[]];deck:Card[];discard:Card[];melds:[Card[][],Card[][]];turn:Side;phase:Phase;winner:Side|null;scores:[number,number];round:number;message:string;drawnDiscardId:string|null};
+export type State={hands:[Card[],Card[]];deck:Card[];discard:Card[];melds:[Card[][],Card[][]];turn:Side;phase:Phase;winner:Side|null;scores:[number,number];round:number;message:string;drawnDiscardId:string|null;started?:boolean};
 export const label=(r:number)=>r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r);
 export const pip=(card:Card)=>Math.min(card.rank,10);
 export const total=(cards:Card[])=>cards.reduce((v,c)=>v+pip(c),0);
@@ -26,12 +26,12 @@ function settle(s:State,winner:Side,reason:string,bonus=1):State{
 export function fresh(random=Math.random,scores:[number,number]=[0,0],round=1):State{
  const deck=shuffle(random);
  const hands:[Card[],Card[]]=[deck.splice(-5),deck.splice(-5)],discard=[deck.pop()!];
- const base:State={deck,hands,discard,melds:[[],[]],turn:0,phase:'draw',winner:null,scores:[...scores],round,message:'Draw from the deck or discard pile.',drawnDiscardId:null};
+ const base:State={deck,hands,discard,melds:[[],[]],turn:0,phase:'draw',started:false,winner:null,scores:[...scores],round,message:'Draw from the deck or discard pile.',drawnDiscardId:null};
  if(total(hands[0])===50)return settle(base,0,'Natural Tonk! Five cards total 50.',2);
  if(total(hands[1])===50)return settle(base,1,'Computer dealt a natural Tonk.',2);
  return base;
 }
-export function nextRound(s:State):State{return s.phase==='round-end'?fresh(Math.random,s.scores,s.round+1):s}
+export function newRound(s:State):State{return fresh(Math.random,s.scores,s.round+1)}
 export function draw(s:State,from:'stock'|'discard'):State{
  if(s.phase!=='draw')return s;
  let deck=[...s.deck],discard=[...s.discard];
@@ -42,7 +42,7 @@ export function draw(s:State,from:'stock'|'discard'):State{
  const card=from==='stock'?deck.pop():discard.pop();
  if(!card)return s;
  const hands:[Card[],Card[]]=[[...s.hands[0]],[...s.hands[1]]];hands[s.turn].push(card);
- return {...s,deck,discard,hands,phase:'action',drawnDiscardId:from==='discard'?card.id:null,message:(s.turn===0?'You drew':'Computer drew')+' a card.'};
+ return {...s,deck,discard,hands,started:true,phase:'action',drawnDiscardId:from==='discard'?card.id:null,message:(s.turn===0?'You drew':'Computer drew')+' a card.'};
 }
 function shuffleFrom(cards:Card[]):Card[]{const d=[...cards];for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 export function meld(s:State,ids:string[]):State{

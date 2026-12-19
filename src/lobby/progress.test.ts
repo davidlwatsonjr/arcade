@@ -1,3 +1,4 @@
+import {fresh,draw,knock,newRound} from '../games/tonk/engine';
 import {describe,it,expect} from 'vitest';import {hasGameInProgress,inProgressSlugs} from './progress';
 describe('save-based in-progress games',()=>{
  it('does not count a new puzzle or its history-only statistics',()=>{expect(hasGameInProgress('sudoku',{board:[1,2],puzzle:[1,2],notes:[[],[]],hints:0,won:false})).toBe(false);expect(hasGameInProgress('solitaire',{moves:0,wins:3})).toBe(false)});
@@ -5,4 +6,22 @@ describe('save-based in-progress games',()=>{
  it('does not confuse game configuration with game progress',()=>expect(hasGameInProgress('snake',{speed:'fast',best:50})).toBe(false));
  it('ignores missing and invalid saved data',()=>{const store={getItem:(key:string)=>key.includes('chess')?'bad json':null};expect(inProgressSlugs(store,['chess','snake'])).toEqual([])});
  it('detects a running board from local storage',()=>{const store={getItem:(key:string)=>key==='arcade:ultimate-ttt:v1'?JSON.stringify({moves:3,winner:null}):null};expect(inProgressSlugs(store,['ultimate-tic-tac-toe','snake'])).toEqual(['ultimate-tic-tac-toe'])});
+});
+
+it('Tonk counts played rounds, not completed rounds or cumulative points',()=>{
+  const deal=fresh(()=>.5,[8,4],7);
+  expect(deal.phase).toBe('draw');
+  expect(hasGameInProgress('tonk',deal)).toBe(false);
+  const active=draw(deal,'stock');
+  expect(hasGameInProgress('tonk',active)).toBe(true);
+  const done=knock(active);
+  expect(hasGameInProgress('tonk',done)).toBe(false);
+  for(const winner of [0,1,null])expect(hasGameInProgress('tonk',{...done,winner})).toBe(false);
+  const next=newRound(done);
+  expect(hasGameInProgress('tonk',next)).toBe(false);
+  // Legacy saves do not have the started flag.
+  const {started,...legacy}=deal;
+  expect(hasGameInProgress('tonk',legacy)).toBe(false);
+  expect(hasGameInProgress('tonk',{...legacy,message:'Computer discarded 3♠.'})).toBe(true);
+  expect(hasGameInProgress('tonk',{...legacy,started:true})).toBe(true);
 });

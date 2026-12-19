@@ -6,7 +6,8 @@ import { useCardDrag } from '../../hooks/useCardDrag';
 import './style.css';
 import {useEffect,useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
-import {fresh,nextRound,draw,meld,layoff,knock,discardCard,computerStep,total,label,meldValid,type State,type Card} from './engine';
+import {hasGameInProgress} from '../../lobby/progress';
+import {fresh,newRound,draw,meld,layoff,knock,discardCard,computerStep,total,label,meldValid,type State,type Card} from './engine';
 function Face({card}:{card:Card}){return <span className={'tonk-card '+(card.suit==='♥'||card.suit==='♦'?'red':'')}>{label(card.rank)}<small>{card.suit}</small></span>}
 export function Tonk({onBack}:{onBack:()=>void}){
  const [game,setGame]=usePersistentState<State>('arcade:tonk:v1',fresh);
@@ -28,7 +29,7 @@ export function Tonk({onBack}:{onBack:()=>void}){
    if(target==='meld'){const ids=selected.includes(value.id)?selected:[value.id];if(meldValid(hand.filter(c=>ids.includes(c.id))))action(s=>s.turn===0?meld(s,ids):s);else setSelected(old=>old.includes(value.id)?old:[...old,value.id]);return}
    if(target.startsWith('meld:')){const [,side,index]=target.split(':');action(s=>s.turn===0?layoff(s,value.id,Number(side) as 0|1,Number(index)):s)}
  });
- return <main className="arc-game arc-wide tonk-game"><LearningTip tip={()=>game.phase==='round-end'?'Review the remaining hand totals before the next round.':!isMyTurn?null:game.phase==='draw'?'Draw from stock or take the visible discard if it helps form a set or same-suit run.':validMeld?'Lay down your selected meld. This removes points from your hand.':'Look for a set of equal ranks or a same-suit run of at least three cards. Otherwise discard an unneeded high-value card.' }/>{game.turn===1&&game.phase!=='round-end' && <Thinking />}
+ return <main className="arc-game arc-wide tonk-game"><LearningTip tip={()=>game.phase==='round-end'?'Review the remaining hand totals before starting a new round.':!isMyTurn?null:game.phase==='draw'?'Draw from stock or take the visible discard if it helps form a set or same-suit run.':validMeld?'Lay down your selected meld. This removes points from your hand.':'Look for a set of equal ranks or a same-suit run of at least three cards. Otherwise discard an unneeded high-value card.' }/>{game.turn===1&&game.phase!=='round-end' && <Thinking />}
  <div className="tonk-table">
  <div className="tonk-opponent"><b>Computer · {game.hands[1].length} cards</b><div className="tonk-backs">{game.hands[1].slice(0,5).map(c=><span key={c.id}>✦</span>)}</div></div>
  <div className="tonk-middle"><div {...drag.target('discard',isMyTurn&&game.phase==='action')}><h2>Discard</h2><span {...drag.source({kind:'discard'},isMyTurn&&game.phase==='draw'&&game.discard.length>0)} className="tonk-discard">{game.discard.length?<Face card={game.discard[game.discard.length-1]}/>: '—'}</span></div><div><h2>Draw pile</h2><span {...drag.source({kind:'stock'},isMyTurn&&game.phase==='draw')} className="tonk-stock">✦<small>{game.deck.length}</small></span></div></div>
@@ -40,7 +41,7 @@ export function Tonk({onBack}:{onBack:()=>void}){
  {canKnock&&<button className="tonk-knock" onClick={()=>{if(confirm('Knock with '+total(hand)+' points? The opponent wins double if their total is equal or lower.'))action(s=>s.turn===0?knock(s):s)}}>Knock ({total(hand)} points)</button>}</div>
  <p className="card-drop-hint">Drag stock/discard to your hand to draw. Drag a card to discard or select cards and drag to meld.</p>
  <div className="arc-message" aria-live="polite">{game.message}</div>
- {game.phase==='round-end'&&<GameAction key={game.round} result={game.phase==='round-end' ? game.winner===0?'You win!':game.winner===1?'Computer wins':'Draw' : null} victory={game.winner===0} detail={game.message} className="play arc-action" onClick={()=>action(nextRound)}>Next round</GameAction>}
- <div className="arc-score">Round {game.round} · Your wins {game.scores[0]} · Computer wins {game.scores[1]} · Stock {game.deck.length}</div>
- <GameAction className="arc-secondary" onClick={()=>{if(confirm('Reset Tonk match scores?')){setGame(fresh());setSelected([])}}}>Reset match</GameAction></main>
+ <GameAction key={game.round} inProgress={hasGameInProgress('tonk',game)} result={game.phase==='round-end' ? game.winner===0?'You win!':game.winner===1?'Computer wins':'Draw' : null} victory={game.winner===0} detail={game.message} className="play arc-action" onClick={()=>action(newRound)}>New round</GameAction>
+ <div className="arc-score">Round {game.round} · Your points {game.scores[0]} · Computer points {game.scores[1]} · Stock {game.deck.length}</div>
+ <GameAction className="arc-secondary" onClick={()=>{if(confirm('Reset Tonk game and cumulative points?')){setGame(fresh());setSelected([])}}}>Reset game and scores</GameAction></main>
 }

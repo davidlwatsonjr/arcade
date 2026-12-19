@@ -151,15 +151,64 @@ test('Wordle menu restart preserves an in-progress word when cancelled',async({p
 });
 
 
-test('Tonk immediately settled next round gets a new result dialog',async({page})=>{
+test('Tonk immediately settled new round gets a new result dialog',async({page})=>{
   const state={...tonk(()=>.5),phase:'round-end',winner:0,scores:[1,0],round:1};
   await page.addInitScript(state=>localStorage.setItem('arcade:tonk:v1',JSON.stringify(state)),state);
   await page.goto('/games/tonk/');
   await page.locator('.round-finish[open]').getByRole('button',{name:'View game'}).click();
   await page.evaluate(()=>{Math.random=()=>.2});
   await page.getByRole('button',{name:'Game menu'}).click();
-  await page.locator('#game-options').getByRole('button',{name:'Next round',exact:true}).click();
+  await page.locator('#game-options').getByRole('button',{name:'New round',exact:true}).click();
   await expect(page.locator('.arc-score')).toContainText('Round 2');
   await expect(page.locator('.round-finish[open]')).toContainText('Natural Tonk');
   await expect(page.locator('button[data-reviewed]')).toHaveCount(0);
+});
+
+test('Tonk completed rounds leave lobby and drawer In Progress, and new rounds preserve points',async({page})=>{
+  const key='arcade:tonk:v1';
+  const deal=tonk(()=>.5,[6,3],4);
+  const total=(cards:typeof deal.hands[0])=>cards.reduce((sum,c)=>sum+Math.min(10,c.rank),0);
+  if(total(deal.hands[0])>=total(deal.hands[1]))deal.hands.reverse();
+  expect(total(deal.hands[0])).toBeLessThan(total(deal.hands[1]));
+  const active={...deal,started:true};
+  await page.addInitScript(({key,active})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(active));
+  },{key,active});
+  await page.goto('/');
+  const progress=page.getByRole('region',{name:'In Progress'});
+  await expect(progress.getByRole('link',{name:'Play Tonk',exact:true})).toBeVisible();
+  await progress.getByRole('link',{name:'Play Tonk',exact:true}).click();
+  await page.waitForFunction(()=>!document.querySelector('[data-solo-game]')?.hasAttribute('inert'));
+  await page.getByRole('button',{name:'Game menu'}).click();
+  const newRound=page.locator('#game-options').getByRole('button',{name:'New round',exact:true});
+  await expect(newRound).toBeVisible();
+  page.once('dialog',dialog=>dialog.dismiss());
+  await newRound.click();
+  await expect(page.locator('.arc-score')).toContainText('Round 4');
+  // Dismiss an open menu if cancelling replacement leaves it open.
+  if(await page.getByRole('button',{name:'Game menu'}).getAttribute('aria-expanded')==='true')await page.getByRole('button',{name:'Game menu'}).click();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:/^Knock \(/}).click();
+  const result=page.locator('.round-finish[open]');
+  await expect(result).toContainText('You win!');
+  await expect(result.getByRole('button',{name:'New round',exact:true})).toBeVisible();
+  await result.getByRole('link',{name:'Back to Lobby'}).click();
+  await expect(progress.getByRole('link',{name:'Play Tonk',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Open navigation'}).click();
+  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+  await nav.getByRole('button',{name:'In Progress',exact:true}).click();
+  await expect(nav.locator('#nav-progress').getByRole('link',{name:'Tonk',exact:true})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('region',{name:'All Games'}).getByRole('link',{name:'Play Tonk',exact:true}).click();
+  await result.getByRole('button',{name:'View game'}).click();
+  await page.evaluate(()=>{Math.random=()=>.5});
+  await page.getByRole('button',{name:'New round',exact:true}).click();
+  await expect(page.locator('.arc-score')).toContainText('Round 5');
+  await expect(page.locator('.arc-score')).toContainText('Your points 7');
+  await page.goto('/');
+  await expect(progress.getByRole('link',{name:'Play Tonk',exact:true})).toHaveCount(0);
+  await page.getByRole('region',{name:'All Games'}).getByRole('link',{name:'Play Tonk',exact:true}).click();
+  await page.getByRole('button',{name:'Draw stock',exact:true}).click();
+  await page.goto('/');
+  await expect(progress.getByRole('link',{name:'Play Tonk',exact:true})).toBeVisible();
 });
