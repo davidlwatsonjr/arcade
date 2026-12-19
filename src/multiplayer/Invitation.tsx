@@ -1,18 +1,15 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
+import type {User} from 'firebase/auth';
 import {Modal} from '../components/Modal';
-import {titles,type Match} from './client';
+import {MatchRequestError,recoverMatchInvitation,titles,type Match} from './client';
 
 export function isPendingInvitation(match:Match):boolean {
   return match.seat===1&&match.names.length===1&&match.outcome===null;
 }
 
-export function invitationLink(match:Match):string {
-  if(!isPendingInvitation(match))return '';
-  const token=localStorage.getItem('arcade:invite:'+match.id);
-  if(!token)return '';
-  return location.origin+'/games/'+match.game+'/#match='+encodeURIComponent(match.id)+'&invite='+encodeURIComponent(token);
+function invitationLink(match:Match,token:string):string {
+  return token?location.origin+'/games/'+match.game+'/#match='+encodeURIComponent(match.id)+'&invite='+encodeURIComponent(token):'';
 }
-
 export function ShareIcon(){
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12v8h14v-8"/></svg>;
 }
@@ -24,11 +21,41 @@ export function ShareInvitationButton({match,online,onShare}:{match:Match;online
     onClick={event=>onShare(match,event.currentTarget)}><ShareIcon/></button>;
 }
 
-export function InvitationActions({match,online,busy=false,inline=false}:{match:Match;online:boolean;busy?:boolean;inline?:boolean}){
-  const link=invitationLink(match);
+export function InvitationActions({match,user,online,busy=false,inline=false}:{match:Match;user:User|null;online:boolean;busy?:boolean;inline?:boolean}){
   const [feedback,setFeedback]=useState('');
   const [copied,setCopied]=useState(false);
-  const disabled=!online||busy;
+  const [attempt,setAttempt]=useState({count:0,replace:false});
+  const [recovery,setRecovery]=useState<{id:string;account:string;token?:string;error?:string;legacy?:boolean}>();
+  const [expired,setExpired]=useState(()=>Boolean(match.created&&Date.now()-match.created>172800000));
+  const account=user?.uid;
+  useEffect(()=>{
+    if(!match.created)return;
+    const remaining=match.created+172800000-Date.now();
+    if(remaining<=0){setExpired(true);return;}
+    const timer=setTimeout(()=>setExpired(true),remaining+1);
+    return()=>clearTimeout(timer);
+  },[match.created]);
+  useEffect(()=>{
+    if(!user||!online||expired)return;
+    const controller=new AbortController();
+    setRecovery(undefined);
+    setCopied(false);setFeedback('');
+    void recoverMatchInvitation(user,match.id,attempt.replace,controller.signal).then(token=>{
+      if(!controller.signal.aborted)setRecovery({id:match.id,account:user.uid,token});
+    }).catch(error=>{
+      if(!controller.signal.aborted)setRecovery({id:match.id,account:user.uid,error:error instanceof Error?error.message:'Invitation link unavailable.',legacy:error instanceof MatchRequestError&&error.status===409});
+    });
+    return()=>controller.abort();
+  },[user,match.id,online,expired,attempt]);
+  const current=recovery?.id===match.id&&recovery.account===account?recovery:undefined;
+  const token=expired?'':user?(current?.token??''):(localStorage.getItem('arcade:invite:'+match.id)??'');
+  const link=invitationLink(match,token);
+  const loading=Boolean(user&&online&&!expired&&!current);
+  const disabled=!online||busy||expired||loading;
+  const retry=()=>setAttempt(old=>({count:old.count+1,replace:false}));
+  const replace=()=>{
+    if(window.confirm('Replace this invitation link? The previous link will stop working.'))setAttempt(old=>({count:old.count+1,replace:true}));
+  };
   async function copy(){
     try{await navigator.clipboard.writeText(link);setCopied(true);setFeedback('Link copied.');}
     catch{setFeedback('Select the link to copy it manually.');}
@@ -37,23 +64,30 @@ export function InvitationActions({match,online,busy=false,inline=false}:{match:
     try{await navigator.share({title:titles[match.game],url:link});}
     catch(error){if(!(error instanceof Error&&error.name==='AbortError'))setFeedback('Use Copy invite link instead.');}
   }
-  return <div className={'invitation-actions'+(inline?' invitation-inline':'')}>
+  return <div className={'invitation-actions'+(inline?' invitation-inline':'')} aria-busy={loading||undefined}>
     {inline&&<div className="invitation-waiting"><span aria-hidden="true"/>Waiting for opponent</div>}
-    {link?<><label>Invite link<input readOnly value={link} onFocus={event=>event.target.select()} /></label>
+    {(link||loading)?<><label>Invite link<input readOnly value={link} placeholder={loading?'Retrieving invitation…':undefined} disabled={loading} onFocus={event=>event.target.select()} /></label>
       <div className="invitation-buttons">
         <button type="button" className="play" disabled={disabled} title={!online?'Offline — reconnect to share invitations':undefined} onClick={()=>void copy()}>{copied?'Copied':'Copy invite link'}</button>
         {typeof navigator.share==='function'&&<button type="button" className="access-settings" disabled={disabled} onClick={()=>void share()}><ShareIcon/>Share link</button>}
       </div>
       <p className="invitation-note">Private link · expires 48 hours after creation</p>
-    </>:<p className="invitation-note">The link is available in the browser that created the match.</p>}
+    </>:expired?<p className="invitation-note">This invitation expired after 48 hours.</p>:user?
+      <div className="invitation-recovery">
+        <p role="status" className="invitation-note">{!online?'Reconnect to retrieve your invitation.':current?.error??'Retrieving invitation…'}</p>
+        {current?.error&&online&&<div className="invitation-buttons">
+          <button type="button" disabled={disabled} onClick={retry}>Try again</button>
+          {current.legacy&&<button type="button" className="play" disabled={disabled} onClick={replace}>Replace link</button>}
+        </div>}
+      </div>:<p className="invitation-note">The link is available in the browser that created the match.</p>}
     {!online?<p role="status" className="invitation-feedback">Offline — reconnect to share.</p>:<p role="status" className="invitation-feedback">{feedback}</p>}
   </div>;
 }
 
-export function InvitationDialog({match,online,onClose}:{match:Match|undefined;online:boolean;onClose:()=>void}){
+export function InvitationDialog({match,user,online,onClose}:{match:Match|undefined;user:User|null;online:boolean;onClose:()=>void}){
   return <Modal id="share-invitation-panel" title="Invite a friend" closeLabel="Close invitation" onClose={onClose}>
     <div className="settings-dialog-body">
-      {match&&isPendingInvitation(match)?<><strong>{titles[match.game]}</strong><InvitationActions key={match.id} match={match} online={online}/></>
+      {match&&isPendingInvitation(match)?<><strong>{titles[match.game]}</strong><InvitationActions key={match.id+':'+(user?.uid??'guest')} match={match} user={user} online={online}/></>
         :<p role="status">This invitation is no longer pending.</p>}
     </div>
   </Modal>;

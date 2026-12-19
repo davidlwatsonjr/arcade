@@ -7,7 +7,7 @@ export type MatchNotification = {
   at: number;
 };
 
-export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; notifications?:MatchNotification[]};
+export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; created?:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; notifications?:MatchNotification[]};
 export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four',reversi:'Reversi',hangman:'Hangman','rock-paper-scissors':'Rock, Paper, Scissors'};
 const guestKey = 'arcade:match-guest';
 
@@ -46,6 +46,7 @@ async function requestPilot(user: User | null, path: string, body?: object, revi
   const authorization = user ? 'Bearer ' + await user.getIdToken() : 'Guest ' + guest();
   const response = await fetch(matchApiUrl + path, {
     method: body ? 'POST' : 'GET',
+    cache:'no-store',
     headers: {
       Authorization: authorization,
       ...(revision !== undefined && { 'If-None-Match': String(revision) }),
@@ -59,8 +60,16 @@ async function requestPilot(user: User | null, path: string, body?: object, revi
   return data;
 }
 
-// The server returns the private token only when creating the match; never put it
-// in a synced profile or match list. Subsequent sharing uses the original browser.
+// Keep the private token out of synced profiles and match lists. The creating
+// browser retains it for guests and for legacy-account migration.
+export async function recoverMatchInvitation(user:User,id:string,replace:boolean,signal:AbortSignal):Promise<string>{
+  const original=localStorage.getItem('arcade:invite:'+id);
+  const result=await requestMatches(user,'/'+id+'/invitation',{...(original?{original}:{}),...(replace?{replace:true}:{})},undefined,signal);
+  if(typeof result.invite!=='string'||!/^[a-f0-9]{48}$/.test(result.invite))throw new Error('Invitation link unavailable. Try again.');
+  if(!signal.aborted)localStorage.removeItem('arcade:invite:'+id);
+  return result.invite;
+}
+
 export async function createMatch(user:User|null,game:string,name:string):Promise<Match>{
   if(!user)localStorage.setItem('arcade:match-name',name);
   const match:Match=await requestMatches(user,'',{game,name});

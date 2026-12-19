@@ -289,7 +289,7 @@ function App() {
         catalog={catalogState} showMatches={Boolean(matchApiUrl)} matchesOpen={navMatchesOpen} setMatchesOpen={setNavMatchesOpen} directory={directory} checkingSession={checkingSession} profilePending={profilePending} onShare={shareInvitation} />}
       {creatingMatch&&!checkingSession&&<CreateMatchDialog key={account??'guest'} games={games} user={user??null} online={online}
         initialGame={catalogState.lastMultiplayerGame} onCreated={game=>{if(!profilePending)catalogState.setLastMultiplayerGame(game)}} onClose={()=>{setCreatingMatch(false);document.getElementById('play-friend-trigger')?.focus({preventScroll:true})}}/>}
-      {sharingMatch&&!checkingSession&&<InvitationDialog match={directory.matches?.find(match=>match.id===shareTarget?.id)} online={online} onClose={closeInvitation}/>}
+      {sharingMatch&&!checkingSession&&<InvitationDialog match={directory.matches?.find(match=>match.id===shareTarget?.id)} user={user??null} online={online} onClose={closeInvitation}/>}
       {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" onClose={closePanel}><Statistics games={games} signedIn={!!user} pending={profilePending}/></Modal>}
       {panel === 'help' && (
         <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" onClose={closePanel}>
