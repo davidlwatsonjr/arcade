@@ -49,7 +49,7 @@ All 32 games have optional solo guidance (off by default), accessible from the g
 
 - **Sum Logic** — number-selection puzzles with five board sizes, unique-solution validation, extra region targets on Mensa and Ridiculous, tap/drag marking, undo/redo, hints, optional three-life mode, daily UTC puzzles and local saves. Difficulty is initially size-based.
 
-- **Wordle** — five-letter guessing, six attempts, duplicate-aware letter feedback, expanded MIT-licensed dictionary of 14,855 five-letter guesses plus legacy words, random and daily games.
+- **Wordle** — five-letter guessing, six attempts, duplicate-aware letter feedback, keyboard Enter and a primary valid-guess submission button, expanded MIT-licensed dictionary of 14,855 five-letter guesses plus legacy words, random and daily games.
 - **Spider Solitaire** — one, two and four suits, legal stack movement, stock dealing, eight completed runs, drag/tap and undo.
 - **FreeCell Solitaire** — four free cells, eight columns, four foundations, capacity-limited supermoves, drag/tap and undo.
 

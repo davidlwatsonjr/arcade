@@ -30,7 +30,7 @@
 .game-content .memory-score {padding:8px;gap:4px}
 .game-content .memory-progress {margin:6px 0 10px}
 .game-content .memory-difficulty button {min-height:44px}
-.game-content .word-grid {max-width:min(310px,max(230px,calc((100svh - var(--arcade-header-height,65px) - 245px) * 5 / 6)));margin:6px auto;gap:4px}
+.game-content .word-grid {max-width:min(310px,max(210px,calc((100svh - var(--arcade-header-height,65px) - 305px) * 5 / 6)));margin:6px auto;gap:4px}
 .game-content .word-row {gap:4px}
 .game-content .word-keyboard > div {margin:3px 0}
 .game-content .word-keyboard button {min-height:44px}

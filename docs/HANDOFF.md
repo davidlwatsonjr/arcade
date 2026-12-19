@@ -221,3 +221,9 @@ Local validation: 243 unit tests, 143 browser/accessibility tests (including fiv
 
 Final UI refinements: daily actions omit the UTC suffix (the reset remains UTC); sync uses a symmetric two-arrow refresh glyph, spins only during checking/saving and remains static for reduced motion, offline, settled or attention states.
 After the final label/glyph changes, 49 affected browser tests passed (including active/idle/reduced-motion sync and menu accessibility), along with rebuild, offline verification and release/update checks. The complete 143-test run passed before those final refinements; CI reruns the full suite on the exact release commit.
+
+## December 19 — Wordle primary submission (0.17.6)
+
+Wordle retains its existing on-screen Enter key and adds a primary Submit guess button after keyboard feedback, in the same position as the reviewed New word continuation. Both use the existing guess handler; the primary button stays disabled until the input is a valid five-letter dictionary word and disappears on completion. No new game or save rules.
+
+The board height reserves space for the additional primary action on short displays without moving or resizing the keyboard. Local validation: 243 unit tests; production build, offline/32-route verification and update-release check; 49 related result/daily/viewport checks plus both Wordle submission tests after correcting their sign-in readiness setup. Reviewed phone layout at 320 and 360px. The exact commit receives the full CI gate.

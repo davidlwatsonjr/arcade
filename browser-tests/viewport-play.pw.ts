@@ -26,7 +26,7 @@ for(const viewport of viewports){
       sudoku:['.sudoku-board','.sudoku-controls'],
       snake:['.snake-field','.snake-actions','.snake-pad'],
       'ultimate-tic-tac-toe':['.utt-board'],
-      wordle:['.word-grid','.word-keyboard'],
+      wordle:['.word-grid','.word-keyboard','.word-submit'],
       'sum-logic':['.sum-grid','.sum-play-actions'],
       spades:['.sp-table','.sp-hand'],
       uno:['.ex-uno-table','.ex-uno-hand','.uno-game .ex-actions'],
