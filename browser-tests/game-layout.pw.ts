@@ -59,8 +59,8 @@ test('solo menu separates replacement actions from normal play on every game', a
     await trigger.click();
     const options = page.locator('#game-options');
     await expect(options.getByRole('link',{name:'Back to Lobby'})).toHaveCount(0);
-    // Rock, Paper, Scissors has no unfinished round to replace.
-    await expect(options.locator('.solo-options button'),slug).toHaveCount(slug==='rock-paper-scissors'?0:slug==='solitaire'?3:['sudoku','sum-logic','wordle'].includes(slug)?2:1);
+    // Rock, Paper, Scissors has no unfinished round to replace. Tonk offers both New round and a full score reset.
+    await expect(options.locator('.solo-options button'),slug).toHaveCount(slug==='rock-paper-scissors'?0:slug==='solitaire'?3:['sudoku','sum-logic','wordle','tonk'].includes(slug)?2:1);
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     await expect(options).toBeHidden();
