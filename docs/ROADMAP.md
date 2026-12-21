@@ -69,10 +69,10 @@ The current release target is Milestone 1 (v1.0.0). Completed releases and histo
 ### 10a. Acceptance automation — Critical v1 prerequisite
 
 - Phase 1: 101-ID traceability manifest, generated evidence report, non-deploying PR checks and failure artifacts. Review coverage status separately from test outcomes.
-- Phase 2: isolated Auth/Firestore emulator tests of the real HTTP API, save conflicts, five multiplayer lifecycles and guest-seat recovery. Browser-to-emulator same-account sync and account-isolation case added (CI pending); offline conflicts and notification lifecycles remain open.
+- Phase 2: isolated Auth/Firestore emulator tests of the real HTTP API, save conflicts, five multiplayer lifecycles and guest-seat recovery. Browser-to-emulator same-account sync, offline divergence/keep-device recovery and account-isolation passed CI; broader offline/background and notification lifecycles remain open.
 - Phase 3: extend existing catalog suites with natural gameplay and reload, plus Firefox/WebKit smoke coverage. Remaining requirements are tracked individually in [acceptance/requirements.json](../acceptance/requirements.json).
-- Phase 4: read-only scheduled and post-deployment smoke checks; independent release builds and saved-board update verification (CI pending), accessibility delta gate added (CI pending), production latency/usage telemetry and final physical-device acceptance still required.
-- Implementation branch is test-only; do not treat CI success as approval for v1 or deploy until review.
+- Phase 4: read-only scheduled and post-deployment smoke checks; independent release builds and saved-board update verification passed CI; accessibility delta gate added (pending successful browser suite), production latency/usage telemetry and final physical-device acceptance still required.
+- PR #4 also includes a 0.20.1 narrow Spades layout patch and deterministic Memory regression fixture. CI must confirm both before merge. Do not treat CI success as approval for v1.
 
 ### 10. Final v1 release acceptance — Critical
 

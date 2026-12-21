@@ -1,13 +1,31 @@
 import {test,expect} from '@playwright/test';
 test('Memory board is playable, persists, and celebrates a completed game',async({page})=>{
  await page.setViewportSize({width:360,height:800});
+ // Seed before React mounts; writing after mount races its initial save effect.
+ // Never overwrite real progress on later reloads in this test.
+ await page.addInitScript(()=>{
+   if(!localStorage.getItem('arcade:memory:v1'))localStorage.setItem('arcade:memory:v1',JSON.stringify({size:12,cards:[0,0,1,1,2,2,3,3,4,4,5,5],open:[],matched:[],moves:0,seconds:0,best:{}}));
+ });
  await page.goto('/games/memory/');
  const board=page.getByRole('group',{name:'Memory board'});
- await expect(board.getByRole('button')).toHaveCount(12);
- await expect(board.getByRole('button').first()).toHaveAccessibleName('Tile 1, face down');
- await page.evaluate(()=>localStorage.setItem('arcade:memory:v1', JSON.stringify({size:12,cards:[0,0,1,1,2,2,3,3,4,4,5,5],open:[],matched:[],moves:0,seconds:0,best:{}})));
- await page.reload();
- for(let i=0;i<12;i++)await board.getByRole('button').nth(i).click();
+ const ready=()=>expect(page.getByRole('button',{name:'Sign In',exact:true})).toBeEnabled();
+ const matched=board.locator('[data-face="matched"]');
+ const tiles=board.getByRole('button');
+ await ready();
+ await expect(tiles).toHaveCount(12);
+ await expect(tiles.first()).toHaveAccessibleName('Tile 1, face down');
+ for(let i=0;i<12;i+=2){
+   await tiles.nth(i).click();
+   await expect(tiles.nth(i)).toHaveAttribute('data-face','open');
+   await tiles.nth(i+1).click();
+   await expect(matched).toHaveCount(i+2);
+   if(i===0){
+     await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arcade:memory:v1')??'{}').matched)).toEqual([0,1]);
+     await page.reload();
+     await ready();
+     await expect(matched).toHaveCount(2);
+   }
+ }
  await expect(page.getByRole('dialog',{name:'You matched them all!'})).toBeVisible();
  await page.getByRole('button',{name:'View game'}).click();
  await expect(page.locator('.memory-best')).toContainText('6 attempts');

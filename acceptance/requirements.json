@@ -47,7 +47,7 @@
         "src/cloud/saves.test.ts",
         "browser-tests/emulator-sync.pw.ts"
       ],
-      "remaining": "Actual offline divergence and keep-device propagation scenario added; awaiting CI"
+      "remaining": "Real emulator offline divergence and keep-device propagation passed CI; physical device and production verification remain"
     },
     {
       "id": "A6",
@@ -57,7 +57,7 @@
         "src/cloud/reconcile.test.ts",
         "browser-tests/emulator-sync.pw.ts"
       ],
-      "remaining": "Actual offline divergence and keep-device propagation scenario added; awaiting CI"
+      "remaining": "Real emulator offline divergence and keep-device propagation passed CI; physical device and production verification remain"
     },
     {
       "id": "A7",
@@ -289,7 +289,7 @@
       "evidence": [
         "browser-tests/invitations.pw.ts"
       ],
-      "remaining": "Offline while invitation open and reconnect retry added; cold offline deep link still unverified"
+      "remaining": "Offline invitation and reconnect retry passed CI; cold offline deep link still unverified"
     },
     {
       "id": "E5",
@@ -359,7 +359,7 @@
       "evidence": [
         "browser-tests/push-notification.pw.ts"
       ],
-      "remaining": "Simulated permission revocation/denial added; real browser permission/grant and OS prompts remain"
+      "remaining": "Simulated permission revocation/denial passed CI; real browser permission/grant and OS prompts remain"
     },
     {
       "id": "F5",
@@ -645,7 +645,7 @@
         "src/games/connect-four/engine.test.ts",
         "browser-tests/game-resume.pw.ts"
       ],
-      "remaining": "Natural gameplay to result; new representative resume scenario awaiting CI"
+      "remaining": "Natural gameplay to result; new representative resume scenario passed CI"
     },
     {
       "id": "I07",
@@ -679,7 +679,7 @@
         "src/games/reversi/engine.test.ts",
         "browser-tests/game-resume.pw.ts"
       ],
-      "remaining": "Solo move/resume; new representative resume scenario awaiting CI"
+      "remaining": "Solo move/resume; new representative resume scenario passed CI"
     },
     {
       "id": "I10",
@@ -866,7 +866,7 @@
         "src/games/yahtzee/engine.test.ts",
         "browser-tests/game-resume.pw.ts"
       ],
-      "remaining": "Hold and score; new representative resume scenario awaiting CI"
+      "remaining": "Hold and score; new representative resume scenario passed CI"
     },
     {
       "id": "I26",
@@ -878,7 +878,7 @@
         "src/games/hidden-rounds/words.test.ts",
         "browser-tests/game-resume.pw.ts"
       ],
-      "remaining": "Solo guessing; new representative resume scenario awaiting CI"
+      "remaining": "Solo guessing; new representative resume scenario passed CI"
     },
     {
       "id": "I27",
