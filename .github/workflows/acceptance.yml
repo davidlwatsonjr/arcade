@@ -44,6 +44,10 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
           npx playwright install chromium
+          # Use the identical audit harness and saved-card fixtures against the base build.
+          mkdir -p browser-tests/fixtures
+          cp ../browser-tests/accessibility.pw.ts browser-tests/accessibility.pw.ts
+          cp ../browser-tests/fixtures/a11y-card-states.json browser-tests/fixtures/a11y-card-states.json
           npx playwright test browser-tests/accessibility.pw.ts --grep 'all game routes'
       - name: Gate new accessibility findings
         if: github.event_name == 'pull_request'
@@ -57,6 +61,7 @@ jobs:
           path: |
             acceptance-report/
             a11y-report/
+            baseline/a11y-report/
             test-results/
           if-no-files-found: warn
   backend-emulators:
