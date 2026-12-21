@@ -1,0 +1,36 @@
+# v1 acceptance automation
+
+The 101 IDs in requirements.json correspond to the Google Docs owner checklist. Evidence is mapped to existing suites rather than copying their tests. A covered status is an audit assessment, not a test result; partial and gap entries remain open. Use the generated report as an index, not an automatic owner sign-off.
+
+## Run locally (bash / GitHub Actions)
+
+Install root and server dependencies and Playwright Chromium, then:
+
+```sh
+source acceptance/env.sh
+npm test
+npm --prefix server run check
+npm run build
+npm run verify:offline
+npm run test:release
+ARCADE_REPORT_DIR=acceptance-report npm run test:a11y
+node scripts/acceptance-report.mjs
+```
+
+For real datastore and Auth testing (Java 21 required), from the root:
+
+```sh
+npm exec --yes --package=firebase-tools@14.27.0 -- firebase emulators:exec --only auth,firestore --project demo-arcade-acceptance --config acceptance/firebase.json "node --test acceptance/backend.integration.mjs"
+```
+
+The test refuses non-loopback emulator configuration. Uses disposable Auth accounts and emulator-only storage, real API HTTP calls and datastore transactions. Push delivery is not enabled. Do not configure GCP production credentials or production API URLs. Firefox/WebKit checks use ARCADE_BROWSER with the installed browser.
+
+The PR workflow runs without deploying. The production smoke workflow is read-only, runs after deployment or daily, and checks version identity, pages, API health and unauthorized access. It does not measure multiplayer p95 or cloud costs. For a specific frontend build set EXPECTED_BUILD when running the smoke script manually.
+
+## Remaining gates
+
+- Confirm emulator and all browser jobs pass; report failed/skipped checks explicitly. Keep existing release verification and axe reports.
+- Extend partial gameplay cases with representative real input and reload; do not duplicate rules assertions from engine tests.
+- Add browser-to-emulator sessions, full offline/auth/notification lifecycle, independent-release asset upgrades, accessibility regression baseline and production latency/usage telemetry. None of these are implied by a passing backend emulator test.
+- Preserve manual native PWA/push/Google sign-in, hands-on usability/novice checks and owner approval until verified.
+- No production deploy or version change in this test/documentation branch.
