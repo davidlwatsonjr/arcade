@@ -9,7 +9,7 @@
         "browser-tests/live-sync.pw.ts",
         "browser-tests/emulator-sync.pw.ts"
       ],
-      "remaining": "Real backend; real emulator browser case awaiting CI"
+      "remaining": "Production environment verification"
     },
     {
       "id": "A2",
@@ -44,18 +44,20 @@
       "coverage": "partial",
       "evidence": [
         "browser-tests/live-sync.pw.ts",
-        "src/cloud/saves.test.ts"
+        "src/cloud/saves.test.ts",
+        "browser-tests/emulator-sync.pw.ts"
       ],
-      "remaining": "Offline divergence"
+      "remaining": "Actual offline divergence and keep-device propagation scenario added; awaiting CI"
     },
     {
       "id": "A6",
       "coverage": "partial",
       "evidence": [
         "browser-tests/live-sync.pw.ts",
-        "src/cloud/reconcile.test.ts"
+        "src/cloud/reconcile.test.ts",
+        "browser-tests/emulator-sync.pw.ts"
       ],
-      "remaining": "Keep device and propagate"
+      "remaining": "Actual offline divergence and keep-device propagation scenario added; awaiting CI"
     },
     {
       "id": "A7",
@@ -66,7 +68,7 @@
         "server/test/app.test.js",
         "browser-tests/emulator-sync.pw.ts"
       ],
-      "remaining": "Identity switch lifecycle; real emulator browser case awaiting CI"
+      "remaining": "Identity switch lifecycle; separate-account emulator browser passed"
     },
     {
       "id": "A8",
@@ -283,9 +285,11 @@
     },
     {
       "id": "E4",
-      "coverage": "gap",
-      "evidence": [],
-      "remaining": "Offline invite then retry"
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/invitations.pw.ts"
+      ],
+      "remaining": "Offline while invitation open and reconnect retry added; cold offline deep link still unverified"
     },
     {
       "id": "E5",
@@ -351,9 +355,11 @@
     },
     {
       "id": "F4",
-      "coverage": "gap",
-      "evidence": [],
-      "remaining": "Permission transitions"
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/push-notification.pw.ts"
+      ],
+      "remaining": "Simulated permission revocation/denial added; real browser permission/grant and OS prompts remain"
     },
     {
       "id": "F5",

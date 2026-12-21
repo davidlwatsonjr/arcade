@@ -33,7 +33,16 @@ test('create a private match on mobile and join with the link from a second brow
     const other=await guest.newPage();
     await other.goto(link);
     await other.getByLabel('Nickname').fill('Guest');
-    await other.getByRole('button',{name:'Join match'}).click();
+    // E4: losing connectivity with the invitation open must preserve the join.
+    const join=other.getByRole('button',{name:'Join match'});
+    await guest.setOffline(true);
+    await expect(join).toBeDisabled();
+    await expect(other.getByRole('alert')).toHaveText('Reconnect to continue.');
+    expect(match.names).toEqual(['Host']);
+    await guest.setOffline(false);
+    await expect(join).toBeEnabled();
+    await expect(other.getByLabel('Nickname')).toHaveValue('Guest');
+    await join.click();
     await expect(other).toHaveURL(new RegExp(id+'$'));
     await expect(other.getByText(/Host vs Guest/)).toBeVisible();
     await expect(dialog).toBeHidden();
