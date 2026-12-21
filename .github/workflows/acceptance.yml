@@ -25,10 +25,29 @@ jobs:
           npm run build
           npm run verify:offline
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:release
+      - run: bash acceptance/independent-release.sh
       - run: |
           source acceptance/env.sh
           ARCADE_REPORT_DIR=acceptance-report npm run test:a11y
+      - name: Check out baseline for accessibility comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+      - name: Audit baseline accessibility
+        if: github.event_name == 'pull_request'
+        working-directory: baseline
+        run: |
+          source ../acceptance/env.sh
+          npm install --no-audit --no-fund
+          npm run build
+          npx playwright install chromium
+          npx playwright test browser-tests/accessibility.pw.ts --grep 'all game routes'
+      - name: Gate new accessibility findings
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-a11y-delta.mjs baseline/a11y-report/wcag.json a11y-report/wcag.json
       - if: always()
         run: node scripts/acceptance-report.mjs
       - if: always()
@@ -53,10 +72,24 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm install --prefix server --no-audit --no-fund
+      - run: npm install --no-audit --no-fund
       - run: |
-          npm exec --yes --package=firebase-tools@14.27.0 -- firebase emulators:exec --only auth,firestore --project demo-arcade-acceptance --config acceptance/firebase.json "node --test acceptance/backend.integration.mjs"
+          source acceptance/env.sh
+          npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          source acceptance/env.sh
+          npm exec --yes --package=firebase-tools@14.27.0 -- firebase emulators:exec --only auth,firestore --project demo-arcade-acceptance --config acceptance/firebase.json "node --test acceptance/backend.integration.mjs && node acceptance/emulator-browser.mjs"
         env:
           CI: 'true'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-emulator
+          path: |
+            acceptance-report/
+            test-results/
+          if-no-files-found: warn
   browser-compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 20

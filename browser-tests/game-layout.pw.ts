@@ -31,7 +31,12 @@ test('game screens fit phones and desktops and use styled controls', async ({ pa
       if(width===320)continue; // Narrow title layout; full game overflow baseline remains 360px and up.
       const issues = await game.evaluate(root => {
         const problems: string[] = [];
-        if (document.documentElement.scrollWidth > innerWidth) problems.push('page overflow');
+        if (document.documentElement.scrollWidth > innerWidth) {
+          const offenders=Array.from(root.querySelectorAll('*'))
+            .filter(el=>el.getClientRects().length&&el.getBoundingClientRect().right>innerWidth+1)
+            .slice(0,12).map(el=>({tag:el.tagName,classes:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right)}));
+          problems.push('page overflow '+document.documentElement.scrollWidth+'/'+innerWidth+' '+JSON.stringify(offenders));
+        }
         const sample = document.body.appendChild(document.createElement('button'));
         const defaults = getComputedStyle(sample);
         for (const button of root.querySelectorAll('button')) {

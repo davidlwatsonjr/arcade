@@ -12,7 +12,7 @@ npm test
 npm --prefix server run check
 npm run build
 npm run verify:offline
-npm run test:release
+bash acceptance/independent-release.sh
 ARCADE_REPORT_DIR=acceptance-report npm run test:a11y
 node scripts/acceptance-report.mjs
 ```
@@ -31,6 +31,10 @@ The PR workflow runs without deploying. The production smoke workflow is read-on
 
 - Confirm emulator and all browser jobs pass; report failed/skipped checks explicitly. Keep existing release verification and axe reports.
 - Extend partial gameplay cases with representative real input and reload; do not duplicate rules assertions from engine tests.
-- Add browser-to-emulator sessions, full offline/auth/notification lifecycle, independent-release asset upgrades, accessibility regression baseline and production latency/usage telemetry. None of these are implied by a passing backend emulator test.
+- Extend browser-to-emulator sessions beyond same-account save sync and identity isolation; add full offline/auth/notification lifecycle and production latency/usage telemetry. None of these are implied by a passing backend emulator test.
 - Preserve manual native PWA/push/Google sign-in, hands-on usability/novice checks and owner approval until verified.
 - No production deploy or version change in this test/documentation branch.
+
+Release verification uses independently built immutable asset trees and a naturally played Tic-Tac-Toe board through update/offline reload/deferral. This extends the original check instead of introducing duplicate release scenarios; browser execution remains pending CI.
+
+PR accessibility regression gate compares actual candidate and base reports by game, rule and affected DOM target; existing findings are not labeled conformant. New targets fail review. The browser-to-emulator sync test forwards Auth SDK requests to loopback and uses genuine emulator email links, HTTP API and Firestore. Both checks await CI browser execution.

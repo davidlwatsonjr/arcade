@@ -6,9 +6,10 @@
       "id": "A1",
       "coverage": "covered",
       "evidence": [
-        "browser-tests/live-sync.pw.ts"
+        "browser-tests/live-sync.pw.ts",
+        "browser-tests/emulator-sync.pw.ts"
       ],
-      "remaining": "Real backend"
+      "remaining": "Real backend; real emulator browser case awaiting CI"
     },
     {
       "id": "A2",
@@ -62,9 +63,10 @@
       "evidence": [
         "browser-tests/sidebar.pw.ts",
         "src/cloud/profile.test.ts",
-        "server/test/app.test.js"
+        "server/test/app.test.js",
+        "browser-tests/emulator-sync.pw.ts"
       ],
-      "remaining": "Identity switch lifecycle"
+      "remaining": "Identity switch lifecycle; real emulator browser case awaiting CI"
     },
     {
       "id": "A8",

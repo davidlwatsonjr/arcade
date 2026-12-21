@@ -5,21 +5,27 @@ import { extname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 
-const root = resolve('dist');
+const root = resolve(process.env.RELEASE_INITIAL_DIR || 'dist');
+const nextDir = process.env.RELEASE_NEXT_DIR, laterDir = process.env.RELEASE_LATER_DIR;
+assert.equal(Boolean(nextDir),Boolean(laterDir),'Supply both additional release directories');
+const independent=Boolean(nextDir);
 const initial = JSON.parse(await readFile(resolve(root, 'version.json'), 'utf8'));
 assert.match(initial.version, /^\d+\.\d+\.\d+$/);
 assert.match(initial.build, /^(?:[a-f0-9]{40}|local-[a-f0-9]{16})$/);
-const builds = [initial.build, ...['f', 'e', 'd'].map(c => c.repeat(40)).filter(id => id !== initial.build)];
+const roots=[root,...(independent?[resolve(nextDir),resolve(laterDir)]:[])];
+const builds=independent?await Promise.all(roots.map(async dir=>JSON.parse(await readFile(resolve(dir,'version.json'),'utf8')).build)):[initial.build, ...['f', 'e', 'd'].map(c => c.repeat(40)).filter(id => id !== initial.build)];
+assert.equal(new Set(builds).size,builds.length,'Release builds must be distinct');
 let build = builds[0], checks = 0;
 const mime = {'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    const path = resolve(root, '.' + decodeURIComponent(url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname));
-    if (!path.startsWith(root + '/')) throw new Error('Invalid path');
+    const activeRoot=independent?roots[builds.indexOf(build)]:root;
+    const path = resolve(activeRoot, '.' + decodeURIComponent(url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname));
+    if (!path.startsWith(activeRoot + '/')) throw new Error('Invalid path');
     let data = await readFile(path);
     if (url.pathname.endsWith('/version.json') && url.searchParams.has('check')) checks++;
-    if (build !== initial.build && ['.js','.html','.json'].includes(extname(path))) {
+    if (!independent && build !== initial.build && ['.js','.html','.json'].includes(extname(path))) {
       let source = data.toString().replaceAll(initial.build, build);
       if (url.pathname === '/sw.js') {
         source = source.replace(/(arcade-offline-|CACHE_REVISION = '|cacheName = prefix \+ ')([a-f0-9]{14,16})/g, '$1$2-' + build.slice(0,7));
@@ -40,9 +46,12 @@ try {
   const notice = page.getByRole('complementary', {name:'App update'});
   const waitBuild = id => page.waitForFunction(id => document.querySelector('[data-build]')?.getAttribute('data-build') === id, id);
   const check = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await page.goto(origin);
+  await page.goto(origin+'/games/tic-tac-toe/');
   await waitBuild(initial.build);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {timeout:30000});
+  await page.locator('.board .cell:enabled').first().click();
+  await page.locator('.board .computer').waitFor({state:'visible'});
+  const savedBoard=await page.locator('.board .cell').allTextContents();
   await page.evaluate(() => localStorage.setItem('release-test-sentinel', 'preserved'));
   assert.equal(await notice.count(), 0);
   const firstChecks = checks;
@@ -59,11 +68,15 @@ try {
   assert.equal(await footer().getAttribute('data-build'), initial.build, 'open app must not reload automatically');
   await page.getByRole('button',{name:'Update now'}).click();
   await waitBuild(builds[1]);
+  await page.locator('.board .cell').nth(8).waitFor({state:'visible'});
+  assert.deepEqual(await page.locator('.board .cell').allTextContents(),savedBoard);
   await notice.waitFor({state:'hidden'});
   assert.equal(await page.evaluate(() => localStorage.getItem('release-test-sentinel')), 'preserved');
   await context.setOffline(true);
   await page.reload();
   await waitBuild(builds[1]);
+  await page.locator('.board .cell').nth(8).waitFor({state:'visible'});
+  assert.deepEqual(await page.locator('.board .cell').allTextContents(),savedBoard);
   await context.setOffline(false);
   build = builds[2]; await check(); await page.waitForTimeout(250); await check();
   await notice.waitFor({state:'visible',timeout:20000});
@@ -71,6 +84,10 @@ try {
   await notice.waitFor({state:'hidden'});
   await check();
   assert.equal(await footer().getAttribute('data-build'), builds[1]);
+  await page.locator('.board .cell').nth(8).waitFor({state:'visible'});
+  assert.deepEqual(await page.locator('.board .cell').allTextContents(),savedBoard);
+  await page.locator('.board .cell:enabled').first().click();
+  await page.locator('.board .computer').nth(1).waitFor({state:'visible'});
   await context.close();
   console.log('Release checks passed: running identity, live notification, explicit update, preserved storage, offline reload and dismissal.');
 } finally {
