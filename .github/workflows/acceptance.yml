@@ -28,7 +28,7 @@ jobs:
       - run: bash acceptance/independent-release.sh
       - run: |
           source acceptance/env.sh
-          ARCADE_REPORT_DIR=acceptance-report npm run test:a11y
+          ARCADE_REPORT_DIR=acceptance-report ARCADE_VISUAL_DIR=visual-report npm run test:a11y
       - name: Check out baseline for accessibility comparison
         if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
@@ -49,6 +49,13 @@ jobs:
           cp ../browser-tests/accessibility.pw.ts browser-tests/accessibility.pw.ts
           cp ../browser-tests/fixtures/a11y-card-states.json browser-tests/fixtures/a11y-card-states.json
           npx playwright test browser-tests/accessibility.pw.ts --grep 'all game routes'
+          # Render the same synthetic visual scenarios against the unchanged base build.
+          cp ../browser-tests/visual-evidence.pw.ts browser-tests/visual-evidence.pw.ts
+          cp ../browser-tests/fixtures/visual.ts browser-tests/fixtures/visual.ts
+          ARCADE_VISUAL_DIR=visual-report npx playwright test browser-tests/visual-evidence.pw.ts
+      - name: Generate side-by-side review evidence and pixel deltas
+        if: github.event_name == 'pull_request'
+        run: node scripts/visual-delta.mjs baseline/visual-report visual-report visual-diff
       - name: Gate new accessibility findings
         if: github.event_name == 'pull_request'
         run: node scripts/check-a11y-delta.mjs baseline/a11y-report/wcag.json a11y-report/wcag.json
@@ -62,6 +69,9 @@ jobs:
             acceptance-report/
             a11y-report/
             baseline/a11y-report/
+            visual-report/
+            baseline/visual-report/
+            visual-diff/
             test-results/
           if-no-files-found: warn
   backend-emulators:
