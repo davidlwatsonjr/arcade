@@ -25,7 +25,7 @@ npm exec --yes --package=firebase-tools@14.27.0 -- firebase emulators:exec --onl
 
 The test refuses non-loopback emulator configuration. Uses disposable Auth accounts and emulator-only storage, real API HTTP calls and datastore transactions. Push delivery is not enabled. Do not configure GCP production credentials or production API URLs. Firefox/WebKit checks use ARCADE_BROWSER with the installed browser.
 
-The PR workflow runs without deploying. The production smoke workflow is read-only, runs after deployment or daily, and checks version identity, pages, API health and unauthorized access. It does not measure multiplayer p95 or cloud costs. For a specific frontend build set EXPECTED_BUILD when running the smoke script manually.
+The PR workflow runs without deploying. The production smoke workflow is read-only, runs after deployment or daily, and checks version identity, pages, API health (GET /v1/health, HTTP 200 with status ok and service arcade-api) and unauthorized access (GET /v1/saves, HTTP 401). The API deploy also checks the actual Cloud Run service URL before completing. It does not measure multiplayer p95 or cloud costs. For a specific frontend build set EXPECTED_BUILD when running the smoke script manually.
 
 ## Remaining gates
 

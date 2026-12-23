@@ -12,7 +12,7 @@ assert.match(first.version,/^\d+\.\d+\.\d+$/);
 assert.match(first.build,/^[a-f0-9]{40}$/);
 if(process.env.EXPECTED_BUILD)assert.equal(first.build,process.env.EXPECTED_BUILD);
 for(const path of ['/','/games/tic-tac-toe/','/manifest.json','/sw.js'])await get(site+path);
-assert.equal((await (await get(api+'/healthz')).json()).status,'ok');
+assert.deepEqual(await (await get(api+'/v1/health')).json(),{status:'ok',service:'arcade-api'});
 const denied=await fetch(api+'/v1/saves',{signal:AbortSignal.timeout(20000)});
 assert.equal(denied.status,401);
 const last=await (await get(site+'/version.json?check='+Date.now())).json();

@@ -21,7 +21,11 @@ const go=async(path,{method='GET',token='alice',body,origin}={})=>{
 };
 
 test('public health endpoint but saves require a valid ID token',async()=>{
- assert.equal((await go('/healthz',{token:null})).status,200);
+ for(const path of ['/healthz','/v1/health']){
+  const health=await go(path,{token:null});
+  assert.equal(health.status,200,path);
+  assert.deepEqual(health.json,{status:'ok',service:'arcade-api'});
+ }
  assert.equal((await go('/v1/saves',{token:null})).status,401);
  assert.equal((await go('/v1/saves',{token:'invalid'})).status,401);
 });
