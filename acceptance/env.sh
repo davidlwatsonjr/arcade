@@ -1,0 +1,9 @@
+# Public synthetic build settings. No production endpoint or credentials.
+export VITE_ARCADE_EMAIL_LINK_ENABLED=true
+export VITE_ARCADE_FIREBASE_SENDER_ID=123456789012
+export VITE_ARCADE_FIREBASE_PROJECT_ID=demo-arcade-acceptance
+export VITE_ARCADE_FIREBASE_AUTH_DOMAIN=demo-arcade-acceptance.firebaseapp.com
+export VITE_ARCADE_FIREBASE_API_KEY=local-test
+export VITE_ARCADE_FIREBASE_APP_ID=1:123456789012:web:abcdef
+export VITE_ARCADE_API_URL=http://127.0.0.1:8080
+export VITE_ARCADE_PUSH_PUBLIC_KEY=BOghE7tPJ_rbO5CN8XbTe8Gef-k1OUbCZRcYlhvqa6iDV5khksbjzC6ReQOEfKiFjm2f0c5B7tQHgU4Qx952GP8

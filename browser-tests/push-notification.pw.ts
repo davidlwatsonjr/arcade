@@ -24,9 +24,9 @@ test('an enabled device refreshes only its dedicated push worker without re-subs
       return real(scope);
     }});
   });
-  const posts:string[]=[];
+  const posts:{url:string;body:unknown}[]=[];
   await page.route('**/v1/pilot/**',route=>{
-    if(route.request().method()!=='GET')posts.push(route.request().url());
+    if(route.request().method()!=='GET')posts.push({url:route.request().url(),body:route.request().postDataJSON()});
     return route.fulfill({json:[]});
   });
   await page.goto('/');
@@ -37,4 +37,19 @@ test('an enabled device refreshes only its dedicated push worker without re-subs
   await expect(page.getByRole('button',{name:'Turn off on this browser'})).toBeVisible();
   expect(await page.evaluate(()=>sessionStorage.getItem('push-worker-updates'))).toBe('1');
   expect(posts).toEqual([]);
+  // F4: a permission change while away from Arcade revokes the token on focus.
+  await page.evaluate(()=>{
+    Object.defineProperty(Notification,'permission',{configurable:true,value:'denied'});
+    Object.defineProperty(Notification,'requestPermission',{configurable:true,value:async()=> 'denied'});
+    window.dispatchEvent(new Event('focus'));
+  });
+  const enable=page.getByRole('button',{name:'Turn on for this browser'});
+  await expect(enable).toBeEnabled();
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('arcade:push-device'))).toBeNull();
+  expect(posts).toHaveLength(1);
+  expect(posts[0].url).toContain('/push');
+  expect(posts[0].body).toEqual({type:'disable',token:'fixture'});
+  await enable.click();
+  await expect(page.getByText('Notifications are blocked. You can allow them in your browser settings.')).toBeVisible();
+  expect(posts).toHaveLength(1);
 });

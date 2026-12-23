@@ -1,0 +1,24 @@
+name: Arcade production smoke (read only)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 12 * * *'
+  workflow_run:
+    workflows: [Deploy Arcade, Test and deploy Arcade API]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/production-smoke.mjs

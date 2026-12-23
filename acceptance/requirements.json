@@ -1,0 +1,1012 @@
+{
+  "source": "https://docs.google.com/document/d/1W0truXMgb1eqqj4Iy2aX3rw4Eb1cd8Neihx1cRRbnKU/edit",
+  "baseline": "7cd8446a2da34ea0f42c3eb09402e8427d3a1113",
+  "requirements": [
+    {
+      "id": "A1",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/live-sync.pw.ts",
+        "browser-tests/emulator-sync.pw.ts"
+      ],
+      "remaining": "Production environment verification"
+    },
+    {
+      "id": "A2",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/live-sync.pw.ts",
+        "src/cloud/reconcile.test.ts"
+      ],
+      "remaining": "Background/offline recovery"
+    },
+    {
+      "id": "A3",
+      "coverage": "partial",
+      "evidence": [
+        "src/stats/playTime.test.ts",
+        "browser-tests/screensaver.pw.ts"
+      ],
+      "remaining": "Cross-device timed puzzle"
+    },
+    {
+      "id": "A4",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-feedback.pw.ts",
+        "src/games/snake/engine.test.ts",
+        "browser-tests/game-resume.pw.ts"
+      ],
+      "remaining": "Paused cross-device restore"
+    },
+    {
+      "id": "A5",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/live-sync.pw.ts",
+        "src/cloud/saves.test.ts",
+        "browser-tests/emulator-sync.pw.ts"
+      ],
+      "remaining": "Real emulator offline divergence and keep-device propagation passed CI; physical device and production verification remain"
+    },
+    {
+      "id": "A6",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/live-sync.pw.ts",
+        "src/cloud/reconcile.test.ts",
+        "browser-tests/emulator-sync.pw.ts"
+      ],
+      "remaining": "Real emulator offline divergence and keep-device propagation passed CI; physical device and production verification remain"
+    },
+    {
+      "id": "A7",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/sidebar.pw.ts",
+        "src/cloud/profile.test.ts",
+        "server/test/app.test.js",
+        "browser-tests/emulator-sync.pw.ts"
+      ],
+      "remaining": "Identity switch lifecycle; separate-account emulator browser passed"
+    },
+    {
+      "id": "A8",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/offline-learning.pw.ts",
+        "browser-tests/game-menu.pw.ts"
+      ],
+      "remaining": "Offline gameplay and sync"
+    },
+    {
+      "id": "B1",
+      "coverage": "partial",
+      "evidence": [
+        "scripts/test-release.mjs"
+      ],
+      "remaining": "Active game/result during actual release"
+    },
+    {
+      "id": "B2",
+      "coverage": "partial",
+      "evidence": [
+        "scripts/test-release.mjs"
+      ],
+      "remaining": "Continued play and deferred upgrade"
+    },
+    {
+      "id": "B3",
+      "coverage": "partial",
+      "evidence": [
+        "scripts/test-release.mjs",
+        "scripts/verify-offline.mjs"
+      ],
+      "remaining": "Actual saved-game recovery"
+    },
+    {
+      "id": "B4",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/screensaver.pw.ts"
+      ],
+      "remaining": "Physical confirmation"
+    },
+    {
+      "id": "B5",
+      "coverage": "manual",
+      "evidence": [
+        "scripts/verify-offline.mjs"
+      ],
+      "remaining": "Native PWA install/relaunch"
+    },
+    {
+      "id": "C1",
+      "coverage": "partial",
+      "evidence": [
+        "src/stats/playTime.test.ts",
+        "browser-tests/arcade-polish.pw.ts",
+        "browser-tests/screensaver.pw.ts"
+      ],
+      "remaining": "Combined lifecycle timing"
+    },
+    {
+      "id": "C2",
+      "coverage": "partial",
+      "evidence": [
+        "src/stats/playTime.test.ts",
+        "src/cloud/profile.test.ts",
+        "src/lobby/playStats.test.ts"
+      ],
+      "remaining": "Cross-device result deduplication"
+    },
+    {
+      "id": "C3",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-feedback.pw.ts",
+        "browser-tests/result-actions.pw.ts"
+      ],
+      "remaining": "Repeated outcomes"
+    },
+    {
+      "id": "C4",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/arcade-polish.pw.ts",
+        "src/games/memory/engine.test.ts"
+      ],
+      "remaining": "All sizes mid-game restore"
+    },
+    {
+      "id": "C5",
+      "coverage": "partial",
+      "evidence": [
+        "src/games/chess/engine.test.ts",
+        "browser-tests/result-actions.pw.ts"
+      ],
+      "remaining": "Draw persistence in UI"
+    },
+    {
+      "id": "D1",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/invitations.pw.ts",
+        "browser-tests/matches.pw.ts",
+        "server/test/matches.test.js",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Complete authenticated browser lifecycle"
+    },
+    {
+      "id": "D2",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/matches.pw.ts",
+        "server/test/matches.test.js",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Simultaneous browser matches"
+    },
+    {
+      "id": "D3",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/invitations.pw.ts",
+        "server/test/reversi.test.js",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Signed-in browser recovery"
+    },
+    {
+      "id": "D4",
+      "coverage": "partial",
+      "evidence": [
+        "server/test/hidden-rounds.test.js",
+        "browser-tests/matches.pw.ts",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Complete browser lifecycle"
+    },
+    {
+      "id": "D5",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-feedback.pw.ts",
+        "server/test/hidden-rounds.test.js",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Complete browser lifecycle"
+    },
+    {
+      "id": "D6",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-menu.pw.ts",
+        "browser-tests/matches.pw.ts",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Offline move and reconnect UI"
+    },
+    {
+      "id": "D7",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/matches.pw.ts",
+        "browser-tests/sidebar.pw.ts"
+      ],
+      "remaining": "Real backend validation"
+    },
+    {
+      "id": "D8",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/sidebar.pw.ts",
+        "server/test/matches.test.js"
+      ],
+      "remaining": "Live two-player confirmation"
+    },
+    {
+      "id": "D9",
+      "coverage": "partial",
+      "evidence": [
+        "server/test/matches.test.js",
+        "server/test/invitations.test.js",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Browser reclaim/rejection"
+    },
+    {
+      "id": "E1",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/invitations.pw.ts"
+      ],
+      "remaining": "Physical invite opening"
+    },
+    {
+      "id": "E2",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/invitations.pw.ts",
+        "browser-tests/matches.pw.ts",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Signed-in join/reconnect UI"
+    },
+    {
+      "id": "E3",
+      "coverage": "partial",
+      "evidence": [
+        "server/test/invitations.test.js",
+        "server/test/matches.test.js"
+      ],
+      "remaining": "Specific browser errors"
+    },
+    {
+      "id": "E4",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/invitations.pw.ts"
+      ],
+      "remaining": "Offline invitation and reconnect retry passed CI; cold offline deep link still unverified"
+    },
+    {
+      "id": "E5",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/header-icons.pw.ts",
+        "browser-tests/game-menu.pw.ts"
+      ],
+      "remaining": "Real Google sign-in"
+    },
+    {
+      "id": "E6",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/email-link.pw.ts"
+      ],
+      "remaining": "Enter and destination restore"
+    },
+    {
+      "id": "E7",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/email-link.pw.ts",
+        "browser-tests/live-sync.pw.ts"
+      ],
+      "remaining": "Cross-device destination"
+    },
+    {
+      "id": "E8",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/email-link.pw.ts",
+        "browser-tests/accessibility.pw.ts"
+      ],
+      "remaining": "Invalid-to-valid retry"
+    },
+    {
+      "id": "F1",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/push-notification.pw.ts",
+        "browser-tests/screensaver.pw.ts",
+        "server/test/push.test.js"
+      ],
+      "remaining": "Multi-device native delivery/tap"
+    },
+    {
+      "id": "F2",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/matches.pw.ts",
+        "server/test/matches.test.js"
+      ],
+      "remaining": "Foreground push suppression"
+    },
+    {
+      "id": "F3",
+      "coverage": "partial",
+      "evidence": [
+        "server/test/push.test.js"
+      ],
+      "remaining": "Browser opt-out"
+    },
+    {
+      "id": "F4",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/push-notification.pw.ts"
+      ],
+      "remaining": "Simulated permission revocation/denial passed CI; real browser permission/grant and OS prompts remain"
+    },
+    {
+      "id": "F5",
+      "coverage": "gap",
+      "evidence": [
+        "server/test/push.test.js"
+      ],
+      "remaining": "Account-switch delivery isolation"
+    },
+    {
+      "id": "G1",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/sidebar.pw.ts",
+        "browser-tests/sticky-header.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G2",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/sidebar.pw.ts",
+        "browser-tests/accessibility.pw.ts",
+        "browser-tests/search.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G3",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/accessibility.pw.ts",
+        "browser-tests/game-menu.pw.ts"
+      ],
+      "remaining": "Physical touch/keyboard"
+    },
+    {
+      "id": "G4",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/game-menu.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G5",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-menu.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G6",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/accessibility.pw.ts",
+        "browser-tests/solitaire.pw.ts"
+      ],
+      "remaining": "Card dragging and native zoom"
+    },
+    {
+      "id": "G7",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-menu.pw.ts",
+        "browser-tests/solitaire.pw.ts",
+        "browser-tests/result-actions.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G8",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-menu.pw.ts",
+        "browser-tests/header-icons.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G9",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/viewport-play.pw.ts",
+        "browser-tests/game-layout.pw.ts"
+      ],
+      "remaining": "Native viewport"
+    },
+    {
+      "id": "G10",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/spades.pw.ts",
+        "browser-tests/viewport-play.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G11",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/viewport-play.pw.ts",
+        "browser-tests/go-fish.pw.ts"
+      ],
+      "remaining": "Touch and Yahtzee"
+    },
+    {
+      "id": "G12",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/result-actions.pw.ts",
+        "browser-tests/matches.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G13",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/lobby-polish.pw.ts",
+        "browser-tests/header-icons.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "G14",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/invitations.pw.ts",
+        "browser-tests/primary-actions.pw.ts"
+      ],
+      "remaining": "Physical picker"
+    },
+    {
+      "id": "G15",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/invitations.pw.ts",
+        "server/test/invitations.test.js",
+        "acceptance/backend.integration.mjs"
+      ],
+      "remaining": "Real device"
+    },
+    {
+      "id": "G16",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/lobby-polish.pw.ts",
+        "src/cloud/profile.test.ts"
+      ],
+      "remaining": "Global pacing"
+    },
+    {
+      "id": "G17",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/matches.pw.ts",
+        "browser-tests/sidebar.pw.ts",
+        "src/lobby/progressEntries.test.ts"
+      ],
+      "remaining": "Production integration"
+    },
+    {
+      "id": "G18",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/reinvitation.pw.ts",
+        "server/test/reinvitation.test.js"
+      ],
+      "remaining": "Signed-in host and offline UI"
+    },
+    {
+      "id": "H1",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/learning.pw.ts",
+        "browser-tests/live-sync.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "H2",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/learning.pw.ts",
+        "src/learning/learning.test.ts"
+      ],
+      "remaining": "Subjective advice"
+    },
+    {
+      "id": "H3",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/learning.pw.ts",
+        "browser-tests/offline-learning.pw.ts"
+      ],
+      "remaining": "Specific lessons and novice feedback"
+    },
+    {
+      "id": "H4",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/offline-learning.pw.ts",
+        "browser-tests/learning.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "H5",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/search.pw.ts",
+        "browser-tests/sidebar.pw.ts"
+      ],
+      "remaining": "Subjective discovery"
+    },
+    {
+      "id": "I01",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/backgammon/engine.test.ts"
+      ],
+      "remaining": "Roll/move/restore"
+    },
+    {
+      "id": "I02",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/battleship/engine.test.ts",
+        "browser-tests/viewport-play.pw.ts"
+      ],
+      "remaining": "Placement and shooting"
+    },
+    {
+      "id": "I03",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/checkers/engine.test.ts"
+      ],
+      "remaining": "Capture and promotion"
+    },
+    {
+      "id": "I04",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/chess/engine.test.ts"
+      ],
+      "remaining": "Move and restore"
+    },
+    {
+      "id": "I05",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/chinese-checkers/engine.test.ts"
+      ],
+      "remaining": "Jump and turn"
+    },
+    {
+      "id": "I06",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/connect-four/engine.test.ts",
+        "browser-tests/game-resume.pw.ts"
+      ],
+      "remaining": "Natural gameplay to result; new representative resume scenario passed CI"
+    },
+    {
+      "id": "I07",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/dominoes/engine.test.ts"
+      ],
+      "remaining": "Place and draw/pass"
+    },
+    {
+      "id": "I08",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/mancala/engine.test.ts"
+      ],
+      "remaining": "Sowing and capture"
+    },
+    {
+      "id": "I09",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/reversi/engine.test.ts",
+        "browser-tests/game-resume.pw.ts"
+      ],
+      "remaining": "Solo move/resume; new representative resume scenario passed CI"
+    },
+    {
+      "id": "I10",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/tic-tac-toe/logic.test.ts",
+        "browser-tests/game-feedback.pw.ts"
+      ],
+      "remaining": "Outcome scenarios"
+    },
+    {
+      "id": "I11",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/ultimate-tic-tac-toe/engine.test.ts"
+      ],
+      "remaining": "Sub-board constraints"
+    },
+    {
+      "id": "I12",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/blackjack/engine.test.ts"
+      ],
+      "remaining": "Hit/stand"
+    },
+    {
+      "id": "I13",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/cribbage/engine.test.ts",
+        "browser-tests/viewport-play.pw.ts"
+      ],
+      "remaining": "Pegging"
+    },
+    {
+      "id": "I14",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/euchre/engine.test.ts",
+        "browser-tests/viewport-play.pw.ts"
+      ],
+      "remaining": "Trick completion"
+    },
+    {
+      "id": "I15",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/freecell/engine.test.ts"
+      ],
+      "remaining": "Moves and undo"
+    },
+    {
+      "id": "I16",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/gin-rummy/engine.test.ts",
+        "browser-tests/viewport-play.pw.ts"
+      ],
+      "remaining": "Full round/resume"
+    },
+    {
+      "id": "I17",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/go-fish/engine.test.ts",
+        "browser-tests/go-fish.pw.ts"
+      ],
+      "remaining": "Book completion/resume"
+    },
+    {
+      "id": "I18",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/hearts/engine.test.ts",
+        "browser-tests/viewport-play.pw.ts"
+      ],
+      "remaining": "Trick completion"
+    },
+    {
+      "id": "I19",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/solitaire/engine.test.ts",
+        "browser-tests/solitaire.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "I20",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/spades/engine.test.ts",
+        "browser-tests/spades.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "I21",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/spider/engine.test.ts"
+      ],
+      "remaining": "Sequence and undo"
+    },
+    {
+      "id": "I22",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/tonk/engine.test.ts",
+        "browser-tests/result-actions.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "I23",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/uno/engine.test.ts",
+        "browser-tests/viewport-play.pw.ts"
+      ],
+      "remaining": "Normal turns and draw"
+    },
+    {
+      "id": "I24",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/farkle/engine.test.ts"
+      ],
+      "remaining": "Roll/select/bank"
+    },
+    {
+      "id": "I25",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/yahtzee/engine.test.ts",
+        "browser-tests/game-resume.pw.ts"
+      ],
+      "remaining": "Hold and score; new representative resume scenario passed CI"
+    },
+    {
+      "id": "I26",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/hidden-rounds/words.test.ts",
+        "browser-tests/game-resume.pw.ts"
+      ],
+      "remaining": "Solo guessing; new representative resume scenario passed CI"
+    },
+    {
+      "id": "I27",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/memory/engine.test.ts",
+        "browser-tests/arcade-polish.pw.ts"
+      ],
+      "remaining": "All sizes and mid-game reload"
+    },
+    {
+      "id": "I28",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/sudoku/engine.test.ts",
+        "browser-tests/daily-puzzles.pw.ts",
+        "browser-tests/accessibility.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "I29",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/sum-logic/engine.test.ts",
+        "browser-tests/daily-puzzles.pw.ts",
+        "browser-tests/game-menu.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "I30",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/wordle/engine.test.ts",
+        "browser-tests/wordle.pw.ts",
+        "browser-tests/daily-puzzles.pw.ts"
+      ],
+      "remaining": "Cross-device daily status"
+    },
+    {
+      "id": "I31",
+      "coverage": "covered",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "browser-tests/game-feedback.pw.ts"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "I32",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/learning.pw.ts",
+        "browser-tests/result-actions.pw.ts",
+        "src/games/snake/engine.test.ts",
+        "browser-tests/game-feedback.pw.ts",
+        "browser-tests/game-resume.pw.ts"
+      ],
+      "remaining": "Touch and paused reload"
+    },
+    {
+      "id": "J1",
+      "coverage": "partial",
+      "evidence": [],
+      "remaining": "Review comments and owner sign-off"
+    },
+    {
+      "id": "J2",
+      "coverage": "partial",
+      "evidence": [
+        "acceptance/backend.integration.mjs",
+        "scripts/production-smoke.mjs"
+      ],
+      "remaining": "Production p95, quotas and costs"
+    },
+    {
+      "id": "J3",
+      "coverage": "covered",
+      "evidence": [
+        "src/games/chess/engine.test.ts",
+        "src/stats/playTime.test.ts",
+        "src/cloud/profile.test.ts",
+        "server/test/invitations.test.js",
+        "server/test/hidden-rounds.test.js"
+      ],
+      "remaining": ""
+    },
+    {
+      "id": "J4",
+      "coverage": "partial",
+      "evidence": [
+        "browser-tests/accessibility.pw.ts"
+      ],
+      "remaining": "Review accessibility baseline"
+    },
+    {
+      "id": "J5",
+      "coverage": "partial",
+      "evidence": [
+        "scripts/verify-offline.mjs",
+        "scripts/test-release.mjs",
+        "server/test/app.test.js"
+      ],
+      "remaining": "Security audit and production checks"
+    },
+    {
+      "id": "J6",
+      "coverage": "manual",
+      "evidence": [
+        "scripts/production-smoke.mjs"
+      ],
+      "remaining": "Owner approval, release and verification"
+    }
+  ]
+}

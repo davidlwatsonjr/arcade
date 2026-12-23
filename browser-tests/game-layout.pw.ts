@@ -28,10 +28,27 @@ test('game screens fit phones and desktops and use styled controls', async ({ pa
       expect(titleBox.x+titleBox.width).toBeLessThanOrEqual(menuBox.x);
       expect(menuBox.x+menuBox.width).toBeCloseTo(toolbarBox.x+toolbarBox.width,0);
       expect(titleBox.y+titleBox.height/2).toBeCloseTo(menuBox.y+menuBox.height/2,0);
+      if(slug==='spades'){
+        const seatBounds=await game.locator('.sp-table').evaluate(table=>{
+          const frame=table.getBoundingClientRect();
+          return {left:frame.left,right:frame.right,seats:Array.from(table.children).map(seat=>{const b=seat.getBoundingClientRect();return {left:b.left,right:b.right};})};
+        });
+        expect.soft(seatBounds.left,'Spades table left at '+width).toBeGreaterThanOrEqual(0);
+        expect.soft(seatBounds.right,'Spades table right at '+width).toBeLessThanOrEqual(width+1);
+        for(const seat of seatBounds.seats){
+          expect.soft(seat.left,'Spades seat left at '+width).toBeGreaterThanOrEqual(seatBounds.left-1);
+          expect.soft(seat.right,'Spades seat right at '+width).toBeLessThanOrEqual(seatBounds.right+1);
+        }
+      }
       if(width===320)continue; // Narrow title layout; full game overflow baseline remains 360px and up.
       const issues = await game.evaluate(root => {
         const problems: string[] = [];
-        if (document.documentElement.scrollWidth > innerWidth) problems.push('page overflow');
+        if (document.documentElement.scrollWidth > innerWidth) {
+          const offenders=Array.from(root.querySelectorAll('*'))
+            .filter(el=>el.getClientRects().length&&el.getBoundingClientRect().right>innerWidth+1)
+            .slice(0,12).map(el=>({tag:el.tagName,classes:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right)}));
+          problems.push('page overflow '+document.documentElement.scrollWidth+'/'+innerWidth+' '+JSON.stringify(offenders));
+        }
         const sample = document.body.appendChild(document.createElement('button'));
         const defaults = getComputedStyle(sample);
         for (const button of root.querySelectorAll('button')) {

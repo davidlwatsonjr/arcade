@@ -32,3 +32,8 @@ For every new or changed game, use Hangman as the visual quality reference. Pres
 - Before pushing, compare against current main, preserve concurrent changes, run relevant tests and build, and keep commits atomic. Direct main pushes are appropriate only when authorized. Verify GitHub Actions and the actual deployed footer/manifest; distinguish local, CI, production and physical-device evidence. Report pending checks honestly.
 - Add coverage for changed behavior, test phone/tablet/desktop and keyboard access, maintain consistent icon/profile states and sticky navigation, and preserve offline-first and optional authentication. Ensure modal focus/scroll lock and prefer non-disruptive notices over automatic reloads.
 - Update the existing roadmap/handoff (repo and associated Drive project documents) for material changes, including acceptance gaps and the precise restart point.
+
+
+## Acceptance automation
+
+- Keep acceptance/requirements.json aligned with the owner checklist; link new/regression tests to relevant IDs without duplicating existing engine tests. Run node scripts/acceptance-report.mjs and retain CI artifacts. Coverage classification is not a pass or owner approval. Run the non-deploying acceptance workflow before release; never point emulator tests at production. Do not waive data integrity, privacy, account isolation or hidden-state blockers. See acceptance/README.md.
