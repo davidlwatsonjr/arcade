@@ -8,3 +8,6 @@ dist/
 /test-results/
 /firebase-debug.log
 /firestore-debug.log
+
+/visual-report/
+/visual-diff/

@@ -393,7 +393,8 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/accessibility.pw.ts",
-        "browser-tests/game-menu.pw.ts"
+        "browser-tests/game-menu.pw.ts",
+        "browser-tests/visual-evidence.pw.ts"
       ],
       "remaining": "Physical touch/keyboard"
     },
@@ -447,7 +448,8 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/viewport-play.pw.ts",
-        "browser-tests/game-layout.pw.ts"
+        "browser-tests/game-layout.pw.ts",
+        "browser-tests/visual-evidence.pw.ts"
       ],
       "remaining": "Native viewport"
     },
@@ -492,7 +494,8 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/invitations.pw.ts",
-        "browser-tests/primary-actions.pw.ts"
+        "browser-tests/primary-actions.pw.ts",
+        "browser-tests/visual-evidence.pw.ts"
       ],
       "remaining": "Physical picker"
     },
