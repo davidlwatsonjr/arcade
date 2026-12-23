@@ -73,3 +73,8 @@ jobs:
             --concurrency=40 --memory=512Mi \
             --update-secrets="ARCADE_INVITE_KEY=arcade-invitation-key:1" \
             --update-env-vars="PILOT_ENABLED=true,FIREBASE_PROJECT_ID=davidlwatsonjr-arcade,CORS_ORIGINS=https://arcade.davidlwatsonjr.com"
+      - name: Verify deployed API
+        run: |
+          SERVICE_URL=$(gcloud run services describe arcade-api --project=davidlwatsonjr-arcade --region=us-east1 --format='value(status.url)')
+          test -n "$SERVICE_URL"
+          bash server/scripts/smoke-test.sh "$SERVICE_URL"

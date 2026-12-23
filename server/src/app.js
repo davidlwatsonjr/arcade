@@ -46,7 +46,7 @@ export function createApp({verifyToken, store, pilot, allowedOrigins=['https://a
       if (!allowed) throw new HttpError(403,'origin_not_allowed','Origin is not allowed');
       if (req.method==='OPTIONS') { res.writeHead(204);res.end();return; }
       const url=new URL(req.url||'/', 'http://localhost');
-      if (url.pathname==='/healthz' && req.method==='GET') return send(res,200,{status:'ok',service:'arcade-api'});
+      if (['/healthz','/v1/health'].includes(url.pathname) && req.method==='GET') return send(res,200,{status:'ok',service:'arcade-api'});
       const path=url.pathname;
       if (!(path==='/v1/saves' || /^\/v1\/saves\/[^/]+$/.test(path)))
         throw new HttpError(404,'not_found','Endpoint not found');
