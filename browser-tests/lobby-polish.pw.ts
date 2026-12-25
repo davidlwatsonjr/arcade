@@ -25,11 +25,16 @@ test('empty personal sections are hidden and populated disclosures persist acros
    await expect(button).toBeFocused();
  }
  await page.getByRole('button',{name:/List$/}).click();
- await page.getByRole('button',{name:'Category',exact:true}).click();
+ await page.getByRole('button',{name:/Sort All Games by:/}).click();
+ await page.getByRole('option',{name:'Category',exact:true}).click();
  await page.reload();
  for(const name of sections)await expect(library.getByRole('button',{name,exact:true})).toHaveAttribute('aria-expanded','false');
  await expect(page.getByRole('button',{name:/List$/})).toHaveAttribute('aria-pressed','true');
- await expect(page.getByRole('button',{name:'Category',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:/Sort All Games by: Category/})).toBeVisible();
+ await expect(page.getByRole('button',{name:/Order: A–Z/})).toBeVisible();
+ await page.getByRole('button',{name:/Sort All Games by:/}).click();
+ await expect(page.getByRole('option',{name:'Category',exact:true})).toHaveAttribute('aria-selected','true');
+ await page.keyboard.press('Escape');
  await catalog.getByRole('button',{name:'Unpin Chess',exact:true}).click();
  await expect(library.getByRole('region',{name:'Pinned',exact:true})).toHaveCount(0);
  await catalog.getByRole('button',{name:'Pin Chess',exact:true}).click();
