@@ -9,6 +9,7 @@ import {createMatchStore} from '../server/src/pilot/firestore.mjs';
 import {matchHandler} from '../server/src/pilot/server.mjs';
 import {invitationCrypto} from '../server/src/pilot/invitations.mjs';
 import {captures} from '../server/src/pilot/reversi.mjs';
+import {spiderHistory} from '../src/cloud/fixtures/spider-history.ts';
 const require=createRequire(new URL('../server/package.json',import.meta.url));
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getAuth}=require('firebase-admin/auth');
@@ -62,6 +63,16 @@ test('A1/A5/A6/A7: authenticated saves use real optimistic transactions and isol
  assert.equal((await call(path,alice)).value.json,'["resolved"]');
  await call(path,alice,{method:'DELETE',body:{baseRevision:3}});
  await call(path,alice,{status:404});
+});
+test('A1/A5/A7: full Spider history fits Firestore and remains account-scoped',async()=>{
+ const path='/v1/saves/game-spider-solitaire';
+ const value={schemaVersion:1,storageKey:'arcade:spider:v1',json:JSON.stringify(spiderHistory())};
+ assert.equal(JSON.parse(value.json).undo.length,150);
+ await call(path,alice,{method:'PUT',body:{value,baseRevision:0}});
+ assert.deepEqual((await call(path,alice)).value,value);
+ await call(path,bob,{status:404});
+ await call(path,alice,{method:'PUT',body:{value,baseRevision:0},status:409});
+ assert.deepEqual((await call(path,alice)).value,value);
 });
 for(const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors']){
  test('D1-D5/E2/G15: '+game+' authenticated lifecycle, privacy, watch and rematch',async()=>{

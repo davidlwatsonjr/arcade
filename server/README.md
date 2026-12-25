@@ -11,6 +11,10 @@ npm --prefix server run check
 
 Tests use local fixtures. To run the real server, set FIREBASE_PROJECT_ID to the intended Firebase project and provide Application Default Credentials. For a database-independent local multiplayer API, run `node server/src/pilot/local.mjs` with Node.js 22.
 
+## Cloud save size
+
+Schema-v1 saves are JSON strings in a small envelope. The shared 900 KiB envelope limit in `src/save-limits.mjs` preserves full Spider/FreeCell/puzzle undo history while leaving headroom below Firestore's 1 MiB document and field limits. Arbitrary legacy values retain the 64 KiB limit. Authentication, optimistic revisions, account scoping and the on-disk format are unchanged. No existing save is migrated or truncated. Older clients cannot sync saves beyond their original 64 KiB client cap; update all active devices before continuing cross-device play.
+
 ## Deploy the dedicated API
 
 The [API workflow](../.github/workflows/deploy-api.yml) checks server changes and deploys the server directory to Cloud Run in us-east1 in the davidlwatsonjr-arcade project. Configure these variables as GitHub Actions repository variables in the Arcade repository.
