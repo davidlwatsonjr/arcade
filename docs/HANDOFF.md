@@ -330,3 +330,7 @@ CI run [50865466287](https://github.com/davidlwatsonjr/arcade/actions/runs/50865
 ## December 23 — Shared visual regression pilot
 
 Reuse the existing Playwright and axe acceptance infrastructure for deterministic settings/picker captures and shared chevron geometry. Candidate and PR-base screenshots at fixed phone, tablet and desktop widths, plus pixel delta artifacts, support visual review; the geometric and accessibility regressions remain hard checks. No new runtime dependencies, app code or version changes. See acceptance/README.md. Physical-device verification and the existing acceptance gates remain open; CI must confirm the pilot.
+
+## December 25 — Privacy policy (0.20.2)
+
+Public [Privacy Policy](https://arcade.davidlwatsonjr.com/privacy/) follows the Arcade wordmark, purple palette, typography and rounded panels. Linked from the global footer and account dialog; discoverable in sitemap and cached for offline navigation. Describes guest and signed-in data, multiplayer invitations, push and request-based data access/deletion. No API or save-schema changes. Verify acceptance workflow, Pages deployment and exact production URL; owner registers URL in Google Cloud Branding. In-app account export/deletion and multiplayer retention remain open.
