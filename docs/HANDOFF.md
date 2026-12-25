@@ -334,3 +334,7 @@ Reuse the existing Playwright and axe acceptance infrastructure for deterministi
 ## December 25 — Privacy policy (0.20.2)
 
 Public [Privacy Policy](https://arcade.davidlwatsonjr.com/privacy/) follows the Arcade wordmark, purple palette, typography and rounded panels. Linked from the global footer and account dialog; discoverable in sitemap and cached for offline navigation. Describes guest and signed-in data, multiplayer invitations, push and request-based data access/deletion. No API or save-schema changes. Verify acceptance workflow, Pages deployment and exact production URL; owner registers URL in Google Cloud Branding. In-app account export/deletion and multiplayer retention remain open.
+
+## December 25 — Standardized social preview (0.20.3)
+
+Open Graph previews on the lobby and all game pages now use `/og-image.png`, rendered from the existing canonical screensaver/favicon SVG at build time. The square 512×512 PNG preserves social-crawler compatibility; metadata includes dimensions, format and alt text. Build verification checks the exact rendered bytes against the SVG and metadata on every generated game route. Launcher/install icons and the monochrome notification badge remain unchanged. Verify acceptance, Pages deployment and the live image/metadata.

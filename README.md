@@ -4,6 +4,10 @@ Mobile-first arcade built with React, TypeScript, and Vite. Play solo or invite 
 
 See the [product roadmap](docs/ROADMAP.md) for priorities and the [project handoff](docs/HANDOFF.md) for current status, verification, and deployment details.
 
+## Branding
+
+The canonical screensaver and favicon artwork is `public/icon.svg`. The build rasterizes it to a 512×512 `/og-image.png` for Open Graph previews on the lobby and game routes. The launcher icons and notification badge are independent assets.
+
 ## Privacy
 
 Read the public [Privacy Policy](https://arcade.davidlwatsonjr.com/privacy/) from the footer or sign-in/profile dialog. It covers optional account sync, guest multiplayer, invitations, notifications and request-based data access/deletion. The policy is available offline after the app precache installs. Account export/deletion UI and multiplayer retention policy remain open.
