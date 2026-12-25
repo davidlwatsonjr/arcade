@@ -346,7 +346,11 @@ function App() {
         </main>
       )}
       {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}
-      <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE <ReleaseVersion /> <span>·</span> <a href="/privacy/">Privacy Policy</a></footer>
+      <footer className="app-footer portfolio-footer">
+        <span className="footer-identity">Arcade · <ReleaseVersion /></span>
+        <a href="/privacy/">Privacy Policy</a>
+        <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a>
+      </footer>
       <UpdateNotice />
     </div></SaveAccount.Provider>
   );
