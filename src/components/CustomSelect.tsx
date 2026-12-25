@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import './custom-select.css';
 import {DisclosureChevron} from './DisclosureChevron';
@@ -31,13 +31,12 @@ export function CustomSelect(props:Props) {
     document.addEventListener('mousedown',outside);
     return()=>document.removeEventListener('mousedown',outside);
   },[]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(open){
       const index=multiple&&allSelected ? 0 : choices.findIndex(o=>selected.includes(o.value));
       const next=Math.max(0,index);
       setFocused(next);
-      const frame=requestAnimationFrame(()=>entries.current[next]?.focus());
-      return()=>cancelAnimationFrame(frame);
+      entries.current[next]?.focus();
     }
   // Only opening should focus a new option; changing a checkbox-like option retains focus.
   },[open]);

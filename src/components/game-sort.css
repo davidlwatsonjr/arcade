@@ -1,0 +1,13 @@
+.game-sort-controls{
+  display:flex;align-items:center;gap:8px;min-width:0;
+  --dropdown-bg:#28243c;--dropdown-fg:#f4edff;--dropdown-muted:#c6b8dc;
+  --dropdown-border:#8c79a5;--dropdown-focus:#e7d4ff;--dropdown-menu:#241f36;
+  --dropdown-hover:#39304c;--dropdown-selected:#48366b;
+}
+.game-sort-controls>.custom-select{flex:1 1 0}
+.game-sort-controls>.game-sort-direction{flex:.85 1 0}
+.game-sort-direction .custom-select__menu{left:auto;right:0}
+.game-sort-controls .custom-select__trigger:disabled{opacity:.55;cursor:not-allowed}
+
+.settings-layer .game-sort-controls .custom-select__menu{width:max(100%,170px)}
+.game-sort-controls .custom-select__option{min-height:44px}

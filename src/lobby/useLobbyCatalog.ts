@@ -4,9 +4,11 @@ import {pinsKey,lastMultiplayerGameKey} from '../cloud/profile';
 import {useProfileState} from '../hooks/useProfileState';
 import {useLobbySections} from './useLobbySections';
 import {multiplayerGames} from '../multiplayer/games';
-import {organize, togglePin, type Game, type Layout, type Order} from './organize';
+import {organize, togglePin, type Game, type Layout} from './organize';
 import {inProgressSlugs} from './progress';
-import {readPlayCounts, statsKey} from './playStats';
+import {statsKey} from './playStats';
+import {playTimeKey} from '../stats/playTime';
+import {readLobbySort, writeLobbySort, type GameSort} from '../stats/gameSort';
 import {matchesGame} from './tags';
 
 function subscribeProgress(refresh: () => void) {
@@ -20,18 +22,19 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
   const [layout, setLayout] = useProfileState<Layout>('arcade:lobby:layout', 'grid', account);
-  const [order, setOrder] = useProfileState<Order>('arcade:lobby:order', 'alphabetical', account);
+  const [savedSort, setSavedSort] = useProfileState('arcade:lobby:order', 'alphabetical', account);
+  const sort = readLobbySort(savedSort);
   const [sectionOpen, setSectionOpen] = useLobbySections(account);
   const [lastMultiplayerGame, setLastMultiplayerGame] = useProfileState(lastMultiplayerGameKey, 'tic-tac-toe', account);
-  const [savedCounts] = useProfileState(statsKey, {}, account);
+  const [launches] = useProfileState<Record<string,number>>(statsKey, {}, account);
+  const [time] = useProfileState<Record<string,number>>(playTimeKey, {}, account);
   const [pins, setPins] = useProfileState<string[]>(pinsKey, [], account);
   const readProgress = useCallback(() => visible ? inProgressSlugs({
     getItem: key => localStorage.getItem(gameStorageKey(account, key)),
   }, games.map(game => game.slug)).join(' ') : '', [account, games, visible]);
   // A stable scalar snapshot avoids re-rendering on clock-only save changes.
   const progress = useSyncExternalStore(subscribeProgress, readProgress).split(' ');
-  const counts = readPlayCounts({getItem: () => JSON.stringify(savedCounts)});
-  const groups = organize(games, pins, order, progress, counts).map(group => group.title !== 'All Games' ? group : {
+  const groups = organize(games, pins, sort, progress, {launches, time}).map(group => group.title !== 'All Games' ? group : {
     ...group,
     games: group.games.filter(game => {
       const multiplayer = multiplayerGames.has(game.slug);
@@ -41,6 +44,6 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
   });
   const filters = ['All', ...Array.from(new Set(games.map(game => game.category))).sort(), 'Multiplayer'];
   return {games, groups, pins, pin: (slug: string) => setPins(old => togglePin(old, slug)),
-    filter, setFilter, filters, query, setQuery, layout, setLayout, order, setOrder, sectionOpen, setSectionOpen, lastMultiplayerGame, setLastMultiplayerGame};
+    filter, setFilter, filters, query, setQuery, layout, setLayout, sort, setSort: (next:GameSort) => setSavedSort(writeLobbySort(next)), sectionOpen, setSectionOpen, lastMultiplayerGame, setLastMultiplayerGame};
 }
 export type LobbyCatalog = ReturnType<typeof useLobbyCatalog>;

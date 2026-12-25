@@ -273,7 +273,7 @@ test('unified progress preserves independent solo and multiplayer cards, pins, o
  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
  await expect(nav.getByRole('button',{name:'My matches',exact:true})).toBeDisabled();
  await nav.getByRole('button',{name:'In Progress',exact:true}).click();
- expect((await nav.getByRole('button',{name:'In Progress',exact:true}).boundingBox())!.y).toBeLessThan((await nav.getByRole('button',{name:'Pinned Games',exact:true}).boundingBox())!.y);
+ expect((await nav.getByRole('button',{name:'In Progress',exact:true}).boundingBox())!.y).toBeLessThan((await nav.getByRole('button',{name:'Pinned',exact:true}).boundingBox())!.y);
  expect(await nav.locator('#nav-progress .nav-game-list a').evaluateAll(links=>links.map(a=>a.textContent))).toEqual(expect.arrayContaining([expect.stringContaining('First rival'),expect.stringContaining('Invitation pending'),expect.stringContaining('Second rival')]));
  const labels=await nav.locator('#nav-progress .nav-game-list a').allTextContents();
  expect(labels[0]).toContain('First rival');expect(labels[1]).toContain('Invitation pending');expect(labels[2]).toContain('Second rival');

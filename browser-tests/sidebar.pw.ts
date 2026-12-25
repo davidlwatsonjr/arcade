@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const sections=['Pinned Games','In Progress','All Games'];
+const sections=['Pinned','In Progress','All Games'];
 const match=(id:string,overrides={})=>({id,game:'tic-tac-toe',board:Array(9).fill(0),
   names:['Host','Rival'],width:3,turn:1,seat:1,revision:1,outcome:null,updated:1797090000000,...overrides});
 
@@ -63,7 +63,7 @@ test('pinned and in-progress links update from storage, resume the game, and wor
   const nav=page.getByRole('navigation',{name:'Arcade navigation'});
   await expect(page.getByRole('button',{name:'Sign In',exact:true})).toBeVisible();
   await trigger.click();
-  await nav.getByRole('button',{name:'Pinned Games',exact:true}).click();
+  await nav.getByRole('button',{name:'Pinned',exact:true}).click();
   await expect(nav.getByText('No pinned games yet.')).toBeVisible();
   await nav.getByRole('button',{name:'In Progress',exact:true}).click();
   await expect(nav.getByText('No games in progress.')).toBeVisible();
@@ -71,7 +71,7 @@ test('pinned and in-progress links update from storage, resume the game, and wor
   const card=page.locator('#all-games').getByRole('button',{name:'Pin Tic-Tac-Toe',exact:true});
   await card.click();
   await trigger.click();
-  await nav.getByRole('button',{name:'Pinned Games',exact:true}).click();
+  await nav.getByRole('button',{name:'Pinned',exact:true}).click();
   await nav.locator('#nav-pinned').getByRole('link',{name:'Tic-Tac-Toe',exact:true}).click();
   await expect(page).toHaveURL(/\/games\/tic-tac-toe\/$/);
   await page.locator('.cell').nth(4).click();
@@ -85,7 +85,7 @@ test('pinned and in-progress links update from storage, resume the game, and wor
   expect(await page.locator('.cell').allTextContents()).toEqual(board);
   // Cross-tab storage events update the visible drawer without reopening it.
   await trigger.click();
-  await nav.getByRole('button',{name:'Pinned Games',exact:true}).click();
+  await nav.getByRole('button',{name:'Pinned',exact:true}).click();
   const other=await context.newPage();
   await other.goto('/');
   await other.evaluate(()=>localStorage.setItem('arcade:lobby:pins',JSON.stringify(['memory'])));
@@ -175,7 +175,7 @@ test('signed-in drawer uses account pins and progress, not guest data',async({pa
   await expect(page.getByRole('banner').getByRole('button',{name:'Profile',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Open navigation'}).click();
   const nav=page.getByRole('navigation',{name:'Arcade navigation'});
-  await nav.getByRole('button',{name:'Pinned Games',exact:true}).click();
+  await nav.getByRole('button',{name:'Pinned',exact:true}).click();
   await expect(nav.locator('#nav-pinned').getByRole('link',{name:'Hangman',exact:true})).toBeVisible();
   await expect(nav.locator('#nav-pinned').getByRole('link',{name:'Memory',exact:true})).toHaveCount(0);
   await nav.getByRole('button',{name:'In Progress',exact:true}).click();

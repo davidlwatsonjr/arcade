@@ -77,7 +77,7 @@ export function InvitationActions({match,user,online,busy=false,inline=false}:{m
         {typeof navigator.share==='function'&&<button type="button" className="access-settings" disabled={disabled} onClick={()=>void share()}><ShareIcon/>Share link</button>}
       </div>
       <p className="invitation-note">{replacement?'Private, single-use link · expires 48 hours after issue':'Private link · expires 48 hours after creation'}</p>
-    </>:expired?<p className="invitation-note">{replacement?'This re-invitation expired. Open the match menu to create a new link.':'This invitation expired after 48 hours.'}</p>:remote?
+    </>:expired?<p className="invitation-note">{replacement?'This re-invitation expired. Open the game menu to create a new link.':'This invitation expired after 48 hours.'}</p>:remote?
       <div className="invitation-recovery">
         <p role="status" className="invitation-note">{!online?'Reconnect to retrieve your invitation.':current?.error??'Retrieving invitation…'}</p>
         {current?.error&&online&&<div className="invitation-buttons">

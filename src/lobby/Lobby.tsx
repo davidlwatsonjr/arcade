@@ -1,4 +1,5 @@
 import {useEffect,type ReactNode} from 'react';
+import {GameSortControls} from '../components/GameSortControls';
 import {LobbySection} from './LobbySection';
 import './style.css';
 import {GameTile} from './GameTile';
@@ -8,10 +9,10 @@ import {needsMove} from '../multiplayer/matchPresentation';
 import type {LobbyCatalog} from './useLobbyCatalog';
 
 export function Lobby({catalog,checkingSession,matches=[],online,onShare,playFriend}:{catalog:LobbyCatalog;checkingSession:boolean;matches?:readonly Match[];online:boolean;onShare:(match:Match,trigger:HTMLElement)=>void;playFriend?:ReactNode}){
- const {games, groups, pins, pin, filter, setFilter, filters, query, setQuery, layout, setLayout, order, setOrder, sectionOpen, setSectionOpen} = catalog;
+ const {games, groups, pins, pin, filter, setFilter, filters, query, setQuery, layout, setLayout, sort, setSort, sectionOpen, setSectionOpen} = catalog;
  useEffect(()=>{if(location.hash)requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'}))},[]);
  return <section className="lobby" aria-label="Game library">
- <div className="lobby-toolbar"><fieldset disabled={checkingSession}><legend>View</legend><button type="button" aria-pressed={layout==='grid'} onClick={()=>setLayout('grid')}>▦ Grid</button><button type="button" aria-pressed={layout==='list'} onClick={()=>setLayout('list')}>☰ List</button></fieldset><fieldset disabled={checkingSession}><legend>Arrange All Games by</legend><button type="button" aria-pressed={order==='alphabetical'} onClick={()=>setOrder('alphabetical')}>A–Z</button><button type="button" aria-pressed={order==='category'} onClick={()=>setOrder('category')}>Category</button><button type="button" aria-pressed={order==='most-played'} onClick={()=>setOrder('most-played')}>Most Played</button></fieldset></div>
+ <div className="lobby-toolbar"><div className="lobby-view" role="group" aria-label="View"><span>View</span><button type="button" disabled={checkingSession} aria-pressed={layout==='grid'} onClick={()=>setLayout('grid')}>▦ Grid</button><button type="button" disabled={checkingSession} aria-pressed={layout==='list'} onClick={()=>setLayout('list')}>☰ List</button></div><GameSortControls sort={sort} onChange={setSort} disabled={checkingSession}/></div>
  {groups.map(group => {
    const isCatalog = group.title === 'All Games';
    const isProgress=group.title==='In Progress';
