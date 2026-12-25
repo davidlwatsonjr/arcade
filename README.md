@@ -97,6 +97,8 @@ After each deployment, open the app online once and wait for its new service wor
 
 Every game has a real static route at `/games/<slug>/` with an individual title, canonical URL, description, crawlable rules and related links. `src/game-catalog.json` is the shared catalog. The build generates the HTML pages, sitemap.xml and robots.txt before the offline precache. Direct URLs and reloads work on GitHub Pages and offline after installation. Submit https://arcade.davidlwatsonjr.com/sitemap.xml to Google Search Console and Bing Webmaster Tools.
 
+Unknown paths use the branded static `public/404.html` with an HTTP 404 status, a home link and no search indexing. Release tests exercise nested missing URLs without JavaScript and check keyboard access and accessibility.
+
 Card games support always-enabled pointer-based drag and drop as well as tap/click and keyboard controls. Drag legal cards to the target areas shown in each game; the rules engine still validates each move.
 
 
