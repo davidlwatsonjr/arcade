@@ -143,7 +143,9 @@
       "evidence": [
         "src/stats/playTime.test.ts",
         "src/cloud/profile.test.ts",
-        "src/lobby/playStats.test.ts"
+        "src/lobby/playStats.test.ts",
+        "src/stats/gameSort.test.ts",
+        "browser-tests/accessibility.pw.ts"
       ],
       "remaining": "Cross-device result deduplication"
     },
@@ -391,7 +393,9 @@
       "evidence": [
         "browser-tests/sidebar.pw.ts",
         "browser-tests/accessibility.pw.ts",
-        "browser-tests/search.pw.ts"
+        "browser-tests/search.pw.ts",
+        "src/lobby/organize.test.ts",
+        "src/stats/gameSort.test.ts"
       ],
       "remaining": ""
     },

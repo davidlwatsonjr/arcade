@@ -67,20 +67,116 @@ test('game-specific preferences live only in the current game menu',async({page}
  await expect(page.locator('#game-options summary').filter({hasText:'Computer pacing:'})).toHaveCount(0);
 });
 
-test('Most Played sorts by launch counts and keeps pinned games in All Games',async({page})=>{
+test('All Games sorts by Launches and Time Played in both directions and remembers the preference',async({page})=>{
+ await page.addInitScript(()=>{
+   if(!localStorage.getItem('arcade:lobby:order')){
+     localStorage.setItem('arcade:lobby:order',JSON.stringify('most-played'));
+     localStorage.setItem('arcade:lobby:play-counts:v1',JSON.stringify({uno:8,chess:2}));
+     localStorage.setItem('arcade:play-time:v1',JSON.stringify({chess:180,uno:20}));
+   }
+ });
  await page.goto('/');
- await page.evaluate(()=>localStorage.setItem('arcade:lobby:play-counts:v1',JSON.stringify({uno:8,chess:2})));
- await page.reload();
- await page.getByRole('button',{name:'Most Played'}).click();
- const names=await page.getByRole('region',{name:'All Games'}).locator('.game-card h3').allTextContents();
- expect(names.slice(0,2)).toEqual(['Uno','Chess']);
- await page.getByRole('region',{name:'All Games'}).getByRole('button',{name:'Pin Uno'}).click();
+ const all=page.getByRole('region',{name:'All Games'});
+ const names=()=>all.locator('.game-card h3').allTextContents();
+ const sort=page.getByRole('group',{name:'Sort All Games'});
+ const select=async(label:RegExp,option:string)=>{
+   await sort.getByRole('button',{name:label}).click();
+   await sort.getByRole('option',{name:option,exact:true}).click();
+ };
+ await expect(sort.getByRole('button',{name:/Sort All Games by: Launches/})).toBeEnabled();
+ expect((await names()).slice(0,2)).toEqual(['Uno','Chess']);
+ await select(/Order:/,'Low to high');
+ expect((await names()).slice(-2)).toEqual(['Chess','Uno']);
+ await select(/Sort All Games by:/,'Time Played');
+ expect((await names()).slice(0,2)).toEqual(['Chess','Uno']);
+ await select(/Order:/,'Low to high');
+ expect((await names()).slice(-2)).toEqual(['Uno','Chess']);
+ await all.getByRole('button',{name:'Pin Uno'}).click();
  await expect(page.getByRole('region',{name:'Pinned'}).getByRole('link',{name:'Play Uno'})).toBeVisible();
- await expect(page.getByRole('region',{name:'All Games'}).getByRole('link',{name:'Play Uno'})).toBeVisible();
- await page.getByRole('region',{name:'All Games'}).getByRole('link',{name:'Play Uno'}).click();
+ await expect(all.getByRole('link',{name:'Play Uno'})).toBeVisible();
+ await page.reload();
+ await expect(sort.getByRole('button',{name:/Sort All Games by: Time Played/})).toBeVisible();
+ await expect(sort.getByRole('button',{name:/Order: Low to high/})).toBeVisible();
+ expect((await names()).slice(-2)).toEqual(['Uno','Chess']);
+ await page.getByRole('button',{name:'Open navigation'}).click();
+ const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+ await nav.getByRole('button',{name:'All Games',exact:true}).click();
+ const links=await nav.locator('#nav-all-games .nav-game-list a').evaluateAll(els=>els.map(el=>el.getAttribute('href')));
+ expect(links.slice(-2)).toEqual(['/games/uno/','/games/chess/']);
+ await page.keyboard.press('Escape');
+ await all.getByRole('link',{name:'Play Uno'}).click();
  await expect(page).toHaveURL(/\/games\/uno\/$/);
  await page.getByRole('link',{name:'Arcade — return to game library'}).click();
- await expect(page.getByRole('button',{name:'Most Played'})).toHaveAttribute('aria-pressed','true');
+ await expect(sort.getByRole('button',{name:/Order: Low to high/})).toBeVisible();
+});
+test('Statistics uses the same metric labels and sorting in both directions',async({page})=>{
+ await page.addInitScript(()=>{
+   localStorage.setItem('arcade:lobby:play-counts:v1',JSON.stringify({uno:8,chess:2}));
+   localStorage.setItem('arcade:play-time:v1',JSON.stringify({chess:180,uno:20}));
+ });
+ await page.setViewportSize({width:360,height:640});
+ await page.goto('/');
+ await page.getByRole('button',{name:'Open navigation'}).click();
+ await page.getByRole('button',{name:'Statistics'}).click();
+ const dialog=page.getByRole('dialog',{name:'Statistics'});
+ const sort=dialog.getByRole('group',{name:'Sort statistics'});
+ const names=()=>dialog.getByRole('table').getByRole('link').evaluateAll(els=>els.map(el=>el.getAttribute('href')));
+ await expect(dialog.getByRole('columnheader',{name:'Time Played'})).toHaveAttribute('aria-sort','descending');
+ await expect(dialog.getByRole('columnheader',{name:'Launches'})).toBeVisible();
+ expect((await names()).slice(0,2)).toEqual(['/games/chess/','/games/uno/']);
+ await sort.getByRole('button',{name:/Sort by:/}).click();
+ await sort.getByRole('option',{name:'Launches'}).click();
+ await expect(dialog.getByRole('columnheader',{name:'Launches'})).toHaveAttribute('aria-sort','descending');
+ expect((await names()).slice(0,2)).toEqual(['/games/uno/','/games/chess/']);
+ await sort.getByRole('button',{name:/Order:/}).click();
+ await sort.getByRole('option',{name:'Low to high'}).click();
+ expect((await names()).slice(-2)).toEqual(['/games/chess/','/games/uno/']);
+ await sort.getByRole('button',{name:/Sort by:/}).click();
+ await sort.getByRole('option',{name:'Time Played'}).click();
+ await sort.getByRole('button',{name:/Order:/}).click();
+ await sort.getByRole('option',{name:'Low to high'}).click();
+ expect((await names()).slice(-2)).toEqual(['/games/uno/','/games/chess/']);
+});
+test('sort controls fit phones, tablets and desktops and support keyboard selection',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'Sign In',exact:true}).waitFor();
+ const group=page.getByRole('group',{name:'Sort All Games'});
+ const criterion=group.getByRole('button',{name:/Sort All Games by:/});
+ const direction=group.getByRole('button',{name:/Order:/});
+ for(const [width,height] of [[320,640],[360,640],[390,844],[768,1024],[1024,768],[1366,768]]){
+   await page.setViewportSize({width,height});
+   for(const trigger of [criterion,direction]){
+     await expect(trigger).toBeEnabled();
+     const rect=await trigger.boundingBox();
+     expect(rect!.height).toBeGreaterThanOrEqual(44);
+     expect(rect!.x).toBeGreaterThanOrEqual(0);
+     expect(rect!.x+rect!.width).toBeLessThanOrEqual(width);
+     await trigger.click();
+     const menu=await group.getByRole('listbox').boundingBox();
+     expect(menu!.x).toBeGreaterThanOrEqual(0);
+     expect(menu!.x+menu!.width).toBeLessThanOrEqual(width);
+     await page.keyboard.press('Escape');
+     await expect(trigger).toBeFocused();
+   }
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ }
+ await criterion.focus();
+ await page.keyboard.press('Enter');
+ await expect(group.getByRole('option',{name:'Name'})).toBeFocused();
+ await page.keyboard.press('End');
+ await expect(group.getByRole('option',{name:'Time Played'})).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(criterion).toContainText('Time Played');
+ await expect(criterion).toBeFocused();
+ await direction.focus();
+ await page.keyboard.press('Enter');
+ await expect(group.getByRole('option',{name:'High to low'})).toBeFocused();
+ await page.keyboard.press('Home');
+ await expect(group.getByRole('option',{name:'Low to high'})).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(direction).toContainText('Low to high');
+ const audit=await new AxeBuilder({page}).include('.game-sort-controls').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+ expect(audit.violations.map(v=>v.id)).toEqual([]);
 });
 test('Settings overlay stays within viewport, scrolls internally, and switches tabs',async({page})=>{
  await page.setViewportSize({width:375,height:550});await page.goto('/games/tic-tac-toe/');

@@ -57,3 +57,12 @@ it('syncs independent lobby disclosure preferences and the last selected multipl
  const remote=profile({...base,[lobbySectionsKey]:{pinned:true,'in-progress':false},[lastMultiplayerGameKey]:'hangman'});
  expect(mergeProfile(local,remote,base,false).settings).toEqual({[lobbySectionsKey]:{pinned:false,'in-progress':false},[lastMultiplayerGameKey]:'hangman'});
 });
+
+it('syncs the complete lobby sort preference atomically across devices',()=>{
+ const key='arcade:lobby:order';
+ const profile=(value:string)=>readProfile(JSON.stringify({settings:{[key]:value},devices:{},best:0}));
+ const baseline=profile('most-played');
+ const changed=profile('time:asc');
+ expect(mergeProfile(baseline,changed,baseline.settings,false).settings[key]).toBe('time:asc');
+ expect(mergeProfile(changed,baseline,baseline.settings,false).settings[key]).toBe('time:asc');
+});

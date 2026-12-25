@@ -316,7 +316,7 @@ function App() {
                 <AccountPanel user={user ?? null} online={online} />
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
-            <button type="button" onClick={()=>setPanel('statistics')}>View play statistics</button>
+            <button type="button" onClick={()=>setPanel('statistics')}>View statistics</button>
             <a className="account-privacy-link" href="/privacy/">Privacy Policy</a>
             <div ref={setSavePanel} />
           </div>

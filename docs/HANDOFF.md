@@ -339,9 +339,26 @@ Public [Privacy Policy](https://arcade.davidlwatsonjr.com/privacy/) follows the 
 
 Open Graph previews on the lobby and all game pages now use `/og-image.png`, rendered from the existing canonical screensaver/favicon SVG at build time. The square 512×512 PNG preserves social-crawler compatibility; metadata includes dimensions, format and alt text. Build verification checks the exact rendered bytes against the SVG and metadata on every generated game route. Launcher/install icons and the monochrome notification badge remain unchanged. Verify acceptance, Pages deployment and the live image/metadata.
 
-
 ## December 25 — Large solo saves and PWA metadata
 
 Spider retains 150 full-board undo snapshots. A deterministic legal 13-move game already exceeds the old 64 KiB serialized-envelope cap; 150 moves produce 814,489 bytes. The browser rejects the PUT before issuing any HTTP request, so successful GETs can coexist with the retry warning and no console error. The API independently enforced the same cap. Share a 900 KiB bound for existing schema-v1 string envelopes, retaining the original bound on arbitrary legacy objects. Preserve exact board, full history, account scoping and optimistic conflict handling; no data migration or reset. Add standard mobile-web-app-capable metadata alongside the legacy Apple fallback. Old browser versions must update to sync large saves. Large snapshots also increase polling bandwidth; track potential lossless storage/transport optimization separately instead of risking the established save contract.
 
 Regression coverage: long Spider board round-trip, existing local-only progress upload and second-device restore/undo, other history-heavy engines, oversized rejection, revision conflict and real Firestore emulator round-trip. Owner should update and resume the affected game (without clearing data) and confirm Synced and cross-device recovery. CI and deployment evidence are separate gates.
+
+## December 25 — Canonical terminology and bidirectional catalog sorting (0.21.0 candidate)
+
+The cross-cutting terminology audit covered the lobby, drawer, Profile, Statistics, game menu and multiplayer invitation copy, plus current README and roadmap language. [GLOSSARY.md](../GLOSSARY.md) is the authoritative product vocabulary, linked from AGENTS.md; historical release notes and existing storage identifiers remain unchanged.
+
+| Previous wording | Canonical term | Meaning |
+|---|---|---|
+| Most Played; Launches; Game Launches; play counts | Launches | Game openings, not refreshes or completed rounds. |
+| Active Play Time; Play time; Time | Time Played | Recorded active play duration, excluding idle and non-playing states. |
+| Pinned Games; favorites (in preference docs) | Pinned | Game-level pins shared by lobby and drawer. |
+| View play statistics | View statistics (feature: Statistics) | Opens the Statistics modal. |
+| Match menu | Game menu | The shared three-dot game actions menu. |
+
+All Games supports Name, Category, Launches and Time Played in either direction. Numeric metrics default high-to-low; Name and Category default A–Z; ties stay alphabetical. Grid/List, search/filter, pins and In Progress ordering are preserved. The drawer shares the catalog projection. Statistics has matching metric names, independent bidirectional sorting, accessible column sort state and bars for the selected metric. No API, save schema, counter semantics or historic backfill changes. Existing synced sort preferences remain compatible; criterion and direction are stored atomically using the same preference. The shared select now assigns focus synchronously on opening to avoid a keyboard timing race.
+
+Local evidence: 260 unit tests; production-configured build, offline/32-route verification, release/update and five focused browser tests passed on the final sorting UI (both metrics/directions, legacy preference and reload, drawer ordering, keyboard, scoped axe and 320–1366px geometry). Phone, tablet and desktop screenshots reviewed; no clipping in changed controls. Existing game accessibility findings remain; acceptance CI, deployed version and physical-device/real-account verification are not claimed. Owner acceptance: exercise both metrics and directions, grid/list, search/filter and reload on phone and desktop; confirm the preference follows a second signed-in device and progress/pinned sections are unchanged.
+
+The initial [acceptance run](https://github.com/davidlwatsonjr/arcade/actions/runs/51741359154) passed all four jobs. Reconciled with the 0.20.4 large-save fix from PR #14; retained both handoff entries and the 0.21.0 minor version. Fresh acceptance is required on the combined head before merge.
