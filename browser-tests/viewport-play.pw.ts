@@ -2,6 +2,7 @@ import {expect,test,type Page} from '@playwright/test';
 import {start as startUno} from '../src/games/uno/engine';
 import {startHand,placeBid} from '../src/games/spades/engine';
 import {start as startGin,draw as ginDraw,deadwood} from '../src/games/gin-rummy/engine';
+import {fresh as startTonk,total as tonkTotal} from '../src/games/tonk/engine';
 
 async function fits(page:Page, selectors:string[]){
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
@@ -52,9 +53,18 @@ for(const viewport of viewports){
         await expect(page.getByRole('group',{name:'Enemy waters'})).toBeVisible();
       }
     }
+    // A naturally dealt Tonk legitimately ends immediately, hiding Draw stock.
+    // Fix the deal for this layout test and retain the real draw transition.
+    const tonk=startTonk(()=>0.5);
+    expect(tonk.phase).toBe('draw');
+    expect(tonkTotal(tonk.hands[0])).not.toBe(50);
+    expect(tonkTotal(tonk.hands[1])).not.toBe(50);
+    await page.addInitScript(state=>localStorage.setItem('arcade:tonk:v1',JSON.stringify(state)),tonk);
     await page.goto('/games/tonk/');
+    await expect(page.getByRole('button',{name:'Draw stock'})).toBeVisible();
     await fits(page,['.tonk-table','.tonk-hand','.tonk-turn-actions']);
     await page.getByRole('button',{name:'Draw stock'}).click();
+    await expect(page.getByRole('button',{name:'Discard selected'})).toBeVisible();
     await fits(page,['.tonk-table','.tonk-hand','.tonk-turn-actions']);
     await page.goto('/games/gin-rummy/');
     await page.locator('button.ex-back-card').click();
