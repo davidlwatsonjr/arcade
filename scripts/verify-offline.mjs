@@ -1,6 +1,7 @@
 import {readdir,readFile} from 'node:fs/promises';
 import {join,relative,sep} from 'node:path';
 import {inflateSync} from 'node:zlib';
+import {Resvg} from '@resvg/resvg-js';
 const dist=new URL('../dist/',import.meta.url).pathname;
 async function walk(dir){const entries=await readdir(dir,{withFileTypes:true});const files=[];for(const e of entries){const p=join(dir,e.name);files.push(...(e.isDirectory()?await walk(p):[p]))}return files}
 const files=await walk(dist);
@@ -24,9 +25,22 @@ console.log('Offline verification passed: '+must.length+' built resources, compl
 const catalog=JSON.parse(await readFile(new URL('../src/game-catalog.json',import.meta.url),'utf8'));
 const sitemap=await readFile(join(dist,'sitemap.xml'),'utf8');
 const home=await readFile(join(dist,'index.html'),'utf8');
+const imagePath='/og-image.png';
+const imageUrl='https://arcade.davidlwatsonjr.com'+imagePath;
+const social=await readFile(join(dist,imagePath.slice(1)));
+const icon=await readFile(join(dist,'icon.svg'));
+const rendered=new Resvg(icon,{fitTo:{mode:'width',value:512}}).render().asPng();
+if(!social.equals(rendered)||social.readUInt32BE(16)!==512||social.readUInt32BE(20)!==512)throw Error('Social preview must match the canonical SVG artwork at 512×512');
+function verifySocial(html,path){
+ for(const meta of ['<meta property="og:image" content="'+imageUrl+'">','<meta property="og:image:type" content="image/png">','<meta property="og:image:width" content="512">','<meta property="og:image:height" content="512">','<meta property="og:image:alt" content="Arcade logo">']){
+  if(!html.includes(meta))throw Error('Missing social preview metadata: '+path+' '+meta);
+ }
+}
+verifySocial(home,'/');
 for(const game of catalog){
  const url='/games/'+game.slug+'/';
  const html=await readFile(join(dist,url.slice(1),'index.html'),'utf8');
+ verifySocial(html,url);
  if(!html.includes('rel="canonical" href="https://arcade.davidlwatsonjr.com'+url+'"')||!html.includes('<h1>Play '+game.name+'</h1>'))throw Error('Missing canonical or heading: '+url);
  if(!sitemap.includes('<loc>https://arcade.davidlwatsonjr.com'+url+'</loc>')||!home.includes('href="'+url+'"'))throw Error('Missing discovery link: '+url);
  if(!sw.includes(JSON.stringify(url+'index.html')))throw Error('Missing cached route '+url);
@@ -34,4 +48,4 @@ for(const game of catalog){
 const privacy=await readFile(join(dist,'privacy/index.html'),'utf8');
 if(!privacy.includes('rel="canonical" href="https://arcade.davidlwatsonjr.com/privacy/"')||!privacy.includes('<h1>Privacy Policy</h1>'))throw Error('Missing privacy policy heading or canonical');
 if(!sitemap.includes('<loc>https://arcade.davidlwatsonjr.com/privacy/</loc>')||!home.includes('href="/privacy/"')||!sw.includes(JSON.stringify('/privacy/index.html')))throw Error('Missing discoverable/offline privacy policy');
-console.log('SEO/deep link verification passed: '+catalog.length+' games and privacy policy.');
+console.log('SEO/deep link verification passed: '+catalog.length+' games, standardized social previews and privacy policy.');
