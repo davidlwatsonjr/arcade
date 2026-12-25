@@ -69,6 +69,8 @@ The Cloud Run API lives in [server](server/README.md), with independent checks a
 
 ## Local development
 
+Use Node.js 24 for frontend development and CI. The API has its own runtime (see server/README.md).
+
 ```sh
 npm install
 npm run dev
