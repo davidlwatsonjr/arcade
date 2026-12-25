@@ -1,3 +1,5 @@
+import { MAX_SAVE_BYTES } from '../../server/src/save-limits.mjs';
+
 const gameKeys: Record<string, string> = {
   memory: 'arcade:memory:v1',
   hangman: 'arcade:hangman:v1',
@@ -49,7 +51,7 @@ function serializeSave(storageKey: string, json: string) {
   // Storing JSON as a string also preserves game boards with nested arrays in Firestore.
   const value = { schemaVersion: 1, storageKey, json };
   JSON.parse(json);
-  if (new TextEncoder().encode(JSON.stringify(value)).length > 65_536) {
+  if (new TextEncoder().encode(JSON.stringify(value)).length > MAX_SAVE_BYTES) {
     throw new Error('This game save exceeds the cloud save size limit.');
   }
   return value;

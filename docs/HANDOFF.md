@@ -338,3 +338,10 @@ Public [Privacy Policy](https://arcade.davidlwatsonjr.com/privacy/) follows the 
 ## December 25 — Standardized social preview (0.20.3)
 
 Open Graph previews on the lobby and all game pages now use `/og-image.png`, rendered from the existing canonical screensaver/favicon SVG at build time. The square 512×512 PNG preserves social-crawler compatibility; metadata includes dimensions, format and alt text. Build verification checks the exact rendered bytes against the SVG and metadata on every generated game route. Launcher/install icons and the monochrome notification badge remain unchanged. Verify acceptance, Pages deployment and the live image/metadata.
+
+
+## December 25 — Large solo saves and PWA metadata
+
+Spider retains 150 full-board undo snapshots. A deterministic legal 13-move game already exceeds the old 64 KiB serialized-envelope cap; 150 moves produce 814,489 bytes. The browser rejects the PUT before issuing any HTTP request, so successful GETs can coexist with the retry warning and no console error. The API independently enforced the same cap. Share a 900 KiB bound for existing schema-v1 string envelopes, retaining the original bound on arbitrary legacy objects. Preserve exact board, full history, account scoping and optimistic conflict handling; no data migration or reset. Add standard mobile-web-app-capable metadata alongside the legacy Apple fallback. Old browser versions must update to sync large saves. Large snapshots also increase polling bandwidth; track potential lossless storage/transport optimization separately instead of risking the established save contract.
+
+Regression coverage: long Spider board round-trip, existing local-only progress upload and second-device restore/undo, other history-heavy engines, oversized rejection, revision conflict and real Firestore emulator round-trip. Owner should update and resume the affected game (without clearing data) and confirm Synced and cross-device recovery. CI and deployment evidence are separate gates.
