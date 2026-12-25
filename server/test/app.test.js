@@ -52,3 +52,16 @@ test('strict origin allowlist and preflight',async()=>{
  const ok=await go('/v1/saves',{origin:'https://arcade.davidlwatsonjr.com'});assert.equal(ok.status,200);assert.equal(ok.headers.get('access-control-allow-origin'),'https://arcade.davidlwatsonjr.com');
  const options=await go('/v1/saves',{method:'OPTIONS',token:null,origin:'https://arcade.davidlwatsonjr.com'});assert.equal(options.status,204);
 });
+
+test('large schema-v1 saves round-trip without dropping history or weakening revision protection',async()=>{
+ const path='/v1/saves/game-spider-solitaire';
+ const value={schemaVersion:1,storageKey:'arcade:spider:v1',json:JSON.stringify({undo:'x'.repeat(830_000)})};
+ const saved=await go(path,{method:'PUT',body:{baseRevision:0,value}});
+ assert.equal(saved.status,200);
+ assert.equal(saved.json.revision,1);
+ assert.deepEqual((await go(path)).json.value,value);
+ assert.equal((await go(path,{token:'bob'})).status,404);
+ assert.equal((await go(path,{method:'PUT',body:{baseRevision:0,value}})).status,409);
+ assert.equal((await go(path,{method:'PUT',body:{baseRevision:1,value:{...value,json:'x'.repeat(950_000)}}})).status,413);
+ assert.deepEqual((await go(path)).json.value,value);
+});

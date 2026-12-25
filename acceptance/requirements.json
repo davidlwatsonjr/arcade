@@ -7,7 +7,9 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/live-sync.pw.ts",
-        "browser-tests/emulator-sync.pw.ts"
+        "browser-tests/emulator-sync.pw.ts",
+        "browser-tests/large-save-sync.pw.ts",
+        "acceptance/backend.integration.mjs"
       ],
       "remaining": "Production environment verification"
     },
@@ -45,7 +47,9 @@
       "evidence": [
         "browser-tests/live-sync.pw.ts",
         "src/cloud/saves.test.ts",
-        "browser-tests/emulator-sync.pw.ts"
+        "browser-tests/emulator-sync.pw.ts",
+        "browser-tests/large-save-sync.pw.ts",
+        "acceptance/backend.integration.mjs"
       ],
       "remaining": "Real emulator offline divergence and keep-device propagation passed CI; physical device and production verification remain"
     },
@@ -55,7 +59,8 @@
       "evidence": [
         "browser-tests/live-sync.pw.ts",
         "src/cloud/reconcile.test.ts",
-        "browser-tests/emulator-sync.pw.ts"
+        "browser-tests/emulator-sync.pw.ts",
+        "browser-tests/large-save-sync.pw.ts"
       ],
       "remaining": "Real emulator offline divergence and keep-device propagation passed CI; physical device and production verification remain"
     },
@@ -66,7 +71,9 @@
         "browser-tests/sidebar.pw.ts",
         "src/cloud/profile.test.ts",
         "server/test/app.test.js",
-        "browser-tests/emulator-sync.pw.ts"
+        "browser-tests/emulator-sync.pw.ts",
+        "browser-tests/large-save-sync.pw.ts",
+        "acceptance/backend.integration.mjs"
       ],
       "remaining": "Identity switch lifecycle; separate-account emulator browser passed"
     },
