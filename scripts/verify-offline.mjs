@@ -31,4 +31,7 @@ for(const game of catalog){
  if(!sitemap.includes('<loc>https://arcade.davidlwatsonjr.com'+url+'</loc>')||!home.includes('href="'+url+'"'))throw Error('Missing discovery link: '+url);
  if(!sw.includes(JSON.stringify(url+'index.html')))throw Error('Missing cached route '+url);
 }
-console.log('SEO/deep link verification passed: '+catalog.length+' games.');
+const privacy=await readFile(join(dist,'privacy/index.html'),'utf8');
+if(!privacy.includes('rel="canonical" href="https://arcade.davidlwatsonjr.com/privacy/"')||!privacy.includes('<h1>Privacy Policy</h1>'))throw Error('Missing privacy policy heading or canonical');
+if(!sitemap.includes('<loc>https://arcade.davidlwatsonjr.com/privacy/</loc>')||!home.includes('href="/privacy/"')||!sw.includes(JSON.stringify('/privacy/index.html')))throw Error('Missing discoverable/offline privacy policy');
+console.log('SEO/deep link verification passed: '+catalog.length+' games and privacy policy.');

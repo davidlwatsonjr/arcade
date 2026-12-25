@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1020">
+  <meta name="description" content="How Arcade handles game saves, accounts, multiplayer matches and notifications, and how to request deletion.">
+  <title>Privacy Policy — Arcade</title>
+  <link rel="canonical" href="https://arcade.davidlwatsonjr.com/privacy/">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; color: #f4f2ff; background: #0e1020; font-family: 'Segoe UI', system-ui, sans-serif; font-synthesis: none; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .shell { min-height: 100dvh; max-width: 1200px; margin: auto; padding: 0 clamp(16px, 3vw, 28px); display: flex; flex-direction: column; }
+    header { min-height: 64px; display: flex; align-items: center; border-bottom: 1px solid #282940; padding-top: env(safe-area-inset-top); }
+    .brand { font: 700 clamp(23px, 3vw, 28px) 'Trebuchet MS', system-ui, sans-serif; letter-spacing: 2px; color: #ae8aff; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; gap: 8px; }
+    .brand span { color: #fff; }
+    main { width: 100%; max-width: 760px; margin: 0 auto; padding: 20px 0 40px; overflow-wrap: anywhere; }
+    .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: 14px; }
+    h1 { font: 700 clamp(32px, 5vw, 44px)/1.1 'Trebuchet MS', system-ui, sans-serif; letter-spacing: -.03em; margin: 8px 0; }
+    .updated { color: #b9b3d0; font-size: 14px; margin: 0 0 18px; }
+    article { background: #191b30; border: 1px solid #303049; border-radius: 18px; padding: clamp(18px, 4vw, 32px); }
+    h2 { font: 700 20px/1.3 'Trebuchet MS', system-ui, sans-serif; margin: 24px 0 8px; }
+    h2:first-child { margin-top: 0; }
+    p { color: #cbc6db; line-height: 1.65; font-size: 16px; margin: 0 0 12px; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #d0b9ff; text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid #d0b9ff; outline-offset: 3px; border-radius: 4px; }
+    footer { margin-top: auto; border-top: 1px solid #282940; padding: 24px 0 max(24px, env(safe-area-inset-bottom)); text-align: center; color: #a79dbf; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+    footer span { color: #a886f4; margin: 0 5px; }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header><a class="brand" href="/" aria-label="Arcade — return to game library">✦ <span>ARCADE</span></a></header>
+  <main>
+    <a class="back" href="/">‹ Game library</a>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: December 25, 2026</p>
+    <article>
+      <h2>Solo play and guest storage</h2>
+      <p>Arcade is operated by David Watson. You can play solo games without creating an account. Game state, saved games, scores, play statistics, daily challenge progress, pinned games and preferences are stored in your browser. Guest solo saves are not uploaded to our cloud save service unless you choose to import them into an account. Online multiplayer is described separately below.</p>
+      <h2>Optional sign-in and cloud saves</h2>
+      <p>You can sign in with Google or an email link to save and resume across devices. Firebase Authentication processes your email address, account identifier, sign-in method, and available Google profile name and photo. Arcade uses this information to authenticate you, identify your account and display your profile. Your Google account name may be used as your name in multiplayer matches. Google sign-in does not authorize Arcade to access your Gmail, Drive, Calendar, contacts or other Google account content.</p>
+      <p>While signed in, game saves, scores, progress, play statistics, pinned games and settings may synchronize to our authenticated Google Cloud Run API and Firestore database under your account identifier. Save revisions, timestamps and device identifiers help coordinate sync and reconcile changes. Account copies are also stored locally, separately from guest saves.</p>
+      <h2>Online multiplayer and invitations</h2>
+      <p>Online multiplayer requires a connection but not an account. We use a browser-generated guest credential or your signed-in account identifier to identify your seat. We store your chosen guest nickname or account display name, match identifiers, participant identities, game state, moves, turns, results, timestamps and match notifications to operate matches and support recovery and rematches.</p>
+      <p>Your opponent can see your player name and match information needed for play. Private game information is restricted to authorized views, and choices that must remain hidden during a game are not disclosed to opponents prematurely. Invitations are access links; share them only with intended players. Pending invitation and guest-seat replacement credentials may be stored on your device or encrypted by the server for authorized host recovery. A guest's browser credential is necessary to resume their seat; clearing browser data can permanently remove that access.</p>
+      <h2>Optional browser notifications</h2>
+      <p>If you choose to enable browser notifications, Arcade uses Firebase Cloud Messaging to register a device notification token associated with your account or guest identity. It uses that token to deliver relevant match updates. You can turn off browser notifications in Arcade Settings or revoke permission in your browser. Disable notifications in Arcade while online before clearing site data to unregister the device.</p>
+      <h2>Use and sharing of information</h2>
+      <p>Arcade uses this information to provide gameplay, sign-in, saves, multiplayer, notifications, support and service security. We do not sell personal information or use Google account data for advertising; Arcade does not include advertising or analytics trackers. Google Firebase and Google Cloud provide authentication, cloud storage, processing and messaging. GitHub Pages hosts the app. Providers may process technical request information, including IP addresses and diagnostic logs, as part of their services. Information may also be disclosed when legally required or necessary to protect the service.</p>
+      <p>Google account information is used to provide and secure the requested account features in accordance with the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p>
+      <h2>Storage, retention and deletion</h2>
+      <p>Arcade stores game saves, cached app files, settings, session state, pending email sign-in details, and match and notification credentials in your browser. Cloud operations use HTTPS, authenticated account tokens or guest credentials, and server-side authorization checks. Signing out stops account save sync but does not delete your cloud saves, matches or local account copies.</p>
+      <p>Game saves and match information are retained until cleared, replaced or deleted. Removing a multiplayer match from your list hides it for you; it does not necessarily erase the shared match or your opponent's history. Clearing Arcade's site data removes local information, not cloud data, and may prevent recovery of guest matches. You can revoke Google sign-in access in your Google account settings.</p>
+      <p>To request access, a copy, correction or deletion of account or associated cloud data, or to ask about guest match data, contact us below. We may need to verify account or match ownership. Shared match information may need to be retained for other participants; infrastructure logs and backups may persist under provider retention settings or legal obligations. Arcade does not currently offer in-app account deletion or export.</p>
+      <h2>Contact and changes</h2>
+      <p>For privacy questions and data requests, email <a href="mailto:support@davidlwatsonjr.com">support@davidlwatsonjr.com</a>. We will update this policy as our data practices change, and obtain any required consent before new uses of Google account data.</p>
+    </article>
+  </main>
+  <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a></footer>
+</div>
+</body>
+</html>

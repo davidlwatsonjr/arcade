@@ -317,6 +317,7 @@ function App() {
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
             <button type="button" onClick={()=>setPanel('statistics')}>View play statistics</button>
+            <a className="account-privacy-link" href="/privacy/">Privacy Policy</a>
             <div ref={setSavePanel} />
           </div>
         </Modal>
@@ -345,7 +346,7 @@ function App() {
         </main>
       )}
       {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}
-      <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE <ReleaseVersion /></footer>
+      <footer>MADE FOR PLAY <span>✦</span> <a href="https://davidlwatsonjr.com/" rel="noopener noreferrer">David Watson</a> · ARCADE <ReleaseVersion /> <span>·</span> <a href="/privacy/">Privacy Policy</a></footer>
       <UpdateNotice />
     </div></SaveAccount.Provider>
   );
