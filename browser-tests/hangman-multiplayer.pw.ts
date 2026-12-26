@@ -26,7 +26,7 @@ test('D4 multiplayer Hangman keeps the board stable and handles phrases for both
     const waitingKeys = guest.getByRole('group', { name: 'Letters' });
     await expect(waitingKeys).toBeVisible();
     await expect(waitingKeys.locator('button:disabled')).toHaveCount(26);
-    const scene = (await guest.locator('.hm-scene').boundingBox())!;
+    const scene = (await guest.locator('.match-pilot .hm-scene').boundingBox())!;
     await guest.screenshot({ path: test.info().outputPath('waiting.png') });
     const entry = host.getByRole('textbox', { name: 'Secret word or phrase' });
     await expect(entry).toBeVisible();
@@ -43,19 +43,19 @@ test('D4 multiplayer Hangman keeps the board stable and handles phrases for both
     await entry.fill('cat nap');
     await host.getByRole('button', { name: 'Set word or phrase' }).click();
     await expect(waitingKeys.getByRole('button', { name: 'A', exact: true })).toBeEnabled();
-    await expect(guest.locator('.hm-word')).toHaveText(/blank blank blank.*blank blank blank/);
-    const activeScene = (await guest.locator('.hm-scene').boundingBox())!;
+    await expect(guest.locator('.match-pilot .hm-word')).toHaveText(/blank blank blank.*blank blank blank/);
+    const activeScene = (await guest.locator('.match-pilot .hm-scene').boundingBox())!;
     expect(Math.abs(activeScene.y - scene.y)).toBeLessThanOrEqual(2);
     expect(Math.abs(activeScene.height - scene.height)).toBeLessThanOrEqual(2);
     await expect(host.getByRole('group', { name: 'Letters' })).toHaveCount(0);
     await guest.getByRole('button', { name: 'A', exact: true }).click();
-    await expect(host.locator('.hm-tile.found')).toHaveCount(2);
-    await expect(host.locator('.hm-tile.revealed')).toHaveCount(4);
-    expect(await host.locator('.hm-tile.found').first().evaluate(el => getComputedStyle(el).textDecorationLine)).toContain('underline');
+    await expect(host.locator('.match-pilot .hm-tile.found')).toHaveCount(2);
+    await expect(host.locator('.match-pilot .hm-tile.revealed')).toHaveCount(4);
+    expect(await host.locator('.match-pilot .hm-tile.found').first().evaluate(el => getComputedStyle(el).textDecorationLine)).toContain('underline');
     await guest.getByRole('button', { name: 'Z', exact: true }).click();
-    await expect(host.locator('.hm-meter')).toContainText('5 misses left');
-    await expect(host.locator('.hm-panel')).toContainText('Z');
-    expect((await new AxeBuilder({ page: host }).include('.hm-board').analyze()).violations).toEqual([]);
+    await expect(host.locator('.match-pilot .hm-meter')).toContainText('5 misses left');
+    await expect(host.locator('.match-pilot .hm-panel')).toContainText('Z');
+    expect((await new AxeBuilder({ page: host }).include('.match-pilot .hm-board').analyze()).violations).toEqual([]);
     await host.screenshot({ path: test.info().outputPath('setter-progress.png') });
     await guest.screenshot({ path: test.info().outputPath('guesser-progress.png') });
     for (const letter of ['C', 'T', 'N', 'P']) await guest.getByRole('button', { name: letter, exact: true }).click();
@@ -75,9 +75,9 @@ test('D4 long phrases remain legible and fit phone, tablet and desktop boards', 
   for (const [width, height] of [[320, 640], [360, 640], [768, 1024], [1024, 768], [1366, 768]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/games/hangman/#match=' + match.id);
-    const tiles = page.locator('.hm-tile');
+    const tiles = page.locator('.match-pilot .hm-tile');
     await expect(tiles).toHaveCount(29);
-    const bounds = (await page.locator('.hm-panel').boundingBox())!;
+    const bounds = (await page.locator('.match-pilot .hm-panel').boundingBox())!;
     for (const tile of await tiles.all()) {
       const box = (await tile.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(18);
