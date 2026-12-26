@@ -7,7 +7,7 @@ export type MatchNotification = {
   at: number;
 };
 
-export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; created?:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; notifications?:MatchNotification[]; canReinvite?:boolean; replacementPending?:{seat:number;expires:number}; lastSeatTransfer?:{seat:number;at:number}};
+export type Match = {id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; created?:number; invitationExpires?:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; notifications?:MatchNotification[]; canReinvite?:boolean; replacementPending?:{seat:number;expires:number}; lastSeatTransfer?:{seat:number;at:number}};
 export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four',reversi:'Reversi',hangman:'Hangman','rock-paper-scissors':'Rock, Paper, Scissors'};
 const guestKey = 'arcade:match-guest';
 
@@ -83,4 +83,19 @@ export async function matchReinvitation(user:User|null,match:Match,type:'issue'|
   if(typeof result.invite!=='string'||!/^[a-f0-9]{48}$/.test(result.invite)||result.match?.id!==match.id||!result.match.replacementPending)
     throw new Error('Re-invitation link unavailable. Try again.');
   return result;
+}
+
+
+export async function renewMatchInvitation(user:User|null,match:Match):Promise<Match>{
+  if(match.replacementPending)return (await matchReinvitation(user,match,'issue')).match;
+  const result=await requestMatches(user,'/'+match.id+'/invitation',{renew:true,revision:match.revision});
+  if(typeof result.invite!=='string'||!/^[a-f0-9]{48}$/.test(result.invite)||result.match?.id!==match.id||!result.match.invitationExpires)
+    throw new Error('Could not create a new invitation. Try again.');
+  if(!user)localStorage.setItem('arcade:invite:'+match.id,result.invite);
+  return result.match;
+}
+
+export async function removeInvitation(user:User|null,match:Match):Promise<void>{
+  await requestMatches(user,'/'+match.id,{type:'remove',revision:match.revision,actionId:crypto.randomUUID(),confirmActive:true});
+  localStorage.removeItem('arcade:invite:'+match.id);
 }

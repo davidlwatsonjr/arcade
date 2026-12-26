@@ -519,7 +519,7 @@
         "server/test/invitations.test.js",
         "acceptance/backend.integration.mjs"
       ],
-      "remaining": "Real device"
+      "remaining": "Real-device renewal/removal and cross-browser recovery"
     },
     {
       "id": "G16",
@@ -832,9 +832,10 @@
         "browser-tests/game-layout.pw.ts",
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
-        "src/games/spider/engine.test.ts"
+        "src/games/spider/engine.test.ts",
+        "browser-tests/spider.pw.ts"
       ],
-      "remaining": "Sequence and undo"
+      "remaining": "Physical-device verification of long sequences, drag and replay"
     },
     {
       "id": "I22",

@@ -12,7 +12,7 @@ import { legal } from '../games/reversi/engine';
 import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titles, unavailable, type Match } from './client';
 
 import { MatchList } from './MatchList';
-import { matchStatus, needsMove, rematchId } from './matchPresentation';
+import { matchStatus, isInvitationExpired, needsMove, rematchId } from './matchPresentation';
 import {InvitationActions,isPendingInvitation} from './Invitation';
 import { useReadNotifications } from './MatchNotifications';
 
@@ -178,6 +178,15 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     }catch(e){setError(e instanceof Error?e.message:'Could not re-invite the guest. Try again.');}
     finally{setBusy(false);}
   }
+  function invitationRenewed(next:Match){
+    setMatches(old=>[next,...old.filter(item=>item.id!==next.id)]);
+  }
+  function invitationRemoved(removed:string){
+    setMatches(old=>old.filter(item=>item.id!==removed));
+    setListMatches(old=>old.filter(item=>item.id!==removed));
+    open('');
+    requestAnimationFrame(()=>document.getElementById('game-menu')?.focus({preventScroll:true}));
+  }
   function start(){
     if(!name){setAskName(true);return;}
     void act(invite?'join':'create');
@@ -216,7 +225,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     {menuHost && createPortal(<>
       {!id && <button disabled={!online||busy} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
       {m?.canReinvite&&<button disabled={!online||busy} title={!online?'Offline — reconnect to re-invite the guest':undefined} onClick={()=>void reinvite()}>{m.replacementPending?'New re-invitation link':'Re-invite guest'}</button>}
-      {pending && <button disabled={!online||busy} title={!online?"Offline — reconnect to share invitations":undefined} onClick={()=>setSharing(true)}>Share invitation</button>}
+      {pending && <button disabled={!online||busy} title={!online?"Offline — reconnect to share invitations":undefined} onClick={()=>setSharing(true)}>{m&&isInvitationExpired(m)?'Manage invitation':'Share invitation'}</button>}
       {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{setShowList(true);setLoaded(false);setListError('');}}>My matches</button>}
       {canRematch && <button disabled={!online||busy}
         title={!online?"Offline — reconnect to start or open a rematch":undefined}
@@ -232,7 +241,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       closeLabel="Close invitation" onClose={close}>
       <div className="settings-dialog-body">
         <strong>{titles[game]}</strong>
-        {sharing && pending && m ? <InvitationActions key={m.id+':'+(m.replacementPending?m.revision:'original')} match={m} user={user} online={online} busy={busy}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
+        {sharing && pending && m ? <InvitationActions key={m.id+':'+(m.replacementPending?'replacement':'original')} match={m} user={user} online={online} busy={busy} onRenewed={invitationRenewed} onRemoved={invitationRemoved}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
           <p>{invite?incomingReinvite?'Take the reserved guest seat and continue the existing match.':'Take the open seat and start playing.':'Create a private match, then send your friend the link.'}</p>
           {user ? <p>Playing as <strong>{name}</strong></p> : <label>Nickname
             <input maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} />
@@ -245,7 +254,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     {!inviting && !showList && (!online&&id?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
     {m?<section inert={inviting||showList}><h2 className="match-players">{m.names.join(' vs ')}</h2>
       {m.lastSeatTransfer&&!m.replacementPending&&<p className="invitation-note">Guest seat {m.lastSeatTransfer.seat} rejoined.</p>}
-      {pending&&<InvitationActions key={m.id+':'+(m.replacementPending?m.revision:'original')} match={m} user={user} online={online} busy={busy} inline/>}
+      {pending&&<InvitationActions key={m.id+':'+(m.replacementPending?'replacement':'original')} match={m} user={user} online={online} busy={busy} onRenewed={invitationRenewed} onRemoved={invitationRemoved} inline/>}
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
       {m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
         setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}

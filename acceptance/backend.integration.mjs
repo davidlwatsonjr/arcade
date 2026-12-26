@@ -131,3 +131,28 @@ test('G18: authenticated host revokes guest, recovers original seat and blocks s
  assert.equal(joined.id,created.id);assert.equal(joined.board[4],1);
  await post(path,guest(),{type:'join',invite:issued.invite,name:'Intruder'},404);
 });
+
+test('G15: expired account and guest invitations renew atomically without duplicating matches',async()=>{
+ for(const host of [alice,guest()]){
+  const created=await post(matches,host,{game:'tic-tac-toe',name:'Host'},201);
+  const path=matches+'/'+created.id;
+  // Age only this isolated emulator fixture; the public API still enforces expiry.
+  await db.collection('arcadePilotMatches').doc(created.id).update({created:Date.now()-172900000});
+  await post(path+'/invitation',other,{renew:true,revision:0},404);
+  const joiner=guest();
+  await post(path,joiner,{type:'join',invite:created.invite,name:'Guest'},410);
+  const results=await Promise.all([0,1].map(()=>fetch(base+path+'/invitation',{method:'POST',headers:{authorization:host,'content-type':'application/json'},body:JSON.stringify({renew:true,revision:0})})));
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+  const renewed=await results.find(r=>r.status===200).json();
+  assert.equal(renewed.match.id,created.id);assert.equal(renewed.match.revision,1);
+  assert.notEqual(renewed.invite,created.invite);
+  const publicMatch=await call(path,host);
+  assert.equal(publicMatch.invite,undefined);assert.equal(publicMatch.invitationCipher,undefined);
+  assert.equal(publicMatch.invitationExpires,renewed.match.invitationExpires);
+  if(host===alice)assert.equal((await post(path+'/invitation',host,{})).invite,renewed.invite);
+  else await post(path+'/invitation',host,{},404);
+  await post(path,joiner,{type:'join',invite:created.invite,name:'Guest'},404);
+  await post(path,joiner,{type:'join',invite:renewed.invite,name:'Guest'});
+  await post(path+'/invitation',host,{renew:true,revision:2},404);
+ }
+});
