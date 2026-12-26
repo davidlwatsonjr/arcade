@@ -48,6 +48,30 @@ test('creator-only encrypted recovery across sessions, without leaking through n
     assert.equal(matches.get(id).invitationCipher,undefined);
     assert.equal((await req(recover,host,{})).status,404);
     assert.equal((await req(recover,guest,{})).status,404);
+    // Renewal is a distinct, host-only mutation, not recovery of an expired secret.
+    for(const auth of [host,guest]){
+      const original=await (await req('',auth,{game:'reversi',name:'Host'})).json();
+      const path='/'+original.id, renew=path+'/invitation';
+      const pending=matches.get(original.id);
+      assert.equal((await req(renew,auth,{renew:true,revision:0})).status,409);
+      pending.created-=172800001;
+      assert.equal((await req(renew,other,{renew:true,revision:0})).status,404);
+      assert.equal((await req(renew,auth,{renew:true,revision:1})).status,409);
+      const response=await req(renew,auth,{renew:true,revision:0});
+      assert.equal(response.status,200);
+      const {invite:nextToken,match}=await response.json();
+      assert.notEqual(nextToken,original.invite);
+      assert.equal(match.id,original.id);assert.equal(match.created,pending.created);
+      assert.equal(match.revision,1);assert.ok(match.invitationExpires>Date.now()+172790000);
+      assert.ok(!JSON.stringify(match).includes(nextToken));
+      assert.equal((await req(renew,auth,{renew:true,revision:0})).status,409);
+      const joiner='Guest '+'b'.repeat(64);
+      assert.equal((await req(path,joiner,{type:'join',name:'Guest',invite:original.invite})).status,404);
+      if(auth===host)assert.deepEqual(await (await req(renew,host,{})).json(),{invite:nextToken});
+      else assert.equal((await req(renew,guest,{})).status,404);
+      assert.equal((await req(path,joiner,{type:'join',name:'Guest',invite:nextToken})).status,200);
+      assert.equal((await req(renew,auth,{renew:true,revision:2})).status,404);
+    }
     const guestMatch=await (await req('',guest,{game:'reversi',name:'Guest'})).json();
     assert.equal(matches.get(guestMatch.id).invitationCipher,undefined);
     assert.equal((await req('/'+guestMatch.id+'/invitation',guest,{})).status,404);

@@ -133,8 +133,9 @@ test('lobby multiplayer picker creates a match and the same stored link can be s
 
 test('signed-in creator recovers the original invitation in fresh browsers and all share surfaces',async({browser,baseURL})=>{
   test.skip(process.env.VITE_ARCADE_EMAIL_LINK_ENABLED!=='true','Requires configured Firebase web build.');
-  const id='12345678-1234-4000-8000-123456789016',token='d'.repeat(48);
-  const match={id,game:'tic-tac-toe',names:['Host'],width:3,seat:1,turn:1,revision:0,updated:Date.now(),created:Date.now(),outcome:null,board:Array(9).fill(0)};
+  const id='12345678-1234-4000-8000-123456789016';
+  let token='d'.repeat(48);
+  const match={id,game:'tic-tac-toe',names:['Host'],width:3,seat:1,turn:1,revision:0,updated:Date.now(),created:Date.now(),invitationExpires:Date.now()+172800000,outcome:null,board:Array(9).fill(0)};
   const contexts=await Promise.all([0,1].map(()=>browser.newContext({baseURL,viewport:{width:360,height:780},serviceWorkers:'block'})));
   let pending=false,available=true,recoveries=0,replacing=false;
   try{
@@ -149,6 +150,11 @@ test('signed-in creator recovers the original invitation in fresh browsers and a
           expect(req.method()).toBe('POST');
           recoveries++;
           const body=req.postDataJSON();
+          if(body.renew){
+            expect(body.revision).toBe(match.revision);
+            token='e'.repeat(48);match.invitationExpires=Date.now()+172800000;match.revision++;
+            return route.fulfill({json:{invite:token,match}});
+          }
           if(!available&&!body.replace)return route.fulfill({status:409,json:{error:'The original link is not available here. Open the browser that created it, or replace the invitation link.'}});
           if(body.replace){replacing=true;available=true;}
           return route.fulfill({json:{invite:token}});
@@ -201,6 +207,15 @@ test('signed-in creator recovers the original invitation in fresh browsers and a
     await second.goto('/games/tic-tac-toe/#match='+id);
     await expect(second.locator('.invitation-inline').getByLabel('Invite link')).toHaveValue(link);
     expect(recoveries).toBeGreaterThanOrEqual(5);
+    match.invitationExpires=Date.now()-1;
+    await second.reload();
+    const expired=second.locator('.invitation-inline');
+    await expect(expired.getByRole('button',{name:'Create new invitation'})).toBeEnabled();
+    await expired.getByRole('button',{name:'Create new invitation'}).click();
+    await expect(expired.getByLabel('Invite link')).toHaveValue(new RegExp('&invite='+'e'.repeat(48)));
+    expect(token).toBe('e'.repeat(48));
+    await expect(expired.getByRole('button',{name:'Copy invite link'})).toBeFocused();
+    expect(await second.evaluate(id=>localStorage.getItem('arcade:invite:'+id),id)).toBeNull();
   }finally{await Promise.all(contexts.map(context=>context.close()));}
 });
 
@@ -293,4 +308,80 @@ test('game picker scrolls an expanded future catalog within the viewport without
   await page.keyboard.press('Enter');
   await expect(trigger).toHaveAttribute('aria-expanded','false');
   await expect(trigger).toBeFocused();
+});
+
+test('expired invitations can be renewed or removed from the lobby and board',async({page,context},testInfo)=>{
+  await page.setViewportSize({width:360,height:640});
+  const id='12345678-1234-4000-8000-123456789019',oldToken='a'.repeat(48),nextToken='b'.repeat(48);
+  const match={id,game:'tic-tac-toe',names:['Host'],width:3,seat:1,turn:1,revision:0,
+    updated:Date.now()-172900000,created:Date.now()-172900000,invitationExpires:Date.now()-1000,outcome:null,board:Array(9).fill(0)};
+  let removed=false,renewals=0,removals=0;
+  await page.addInitScript(({id,oldToken})=>{
+    localStorage.setItem('arcade:match-guest','a'.repeat(64));
+    if(!sessionStorage.getItem('seeded')){
+      localStorage.setItem('arcade:invite:'+id,oldToken);
+      sessionStorage.setItem('seeded','1');
+    }
+  },{id,oldToken});
+  await page.route('**/v1/pilot/matches**',async route=>{
+    const req=route.request(),path=new URL(req.url()).pathname;
+    if(req.method()==='POST'){
+      const body=req.postDataJSON();
+      if(path.endsWith('/invitation')){
+        expect(body).toEqual({renew:true,revision:match.revision});renewals++;
+        match.invitationExpires=Date.now()+172800000;match.revision++;
+        return route.fulfill({json:{invite:nextToken,match}});
+      }
+      expect(body).toMatchObject({type:'remove',confirmActive:true,revision:match.revision});removals++;removed=true;
+      return route.fulfill({json:{...match,outcome:'cancelled',revision:match.revision+1}});
+    }
+    return route.fulfill({json:path.endsWith('/'+id)?match:removed?[]:[match]});
+  });
+  await page.goto('/');
+  const progress=page.locator('#in-progress');
+  await expect(progress.getByText('Invitation expired',{exact:true})).toBeVisible();
+  await progress.getByRole('button',{name:'Manage Tic-Tac-Toe invitation'}).click();
+  const dialog=page.getByRole('dialog',{name:'Invite a friend'});
+  const renew=dialog.getByRole('button',{name:'Create new invitation'});
+  const remove=dialog.getByRole('button',{name:'Remove invitation'});
+  await expect(renew).toBeEnabled();
+  await expect(dialog.getByLabel('Invite link')).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(renew).toBeDisabled();await expect(remove).toBeDisabled();
+  await context.setOffline(false);
+  await expect(renew).toBeEnabled();
+  expect((await new AxeBuilder({page}).include('#share-invitation-panel').analyze()).violations).toEqual([]);
+  for(const [width,height] of [[360,640],[768,1024],[1366,768]]){
+    await page.setViewportSize({width,height});
+    const bounds=(await dialog.boundingBox())!;
+    expect(await dialog.evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(bounds.width+1);
+    for(const button of [renew,remove]){
+      const box=(await button.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box.x+box.width).toBeLessThanOrEqual(bounds.x+bounds.width+1);
+    }
+    await page.screenshot({path:testInfo.outputPath('expired-invitation-'+width+'.png')});
+  }
+  await renew.click();
+  await expect(dialog.getByLabel('Invite link')).toHaveValue(new RegExp('&invite='+nextToken));
+  await expect(progress.getByText('Invitation pending',{exact:true})).toBeVisible();
+  expect(renewals).toBe(1);
+  await dialog.getByRole('button',{name:'Close invitation'}).click();
+  // Simulate the second expiry, and check the board management path.
+  match.invitationExpires=Date.now()-1;
+  await page.goto('/games/tic-tac-toe/#match='+id);
+  const inline=page.locator('.invitation-inline');
+  await expect(inline.getByText('Invitation expired',{exact:true})).toBeVisible();
+  const deleteButton=inline.getByRole('button',{name:'Remove invitation'});
+  page.once('dialog',d=>d.dismiss());
+  await deleteButton.click();expect(removals).toBe(0);
+  page.once('dialog',d=>d.accept());
+  await deleteButton.click();
+  await expect(inline).toHaveCount(0);
+  await expect(page).toHaveURL(/\/games\/tic-tac-toe\/$/);
+  expect(removals).toBe(1);
+  expect(await page.evaluate(id=>localStorage.getItem('arcade:invite:'+id),id)).toBeNull();
+  await page.goto('/');
+  await expect(progress.getByText('Invitation expired')).toHaveCount(0);
 });

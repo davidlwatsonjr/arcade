@@ -4,6 +4,14 @@ import type { Match } from './client';
 
 export function isInvitationPending(match:Match){return match.outcome===null&&(match.names.length===1||Boolean(match.replacementPending));}
 
+export function invitationExpiry(match:Match){
+  return match.replacementPending?.expires??match.invitationExpires??(match.created?match.created+172800000:undefined);
+}
+export function isInvitationExpired(match:Match,now=Date.now()){
+  const expiry=invitationExpiry(match);
+  return isInvitationPending(match)&&expiry!==undefined&&now>=expiry;
+}
+
 export function needsMove(match: Match) {
   return match.outcome === null && !match.replacementPending && match.names.length === 2 &&
     (match.turn === match.seat || (match.turn === 0 && match.choice === null));
@@ -26,7 +34,7 @@ export function matchStatus(match: Match) {
     }
     return won ? 'You won' : 'You lost';
   }
-  if (isInvitationPending(match)) return 'Invitation pending';
+  if (isInvitationPending(match)) return isInvitationExpired(match)?'Invitation expired':'Invitation pending';
   return needsMove(match) ? 'Your turn' : 'Waiting for opponent';
 }
 

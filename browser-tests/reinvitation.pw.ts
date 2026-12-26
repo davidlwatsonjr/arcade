@@ -62,8 +62,14 @@ test('host re-invites a guest from the live match, revokes old access and restor
    await expect(modal.getByLabel('Invite link')).toHaveValue(first);
    await modal.getByRole('button',{name:'Close invitation'}).click();
    await progress.getByRole('link',{name:/Tic-Tac-Toe Invitation pending/}).click();
-   host.once('dialog',dialog=>dialog.accept());
-   await issue('New re-invitation link');
+   match.replacement.expires=Date.now()-1;
+   await host.reload();
+   const expired=host.locator('.invitation-inline');
+   await expect(expired.getByText('Invitation expired',{exact:true})).toBeVisible();
+   await expired.getByRole('button',{name:'Create new invitation'}).click();
+   await expect(expired.getByLabel('Invite link')).toHaveValue(/&invite=[a-f0-9]{48}&rejoin=1$/);
+   await host.getByRole('button',{name:'Game menu'}).click();
+   await host.locator('#game-options').getByRole('button',{name:'Share invitation',exact:true}).click();
    await expect(modal.getByLabel('Invite link')).toHaveValue(/&invite=[a-f0-9]{48}&rejoin=1$/);
    const fresh=await modal.getByLabel('Invite link').inputValue();expect(fresh).not.toBe(first);
    await modal.getByRole('button',{name:'Close invitation'}).click();

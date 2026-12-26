@@ -5,7 +5,7 @@ import { hiddenView, playHiddenRound } from './hidden-rounds.mjs';
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export function reject(status, message) { throw Object.assign(new Error(message), { status }); }
 const day = 86400000;
-export const invitationExpired = match => Date.now() - match.created > 2 * day;
+export const invitationExpired = match => Date.now() >= (match.invitationExpires ?? match.created + 2 * day);
 
 export function rematchId(id) {
   return digest('rematch:' + id).slice(0, 32)
