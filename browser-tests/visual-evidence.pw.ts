@@ -46,3 +46,26 @@ test.describe('shared visual evidence',()=>{
   });
  }
 });
+
+test.describe('How to Play visual evidence',()=>{
+ test.use({serviceWorkers:'block'});
+ test.skip(!directory,'Opt-in synthetic visual audit; acceptance CI enables it');
+ for(const viewport of visualViewports){
+  for(const colorScheme of ['dark','light'] as const){
+   test(viewport.name+' '+colorScheme+' instructions',async({page})=>{
+    await page.setViewportSize({width:viewport.width,height:viewport.height});
+    await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
+    await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4173'?route.continue():route.abort());
+    await page.goto('/games/spades/');
+    await page.getByRole('button',{name:'How to Play'}).click();
+    const help=page.getByRole('dialog',{name:'How to Play'});
+    await expect(help.getByRole('heading',{name:'Spades',exact:true})).toBeVisible();
+    await captureVisual(page,directory!,viewport.name+'-'+colorScheme+'-help');
+    await help.getByRole('button',{name:'Practice scenario'}).click();
+    await expect(help.getByRole('region',{name:'Practice scenario'})).toBeVisible();
+    await help.getByRole('region',{name:'Practice scenario'}).scrollIntoViewIfNeeded();
+    await captureVisual(page,directory!,viewport.name+'-'+colorScheme+'-help-practice');
+   });
+  }
+ }
+});
