@@ -1,6 +1,6 @@
 import { digest, reject } from './matches.mjs';
 
-const games = new Set(['tic-tac-toe', 'connect-four', 'reversi', 'hangman', 'rock-paper-scissors']);
+const games = new Set(['tic-tac-toe', 'connect-four', 'reversi', 'hangman','word-tiles', 'rock-paper-scissors']);
 const invalidRegistration = new Set([
   'messaging/registration-token-not-registered', 'messaging/invalid-registration-token',
 ]);

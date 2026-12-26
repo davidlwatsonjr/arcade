@@ -1,7 +1,9 @@
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID, createHash, randomInt } from 'node:crypto';
 import { openingBoard, playReversi } from './reversi.mjs';
 import { hiddenView, playHiddenRound } from './hidden-rounds.mjs';
 
+import {start as startTiles,playerView,play as playTiles} from '../word-tiles/engine.mjs';
+const secureRandom=()=>randomInt(0,2**32)/2**32;
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export function reject(status, message) { throw Object.assign(new Error(message), { status }); }
 const day = 86400000;
@@ -20,9 +22,9 @@ export function listMatches(matches, uid) {
   }));
 }
 export function newMatch(game, uid, name, invite) {
-  if (!['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors'].includes(game)) reject(400,'Choose a supported game.');
+  if (!['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors','word-tiles'].includes(game)) reject(400,'Choose a supported game.');
   const width = game === 'reversi' ? 8 : game === 'connect-four' ? 7 : 3;
-  return { id: randomUUID(), game, width, board: game === 'reversi' ? openingBoard() : Array(width === 7 ? 42 : 9).fill(0),
+  return { id: randomUUID(), game, width, ...(game==='word-tiles'?{tileState:JSON.stringify(startTiles(secureRandom))}:{}), board: game === 'reversi' ? openingBoard() : Array(width === 7 ? 42 : 9).fill(0),
     host: uid, seats: [uid], names: [nickname(name)], invite: digest(invite), turn: game === 'rock-paper-scissors' ? 0 : 1, outcome: null,
     revision: 0, receipts: [], created: Date.now(), updated: Date.now() };
 }
@@ -45,7 +47,7 @@ export function matchHost(match) {
 export function canReinvite(match,uid) {
   if (matchHost(match)!==uid || !match.seats.includes(uid) || match.seats.length!==2 ||
       match.outcome!==null || Date.now()-match.updated>30*day ||
-      !['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors'].includes(match.game)) return false;
+      !['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors','word-tiles'].includes(match.game)) return false;
   const other=match.seats[1-match.seats.indexOf(uid)];
   return match.replacement ? other===null&&match.replacement.seat===2-match.seats.indexOf(uid)
     : typeof other==='string'&&other.startsWith('guest-');
@@ -54,11 +56,11 @@ export function canReinvite(match,uid) {
 export function view(match, uid) {
   const seat = match.seats.indexOf(uid) + 1;
   if (!seat) reject(404,'Match unavailable.');
-  const {host,seats,invite,closedInvite,invitationCipher,replacement,seatTransfers,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,...publicState} = match;
+  const {host,seats,invite,closedInvite,invitationCipher,replacement,seatTransfers,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,tileState,...publicState} = match;
   const notifications = (events ?? [])
     .filter(event => event.actor !== uid && event.revision > (readThrough?.[uid] ?? -1))
     .map(({ revision, type, at }) => ({ revision, type, at }));
-  return {...publicState, ...hiddenView(match, seat), seat, notifications,
+  return {...publicState, ...hiddenView(match, seat), ...(tileState?{wordTiles:playerView(JSON.parse(tileState),seat)}:{}), seat, notifications,
     canReinvite:canReinvite(match,uid),
     ...(replacement?{replacementPending:{seat:replacement.seat,expires:replacement.expires}}:{}),
     ...(seatTransfers?.length?{lastSeatTransfer:{seat:seatTransfers.at(-1).seat,at:seatTransfers.at(-1).at}}:{})};
@@ -145,6 +147,11 @@ export function change(m, uid, action) {
       if (action.type !== 'move' || m.seats.length !== 2 || !m.seats.every(Boolean) || (m.turn !== 0 && seat !== m.turn)) reject(409,'Wait for your turn.');
       if (m.game === 'hangman' || m.game === 'rock-paper-scissors') {
         if (!playHiddenRound(m, seat, action.target)) reject(409, 'That move is unavailable.');
+      } else if (m.game === 'word-tiles') {
+        const next=playTiles(JSON.parse(m.tileState),action.target,secureRandom);
+        if(!next)reject(409,'That move is unavailable.');
+        m.tileState=JSON.stringify(next);m.turn=next.turn;m.outcome=next.outcome;
+        if(next.outcome!==null)m.finishReason='played';
       } else if (m.game === 'reversi') {
         if (!playReversi(m, action.target, seat)) reject(409, 'That move is unavailable.');
       } else {

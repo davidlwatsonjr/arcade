@@ -22,7 +22,7 @@ Use the game’s three-dot menu for grouped Multiplayer, Settings and Game actio
 
 Memory supports 12/24/36-tile boards, saved progress and personal bests. Open the navigation drawer or Profile → View statistics to see Time Played and Launches by game. Time Played excludes background, modal, results, waiting and idle periods; signed-in accounts sync statistics.
 
-All 32 games have optional solo guidance (off by default), accessible from the game menu’s Settings group or How to Play. How to Play includes guided lessons, independent practice scenarios and strategy tips. The per-game preference syncs through the existing account profile. Practice does not change game saves or scores; live hints are disabled in human matches.
+All 33 games have optional solo guidance (off by default), accessible from the game menu’s Settings group or How to Play. How to Play includes guided lessons, independent practice scenarios and strategy tips. The per-game preference syncs through the existing account profile. Practice does not change game saves or scores; live hints are disabled in human matches.
 
 ## Games
 
@@ -56,6 +56,8 @@ All 32 games have optional solo guidance (off by default), accessible from the g
 - **Sudoku** — five difficulty tiers; unique-solution generation, notes, undo/redo, basic logical hints with explicitly labeled solution reveals, daily UTC puzzles, timer and local statistics. Difficulty uses clue count and singles/search heuristics, not a full advanced-technique classifier.
 
 - **Sum Logic** — number-selection puzzles with five board sizes, unique-solution validation, extra region targets on Mensa and Ridiculous, tap/drag marking, undo/redo, hints, optional three-life mode, daily UTC puzzles and local saves. Difficulty is initially size-based.
+
+- **Word Tiles** — original connected-word board game with 11×11 premium layout, seven-tile racks, blanks, score preview, exchange/pass, three solo AI difficulties and private online matches with server-authoritative scoring. Uses a bundled English word list (see public dictionary license).
 
 - **Wordle** — five-letter guessing, six attempts, duplicate-aware letter feedback, keyboard Enter and a primary valid-guess submission button, expanded MIT-licensed dictionary of 14,855 five-letter guesses plus legacy words, 1,577 curated answers, random and daily games.
 - **Spider Solitaire** — one, two and four suits, legal stack movement, stock dealing, eight completed runs, drag/tap and undo.

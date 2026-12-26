@@ -23,7 +23,7 @@ test('all games have tags and can be searched by category, alias or capability',
   expect(games.every(g=>tags[g.slug])).toBe(true);
   const find = (q:string)=>games.filter(g=>matchesGame(g,q,multiplayerGames.has(g.slug))).map(g=>g.slug);
   expect(find('rps')).toEqual(['rock-paper-scissors']);
-  expect(find('multiplayer words')).toEqual(['hangman']);
+  expect(find('multiplayer words')).toEqual(['word-tiles','hangman']);
   expect(find('cards teams')).toContain('spades');
   expect(find('stratgey')).toContain('chess');
 });

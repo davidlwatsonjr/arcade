@@ -79,7 +79,10 @@ import './style-header.css';
 import './style-viewport-play.css';
 
 import { Memory } from './games/memory/Memory';
+const LazyWordTiles = React.lazy(()=>import('./games/word-tiles/WordTiles').then(m=>({default:m.WordTiles})));
+function WordTiles(){return <React.Suspense fallback={<p role="status">Opening game…</p>}><LazyWordTiles /></React.Suspense>;}
 const components = {
+  'Word Tiles': WordTiles,
   Memory,
   'Tic-Tac-Toe': TicTacToe,
   'Spades': SpadesGame,

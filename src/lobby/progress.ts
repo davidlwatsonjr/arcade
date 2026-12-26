@@ -13,6 +13,7 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
  if(saved===null||saved===undefined)return false;
  const s=obj(saved);
  switch(slug){
+  case 'word-tiles':return s.outcome==null&&n(s.moves)>0;
   case 'memory':return (n(s.moves)>0||list(s.open).length>0)&&list(s.matched).length<n(s.size);
   case 'snake':return s.status==='paused'&&list(s.snake).length>0;
   case 'hangman':{

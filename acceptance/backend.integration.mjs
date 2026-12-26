@@ -74,7 +74,7 @@ test('A1/A5/A7: full Spider history fits Firestore and remains account-scoped',a
  await call(path,alice,{method:'PUT',body:{value,baseRevision:0},status:409});
  assert.deepEqual((await call(path,alice)).value,value);
 });
-for(const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors']){
+for(const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors','word-tiles']){
  test('D1-D5/E2/G15: '+game+' authenticated lifecycle, privacy, watch and rematch',async()=>{
   const created=await post(matches,alice,{game,name:'Host'},201);
   const path=matches+'/'+created.id;
@@ -91,13 +91,17 @@ for(const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper-
   };
   const initial=(await call(path,bob)).revision;
   const watch=call(path,bob,{headers:{'if-none-match':String(initial)}});
-  const first=game==='hangman'?'CAT NAP':game==='reversi'?19:0;
+  const first=game==='word-tiles'?{kind:'pass'}:game==='hangman'?'CAT NAP':game==='reversi'?19:0;
   await move(alice,first);
   const updated=await watch;assert.ok(updated.revision>initial);
   if(game==='hangman'){
    assert.equal(updated.word,'___ ___');
    assert.equal(updated.secretWord,undefined);
    for(const letter of 'CATNP')await move(bob,letter);
+  }else if(game==='word-tiles'){
+   assert.equal(updated.tileState,undefined);assert.equal(updated.wordTiles.bag,undefined);assert.equal(updated.wordTiles.racks,undefined);
+   assert.equal(updated.wordTiles.rack.length,7);
+   for(let i=0;i<5;i++)await move(i%2?alice:bob,{kind:'pass'});
   }else if(game==='rock-paper-scissors'){
    assert.equal(updated.revealedChoices,null);
    assert.equal(updated.choice,null);

@@ -1,0 +1,15 @@
+export type Tile={letter:string;blank:boolean};
+export type Placement={cell:number;slot:number;letter:string};
+export type Action={kind:'place';placements:Placement[]}|{kind:'exchange';slots:number[]}|{kind:'pass'};
+export type Last={seat:number;kind:Action['kind'];score:number;words:string[];cells:number[]};
+export type State={board:(Tile|null)[];racks:string[][];bag:string[];scores:number[];turn:number;outcome:number|'draw'|null;passes:number;moves:number;last:Last|null};
+export type PlayerView=Omit<State,'racks'|'bag'>&{rack:string[];remaining:number;opponentCount:number};
+export const SIZE:number,CENTER:number,RACK:number;
+export const values:Readonly<Record<string,number>>;
+export function premium(i:number):string;
+export function shuffle<T>(items:T[],random?:()=>number):T[];
+export function start(random?:()=>number):State;
+export function evaluate(board:State['board'],rack:string[],placements:Placement[]):{error:string|null;score:number;words:string[];board?:State['board']};
+export function play(state:State,action:Action,random?:()=>number):State|null;
+export function playerView(state:State,seat:number):PlayerView;
+export function computerMove(state:State,difficulty?:'easy'|'normal'|'hard'):Action;

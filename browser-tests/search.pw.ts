@@ -27,8 +27,9 @@ test('catalog filters combine with fuzzy tags and restore the full category set'
   const all=page.getByRole('region',{name:'All Games'});
   await all.getByRole('button',{name:'Multiplayer',exact:true}).click();
   await all.getByRole('searchbox').fill('words');
-  await expect(all.locator('.game-card')).toHaveCount(1);
+  await expect(all.locator('.game-card')).toHaveCount(2);
   await expect(all.getByRole('heading',{name:'Hangman'})).toBeVisible();
+  await expect(all.getByRole('heading',{name:'Word Tiles'})).toBeVisible();
   await all.getByRole('button',{name:'All',exact:true}).click();
   await expect(all.getByRole('heading',{name:'Wordle'})).toBeVisible();
 });

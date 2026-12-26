@@ -27,8 +27,8 @@ test('drawer disclosures start collapsed, use shared catalog filters and fit tou
     await page.keyboard.press('Enter');
     await expect(all).toHaveAttribute('aria-expanded','true');
     const gameList=nav.locator('#nav-all-games .nav-game-list');
-    await expect(gameList.getByRole('link')).toHaveCount(32);
-    await expect(gameList.locator('.nav-game-icon')).toHaveCount(32);
+    await expect(gameList.getByRole('link')).toHaveCount(33);
+    await expect(gameList.locator('.nav-game-icon')).toHaveCount(33);
     expect(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     const snake=gameList.getByRole('link',{name:'Snake',exact:true});
     await snake.focus();
