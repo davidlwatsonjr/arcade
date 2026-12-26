@@ -121,6 +121,8 @@ test('phase decisions stay stable on selection and restore play after confirmati
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.setViewportSize({width:360,height:500});
   await page.goto('/games/hearts/');
+  // Account hydration can temporarily make the game inert. Test scroll stability during real play.
+  await expect(page.locator('[data-solo-game]')).not.toHaveAttribute('aria-busy','true');
   await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0);
   const y=await page.evaluate(()=>scrollY);
   for(let i=0;i<3;i++)await page.locator('.hearts-hand button').nth(i).click();
