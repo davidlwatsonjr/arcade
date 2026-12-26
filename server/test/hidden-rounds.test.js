@@ -39,3 +39,39 @@ test('Hangman keeps the answer private until solved and leaves guessing to the g
   assert.equal(view(match, 'guest').word, 'CAT');
   assert.equal(match.outcome, 2);
 });
+
+test('Hangman accepts short phrases, reveals spaces automatically and solves repeated letters', () => {
+  const match = joined('hangman');
+  assert.equal(view(match, 'guest').word, '');
+  move(match, 'host', 'CAT NAP');
+  assert.equal(view(match, 'host').word, 'CAT NAP');
+  assert.equal(view(match, 'guest').word, '___ ___');
+  assert.equal(view(match, 'guest').secretWord, undefined);
+  for (const invalid of [' ', 'AA', 'A\n', '1', 'a']) {
+    assert.throws(() => move(match, 'guest', invalid), { status: 409 });
+  }
+  assert.throws(() => move(match, 'host', 'A'), { status: 409 });
+  move(match, 'guest', 'A');
+  assert.equal(view(match, 'guest').word, '_A_ _A_');
+  for (const letter of ['C', 'T', 'N', 'P']) move(match, 'guest', letter);
+  assert.equal(match.outcome, 2);
+  assert.equal(view(match, 'guest').word, 'CAT NAP');
+});
+
+test('Hangman enforces canonical phrases and the length limit at the API boundary', () => {
+  const match = joined('hangman');
+  for (const invalid of ['CA', 'A B', '   ', ' CAT', 'CAT ', 'CAT  NAP', 'CAT-NAP', 'CAT 2', 'CAT\tNAP', 'CAT\nNAP', 'cat', 'A'.repeat(33)]) {
+    assert.throws(() => move(match, 'host', invalid), { status: 409 });
+    assert.equal(view(match, 'guest').word, '');
+  }
+  move(match, 'host', 'A'.repeat(32));
+  assert.equal(view(match, 'guest').word, '_'.repeat(32));
+});
+
+test('Hangman reveals the phrase after six distinct incorrect guesses', () => {
+  const match = joined('hangman');
+  move(match, 'host', 'CAT NAP');
+  for (const letter of ['B', 'D', 'E', 'F', 'G', 'H']) move(match, 'guest', letter);
+  assert.equal(match.outcome, 1);
+  assert.equal(view(match, 'guest').word, 'CAT NAP');
+});

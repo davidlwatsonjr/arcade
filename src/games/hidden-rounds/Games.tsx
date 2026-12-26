@@ -3,7 +3,7 @@ import { usePersistentState } from '../../hooks/usePersistentState';
 import { computerDelay } from '../../accessibility/preferences';
 import { GameAction, Thinking } from '../../components/GameFeedback';
 import './style.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { drawWord, firstRound, saveHistory } from './words';
 
 export const choices = ['Rock', 'Paper', 'Scissors'] as const;
@@ -67,34 +67,47 @@ function NightScene({ misses }: { misses: number }) {
   </svg>;
 }
 
-export function GuessBoard({ word, guesses, disabled, guess }: {
+export function GuessBoard({ word, guesses, disabled, guess, setter = false, empty, showKeyboard = true }: {
   word: string; guesses: string[]; disabled?: boolean; guess: (letter: string) => void;
+  setter?: boolean; empty?: ReactNode; showKeyboard?: boolean;
 }) {
-  const misses = guesses.filter(letter => !word.includes(letter)).length;
-  const left = strokes.length - misses;
+  const missed = guesses.filter(letter => !word.includes(letter));
+  const left = strokes.length - missed.length;
+  const letterCount = word.replaceAll(' ', '').length;
+  const words = word.split(' ');
   return <div className="hm-board">
     <div className="hm-panel">
-      <NightScene misses={misses} />
-      <div className="hm-meter" aria-hidden="true">
-        <span>{word.length} letters</span>
-        <span>{strokes.map((d,i) => <b key={d}>{i < left ? '♥' : '♡'}</b>)}</span>
+      <NightScene misses={missed.length} />
+      <div className="hm-meter">
+        <span>{word ? letterCount + ' letters' : 'New round'}</span>
+        <span aria-hidden="true">{strokes.map((d,i) => <b key={d}>{i < left ? '♥' : '♡'}</b>)}</span>
         <span>{left} {left === 1 ? 'miss' : 'misses'} left</span>
       </div>
-      <div className="hm-word" role="status" aria-atomic="true">
-        <span className="hm-reader">{[...word].map(l => l === '_' ? 'blank' : l).join(' ')}. {left} incorrect guesses left.</span>
-        {[...word].map((letter,i) => <span key={i} aria-hidden="true"
-          className={letter === '_' ? '' : guesses.includes(letter) ? 'found' : 'revealed'}>{letter}</span>)}
-      </div>
+      {word ? <div className="hm-word" role="status" aria-atomic="true">
+        <span className="hm-reader">{words.map(token => [...token].map(letter =>
+          letter === '_' ? 'blank' : setter ? letter + (guesses.includes(letter) ? ' guessed' : ' not guessed') : letter
+        ).join(' ')).join(', space, ')}. {left} incorrect guesses left.</span>
+        {words.map((token,index) => <div className="hm-token" key={index} aria-hidden="true">
+          {[...token].map((letter,i) => <span key={i}
+            className={'hm-tile' + (letter === '_' ? '' : guesses.includes(letter) ? ' found' : ' revealed')}>
+            {letter === '_' ? '' : letter}
+          </span>)}
+        </div>)}
+      </div> : <div className="hm-empty">{empty}</div>}
+      {setter && word && <div className="hm-setter-progress">
+        <span>Underlined letters are guessed.</span>
+        {missed.length > 0 && <span>Missed: <strong>{missed.join(' · ')}</strong></span>}
+      </div>}
     </div>
-    <div className="hm-keys" role="group" aria-label="Letters">
+    {showKeyboard && <div className="hm-keys" role="group" aria-label="Letters">
       {letters.map(letter => {
         const used = guesses.includes(letter);
         const hit = word.includes(letter);
-        return <button key={letter} type="button" disabled={disabled || used}
+        return <button key={letter} type="button" disabled={disabled || !word || used}
           className={used ? hit ? 'hit' : 'miss' : ''}
           onClick={() => guess(letter)}>{letter}</button>;
       })}
-    </div>
+    </div>}
   </div>;
 }
 

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Modal } from '../components/Modal';
 import { GameAction } from '../components/GameFeedback';
 import { ChoiceButtons, GuessBoard, Duel } from '../games/hidden-rounds/Games';
+import { cleanPhraseEntry, maxPhraseLength, canSetPhrase } from '../games/hidden-rounds/phrase';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
@@ -255,14 +256,25 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {m.lastSeatTransfer&&!m.replacementPending&&<p className="invitation-note">Guest seat {m.lastSeatTransfer.seat} rejoined.</p>}
       {pending&&<InvitationActions key={m.id+':'+(m.replacementPending?'replacement':'original')} match={m} user={user} online={online} busy={busy} onRenewed={invitationRenewed} onRemoved={invitationRemoved} inline/>}
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
-      {m.game === 'hangman' ? (m.word ? <GuessBoard word={m.word} guesses={m.guesses ?? []}
+      {m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
+        setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}
         disabled={!online || busy || Boolean(m.replacementPending) || m.outcome !== null || m.turn !== m.seat}
-        guess={letter => void act('move', letter)} /> : m.names.length === 2 && m.seat === 1 && m.outcome === null && !m.replacementPending &&
-        <form onSubmit={event => { event.preventDefault(); void act('move', wordEntry.trim().toUpperCase()); }}>
-          <label>Secret word <input value={wordEntry} autoComplete="off" maxLength={20}
-            onChange={event => setWordEntry(event.target.value)} /></label>
-          <button className="play arc-action" type="submit" disabled={!online || busy || !/^[A-Za-z]{3,20}$/.test(wordEntry.trim())}>Set word</button>
-        </form>) : m.game === 'rock-paper-scissors' ? <>
+        guess={letter => void act('move', letter)}
+        empty={m.outcome !== null ? <p>Round ended before a word was set.</p>
+          : pending ? <p>Waiting for your friend to join.</p>
+          : m.seat === 1 ? <form className="hm-entry" onSubmit={event => {
+            event.preventDefault();
+            if (online && !busy && canSetPhrase(wordEntry)) void act('move', wordEntry.trim());
+          }}>
+            <label htmlFor="hm-secret">Secret word or phrase</label>
+            <input id="hm-secret" value={wordEntry} autoComplete="off" autoCapitalize="characters"
+              spellCheck={false} maxLength={maxPhraseLength} aria-describedby="hm-entry-limit"
+              onChange={event => setWordEntry(cleanPhraseEntry(event.target.value))} />
+            <div id="hm-entry-limit" className="hm-entry-limit">
+              <span>3+ letters · Letters and spaces</span><span>{wordEntry.length}/{maxPhraseLength}</span>
+            </div>
+            <button className="play arc-action" type="submit" disabled={!online || busy || !canSetPhrase(wordEntry)}>Set word or phrase</button>
+          </form> : <p role="status">Waiting for opponent to choose a word or phrase.</p>} /> : m.game === 'rock-paper-scissors' ? <>
           <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
           {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
             choose={choice => void act('move', choice)} />}
@@ -271,7 +283,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           disabled={!online||busy||Boolean(m.replacementPending)||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>}
-      {!pending&&<div className="arc-message" role="status">{matchStatus(m)}</div>}
+      {!pending&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status">{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'Opponent is guessing' : 'Guess a letter' : matchStatus(m)}</div>}
       {canRematch && (
         <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
           victory={m.outcome === m.seat} disabled={!online || busy}

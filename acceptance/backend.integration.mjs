@@ -91,13 +91,13 @@ for(const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper-
   };
   const initial=(await call(path,bob)).revision;
   const watch=call(path,bob,{headers:{'if-none-match':String(initial)}});
-  const first=game==='hangman'?'CAT':game==='reversi'?19:0;
+  const first=game==='hangman'?'CAT NAP':game==='reversi'?19:0;
   await move(alice,first);
   const updated=await watch;assert.ok(updated.revision>initial);
   if(game==='hangman'){
-   assert.equal(updated.word,'___');
+   assert.equal(updated.word,'___ ___');
    assert.equal(updated.secretWord,undefined);
-   for(const letter of 'CAT')await move(bob,letter);
+   for(const letter of 'CATNP')await move(bob,letter);
   }else if(game==='rock-paper-scissors'){
    assert.equal(updated.revealedChoices,null);
    assert.equal(updated.choice,null);
