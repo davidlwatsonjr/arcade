@@ -80,3 +80,72 @@ test('solo learning mode is not exposed in a human match',async({page})=>{
   await page.getByRole('button',{name:'How to Play'}).click();
   await expect(page.getByRole('dialog').getByLabel('Learning mode during solo play')).toHaveCount(0);
 });
+
+test('lobby help provides every catalog lesson and resets activity when switching games',async({page})=>{
+  test.setTimeout(180_000);
+  await page.setViewportSize({width:360,height:640});
+  await page.goto('/');
+  await page.getByRole('button',{name:'How to Play'}).click();
+  const help=page.getByRole('dialog',{name:'How to Play'});
+  const games: {slug:string;name:string;description:string}[] = JSON.parse(await readFile(new URL('../src/game-catalog.json',import.meta.url),'utf8'));
+  for(const game of games){
+    await help.getByRole('button',{name:/Game:/}).click();
+    await help.getByRole('option',{name:game.name,exact:true}).click();
+    await expect(help.getByRole('heading',{name:game.name,exact:true})).toBeVisible();
+    await expect(help.getByText(game.description,{exact:true})).toBeVisible();
+    for(const activity of ['Guided tutorial','Practice scenario','Strategy']){
+      await expect(help.getByRole('button',{name:activity,exact:true})).toHaveAttribute('aria-pressed','false');
+    }
+    await help.getByRole('button',{name:'Guided tutorial'}).click();
+    await expect(help.getByRole('heading',{name:'Step 1 of 3'})).toBeVisible();
+    await help.getByRole('button',{name:'Next',exact:true}).click();
+    await expect(help.getByRole('heading',{name:'Step 2 of 3'})).toBeFocused();
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button',{name:'How to Play'})).toBeFocused();
+});
+
+test('help stays readable, scrollable and accessible across screen sizes and color schemes',async({page})=>{
+  test.setTimeout(180_000);
+  const samples=[
+    {slug:'tic-tac-toe',width:360,height:640,activity:'Guided tutorial'},
+    {slug:'spades',width:390,height:844,activity:'Practice scenario'},
+    {slug:'solitaire',width:768,height:1024,activity:'Strategy'},
+    {slug:'backgammon',width:1024,height:768,activity:'Practice scenario'},
+    {slug:'wordle',width:1440,height:900,activity:'Strategy'},
+    {slug:'rock-paper-scissors',width:320,height:568,activity:'Guided tutorial'},
+  ] as const;
+  for(const colorScheme of ['dark','light'] as const){
+    await page.emulateMedia({colorScheme});
+    for(const {slug,width,height,activity} of samples){
+      await page.setViewportSize({width,height});
+      await page.goto('/games/'+slug+'/');
+      const trigger=page.getByRole('button',{name:'How to Play'});
+      await trigger.click();
+      const help=page.getByRole('dialog',{name:'How to Play'});
+      const close=help.getByRole('button',{name:'Close instructions'});
+      await expect(help.getByRole('heading',{name:'How to Play'})).toBeFocused();
+      await expect(help).toHaveCSS('color-scheme',colorScheme);
+      if(slug==='spades'||slug==='solitaire')await expect(help.getByRole('heading',{name:'Rules & scoring'})).toBeVisible();
+      await help.getByRole('button',{name:activity,exact:true}).click();
+      if(activity==='Guided tutorial'){
+        await help.getByRole('button',{name:'Next',exact:true}).click();
+        await help.getByRole('button',{name:'Next',exact:true}).click();
+      }
+      const layout=await help.evaluate(el=>{
+        const r=el.getBoundingClientRect(),body=el.querySelector('.game-instructions')!;
+        const c=el.querySelector('button')!.getBoundingClientRect();
+        return {fits:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,
+          reflows:body.scrollWidth<=body.clientWidth,closeVisible:c.top>=r.top&&c.bottom<=r.bottom&&c.height>=44,
+          scrollLocked:document.documentElement.style.overflow==='hidden'};
+      });
+      expect(layout,slug+' '+colorScheme).toEqual({fits:true,reflows:true,closeVisible:true,scrollLocked:true});
+      const issues=await new AxeBuilder({page}).include('#help-panel').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+      expect(issues.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),slug+' '+colorScheme).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(close).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.style.overflow)).not.toBe('hidden');
+    }
+  }
+});
