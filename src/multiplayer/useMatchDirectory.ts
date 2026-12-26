@@ -26,7 +26,10 @@ export function useMatchDirectory(user: User | null, enabled: boolean, open: boo
         setState(previous => {
           const removed = previous.account === account ? previous.removed : [];
           return {account, removed, error: false,
-            matches: list.filter(match => Object.hasOwn(titles, match.game) && !removed.includes(match.id))};
+            matches: list.filter(match => Object.hasOwn(titles, match.game) && !removed.includes(match.id)).map(match=>{
+              const known=previous.account===account?previous.matches?.find(item=>item.id===match.id):undefined;
+              return known&&known.revision>match.revision?known:match;
+            })};
         });
       } catch {
         if (!active.signal.aborted) setState(previous => ({
@@ -47,6 +50,9 @@ export function useMatchDirectory(user: User | null, enabled: boolean, open: boo
 
   return {
     matches: current.matches, error: current.error,
+    update: (match:Match) => setState(previous => previous.account !== account ? previous : ({
+      ...previous, matches: previous.matches?.map(item=>item.id===match.id&&item.revision<=match.revision?match:item),
+    })),
     remove: (id: string) => setState(previous => previous.account !== account ? previous : ({
       ...previous, removed: [...previous.removed, id], matches: previous.matches?.filter(match => match.id !== id),
     })),

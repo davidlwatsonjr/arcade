@@ -284,7 +284,7 @@ function App() {
         catalog={catalogState} showMatches={Boolean(matchApiUrl)} directory={directory} checkingSession={checkingSession} profilePending={profilePending} onShare={shareInvitation} />}
       {creatingMatch&&!checkingSession&&<CreateMatchDialog key={account??'guest'} games={games} user={user??null} online={online}
         initialGame={catalogState.lastMultiplayerGame} onCreated={game=>{if(!profilePending)catalogState.setLastMultiplayerGame(game)}} onClose={()=>{setCreatingMatch(false);document.getElementById('play-friend-trigger')?.focus({preventScroll:true})}}/>}
-      {sharingMatch&&!checkingSession&&<InvitationDialog match={directory.matches?.find(match=>match.id===shareTarget?.id)} user={user??null} online={online} onClose={closeInvitation}/>}
+      {sharingMatch&&!checkingSession&&<InvitationDialog match={directory.matches?.find(match=>match.id===shareTarget?.id)} user={user??null} online={online} onClose={closeInvitation} onRenewed={directory.update} onRemoved={id=>{directory.remove(id);closeInvitation();}}/>}
       {panel === 'matches' && matchApiUrl && <MatchHistory key={account??'guest'} user={user??null} directory={directory} checking={checkingSession} online={online}
         onClose={closePanel} onShare={shareInvitation} onOpen={match=>{
           const target='/games/'+match.game+'/#match='+encodeURIComponent(match.id);

@@ -50,6 +50,20 @@ export function recoverInvitation(match,uid,request,crypto) {
   return match;
 }
 
+// Issue a fresh credential only for the original host of an expired, unclaimed
+// invitation. Preserve creation time and match identity; never restore an old token.
+export function renewInvitation(match,uid,request,token,crypto) {
+  if(match.seats.length!==1||match.seats[0]!==uid||match.outcome!==null||!match.invite)reject(404,'Invitation unavailable.');
+  if(request.revision!==match.revision||!invitationExpired(match))reject(409,'Invitation changed. Review the latest match.');
+  if(uid.startsWith('account-')&&!crypto)reject(503,'Invitation creation is temporarily unavailable.');
+  match.invite=digest(token);
+  if(uid.startsWith('account-'))match.invitationCipher=crypto.seal(match,token);
+  else delete match.invitationCipher;
+  match.invitationExpires=Date.now()+48*60*60*1000;
+  match.updated=Date.now();match.revision++;
+  return match;
+}
+
 // Separate authenticated-encryption domain from ordinary invitations. Bind
 // to the host, match and exact reserved seat; the digest authorizes the claim.
 const replacementEnvelope = match => ({

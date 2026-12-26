@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import {recoverInvitation,reinviteGuest,openReinvitation} from './invitations.mjs';
+import {recoverInvitation,renewInvitation,reinviteGuest,openReinvitation} from './invitations.mjs';
 import { change, digest, listMatches, newMatch, recordMatchEvent, reject, rematchId, view } from './matches.mjs';
 
 export function matchHandler(store, origin, verifyAccount, push, invitationCrypto) {
@@ -67,6 +67,11 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
         return send(200,{invite:openReinvitation(match,invitationCrypto),match:view(match,uid)});
       }
       if(invitationRoute){
+        if(a.renew===true){
+          const invite=randomBytes(24).toString('hex');
+          const match=await store.update(invitationRoute[1],m=>renewInvitation(m,uid,a,invite,invitationCrypto));
+          return send(200,{invite,match:view(match,uid)});
+        }
         if(!uid.startsWith('account-'))reject(404,'Invitation unavailable.');
         if(!invitationCrypto)reject(503,'Invitation recovery is temporarily unavailable.');
         const match=await store.update(invitationRoute[1],m=>recoverInvitation(m,uid,a,invitationCrypto));
