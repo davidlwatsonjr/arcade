@@ -33,6 +33,9 @@ test('D4 multiplayer Hangman keeps the board stable and handles phrases for both
     await expect(entry).toHaveValue('CAT NAP ');
     await entry.fill('A'.repeat(40));
     await expect(entry).toHaveValue('A'.repeat(32));
+    await entry.press('Home');
+    await entry.press('B');
+    await expect(entry).toHaveValue('A'.repeat(32));
     await entry.fill('A B');
     await expect(host.getByRole('button', { name: 'Set word or phrase' })).toBeDisabled();
     await entry.fill('cat nap');

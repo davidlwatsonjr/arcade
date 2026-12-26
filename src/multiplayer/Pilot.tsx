@@ -259,7 +259,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           }}>
             <label htmlFor="hm-secret">Secret word or phrase</label>
             <input id="hm-secret" value={wordEntry} autoComplete="off" autoCapitalize="characters"
-              spellCheck={false} aria-describedby="hm-entry-limit"
+              spellCheck={false} maxLength={maxPhraseLength} aria-describedby="hm-entry-limit"
               onChange={event => setWordEntry(cleanPhraseEntry(event.target.value))} />
             <div id="hm-entry-limit" className="hm-entry-limit">
               <span>3+ letters · Letters and spaces</span><span>{wordEntry.length}/{maxPhraseLength}</span>
