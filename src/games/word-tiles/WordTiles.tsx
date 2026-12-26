@@ -43,7 +43,7 @@ export function WordTilesBoard({state,seat,names,disabled,submit}:{state:PlayerV
     {tile?<Tile {...tile}/>:placed?<Tile letter={placed.letter} blank={state.rack[placed.slot]==='?'}/>:i===CENTER?'★':bonus}</button>;
   })}
   </div>
-  <div className="wt-legend">{Object.entries(bonusNames).map(([short,label])=><span key={short}><i className={short.toLowerCase()}>{short}</i>{label}</span>)}</div>
+  <div className="wt-legend">{Object.entries(bonusNames).map(([short,label])=><span key={short}><i className={short.toLowerCase()}>{short}</i>{label.replace('Double','2×').replace('Triple','3×')}</span>)}</div>
   <div className="wt-rack-header"><strong>{exchange?'Choose tiles to exchange':'Your rack'}</strong><span>{state.opponentCount} opponent tiles</span></div>
   <div className="wt-rack" role="group" aria-label="Your tiles">{order.map(i=><button key={i} disabled={disabled||used.has(i)} aria-pressed={exchange?swaps.includes(i):selected===i} aria-label={'Tile '+(i+1)+': '+(state.rack[i]==='?'?'★ 0 points, blank':state.rack[i]+' '+values[state.rack[i]]+' points')} draggable={!disabled&&!used.has(i)&&!exchange} onDragStart={e=>e.dataTransfer.setData('text/word-tile',String(i))}
    onClick={()=>{setBlank(null);if(exchange)setSwaps(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i]);else select(selected===i?null:i);}}>{used.has(i)?<span className="wt-placeholder"/>:<Tile letter={state.rack[i]}/>}</button>)}</div>
