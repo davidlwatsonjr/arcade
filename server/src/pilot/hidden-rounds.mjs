@@ -3,7 +3,7 @@ export function hiddenView(match, seat) {
   if (match.game === 'hangman') {
     const reveal = seat === 1 || match.outcome !== null;
     const word = secretWord && [...secretWord].map(letter =>
-      reveal || guesses.includes(letter) ? letter : '_').join('');
+      reveal || letter === ' ' || guesses.includes(letter) ? letter : '_').join('');
     return { word: word || '', guesses };
   }
   if (match.game === 'rock-paper-scissors') {
@@ -21,14 +21,16 @@ export function playHiddenRound(match, seat, target) {
       match.outcome = first === second ? 'draw' : (first - second + 3) % 3 === 1 ? 1 : 2;
     }
   } else if (!match.secretWord) {
-    if (typeof target !== 'string' || !/^[A-Z]{3,20}$/.test(target)) return false;
+    if (typeof target !== 'string' || target.length > 32 ||
+        /[^A-Z ]/.test(target) || target !== target.trim() || target.includes('  ') ||
+        target.replaceAll(' ', '').length < 3) return false;
     match.secretWord = target;
     match.turn = 2;
   } else {
     const guesses = match.guesses ?? [];
-    if (typeof target !== 'string' || !/^[A-Z]$/.test(target) || guesses.includes(target)) return false;
+    if (typeof target !== 'string' || target.length !== 1 || !/^[A-Z]$/.test(target) || guesses.includes(target)) return false;
     match.guesses = [...guesses, target];
-    if ([...match.secretWord].every(letter => match.guesses.includes(letter))) match.outcome = 2;
+    if ([...match.secretWord].every(letter => letter === ' ' || match.guesses.includes(letter))) match.outcome = 2;
     else if (match.guesses.filter(letter => !match.secretWord.includes(letter)).length >= 6) match.outcome = 1;
   }
   if (match.outcome !== null) match.finishReason = 'played';
