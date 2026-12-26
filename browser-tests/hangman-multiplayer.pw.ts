@@ -23,7 +23,9 @@ test('D4 multiplayer Hangman keeps the board stable and handles phrases for both
     const waiting = guest.locator('.match-pilot .hm-panel');
     await expect(waiting).toBeVisible();
     await expect(waiting.getByText(/waiting.*choose/i)).toBeVisible();
-    await expect(guest.getByRole('group', { name: 'Letters' })).toHaveCount(0);
+    const waitingKeys = guest.getByRole('group', { name: 'Letters' });
+    await expect(waitingKeys).toBeVisible();
+    await expect(waitingKeys.locator('button:disabled')).toHaveCount(26);
     const scene = (await guest.locator('.hm-scene').boundingBox())!;
     await guest.screenshot({ path: test.info().outputPath('waiting.png') });
     const entry = host.getByRole('textbox', { name: 'Secret word or phrase' });
@@ -40,7 +42,7 @@ test('D4 multiplayer Hangman keeps the board stable and handles phrases for both
     await expect(host.getByRole('button', { name: 'Set word or phrase' })).toBeDisabled();
     await entry.fill('cat nap');
     await host.getByRole('button', { name: 'Set word or phrase' }).click();
-    await expect(guest.getByRole('group', { name: 'Letters' })).toBeVisible();
+    await expect(waitingKeys.getByRole('button', { name: 'A', exact: true })).toBeEnabled();
     await expect(guest.locator('.hm-word')).toHaveText(/blank blank blank.*blank blank blank/);
     const activeScene = (await guest.locator('.hm-scene').boundingBox())!;
     expect(Math.abs(activeScene.y - scene.y)).toBeLessThanOrEqual(2);

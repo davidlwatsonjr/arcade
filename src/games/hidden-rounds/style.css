@@ -140,6 +140,7 @@
   box-shadow: 0 2px #100e21;
 }
 .hm-keys button:disabled { cursor: default; box-shadow: none }
+.hm-board .hm-keys button:disabled:not(.hit,.miss) { background: #302c43; color: #c2bad6; border-color: #6b6481 }
 .hm-board .hm-keys .hit { background: #21443f; color: #aff6cf; border-color: #77c9a5; text-decoration: underline }
 .hm-board .hm-keys .miss { background: #342034; color: #ffb3cb; border-color: #985874; text-decoration: line-through }
 .hm-board .hm-keys button:enabled:is(:hover,:active) { background: #c2a5ff; color: #171027 }

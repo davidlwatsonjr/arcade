@@ -99,11 +99,11 @@ export function GuessBoard({ word, guesses, disabled, guess, setter = false, emp
         {missed.length > 0 && <span>Missed: <strong>{missed.join(' · ')}</strong></span>}
       </div>}
     </div>
-    {showKeyboard && word && <div className="hm-keys" role="group" aria-label="Letters">
+    {showKeyboard && <div className="hm-keys" role="group" aria-label="Letters">
       {letters.map(letter => {
         const used = guesses.includes(letter);
         const hit = word.includes(letter);
-        return <button key={letter} type="button" disabled={disabled || used}
+        return <button key={letter} type="button" disabled={disabled || !word || used}
           className={used ? hit ? 'hit' : 'miss' : ''}
           onClick={() => guess(letter)}>{letter}</button>;
       })}
