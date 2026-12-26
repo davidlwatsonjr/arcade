@@ -2,6 +2,10 @@
 
 The current release target is Milestone 1 (v1.0.0). Completed releases and historical evidence are recorded in the [handoff](HANDOFF.md). Additional game modes and experiments are not prerequisites for v1.
 
+## Word Tiles (AR-023 / #43)
+
+- Candidate v0.24.0: original 11×11 connected-word game with solo and private two-player play, shared persistence, server-side rack privacy and scoring, notifications, invitations and rematches. See [#43](https://github.com/davidlwatsonjr/arcade/issues/43) for actual verification, release and owner acceptance status.
+
 ## Milestone 1 — v1.0.0 production readiness
 
 **Goal:** A stable, inviting, polished and accessible arcade with dependable solo play, guest and signed-in multiplayer, recovery, offline operation and safe updates. Release 1.0.0 only after the gates below pass; document bounded known limitations and defer nonblocking enhancements. Security, accessibility, reliability and performance remain continuous work.

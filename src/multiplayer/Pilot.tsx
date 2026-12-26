@@ -4,9 +4,11 @@ import { Modal } from '../components/Modal';
 import { GameAction } from '../components/GameFeedback';
 import { ChoiceButtons, GuessBoard, Duel } from '../games/hidden-rounds/Games';
 import { cleanPhraseEntry, maxPhraseLength, canSetPhrase } from '../games/hidden-rounds/phrase';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
+const WordTilesBoard=lazy(()=>import('../games/word-tiles/WordTiles').then(m=>({default:m.WordTilesBoard})));
+import type { Action as TileAction } from '../../server/src/word-tiles/engine.mjs';
 import { legal } from '../games/reversi/engine';
 
 import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titles, unavailable, type Match } from './client';
@@ -145,7 +147,7 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   },[request,showList,online,game]);
   const [wordEntry, setWordEntry] = useState('');
   useEffect(() => setWordEntry(''), [id]);
-  async function act(type:string,target?:number|string){
+  async function act(type:string,target?:number|string|TileAction){
     if(busy||!navigator.onLine)return;setBusy(true);setError('');
     try{
       if(!user&&type!=='create')localStorage.setItem('arcade:match-name',name);
@@ -256,7 +258,8 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {m.lastSeatTransfer&&!m.replacementPending&&<p className="invitation-note">Guest seat {m.lastSeatTransfer.seat} rejoined.</p>}
       {pending&&<InvitationActions key={m.id+':'+(m.replacementPending?'replacement':'original')} match={m} user={user} online={online} busy={busy} onRenewed={invitationRenewed} onRemoved={invitationRemoved} inline/>}
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
-      {m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
+      {m.game === 'word-tiles' && m.wordTiles ? <Suspense fallback={<p role="status">Opening board…</p>}><WordTilesBoard key={m.id+':'+m.revision} state={{...m.wordTiles,outcome:m.outcome==='cancelled'?'draw':m.outcome}} seat={m.seat} names={m.names}
+        disabled={!online||busy||pending||m.outcome!==null||m.turn!==m.seat} submit={action=>void act('move',action)} /></Suspense> : m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
         setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}
         disabled={!online || busy || Boolean(m.replacementPending) || m.outcome !== null || m.turn !== m.seat}
         guess={letter => void act('move', letter)}

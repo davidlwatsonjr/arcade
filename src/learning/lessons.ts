@@ -22,6 +22,7 @@ const peg: CribbageState = {hands:[[{id:'H4',rank:4,suit:'H'}, ...pegCards],[]],
 const pegAllowed = allowed(peg,0);
 
 export const lessons: Record<string, Lesson> = {
+  'word-tiles': lesson('Select a rack tile and an empty board square. The first word must cover the star; later words must connect to existing tiles.','All words formed must be valid. Premium squares count only on new tiles; blanks have no point value. Play, exchange, or pass.','Plan for the crossing words and keep a balanced mix of vowels and consonants.','A blank tile lands on a triple-letter square. How many letter points does it earn?',['Zero','Three','Ten'],0,'Blanks represent any letter but are always worth zero.'),
   memory: lesson('Reveal a tile and remember its position and symbol.','Reveal a second tile. Matching symbols stay face up; nonmatching tiles turn back over.','Use a consistent search pattern and recall earlier symbols before exploring.','Two revealed tiles show the same star. What happens?',['They stay matched','They turn over again','The board restarts'],0,'Matching pairs stay face up.'),
   'backgammon': lesson(
     'Your checkers move toward point 1. Roll two dice, then select a highlighted checker and destination. Doubles give four moves.',
@@ -83,6 +84,7 @@ bearOff.board[1]=1;
 const follow = legalCards([{rank:14,suit:'S'},{rank:10,suit:'D'},{rank:4,suit:'C'}],[{seat:1,card:{rank:12,suit:'D'}}],true);
 const fifteen: CribbageState = {...peg, count:10,hands:[pegCards,[]]};
 export const practiceScenarios: Record<string,Exercise> = {
+  'word-tiles': exercise('The center star was covered last turn. You extend that word today. Does the star double the score again?',['Yes','No','Only with a blank'],1,'Premium squares apply only when a new tile is placed.'),
   memory: exercise('You reveal a moon. Earlier you saw a moon at tile 5. What should you do?',['Choose tile 5','Choose a random tile','Restart'],0,'Use what you remember to make a pair.'),
   backgammon: exercise('Your last checker is on point 2 and you rolled a 2. All your other checkers are already off. What is the winning move?',
     ['Bear off the checker','Move it to point 1','Pass'],options(bearOff).some(m=>m.from===1&&m.to==='off')?0:-1,'The die matches the remaining distance. Bearing off your final checker wins.'),

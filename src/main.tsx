@@ -79,7 +79,9 @@ import './style-header.css';
 import './style-viewport-play.css';
 
 import { Memory } from './games/memory/Memory';
+const WordTiles = React.lazy(()=>import('./games/word-tiles/WordTiles').then(m=>({default:m.WordTiles})));
 const components = {
+  'Word Tiles': WordTiles,
   Memory,
   'Tic-Tac-Toe': TicTacToe,
   'Spades': SpadesGame,
@@ -333,7 +335,7 @@ function App() {
           <Pilot menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
         </React.Suspense>}
         <div data-solo-game="" hidden={inMatch} inert={checkingSession} aria-busy={checkingSession||undefined}><React.Fragment key={JSON.stringify([account, saveVersion])}>
-        <SaveAccountPending.Provider value={checkingSession}><SaveProfilePending.Provider value={profilePending}><SaveBlocked.Provider value={checkingSession||Boolean(user && online && live === "conflict")}><SoloMenu.Provider value={inMatch ? null : soloHost}><GameSetupHost.Provider value={inMatch ? null : settingsHost}><LearningContext.Provider value={learning && !inMatch}><GameComponent onBack={home} /></LearningContext.Provider></GameSetupHost.Provider></SoloMenu.Provider></SaveBlocked.Provider></SaveProfilePending.Provider></SaveAccountPending.Provider>
+        <SaveAccountPending.Provider value={checkingSession}><SaveProfilePending.Provider value={profilePending}><SaveBlocked.Provider value={checkingSession||Boolean(user && online && live === "conflict")}><SoloMenu.Provider value={inMatch ? null : soloHost}><GameSetupHost.Provider value={inMatch ? null : settingsHost}><LearningContext.Provider value={learning && !inMatch}><React.Suspense fallback={<p role="status">Opening game…</p>}><GameComponent onBack={home} /></React.Suspense></LearningContext.Provider></GameSetupHost.Provider></SoloMenu.Provider></SaveBlocked.Provider></SaveProfilePending.Provider></SaveAccountPending.Provider>
       </React.Fragment></div></div><section className="game-about" aria-label={activeGame.name+' related games'}><nav aria-label={games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' games':'Other games'}><h2>{games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?'More '+(activeGame.category==='Cards'?'Card':activeGame.category)+' Games':'Other Games'}</h2><div className="related-grid">{(games.some(g=>g.category===activeGame.category&&g.slug!==activeGame.slug)?games.filter(g=>g.category===activeGame.category&&g.slug!==activeGame.slug):games.filter(g=>g.slug!==activeGame.slug)).slice(0,6).map(g=><GameTile key={g.slug} game={g} index={games.indexOf(g)}/>)}</div></nav></section></> : (
         <main id="main-content" tabIndex={-1}>
           <section className="hero">

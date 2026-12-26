@@ -1,5 +1,13 @@
 [
   {
+    "name": "Word Tiles",
+    "slug": "word-tiles",
+    "icon": "\ud83d\udd20",
+    "subtitle": "Build words. Find the bonuses.",
+    "description": "Build connected words on an 11\u00d711 board, score premium squares, exchange tiles or pass. Play solo against a computer or invite a friend. Use all seven tiles for a 40-point bonus; most points wins.",
+    "category": "Board"
+  },
+  {
     "name": "Hangman",
     "slug": "hangman",
     "icon": "🔤",

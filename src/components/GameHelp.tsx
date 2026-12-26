@@ -23,6 +23,7 @@ export function GameHelp({ games, activeGame, solo = true, pending=false }: { ga
           <p>{game.description}</p>
         </div>
         <LessonPanel key={game.slug} slug={game.slug} solo={solo} pending={pending} />
+        {game.slug === 'word-tiles' && <section className="help-rules"><h4>Rules &amp; scoring</h4><p>Use seven rack tiles to form words horizontally or vertically. The first word covers the center star; later words connect to tiles already on the board. Every new crossing word must be valid.</p><p>DL and TL multiply new letter values; DW and TW multiply the entire word. A blank represents any letter but scores zero. Use all seven tiles in one turn for 40 bonus points. Exchanges and passes use a turn. The game ends when a player empties their rack after the bag is depleted or after six consecutive scoreless turns. Remaining tile values are deducted; a player who empties their rack receives the opponent’s deduction.</p><p><a href="/word-tiles-dictionary-license.txt">English dictionary license</a></p></section>}
         {game.slug === 'spades' && <section className="help-rules"><SpadesRules /></section>}
         {game.slug === 'solitaire' && <section className="help-rules">
           <h4>Rules &amp; scoring</h4>

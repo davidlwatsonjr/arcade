@@ -1,6 +1,7 @@
 import { MAX_SAVE_BYTES } from '../../server/src/save-limits.mjs';
 
 const gameKeys: Record<string, string> = {
+  'word-tiles': 'arcade:word-tiles:v1',
   memory: 'arcade:memory:v1',
   hangman: 'arcade:hangman:v1',
   'rock-paper-scissors': 'arcade:rps:v1',
