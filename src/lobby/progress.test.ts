@@ -25,3 +25,9 @@ it('Tonk counts played rounds, not completed rounds or cumulative points',()=>{
   expect(hasGameInProgress('tonk',{...legacy,message:'Computer discarded 3♠.'})).toBe(true);
   expect(hasGameInProgress('tonk',{...legacy,started:true})).toBe(true);
 });
+
+it('excludes resigned Spider from In Progress while keeping a stuck or active save resumable', () => {
+  expect(hasGameInProgress('spider-solitaire', {moves: 13, completed: 3})).toBe(true);
+  expect(hasGameInProgress('spider-solitaire', {moves: 13, completed: 3, resigned: true})).toBe(false);
+  expect(hasGameInProgress('spider-solitaire', {moves: 13, completed: 8})).toBe(false);
+});
