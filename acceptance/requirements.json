@@ -518,7 +518,7 @@
         "server/test/invitations.test.js",
         "acceptance/backend.integration.mjs"
       ],
-      "remaining": "Real device"
+      "remaining": "Real-device renewal/removal and cross-browser recovery"
     },
     {
       "id": "G16",

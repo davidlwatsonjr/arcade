@@ -113,3 +113,7 @@
 #match-history-panel .match-notifications ul{padding-inline-start:1.5rem}
 #match-history-panel .match-notifications a{display:inline-block;color:#d0b9ff;min-height:44px;padding:8px 0}
 #match-history-panel .match-notifications li+li{margin-block-start:.5rem}
+
+/* Invitation dialogs are short tasks, not full-height settings screens. */
+#share-invitation-panel{height:auto;max-height:90dvh;width:min(94vw,29rem)}
+.invitation-buttons .access-settings{font-size:.9rem;font-weight:600}
