@@ -42,7 +42,7 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
   case 'reversi':return s.winner==null&&list(s.board).filter(Boolean).length>4;
   case 'solitaire':return (s.started===true||n(s.moves)>0)&&!completeCards(s.foundations);
   case 'spades':return s.stage!=='game-over'&&(n(s.handNumber)>1||n(s.trickNumber)>0||list(s.trick).length>0||list(s.bids).some(x=>x!==null));
-  case 'spider-solitaire':return n(s.moves)>0&&n(s.completed)<8;
+  case 'spider-solitaire':return n(s.moves)>0&&n(s.completed)<8&&s.resigned!==true;
   case 'sudoku':return s.won!==true&&(list(s.board).some((v,i)=>v!==list(s.puzzle)[i])||list(s.notes).some(p=>list(p).length>0)||n(s.hints)>0);
   case 'sum-logic':return s.won!==true&&(list(s.marks).some(x=>n(x)!==0)||n(s.hints)>0);
   case 'tonk':return s.phase==='action'||(s.phase==='draw'&&(s.started===true||s.turn===1||
