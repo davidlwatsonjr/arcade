@@ -6,6 +6,35 @@ const fixture=()=>({...start(()=>.5),racks:[['C','A','T','S','?','E','R'],['D','
 async function place(page:any,slot:number,cell:number){
  await page.locator('.wt-game:visible .wt-rack button').nth(slot).click();await page.locator('.wt-game:visible [data-cell="'+cell+'"]').click();
 }
+async function boardGeometry(page:any){
+ return page.locator('.wt-board .wt-cell').evaluateAll((cells:HTMLElement[])=>{
+  const board=cells[0].parentElement!.getBoundingClientRect();
+  return cells.map(cell=>{const r=cell.getBoundingClientRect();return [r.x-board.x,r.y-board.y,r.width,r.height];});
+ });
+}
+for(const [width,height] of [[360,640],[768,1024],[1366,768]]){
+ test('word tiles: stable square cells at '+width+'px',async({page})=>{
+  await page.addInitScript(s=>localStorage.setItem('arcade:word-tiles:v1',JSON.stringify(s)),fixture());
+  await page.setViewportSize({width,height});await page.goto('/games/word-tiles/');
+  await expect(page.locator('.wt-board')).toBeVisible();
+  const initial=await boardGeometry(page);
+  expect(initial).toHaveLength(121);
+  for(const [, ,w,h] of initial)expect(Math.abs(w-h)).toBeLessThan(1);
+  await place(page,0,60);
+  await expect(page.locator('.wt-cell.draft')).toHaveCount(1);
+  expect(await boardGeometry(page)).toEqual(initial);
+  await place(page,4,61);
+  await page.getByRole('group',{name:'Choose blank letter'}).getByRole('button',{name:'A',exact:true}).click();
+  await expect(page.locator('.wt-cell.draft')).toHaveCount(2);
+  expect(await boardGeometry(page)).toEqual(initial);
+  await page.getByRole('button',{name:'Recall'}).click();
+  expect(await boardGeometry(page)).toEqual(initial);
+  await place(page,0,60);await place(page,1,61);await place(page,2,62);
+  await page.getByRole('button',{name:'Play · 10 pts'}).click();
+  await expect(page.locator('.wt-cell.last')).not.toHaveCount(0);
+  expect(await boardGeometry(page)).toEqual(initial);
+ });
+}
 test('word tiles: score preview, recall, blank, solo turn and resume',async({page})=>{
  await page.addInitScript(s=>{if(!localStorage.getItem('arcade:word-tiles:v1'))localStorage.setItem('arcade:word-tiles:v1',JSON.stringify(s));},fixture());
  await page.setViewportSize({width:360,height:640});await page.goto('/games/word-tiles/');
@@ -43,10 +72,14 @@ test('word tiles: two seats use private racks and exchange turns',async({browser
   await expect(host.locator('.match-pilot .wt-rack button').first()).toHaveAttribute('aria-label',/C 3/);
   await expect(guest.locator('.match-pilot .wt-rack button').first()).toHaveAttribute('aria-label',/D 2/);
   await expect(guest.locator('.match-pilot .wt-rack button').first()).toBeDisabled();
+  const hostBoard=await boardGeometry(host),guestBoard=await boardGeometry(guest);
   await place(host,0,60);await place(host,1,61);await place(host,2,62);
+  expect(await boardGeometry(host)).toEqual(hostBoard);
   await host.getByRole('button',{name:'Play · 10 pts'}).click();
   await expect(guest.locator('.match-pilot .wt-rack button').first()).toBeEnabled({timeout:15000});
   await expect(guest.locator('.match-pilot .wt-cell .wt-tile')).toHaveCount(3);
+  expect(await boardGeometry(host)).toEqual(hostBoard);
+  expect(await boardGeometry(guest)).toEqual(guestBoard);
   await guest.getByRole('button',{name:'Exchange',exact:true}).click();
   await guest.locator('.match-pilot .wt-rack button').first().click();
   await guest.getByRole('button',{name:'Exchange 1'}).click();
