@@ -59,7 +59,7 @@ test('word tiles: score preview, recall, blank, solo turn and resume',async({pag
  }
 });
 test('word tiles: replacement, movement and refresh retain draft',async({page})=>{
- await page.addInitScript(s=>localStorage.setItem('arcade:word-tiles:v1',JSON.stringify(s)),fixture());
+ await page.addInitScript(s=>{if(!localStorage.getItem('arcade:word-tiles:v1'))localStorage.setItem('arcade:word-tiles:v1',JSON.stringify(s));},fixture());
  await page.goto('/games/word-tiles/');
  await place(page,0,60);await place(page,1,61);
  await page.locator('.wt-rack button').nth(2).click();await page.locator('[data-cell="60"]').click();
