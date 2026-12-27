@@ -1,0 +1,4 @@
+{
+  "type": "fix",
+  "summary": "Word with Tiles keeps the board cells square when you place, recall, or commit a tile."
+}
