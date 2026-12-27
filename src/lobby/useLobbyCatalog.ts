@@ -45,7 +45,7 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
         && matchesGame(game, query, multiplayer);
     }),
   });
-  if(recent.length)groups.splice(groups.length-1,0,{title:recentSectionTitle,games:recent.map(({game})=>game)});
+  if(recent.length)groups.splice(1,0,{title:recentSectionTitle,games:recent.map(({game})=>game)});
   const highlights=new Map(recent.map(({game,kind})=>[game.slug,kind]));
   const filters = ['All', ...Array.from(new Set(games.map(game => game.category))).sort(), 'Multiplayer'];
   return {games, groups, highlights, pins, pin: (slug: string) => setPins(old => togglePin(old, slug)),

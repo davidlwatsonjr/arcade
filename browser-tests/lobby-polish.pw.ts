@@ -144,7 +144,7 @@ test('recent games use compact single rows and independent All Games controls',a
  const pinned=library.getByRole('region',{name:'Pinned'});
  await expect(recent).toBeVisible();
  await expect(library.locator('.lobby-group')).toHaveCount(4);
- expect(await library.locator('.lobby-group').evaluateAll(sections=>sections.map(s=>s.getAttribute('aria-label')))).toEqual(['In Progress','Pinned','New & Improved','All Games']);
+ expect(await library.locator('.lobby-group').evaluateAll(sections=>sections.map(s=>s.getAttribute('aria-label')))).toEqual(['In Progress','New & Improved','Pinned','All Games']);
  const recentTitles=await recent.locator('h3').allTextContents();
  expect(recentTitles).toEqual(['Word Tiles','Hangman','Spider Solitaire','Wordle','Memory']);
  await expect(recent.getByText('New',{exact:true})).toHaveCount(1);
@@ -188,6 +188,7 @@ test('recent games use compact single rows and independent All Games controls',a
  await expect(recent.locator('.lobby-rail')).toHaveCount(0);
  await page.getByRole('button',{name:'Open navigation'}).click();
  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+ await expect(nav.locator('.nav-disclosure .nav-section-label')).toHaveText(['In Progress','New & Improved','Pinned','All Games']);
  await nav.getByRole('button',{name:'New & Improved'}).click();
  expect(await nav.locator('#nav-new-improved a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(await recent.locator('.game-card-link').evaluateAll(links=>links.map(a=>a.getAttribute('href'))));
  await expect(nav.locator('#nav-new-improved').getByRole('link',{name:'Word Tiles'})).toBeVisible();
