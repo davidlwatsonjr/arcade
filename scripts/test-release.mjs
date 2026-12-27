@@ -130,8 +130,38 @@ try {
   assert.ok(checks > firstChecks, 'version check must reach network through the active worker');
   const audit = await new AxeBuilder({page}).include('.release-notice').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(audit.violations.map(v => v.id), [], 'update notice accessibility');
-  const bounds = await notice.boundingBox();
-  assert.ok(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= 844, 'notice fits phone viewport');
+  // The update controls stay in DOM/tab order, fit on one line and retain touch
+  // targets. At larger text sizes the buttons may wrap as units, never as labels.
+  const actions = notice.getByRole('button');
+  assert.deepEqual(await actions.allTextContents(), ['Update now', "What's New", 'Later']);
+  for (const [width,height,textScale] of [[320,640,1],[360,640,1],[390,844,1],[768,1024,1],[1366,768,1],[320,640,2]]) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(scale => document.documentElement.style.fontSize = scale === 1 ? '' : '200%', textScale);
+    const layout = await notice.evaluate(el => {
+      const bounds = el.getBoundingClientRect();
+      const buttons = [...el.querySelectorAll('button')].map(button => {
+        const box = button.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const label = range.getBoundingClientRect();
+        return { x:box.x,y:box.y,right:box.right,bottom:box.bottom,width:box.width,height:box.height,
+          labelFits:range.getClientRects().length === 1 && label.left >= box.left && label.right <= box.right };
+      });
+      return { fits:bounds.left>=0 && bounds.top>=0 && bounds.right<=innerWidth && bounds.bottom<=innerHeight,
+        buttonsFit:buttons.every(b => b.x>=bounds.left && b.right<=bounds.right && b.bottom<=bounds.bottom),
+        buttons };
+    });
+    assert.ok(layout.fits && layout.buttonsFit, 'notice and actions fit '+width+'px at '+textScale+'x text');
+    assert.ok(layout.buttons.every(b => b.width>=44 && b.height>=44 && b.labelFits), 'single-line labels and touch targets');
+    if(textScale===1) assert.ok(layout.buttons.every(b => b.y===layout.buttons[0].y), 'actions share one row');
+  }
+  await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+  await page.setViewportSize({width:390,height:844});
+  await actions.nth(0).focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await actions.nth(1).evaluate(el => el===document.activeElement));
+  await page.keyboard.press('Tab');
+  assert.ok(await actions.nth(2).evaluate(el => el===document.activeElement));
   assert.equal(await footer().getAttribute('data-build'), initial.build, 'open app must not reload automatically');
   await notice.getByRole('button',{name:"What's New"}).click();
   const pendingDialog=page.getByRole('dialog',{name:/What’s new in v/});
