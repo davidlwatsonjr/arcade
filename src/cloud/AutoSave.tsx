@@ -8,7 +8,7 @@ import './style.css';
 import { cloudSaves, readSave, saveStorageKey, SaveMissing, SaveConflict } from './saves';
 import { accountKey, cloudVersion, rememberCloud, saveChanged, saveRestored, type CloudVersion } from './local';
 import { saveAction } from './reconcile';
-import { mergeProfile, profileChanged, profileKey, readProfile } from './profile';
+import { mergeProfile, profileChanged, profileKey, readProfile, lobbySectionOrderKey, readSectionOrderState, rememberSectionOrder } from './profile';
 
 type Game = { slug: string; name: string };
 type SyncStatus = 'syncing' | 'up-to-date' | 'retrying';
@@ -73,7 +73,10 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
 
     async function syncProfile(listed?: Map<string, number>) {
       const known = cloudVersion(uid, profileKey);
-      const dirty = localStorage.getItem(profileLocation) !== known.json;
+      const initial = localStorage.getItem(profileLocation);
+      const initialOrder = readSectionOrderState(uid);
+      const dirty = initial !== known.json || Boolean(initialOrder && (initialOrder.pending ||
+        JSON.stringify(initialOrder.order) !== JSON.stringify(readProfile(initial).settings[lobbySectionOrderKey])));
       const remoteChanged = listed && (listed.get(profileKey) ?? 0) !== known.revision;
       if (!dirty && !(listed ? remoteChanged : refreshProfile)) return;
       refreshProfile = false;
@@ -89,12 +92,21 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
       if (!current()) return;
       if (cloudVersion(uid, profileKey).json !== known.json ||
           cloudVersion(uid, profileKey).revision !== known.revision) throw new SaveConflict();
+      // A delayed read must never move an acknowledged revision backwards.
+      if(revision>0&&revision<known.revision)throw new SaveConflict();
       const snapshot = localStorage.getItem(profileLocation);
       const local = readProfile(snapshot);
       const remote = readProfile(remoteJson);
+      const order = readSectionOrderState(uid);
+      if(order)local.settings[lobbySectionOrderKey]=order.order;
       const baseline = known.json ? readProfile(known.json).settings :
         JSON.parse(localStorage.getItem(accountKey(uid, profileKey + ':initial')) ?? '{}');
       const merged = mergeProfile(local, remote, baseline, known.revision === 0);
+      // A pending explicit edit wins even if a legacy client rewrote the local
+      // snapshot or the last cloud baseline. Otherwise accept the remote order,
+      // retaining the confirmed local copy when a legacy client omits the key.
+      if(order)merged.settings[lobbySectionOrderKey]=order.pending?order.order:
+        (remote.settings[lobbySectionOrderKey]??order.order);
       const mergedJson = JSON.stringify(merged);
       const shouldUpload = mergedJson !== JSON.stringify(remote);
       if (shouldUpload) {
@@ -105,13 +117,23 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
         revision = saved.revision;
       }
       const latest = localStorage.getItem(profileLocation);
-      const next = latest === snapshot ? mergedJson :
-        JSON.stringify(mergeProfile(readProfile(latest), merged, local.settings, false));
-      if (next !== latest && (revision || latest !== null)) {
-        localStorage.setItem(profileLocation, next);
-        window.dispatchEvent(new Event(profileChanged));
+      const nextProfile = latest === snapshot ? readProfile(mergedJson) :
+        mergeProfile(readProfile(latest), merged, local.settings, false);
+      const latestOrder=readSectionOrderState(uid);
+      let orderChanged=false;
+      // Only acknowledge the edit included in this request. A newer move may
+      // have happened during the PUT, even if another tab erased the profile key.
+      if(latestOrder?.pending && latestOrder.pending!==order?.pending){
+        nextProfile.settings[lobbySectionOrderKey]=latestOrder.order;
+      }else if(merged.settings[lobbySectionOrderKey]!==undefined){
+        nextProfile.settings[lobbySectionOrderKey]=merged.settings[lobbySectionOrderKey];
+        orderChanged=rememberSectionOrder(uid,merged.settings[lobbySectionOrderKey],null);
       }
+      const next=JSON.stringify(nextProfile);
+      const profileUpdated=next !== latest && Boolean(revision || latest !== null);
+      if(profileUpdated)localStorage.setItem(profileLocation,next);
       rememberCloud(uid, profileKey, { revision, json: revision || snapshot !== null ? mergedJson : null });
+      if(profileUpdated||orderChanged)window.dispatchEvent(new Event(profileChanged));
       if (next !== mergedJson) queued = true;
     }
 

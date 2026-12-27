@@ -321,3 +321,76 @@ test('customizes the lobby and drawer section order, retains focus and disclosur
  await expect.poll(sectionOrder).toEqual(defaultOrder);
  await expect(library.getByRole('button',{name:'Pinned',exact:true})).toHaveAttribute('aria-expanded','false');
 });
+
+test('the newest section order survives an in-flight save and a legacy profile rewrite',async({page})=>{
+ test.skip(process.env.VITE_ARCADE_EMAIL_LINK_ENABLED!=='true','Requires configured Firebase web build');
+ const account={localId:'order-race-fixture',email:'fixture@example.com',emailVerified:true};
+ const accountProfile='arcade:account:'+account.localId+':profile-preferences';
+ const orderKey='arcade:lobby:section-order';
+ const legacyProfile={settings:{'arcade:lobby:pins':['chess']},devices:{},best:0};
+ let remote={revision:1,value:{schemaVersion:1,storageKey:'profile-preferences',json:JSON.stringify(legacyProfile)}};
+ let releasePut!:()=>void;
+ const delayedPut=new Promise<void>(resolve=>{releasePut=resolve});
+ let hold=false,writeStarted=false;
+ let staleRead:typeof remote|undefined,staleReadServed=false;
+ await page.route('https://identitytoolkit.googleapis.com/**',route=>route.fulfill({json:
+   route.request().url().includes('accounts:lookup')?{users:[account]}:{...account,idToken:'local-test',refreshToken:'fixture',expiresIn:'3600'}}));
+ await page.route('**/v1/pilot/matches**',route=>route.fulfill({json:[]}));
+ await page.route('**/v1/saves',route=>route.fulfill({json:{saves:[{key:'profile-preferences',revision:remote.revision}]}}));
+ await page.route('**/v1/saves/**',async route=>{
+   if(!route.request().url().endsWith('/profile-preferences'))return route.fulfill({status:404,json:{error:'save_not_found'}});
+   if(route.request().method()==='PUT'){
+     const {baseRevision,value}=route.request().postDataJSON();
+     if(baseRevision!==remote.revision)return route.fulfill({status:409,json:{}});
+     remote={revision:baseRevision+1,value};
+     if(hold){hold=false;writeStarted=true;await delayedPut;}
+   }else if(staleRead){
+     const entry=staleRead;staleRead=undefined;staleReadServed=true;
+     return route.fulfill({json:entry});
+   }
+   return route.fulfill({json:remote});
+ });
+ await page.goto('/auth/email-link/?mode=signIn&oobCode=fixture&apiKey=test');
+ await page.getByLabel('Email address').fill(account.email);
+ await page.getByRole('button',{name:'Continue'}).click();
+ await expect(page.getByText('You’re signed in.')).toBeVisible();
+ await page.goto('/');
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.getByRole('tab',{name:'Lobby',exact:true}).click();
+ const move=page.getByRole('button',{name:'Move Pinned up'});
+ const titles=page.getByRole('list',{name:'Lobby section order'}).locator('li > span');
+ await expect(move).toBeEnabled();
+ await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key+':cloud')??'{}').revision,accountProfile)).toBe(1);
+ hold=true;
+ await move.click();
+ await expect.poll(()=>writeStarted).toBe(true);
+ await move.click();
+ const custom=['Pinned','In Progress','New & Improved','All Games'];
+ await expect(titles).toHaveText(custom);
+ // A pre-customization tab can rewrite the shared profile while the previous
+ // edit's cloud acknowledgement is outstanding; it does not know the new key.
+ await page.evaluate(({key,json})=>{
+   localStorage.setItem(key,json);
+   window.dispatchEvent(new StorageEvent('storage',{key,newValue:json}));
+ },{key:accountProfile,json:JSON.stringify(legacyProfile)});
+ try{
+   await expect(titles).toHaveText(custom,{timeout:1500});
+ }finally{releasePut();}
+ await expect.poll(()=>JSON.parse(remote.value.json).settings[orderKey],{timeout:10000}).toEqual(['pinned','in-progress','new-improved']);
+ await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key+':cloud')??'{}').revision,accountProfile)).toBe(remote.revision);
+ await expect(titles).toHaveText(custom);
+ // A later write by an older client omits the setting but adds a valid unrelated
+ // preference. A delayed stale GET must not roll back the acknowledged order.
+ staleRead={...remote,revision:remote.revision-1,value:{...remote.value,json:JSON.stringify(legacyProfile)}};
+ remote={...remote,revision:remote.revision+1,value:{...remote.value,json:JSON.stringify({...legacyProfile,settings:{...legacyProfile.settings,'arcade:lobby:layout':'list'}})}};
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect.poll(()=>staleReadServed).toBe(true);
+ await expect(titles).toHaveText(custom);
+ await expect.poll(()=>JSON.parse(remote.value.json).settings[orderKey],{timeout:10000}).toEqual(['pinned','in-progress','new-improved']);
+ expect(JSON.parse(remote.value.json).settings['arcade:lobby:layout']).toBe('list');
+ await expect(titles).toHaveText(custom);
+ await page.reload();
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.getByRole('tab',{name:'Lobby',exact:true}).click();
+ await expect(titles).toHaveText(custom);
+});
