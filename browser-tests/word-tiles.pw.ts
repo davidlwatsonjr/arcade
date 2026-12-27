@@ -104,6 +104,10 @@ test('word tiles: two seats use private racks and exchange turns',async({browser
   expect(hostBoard).toHaveLength(121);expect(guestBoard).toHaveLength(121);
   await place(host,0,60);await place(host,1,61);await place(host,2,62);
   expect(await boardGeometry(host)).toEqual(hostBoard);
+  await expect.poll(()=>view(match,'host').wordTiles.draft?.length,{timeout:15000}).toBe(3);
+  await host.reload();
+  await expect(host.locator('.match-pilot .wt-cell.draft')).toHaveCount(3);
+  await expect(guest.locator('.match-pilot .wt-cell.draft')).toHaveCount(0);
   await host.getByRole('button',{name:'Play · 10 pts'}).click();
   await expect(guest.locator('.match-pilot .wt-rack button').first()).toBeEnabled({timeout:15000});
   await expect(guest.locator('.match-pilot .wt-cell .wt-tile')).toHaveCount(3);

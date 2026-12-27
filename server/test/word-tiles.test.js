@@ -41,6 +41,22 @@ test('normal AI deliberately selects a lower-scoring candidate than hard on a sh
  const hard=computerMove(s,'hard'),normal=computerMove(s,'normal');
  assert.ok(evaluate(s.board,s.racks[0],normal.placements).score<=evaluate(s.board,s.racks[0],hard.placements).score);
 });
+test('multiplayer draft saves are private, validated and do not advance the turn',()=>{
+ const m=newMatch('word-tiles','host','Host','token');
+ m.tileState=JSON.stringify(setup());
+ change(m,'guest',{type:'join',invite:'token',name:'Guest'});
+ const revision=m.revision;
+ const placements=[{cell:CENTER,slot:0,letter:'C'}];
+ change(m,'host',{type:'draft',revision,placements});
+ assert.equal(m.revision,revision);
+ assert.deepEqual(view(m,'host').wordTiles.draft,placements);
+ assert.deepEqual(view(m,'guest').wordTiles.draft,[]);
+ assert.ok(!('tileDrafts' in view(m,'guest')));
+ assert.throws(()=>change(m,'host',{type:'draft',revision,placements:[{cell:CENTER,slot:0,letter:'Z'}]}),/Invalid draft/);
+ assert.throws(()=>change(m,'guest',{type:'draft',revision,placements}),/Match changed/);
+ change(m,'host',{type:'move',revision,actionId:randomUUID(),target:placing('CAT')});
+ assert.deepEqual(view(m,'host').wordTiles.draft,[]);
+});
 test('authoritative match views protect rack and bag; reject wrong seat, stale and forged moves',()=>{
  const m=newMatch('word-tiles','host','Host','token');m.tileState=JSON.stringify(setup());
  const host=view(m,'host');assert.deepEqual(host.wordTiles.rack,setup().racks[0]);assert.ok(!('tileState' in host));assert.ok(!('racks' in host.wordTiles));assert.ok(!('bag' in host.wordTiles));
