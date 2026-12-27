@@ -75,6 +75,15 @@ test('word tiles: replacement, movement and refresh retain draft',async({page})=
  await expect(page.locator('[data-cell="62"]')).toHaveClass(/draft/);
  await page.getByRole('button',{name:'Recall'}).click();
  await expect(page.locator('.wt-cell.draft')).toHaveCount(0);
+ await page.locator('[data-cell="60"]').click();await page.locator('.wt-rack button').nth(0).click();
+ await expect(page.locator('[data-cell="60"]')).toHaveClass(/draft/);
+ await page.locator('[data-cell="60"]').click();await page.locator('[data-cell="60"]').click();
+ await expect(page.locator('.wt-cell.draft')).toHaveCount(0);
+ await place(page,0,60);await place(page,1,61);
+ await page.locator('[data-cell="60"]').click();await page.locator('[data-cell="61"]').click();
+ await expect(page.locator('[data-cell="60"]')).not.toHaveClass(/draft/);
+ await expect(page.locator('[data-cell="61"]')).toHaveAttribute('aria-label',/C 3 points, draft/);
+ await expect(page.locator('.wt-rack button').nth(1)).toBeEnabled();
 });
 test('word tiles: two seats use private racks and exchange turns',async({browser,baseURL})=>{
  const match=newMatch('word-tiles','host','Host','invite');match.tileState=JSON.stringify(fixture());
