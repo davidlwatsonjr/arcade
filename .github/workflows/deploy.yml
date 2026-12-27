@@ -8,24 +8,46 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  issues: read
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      issues: read
+      pages: read
     runs-on: ubuntu-latest
+    outputs:
+      release_plan: ${{ steps.release.outputs.plan }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Prepare production release
+        id: release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          node --test scripts/release-contract.node.mjs scripts/release-stamp.node.mjs
+          if [[ -n "$BEFORE_SHA" && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+            node scripts/release.mjs check "$BEFORE_SHA"
+          fi
+          node scripts/release.mjs prepare v frontend
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
         env:
+          APP_RELEASE_PLAN_FILE: .release-plan.json
           VITE_ARCADE_EMAIL_LINK_ENABLED: "${{ vars.VITE_ARCADE_EMAIL_LINK_ENABLED || 'true' }}"
           # Public Firebase web app configuration for Arcade's dedicated project.
           VITE_ARCADE_FIREBASE_SENDER_ID: "82074668769"
@@ -53,6 +75,9 @@ jobs:
           path: dist
           include-hidden-files: true
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -61,3 +86,30 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5.0.1
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_PLAN: ${{ needs.build.outputs.release_plan }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify production release identity
+        run: node scripts/release.mjs verify https://arcade.davidlwatsonjr.com/
+      - name: Verify read-only production smoke
+        env:
+          EXPECTED_BUILD: ${{ github.sha }}
+        run: node scripts/production-smoke.mjs
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs publish
