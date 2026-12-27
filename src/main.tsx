@@ -64,6 +64,7 @@ import { Snake } from './games/snake/Snake';
 import './style.css';
 import { useBoardKeyboard } from './accessibility/useBoardKeyboard';
 import { AccessibilitySettings, useAccessibility } from './accessibility/Settings';
+import {LobbyOrderSettings} from './lobby/LobbyOrderSettings';
 import './accessibility/global.css';
 import './style-accessibility.css';
 import './style-spades.css';
@@ -302,6 +303,7 @@ function App() {
       )}
       {panel === 'settings' && (
         <AccessibilitySettings value={access} onChange={setAccess} onClose={closePanel} pending={profilePending}
+          lobby={<LobbyOrderSettings order={catalogState.sectionOrder} onMove={catalogState.moveLobbySection} onReset={catalogState.resetSectionOrder} pending={profilePending}/>}
           notifications={push.available && <section aria-label="Browser notifications">
             <h3>Browser notifications</h3>
             <p>Get match updates on this browser when Arcade is in the background.</p>

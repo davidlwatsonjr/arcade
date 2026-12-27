@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 test('empty personal sections are hidden and populated disclosures persist across reload and disappearance',async({page})=>{
  const match={id:'pending',game:'tic-tac-toe',names:['Host'],width:3,seat:1,turn:1,revision:0,updated:Date.now(),outcome:null,board:Array(9).fill(0)};
@@ -67,13 +68,16 @@ test('Wordle uses the same compact tile symbol in lobby, game and sidebar',async
  await expect(nav.getByRole('link',{name:'Wordle',exact:true}).locator('.wordle-glyph i')).toHaveCount(6);
 });
 
-test('signed-in lobby disclosures survive delayed cloud reconciliation and reload',async({page})=>{
+test('signed-in section order syncs without disturbing local lobby disclosures',async({page})=>{
  test.skip(process.env.VITE_ARCADE_EMAIL_LINK_ENABLED!=='true','Requires configured Firebase web build');
  const account={localId:'disclosures-fixture',email:'test@example.com',emailVerified:true};
  const profileKey='arcade:account:'+account.localId+':profile-preferences';
  const sectionKey='arcade:lobby:sections';
+ const orderKey='arcade:lobby:section-order';
+ const customOrder=['pinned','in-progress','new-improved'];
+ const defaultOrder=['in-progress','new-improved','pinned'];
  const legacySections={'in-progress':true,'multiplayer-matches':true,pinned:true};
- const profile=(sections:Record<string,boolean>)=>({settings:{'arcade:lobby:pins':['chess'],[sectionKey]:sections},devices:{},best:0});
+ const profile=(sections:Record<string,boolean>,order=customOrder)=>({settings:{'arcade:lobby:pins':['chess'],[sectionKey]:sections,[orderKey]:order},devices:{},best:0});
  let remote={revision:1,value:{schemaVersion:1,storageKey:'profile-preferences',json:JSON.stringify(profile(legacySections))}};
  const gameSave={revision:1,value:{schemaVersion:1,storageKey:'arcade:ultimate-ttt:v1',json:JSON.stringify({moves:3,winner:null})}};
  const match={id:'pending',game:'tic-tac-toe',names:['Host'],width:3,seat:1,turn:1,revision:0,updated:Date.now(),outcome:null,board:Array(9).fill(0)};
@@ -101,11 +105,13 @@ test('signed-in lobby disclosures survive delayed cloud reconciliation and reloa
  const library=page.getByRole('region',{name:'Game library'});
  const names=['Pinned','In Progress'];
  const buttons=names.map(name=>library.getByRole('button',{name,exact:true}));
+ const personalOrder=()=>library.locator('.lobby-group').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')).filter(title=>title==='Pinned'||title==='In Progress'));
+ await expect.poll(personalOrder).toEqual(['Pinned','In Progress']);
  for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','true');
  let releaseRead!:()=>void;
  holdRead=new Promise<void>(resolve=>{releaseRead=resolve});
- // A different browser (or an older still-open app version) saves its open preferences.
- remote={...remote,revision:remote.revision+1,value:{...remote.value,json:JSON.stringify(profile(legacySections))}};
+ // A different browser saves its order and stale open preferences.
+ remote={...remote,revision:remote.revision+1,value:{...remote.value,json:JSON.stringify(profile(legacySections,defaultOrder))}};
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await expect.poll(()=>readStarted).toBe(true);
  for(const button of buttons){
@@ -115,12 +121,13 @@ test('signed-in lobby disclosures survive delayed cloud reconciliation and reloa
  const delayedRevision=remote.revision;
  releaseRead();
  await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key+':cloud')??'{}').revision,profileKey)).toBeGreaterThanOrEqual(delayedRevision);
+ await expect.poll(personalOrder).toEqual(['In Progress','Pinned']);
  for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','false');
  // Also simulate the shared profile being rewritten by an old app tab.
  await page.evaluate(({key,json})=>{
    localStorage.setItem(key,json);
    window.dispatchEvent(new StorageEvent('storage',{key,newValue:json}));
- },{key:profileKey,json:JSON.stringify(profile(legacySections))});
+ },{key:profileKey,json:JSON.stringify(profile(legacySections,defaultOrder))});
  for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','false');
  await page.reload();
  for(const button of buttons)await expect(button).toHaveAttribute('aria-expanded','false');
@@ -129,6 +136,18 @@ test('signed-in lobby disclosures survive delayed cloud reconciliation and reloa
  await page.reload();
  await expect(buttons[0]).toHaveAttribute('aria-expanded','true');
  for(const button of buttons.slice(1))await expect(button).toHaveAttribute('aria-expanded','false');
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.getByRole('tab',{name:'Lobby',exact:true}).click();
+ const move=page.getByRole('button',{name:'Move Pinned up'});
+ await move.click();
+ await move.click();
+ await expect.poll(()=>JSON.parse(remote.value.json).settings[orderKey]).toEqual(customOrder);
+ await page.keyboard.press('Escape');
+ await expect.poll(personalOrder).toEqual(['Pinned','In Progress']);
+ await page.reload();
+ await expect.poll(personalOrder).toEqual(['Pinned','In Progress']);
+ await expect(buttons[0]).toHaveAttribute('aria-expanded','true');
+ await expect(buttons[1]).toHaveAttribute('aria-expanded','false');
 });
 
 test('recent games use compact single rows and independent All Games controls',async({page})=>{
@@ -144,7 +163,7 @@ test('recent games use compact single rows and independent All Games controls',a
  const pinned=library.getByRole('region',{name:'Pinned'});
  await expect(recent).toBeVisible();
  await expect(library.locator('.lobby-group')).toHaveCount(4);
- expect(await library.locator('.lobby-group').evaluateAll(sections=>sections.map(s=>s.getAttribute('aria-label')))).toEqual(['In Progress','Pinned','New & Improved','All Games']);
+ expect(await library.locator('.lobby-group').evaluateAll(sections=>sections.map(s=>s.getAttribute('aria-label')))).toEqual(['In Progress','New & Improved','Pinned','All Games']);
  const recentTitles=await recent.locator('h3').allTextContents();
  expect(recentTitles).toEqual(['Word Tiles','Hangman','Spider Solitaire','Wordle','Memory']);
  await expect(recent.getByText('New',{exact:true})).toHaveCount(1);
@@ -188,6 +207,7 @@ test('recent games use compact single rows and independent All Games controls',a
  await expect(recent.locator('.lobby-rail')).toHaveCount(0);
  await page.getByRole('button',{name:'Open navigation'}).click();
  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+ await expect(nav.locator('.nav-disclosure .nav-section-label')).toHaveText(['In Progress','New & Improved','Pinned','All Games']);
  await nav.getByRole('button',{name:'New & Improved'}).click();
  expect(await nav.locator('#nav-new-improved a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(await recent.locator('.game-card-link').evaluateAll(links=>links.map(a=>a.getAttribute('href'))));
  await expect(nav.locator('#nav-new-improved').getByRole('link',{name:'Word Tiles'})).toBeVisible();
@@ -228,4 +248,76 @@ test('release history uses the Arcade palette and programmatic destinations do n
  await page.keyboard.press('Escape');
  await page.locator('#main-content').focus();
  await expect(page.locator('#main-content')).toHaveCSS('outline-style','none');
+});
+
+test('customizes the lobby and drawer section order, retains focus and disclosures, and resets',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+ await page.addInitScript(()=>{
+   localStorage.setItem('arcade:lobby:pins',JSON.stringify(['chess']));
+   localStorage.setItem('arcade:ultimate-ttt:v1',JSON.stringify({moves:3,winner:null}));
+ });
+ await page.goto('/');
+ const library=page.getByRole('region',{name:'Game library'});
+ const sections=library.locator('.lobby-group');
+ const defaultOrder=['In Progress','New & Improved','Pinned','All Games'];
+ const customOrder=['Pinned','In Progress','New & Improved','All Games'];
+ const sectionOrder=()=>sections.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')));
+ await expect.poll(sectionOrder).toEqual(defaultOrder);
+ await library.getByRole('button',{name:'Pinned',exact:true}).click();
+ const openSettings=async()=>{
+   await page.getByRole('button',{name:'Settings',exact:true}).click();
+   await page.getByRole('tab',{name:'Lobby',exact:true}).click();
+ };
+ await openSettings();
+ const dialog=page.getByRole('dialog',{name:'Settings'});
+ const list=dialog.getByRole('list',{name:'Lobby section order'});
+ const titles=list.locator('li > span');
+ await expect(titles).toHaveText(defaultOrder);
+ await expect(dialog.getByRole('button',{name:'Move In Progress up'})).toBeDisabled();
+ await expect(dialog.getByRole('button',{name:'Move Pinned down'})).toBeDisabled();
+ await expect(dialog.getByRole('button',{name:/Move All Games/})).toHaveCount(0);
+ const up=dialog.getByRole('button',{name:'Move Pinned up'});
+ await up.focus();
+ await page.keyboard.press('Enter');
+ await expect(titles).toHaveText(['In Progress','Pinned','New & Improved','All Games']);
+ await expect(up).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(titles).toHaveText(customOrder);
+ await expect(up).toBeFocused();
+ await expect(up).toBeDisabled();
+ for(const width of [320,360,768,1366]){
+   await page.setViewportSize({width,height:640});
+   const body=dialog.locator('.settings-dialog-body');
+   expect(await body.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+   const target=(await dialog.getByRole('button',{name:'Move Pinned down'}).boundingBox())!;
+   expect(target.width).toBeGreaterThanOrEqual(44);
+   expect(target.height).toBeGreaterThanOrEqual(44);
+ }
+ const audit=await new AxeBuilder({page}).include('.lobby-order-settings').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+ expect(audit.violations).toEqual([]);
+ await page.keyboard.press('Escape');
+ await expect.poll(sectionOrder).toEqual(customOrder);
+ await expect(library.getByRole('button',{name:'Pinned',exact:true})).toHaveAttribute('aria-expanded','false');
+ await page.reload();
+ await expect.poll(sectionOrder).toEqual(customOrder);
+ await expect(library.getByRole('button',{name:'Pinned',exact:true})).toHaveAttribute('aria-expanded','false');
+ await page.getByRole('button',{name:'Open navigation'}).click();
+ const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+ await expect(nav.locator('.nav-disclosure .nav-section-label')).toHaveText(customOrder);
+ await page.keyboard.press('Escape');
+ await page.clock.setFixedTime(new Date('2027-02-01T00:00:00Z'));
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect.poll(sectionOrder).toEqual(['Pinned','In Progress','All Games']);
+ await openSettings();
+ await expect(titles).toHaveText(customOrder);
+ await dialog.getByRole('button',{name:'Reset to Default'}).click();
+ await expect(titles).toHaveText(defaultOrder);
+ await expect(dialog.getByRole('button',{name:'Reset to Default'})).toBeDisabled();
+ await page.keyboard.press('Escape');
+ await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect.poll(sectionOrder).toEqual(defaultOrder);
+ await page.reload();
+ await expect.poll(sectionOrder).toEqual(defaultOrder);
+ await expect(library.getByRole('button',{name:'Pinned',exact:true})).toHaveAttribute('aria-expanded','false');
 });

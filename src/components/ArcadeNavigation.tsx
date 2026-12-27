@@ -147,8 +147,9 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
    <nav className="settings-dialog-body arcade-navigation" aria-label="Arcade navigation">
      <div className="nav-items">
        <a href="/" onClick={event=>go(event,'/')}><NavIcon name="home"/>Lobby</a>
-       {sections.map(section=>{
-         const games=catalog.groups.find(group=>group.title===section.title)?.games??[];
+       {catalog.groups.map(({title,games})=>{
+         const section=sections.find(item=>item.title===title);
+         if(!section)return null;
          const open=expanded.includes(section.id);
          const isRecent=section.title===recentSectionTitle;
          if(isRecent&&!games.length)return null;
