@@ -31,7 +31,8 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
  };
  // Draft -> board moves the source and returns any displaced tile to the rack.
  const move=(from:number,to:number)=>{
-  if(disabled||exchange||state.board[to]||from===to){setSourceCell(null);return;}
+  if(disabled||exchange||state.board[to]){setSourceCell(null);return;}
+  if(from===to){setDraft(old=>old.filter(p=>p.cell!==from));setSourceCell(null);return;}
   const source=draft.find(p=>p.cell===from);
   if(!source)return;
   setDraft(old=>[...old.filter(p=>p.cell!==from&&p.cell!==to),{...source,cell:to}]);
@@ -40,8 +41,11 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
  const choose=(cell:number)=>{
   if(disabled||exchange||state.board[cell])return;
   if(selected!==null){put(cell,selected);return;}
-  if(sourceCell!==null){move(sourceCell,cell);return;}
-  if(draft.some(p=>p.cell===cell))setSourceCell(cell);
+  if(sourceCell!==null){
+   if(draft.some(p=>p.cell===sourceCell)){move(sourceCell,cell);return;}
+   setSourceCell(sourceCell===cell?null:cell);return;
+  }
+  setSourceCell(cell);
  };
  const chooseRack=(slot:number)=>{
   if(disabled)return;
@@ -78,7 +82,7 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
    <button disabled={disabled||exchange||state.remaining===0} onClick={()=>{clear();setExchange(true);}}>Exchange</button>
    <button disabled={disabled||exchange} onClick={()=>{if(window.confirm('Pass this turn?'))send({kind:'pass'});}}>Pass</button>
   </div>
-  <div className="wt-feedback" aria-live="polite">{state.outcome!==null?'Game complete':exchange?'Select up to '+state.remaining+' tiles. An exchange uses your turn.':disabled?'Waiting for the next turn':draft.length?preview.error??preview.words.join(' + ')+' · '+preview.score+' points':selected!==null?'Choose a square to place or replace a tile':sourceCell!==null?'Choose another square to move, or a rack tile to replace this tile':state.moves===0?'Start a word across the center star.':'Select a tile to build a connected word.'}</div>
+  <div className="wt-feedback" aria-live="polite">{state.outcome!==null?'Game complete':exchange?'Select up to '+state.remaining+' tiles. An exchange uses your turn.':disabled?'Waiting for the next turn':draft.length?preview.error??preview.words.join(' + ')+' · '+preview.score+' points':selected!==null?'Choose a square to place or replace a tile':sourceCell!==null?(draft.some(p=>p.cell===sourceCell)?'Choose another square to move, or a rack tile to replace this tile':'Choose a rack tile to place here'):state.moves===0?'Start a word across the center star.':'Select a tile to build a connected word.'}</div>
   {last&&<p className="wt-last">{last.seat===seat?'You':names[last.seat-1]??'Opponent'} {last.kind==='place'?'played '+last.words.join(', ')+' for '+last.score+' points':last.kind==='pass'?'passed':'exchanged tiles'}.</p>}
  </div>;
 }
