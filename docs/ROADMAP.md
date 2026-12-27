@@ -96,6 +96,13 @@ The current release target is Milestone 1 (v1.0.0). Completed releases and histo
 
 ## Post-v1 backlog (priority order)
 
+### Competitive game quality and retention (AR-024 / #55) — High (proposed)
+
+- **Status.** Considering; post-v1 candidate initiative, pending owner prioritization. [#55](https://github.com/davidlwatsonjr/arcade/issues/55) is the authoritative tracker; no new v1 release gate or implementation approval.
+- **Scope.** Evaluate Chess AI levels, side/promotion choice, move review and tactical practice; Sudoku logical hints, difficulty and daily retention; Uno rules completeness and AI; Wordle daily retention and sharing. Consider shared local pass-and-play, difficulty calibration and game-specific statistics; verify existing parity before specification.
+- **Coordination.** The separate multiplayer effort remains under [#28](https://github.com/davidlwatsonjr/arcade/issues/28), [#29](https://github.com/davidlwatsonjr/arcade/issues/29), [#31](https://github.com/davidlwatsonjr/arcade/issues/31) and [#39](https://github.com/davidlwatsonjr/arcade/issues/39). Reuse #24/#32 for learning and #30 for asynchronous challenges. Do not duplicate their scope or alter their gates.
+- **Next action.** Owner selects candidate slices after validation against current main; specify and track independently verifiable work before implementation. Preserve offline solo, saves, rules, accessibility and account isolation. Private research remains in the project folder.
+
 ### 1. Expand two-player multiplayer — Medium
 
 - **Status.** Reversi is live. Production guest play passed on mobile-sized browsers, and a full API match verified forced pass, scoring and rematch. Signed-in recovery across browsers remains open.
