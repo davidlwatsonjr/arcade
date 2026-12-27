@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {nextVersion,parseNote,parseRoadmap,releaseBody,parseEntry,checkChanges} from './release.mjs';
-import {mkdtempSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,mkdirSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -49,5 +49,50 @@ test('parallel feature notes and dependency edits pass; version edits and change
     run('reset','--hard','HEAD~1');
     writeFileSync('release-notes/prior.json','{"type":"fix","summary":"Rewritten history."}');run('add','.');run('commit','-qm','bad note');
     assert.throws(()=>checkChanges(base),/append-only/);
+  } finally {process.chdir(orig);rmSync(dir,{recursive:true,force:true});}
+});
+
+test('plan, publish and retry use the selected SHA and forbid stale or conflicting tags',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'release-lifecycle-')), orig=process.cwd();
+  const script=new URL('./release.mjs',import.meta.url).pathname;
+  const run=(...args)=>execFileSync('git',args,{stdio:'pipe',encoding:'utf8'}).trim();
+  try {
+    process.chdir(dir);run('init','-q');run('config','user.email','test@example.invalid');run('config','user.name','Test');
+    mkdirSync('release-notes');mkdirSync('bin');
+    writeFileSync('package.json','{"version":"0.2.0"}');
+    writeFileSync('release-notes/first-feature.json','{"type":"feature","summary":"Initial feature."}');
+    writeFileSync('bin/gh',`#!/usr/bin/env node
+const fs=require('node:fs'),cp=require('node:child_process');
+const args=process.argv.slice(2),state='mock-releases.json';
+const releases=fs.existsSync(state)?JSON.parse(fs.readFileSync(state,'utf8')):[];
+if(args.includes('--method')) {
+ const input=JSON.parse(fs.readFileSync(0,'utf8'));
+ if(process.env.MOCK_FAIL==='1')process.exit(2);
+ if(releases.some(r=>r.tag_name===input.tag_name))process.exit(3);
+ cp.execFileSync('git',['tag',input.tag_name,input.target_commitish]);
+ releases.push(input);fs.writeFileSync(state,JSON.stringify(releases));console.log('{}');
+} else if(args.some(a=>a.includes('/issues?'))) console.log('[[]]');
+else console.log(JSON.stringify([releases]));
+`,{mode:0o755});
+    run('add','package.json','release-notes');run('commit','-qm','feat: initial');
+    const first=run('rev-parse','HEAD');
+    const invoke=(args,sha=run('rev-parse','HEAD'),extra={})=>execFileSync(process.execPath,[script,...args],{
+      cwd:dir,encoding:'utf8',stdio:'pipe',env:{...process.env,PATH:join(dir,'bin')+':'+process.env.PATH,GITHUB_SHA:sha,GITHUB_REPOSITORY:'test/repo',...extra}
+    });
+    invoke(['prepare','v','frontend']);
+    const plan=JSON.parse(readFileSync('.release-plan.json','utf8'));
+    assert.equal(plan.tag,'v0.3.0');assert.equal(plan.manifest.build,first);assert.equal(plan.manifest.history[0].notes[0].summary,'Initial feature.');
+    assert.throws(()=>invoke(['publish'],first,{MOCK_FAIL:'1'}));
+    assert.equal(run('tag','--list'),'');
+    invoke(['publish']);assert.equal(run('tag','--list'),'v0.3.0');
+    invoke(['prepare','v','frontend']);invoke(['publish']);
+    assert.equal(run('tag','--list'),'v0.3.0');
+    writeFileSync('release-notes/second-fix.json','{"type":"fix","summary":"Second fix."}');
+    run('add','release-notes');run('commit','-qm','fix: second fix');
+    invoke(['prepare','v','frontend']);
+    const second=JSON.parse(readFileSync('.release-plan.json','utf8'));
+    assert.equal(second.tag,'v0.3.1');assert.equal(second.manifest.history.length,2);
+    invoke(['publish']);run('checkout','--detach',first);
+    assert.throws(()=>invoke(['prepare','v','frontend']),/Stale or divergent/);
   } finally {process.chdir(orig);rmSync(dir,{recursive:true,force:true});}
 });
