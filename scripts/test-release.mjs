@@ -34,7 +34,7 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname.endsWith('/version.json') && url.searchParams.has('check') && build !== initial.build) {
       const manifest = JSON.parse(data.toString());
-      manifest.history = [{version:manifest.version,date:'2026-12-26',notes:[{type:'fix',summary:'A verified update note.'}]}];
+      manifest.history = [{version:manifest.version,date:'2026-12-26',notes:[{type:'fix',summary:'A verified update note.'},...Array.from({length:30},(_,i)=>({type:'improvement',summary:`Synthetic release note ${i+1} for keyboard scrolling.`}))]}];
       data = Buffer.from(JSON.stringify(manifest));
     }
     res.writeHead(200, {'Content-Type':mime[extname(path)] ?? 'application/octet-stream','Cache-Control':'no-store'});
@@ -80,6 +80,8 @@ try {
   await historyButton.click();
   const historyDialog = page.getByRole('dialog',{name:"What's New"});
   await historyDialog.getByRole('heading',{name:'Coming Soon'}).waitFor();
+  const historyRegion=historyDialog.getByRole('region',{name:'Release notes and roadmap'});
+  assert.equal(await historyRegion.getAttribute('tabindex'),'0','release history accepts keyboard focus');
   const historyAudit = await new AxeBuilder({page}).include('.release-history-dialog[open]').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(historyAudit.violations.map(v=>v.id), [], 'release history accessibility');
   await page.keyboard.press('Escape');
@@ -137,6 +139,16 @@ try {
   const pendingDialog=page.getByRole('dialog',{name:/What’s new in v/});
   await pendingDialog.waitFor();
   await pendingDialog.getByText('A verified update note.',{exact:true}).waitFor();
+  const pendingRegion=pendingDialog.getByRole('region',{name:'Release notes',exact:true});
+  assert.ok(await pendingRegion.evaluate(el=>el.scrollHeight>el.clientHeight),'long notes require scrolling');
+  assert.ok(await pendingDialog.getByRole('button',{name:'Close'}).evaluate(el=>el===document.activeElement),'dialog opens on Close');
+  await page.keyboard.press('Tab');
+  assert.ok(await pendingRegion.evaluate(el=>el===document.activeElement),'long release notes can be reached by Tab');
+  await page.keyboard.press('PageDown');
+  await page.waitForFunction(()=>document.querySelector('.release-history-dialog[open] .release-history-scroll')?.scrollTop>0,null,{timeout:5000});
+  assert.ok(await pendingRegion.evaluate(el=>el.scrollTop>0),'keyboard scrolls release notes');
+  const pendingAudit=await new AxeBuilder({page}).include('.release-history-dialog[open]').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+  assert.deepEqual(pendingAudit.violations.map(v=>v.id),[],'long pending release history accessibility');
   await pendingDialog.getByRole('button',{name:'Close'}).click();
   await pendingDialog.waitFor({state:'hidden'});
   assert.equal(await footer().getAttribute('data-build'),initial.build,'reading notes must not refresh');
