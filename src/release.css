@@ -10,7 +10,11 @@
 .release-actions button.release-primary:not(:disabled):hover{background:#d0deff}
 .release-actions button:focus-visible{outline:3px solid #f9e293;outline-offset:2px}
 .release-actions button:disabled{opacity:.7;cursor:wait}
-@media(max-width:360px){
+@media(min-width:360px) and (max-width:480px){
+  .release-actions{gap:6px;flex-wrap:nowrap}
+  .release-actions button{flex:1 1 0;min-width:0;padding-inline:5px;font-size:.8rem}
+}
+@media(max-width:359px){
   .release-notice{padding-inline:10px}
   .release-actions{gap:6px}
   .release-actions button{padding-inline:4px}
