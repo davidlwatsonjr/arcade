@@ -69,7 +69,7 @@ test('word tiles: replacement, movement and refresh retain draft',async({page})=
  await expect(page.locator('[data-cell="62"]')).toHaveClass(/draft/);
  await page.locator('[data-cell="60"]').click();await page.locator('.wt-rack button').nth(3).click();
  await expect(page.locator('[data-cell="60"]')).toHaveAttribute('aria-label',/S 1 points, draft/);
- await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arcade:word-tiles:v1')!).draft?.length)).toBe(2);
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arcade:word-tiles:v1')!).draft?.map((p:{cell:number;letter:string})=>[p.cell,p.letter]))).toEqual([[62,'A'],[60,'S']]);
  await page.reload();
  await expect(page.locator('[data-cell="60"]')).toHaveAttribute('aria-label',/S 1 points, draft/);
  await expect(page.locator('[data-cell="62"]')).toHaveClass(/draft/);
