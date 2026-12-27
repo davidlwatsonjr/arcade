@@ -16,23 +16,6 @@ export function usePersistentState<T>(key: string, initial: T | (() => T)) {
   });
   const initialValue = useRef(value);
   const last = useRef(value);
-  // A fast reload must not discard a valid move waiting for the passive effect.
-  // All state transitions also commit synchronously to the active local save.
-  const updateValue: typeof setValue = update => {
-    setValue(previous => {
-      const next = typeof update === 'function' ? (update as (current:T)=>T)(previous) : update;
-      if (!pending) {
-        try {
-          const json = JSON.stringify(next);
-          if (localStorage.getItem(storageKey)!==json) {
-            localStorage.setItem(storageKey,json);
-            window.dispatchEvent(new Event(saveChanged));
-          }
-        } catch (error) { console.warn('Unable to save arcade progress',error); }
-      }
-      return next;
-    });
-  };
   useEffect(() => {
     if(pending)return;
     try {
@@ -48,5 +31,5 @@ export function usePersistentState<T>(key: string, initial: T | (() => T)) {
     }
     catch (error) { console.warn('Unable to save arcade progress', error); }
   }, [key, storageKey, value, pending]);
-  return [value, updateValue] as const;
+  return [value, setValue] as const;
 }
