@@ -124,4 +124,6 @@ Local builds derive the multiplayer endpoint from the API URL and can override i
 
 ## Release identity and updates
 
-The footer shows the semantic app version from package.json and the running build identifier (short Git commit SHA in CI). The published `version.json` identifies the latest build; compare it with the footer to check for a stale tab. Foreground tabs check for updates every minute and on focus/reconnect. A nonmodal notice offers Update now or Later; updates never reload automatically. Existing offline data is retained. Run `npm run test:release` against a fresh production build to verify the real service-worker update flow. See [AGENTS.md](AGENTS.md) for release policy.
+The footer shows the automatically calculated semantic app version (Git release tags are authoritative) and the running build identifier (short Git commit SHA in CI). The published `version.json` identifies the latest build; compare it with the footer to check for a stale tab. Foreground tabs check for updates every minute and on focus/reconnect. A nonmodal notice offers Update now or Later; updates never reload automatically. Existing offline data is retained. Run `npm run test:release` against a fresh production build to verify the real service-worker update flow. See [AGENTS.md](AGENTS.md) for release policy.
+
+Release automation, user-facing notes and the curated public roadmap: see [release-notes/README.md](release-notes/README.md).
