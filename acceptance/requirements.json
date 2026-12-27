@@ -398,6 +398,7 @@
         "browser-tests/lobby-polish.pw.ts",
         "src/lobby/recent.test.ts",
         "src/lobby/organize.test.ts",
+        "src/lobby/sectionOrder.test.ts",
         "src/stats/gameSort.test.ts"
       ],
       "remaining": ""

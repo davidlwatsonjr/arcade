@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accessibilityKey, mergeProfile, overridesKey, pinsKey, lobbySectionsKey, lastMultiplayerGameKey, readProfile } from './profile';
+import { accessibilityKey, mergeProfile, overridesKey, pinsKey, lobbySectionsKey, lobbySectionOrderKey, lastMultiplayerGameKey, readProfile } from './profile';
 import { statsKey } from '../lobby/playStats';
 import { solitaireHintsKey } from '../games/solitaire/settings';
 
@@ -65,4 +65,15 @@ it('syncs the complete lobby sort preference atomically across devices',()=>{
  const changed=profile('time:asc');
  expect(mergeProfile(baseline,changed,baseline.settings,false).settings[key]).toBe('time:asc');
  expect(mergeProfile(changed,baseline,baseline.settings,false).settings[key]).toBe('time:asc');
+});
+
+it('syncs section ordering and resets atomically without changing catalog sort or disclosures',()=>{
+ const profile=(value:string[])=>readProfile(JSON.stringify({settings:{[lobbySectionOrderKey]:value,'arcade:lobby:order':'time:asc',[lobbySectionsKey]:{pinned:false}},devices:{},best:0}));
+ const defaults=profile(['in-progress','new-improved','pinned']);
+ const customized=profile(['pinned','in-progress','new-improved']);
+ const empty=readProfile(null);
+ expect(mergeProfile(empty,customized,{},true).settings).toEqual(customized.settings);
+ expect(mergeProfile(defaults,customized,defaults.settings,false).settings).toEqual(customized.settings);
+ expect(mergeProfile(customized,defaults,customized.settings,false).settings).toEqual(defaults.settings);
+ expect(mergeProfile(defaults,customized,customized.settings,false).settings).toEqual(defaults.settings);
 });
