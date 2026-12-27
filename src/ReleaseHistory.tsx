@@ -32,7 +32,7 @@ export function ReleaseHistory({ release, pending=false, disabled=false }: {rele
     <button ref={opener} type="button" className={pending?'':'release-history-link'} aria-haspopup="dialog"
       disabled={disabled} onClick={()=>dialog.current?.showModal()}>What's New</button>
     {createPortal(<dialog ref={dialog} className="release-history-dialog" aria-labelledby={title}
-      onClose={()=>opener.current?.focus()}>
+      onClose={()=>opener.current?.focus({preventScroll:true})}>
       <div className="release-history-header">
         <h2 id={title}>{pending?'What’s new in v'+release.version:"What's New"}</h2>
         <button type="button" onClick={()=>dialog.current?.close()} autoFocus>Close</button>

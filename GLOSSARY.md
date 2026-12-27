@@ -8,8 +8,11 @@ Canonical product language for the Arcade catalog, solo play, multiplayer and pl
 A playable title in Arcade, such as Chess or Uno; not an individual instance of play.
 
 **Lobby**:
-The main game selection screen, including **In Progress**, **Pinned** and **All Games**.
+The main game selection screen, including **In Progress**, **Pinned**, **New & Improved** and **All Games**.
 _Avoid_: Home (when referring specifically to the game selection screen)
+
+**New & Improved**:
+A curated selection of recently added or meaningfully improved **Games**, shown newest first in the **Lobby** and navigation drawer.
 
 **All Games**:
 The complete catalog of **Games**, including pinned and in-progress titles; search and category filters can narrow the visible selection.

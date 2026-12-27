@@ -130,3 +130,102 @@ test('signed-in lobby disclosures survive delayed cloud reconciliation and reloa
  await expect(buttons[0]).toHaveAttribute('aria-expanded','true');
  for(const button of buttons.slice(1))await expect(button).toHaveAttribute('aria-expanded','false');
 });
+
+test('recent games use compact single rows and independent All Games controls',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+ await page.addInitScript(()=>{
+   localStorage.setItem('arcade:lobby:pins',JSON.stringify(['chess','uno','memory','snake','wordle']));
+   localStorage.setItem('arcade:ultimate-ttt:v1',JSON.stringify({moves:3,winner:null}));
+ });
+ await page.goto('/');
+ const library=page.getByRole('region',{name:'Game library'});
+ const recent=library.getByRole('region',{name:'New & Improved'});
+ const catalog=library.getByRole('region',{name:'All Games'});
+ const pinned=library.getByRole('region',{name:'Pinned'});
+ await expect(recent).toBeVisible();
+ await expect(library.locator('.lobby-group')).toHaveCount(4);
+ expect(await library.locator('.lobby-group').evaluateAll(sections=>sections.map(s=>s.getAttribute('aria-label')))).toEqual(['In Progress','Pinned','New & Improved','All Games']);
+ const recentTitles=await recent.locator('h3').allTextContents();
+ expect(recentTitles).toEqual(['Word Tiles','Hangman','Spider Solitaire','Wordle','Memory']);
+ await expect(recent.getByText('New',{exact:true})).toHaveCount(2);
+ await expect(recent.getByText('Improved',{exact:true})).toHaveCount(3);
+ await expect(catalog.getByRole('group',{name:'Sort All Games'})).toBeVisible();
+ await expect(library.locator('.lobby-toolbar .game-sort-controls')).toHaveCount(0);
+ for(const width of [320,360,390,768,1366]){
+   await page.setViewportSize({width,height:800});
+   for(const region of [recent,pinned,library.getByRole('region',{name:'In Progress'})]){
+     const rail=region.locator('.lobby-rail');
+     const geometry=await rail.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,rows:[...el.querySelectorAll('.game-card')].map(card=>card.getBoundingClientRect().top)}));
+     expect(new Set(geometry.rows).size).toBe(1);
+     if(width===360||width===390){
+       if(region===recent||region===pinned)expect(geometry.scrollWidth).toBeGreaterThan(geometry.width);
+     }
+   }
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+   if(width===360||width===390){
+     const rail=recent.locator('.lobby-rail');
+     await recent.getByRole('link',{name:'Play Word Tiles'}).focus();
+     await rail.evaluate(el=>el.scrollLeft=0);
+     const firstThree=await rail.evaluate(el=>[...el.querySelectorAll('.game-card')].slice(0,3).every(card=>card.getBoundingClientRect().right<=el.getBoundingClientRect().right+1));
+     expect(firstThree).toBe(true);
+     await recent.getByRole('link',{name:'Play Memory'}).focus();
+     await expect.poll(()=>rail.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+   }
+ }
+ await expect(catalog.locator('.lobby-rail')).toHaveCount(0);
+ const search=catalog.getByRole('searchbox');
+ const initialWidth=(await search.boundingBox())!.width;
+ await search.fill('chess');
+ await expect(catalog.getByRole('heading',{name:'Chess',exact:true})).toBeVisible();
+ expect((await search.boundingBox())!.width).toBe(initialWidth);
+ await expect(recent.locator('h3')).toHaveCount(5);
+ await catalog.getByRole('button',{name:'Clear search'}).click();
+ await expect(search).toBeFocused();
+ await expect(search).toHaveValue('');
+ await expect(catalog.getByRole('button',{name:'Clear search'})).toHaveCount(0);
+ await page.getByRole('button',{name:/List$/}).click();
+ await expect(recent.locator('.list-layout')).toBeVisible();
+ await expect(recent.locator('.lobby-rail')).toHaveCount(0);
+ await page.getByRole('button',{name:'Open navigation'}).click();
+ const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+ await nav.getByRole('button',{name:'New & Improved'}).click();
+ expect(await nav.locator('#nav-new-improved a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(await recent.locator('.game-card-link').evaluateAll(links=>links.map(a=>a.getAttribute('href'))));
+ await expect(nav.locator('#nav-new-improved').getByRole('link',{name:'Word Tiles'})).toBeVisible();
+ await nav.getByRole('button',{name:'All Games',exact:true}).click();
+ const drawerSearch=nav.getByRole('searchbox');
+ await drawerSearch.fill('chess');
+ await nav.getByRole('button',{name:'Clear search',exact:true}).click();
+ await expect(drawerSearch).toHaveValue('');
+ await expect(drawerSearch).toBeFocused();
+ await page.keyboard.press('Escape');
+ await page.clock.setFixedTime(new Date('2027-02-01T00:00:00Z'));
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(recent).toHaveCount(0);
+ await page.getByRole('button',{name:'Open navigation'}).click();
+ await expect(nav.getByRole('button',{name:'New & Improved'})).toHaveCount(0);
+});
+
+test('release history uses the Arcade palette and programmatic destinations do not gain outlines',async({page})=>{
+ await page.emulateMedia({colorScheme:'light'});
+ await page.goto('/');
+ const whatsNew=page.getByRole('contentinfo').getByRole('button',{name:"What's New"});
+ await expect(whatsNew).toHaveCSS('color',await page.getByRole('link',{name:'Privacy Policy',exact:true}).evaluate(el=>getComputedStyle(el).color));
+ await whatsNew.click();
+ const dialog=page.getByRole('dialog',{name:"What's New"});
+ await expect(dialog).toHaveCSS('background-color','rgb(40, 35, 59)');
+ await expect(dialog).toHaveCSS('color','rgb(244, 237, 255)');
+ await expect(page.locator('html')).toHaveCSS('overflow','hidden');
+ await page.keyboard.press('Escape');
+ await expect(whatsNew).toBeFocused();
+ await page.getByRole('button',{name:'Settings'}).click();
+ const title=page.getByRole('heading',{name:'Settings',exact:true});
+ await expect(title).toBeFocused();
+ await expect(title).toHaveCSS('outline-style','none');
+ await page.keyboard.press('Tab');
+ const close=page.getByRole('button',{name:'Close settings'});
+ await expect(close).toBeFocused();
+ await expect(close).toHaveCSS('outline-style','solid');
+ await page.keyboard.press('Escape');
+ await page.locator('#main-content').focus();
+ await expect(page.locator('#main-content')).toHaveCSS('outline-style','none');
+});
