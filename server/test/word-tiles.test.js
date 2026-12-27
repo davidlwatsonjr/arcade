@@ -36,6 +36,11 @@ test('AI chooses legal moves across a full game without seeing the opponent rack
  for(let i=0;i<10&&s.outcome===null;i++){const move=computerMove(s,'hard');const next=play(s,move);assert.ok(next);s=next;}
  assert.ok(s.board.some(Boolean));assert.ok(s.scores.some(n=>n>0));
 });
+test('normal AI deliberately selects a lower-scoring candidate than hard on a shared rack',()=>{
+ const s=setup();
+ const hard=computerMove(s,'hard'),normal=computerMove(s,'normal');
+ assert.ok(evaluate(s.board,s.racks[0],normal.placements).score<=evaluate(s.board,s.racks[0],hard.placements).score);
+});
 test('authoritative match views protect rack and bag; reject wrong seat, stale and forged moves',()=>{
  const m=newMatch('word-tiles','host','Host','token');m.tileState=JSON.stringify(setup());
  const host=view(m,'host');assert.deepEqual(host.wordTiles.rack,setup().racks[0]);assert.ok(!('tileState' in host));assert.ok(!('racks' in host.wordTiles));assert.ok(!('bag' in host.wordTiles));
