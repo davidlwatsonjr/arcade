@@ -31,15 +31,47 @@ test('blanks score zero; exchanges conserve tiles; six empty turns end game',()=
  let end=s;for(let i=0;i<6;i++)end=play(end,{kind:'pass'});
  assert.notEqual(end.outcome,null);assert.equal(play(end,{kind:'pass'}),null);
 });
-test('AI chooses legal moves across a full game without seeing the opponent rack',()=>{
- let s=start(()=>0.42);
- for(let i=0;i<10&&s.outcome===null;i++){const move=computerMove(s,'hard');const next=play(s,move);assert.ok(next);s=next;}
- assert.ok(s.board.some(Boolean));assert.ok(s.scores.some(n=>n>0));
+test('all difficulty levels choose legal moves without seeing opponent tiles or bag order',()=>{
+ for(const difficulty of ['easy','normal','hard']){
+  let seed=42;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
+  let s=start(random);
+  for(let i=0;i<10&&s.outcome===null;i++){
+   const move=computerMove(s,difficulty,()=>0.6);
+   const hiddenChanged={...s,racks:s.racks.map((rack,seat)=>seat===s.turn-1?rack:rack.map(()=> 'Z')),bag:[...s.bag].reverse()};
+   assert.deepEqual(computerMove(hiddenChanged,difficulty,()=>0.6),move);
+   const next=play(s,move,random);assert.ok(next);s=next;
+  }
+  assert.ok(s.board.some(Boolean));assert.ok(s.scores.some(n=>n>0));
+ }
 });
-test('normal AI deliberately selects a lower-scoring candidate than hard on a shared rack',()=>{
+test('AI safely exchanges or passes when no legal placement exists',()=>{
+ const s={...setup(),racks:[['Q'],['A']]};
+ for(const level of ['easy','normal','hard']){
+  assert.deepEqual(computerMove(s,level,()=>0.5),{kind:'exchange',slots:[0]});
+  assert.deepEqual(computerMove({...s,bag:[]},level,()=>0.5),{kind:'pass'});
+ }
+});
+test('difficulty changes the distribution, but does not make Hard deterministic',()=>{
  const s=setup();
- const hard=computerMove(s,'hard'),normal=computerMove(s,'normal');
- assert.ok(evaluate(s.board,s.racks[0],normal.placements).score<=evaluate(s.board,s.racks[0],hard.placements).score);
+ const scores=level=>Array.from({length:9},(_,i)=>{
+  const move=computerMove(s,level,()=> (i+0.5)/9);
+  const result=evaluate(s.board,s.racks[0],move.placements);
+  assert.equal(result.error,null);
+  return result.score;
+ });
+ const easy=scores('easy'),normal=scores('normal'),hard=scores('hard');
+ const mean=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
+ assert.ok(mean(easy)<mean(normal),JSON.stringify({easy,normal,hard}));
+ assert.ok(mean(normal)<mean(hard),JSON.stringify({easy,normal,hard}));
+ assert.ok(new Set(hard).size>1,'Hard should occasionally miss a stronger move');
+ // The Gaussian tails overlap: an unusually good Easy move can beat an
+ // unusually poor Hard move, even though the typical ordering is reversed.
+ const easyLucky=computerMove(s,'easy',()=>0.999999);
+ const hardUnlucky=computerMove(s,'hard',()=>0.000001);
+ assert.ok(evaluate(s.board,s.racks[0],easyLucky.placements).score>
+  evaluate(s.board,s.racks[0],hardUnlucky.placements).score);
+
 });
 test('multiplayer draft saves are private, validated and do not advance the turn',()=>{
  const m=newMatch('word-tiles','host','Host','token');

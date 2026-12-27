@@ -58,6 +58,20 @@ test('word tiles: score preview, recall, blank, solo turn and resume',async({pag
   await page.screenshot({path:test.info().outputPath('solo-'+width+'.png'),fullPage:true});
  }
 });
+for(const difficulty of ['easy','hard'] as const){
+ test('word tiles: '+difficulty+' worker makes a legal opening and returns control',async({page})=>{
+  const opening={...fixture(),turn:2,difficulty};
+  await page.addInitScript(s=>localStorage.setItem('arcade:word-tiles:v1',JSON.stringify(s)),opening);
+  await page.goto('/games/word-tiles/');
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arcade:word-tiles:v1')!).moves),{timeout:15000}).toBe(1);
+  const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('arcade:word-tiles:v1')!));
+  expect(state.turn).toBe(1);
+  expect(state.last.kind).toBe('place');
+  expect(state.last.score).toBeGreaterThan(0);
+  expect(state.board[60]).not.toBeNull();
+  await expect(page.locator('.wt-rack button').first()).toBeEnabled();
+ });
+}
 test('word tiles: replacement, movement and refresh retain draft',async({page})=>{
  await page.addInitScript(s=>{if(!localStorage.getItem('arcade:word-tiles:v1'))localStorage.setItem('arcade:word-tiles:v1',JSON.stringify(s));},fixture());
  await page.goto('/games/word-tiles/');

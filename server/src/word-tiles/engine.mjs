@@ -1,4 +1,5 @@
 import dictionary from './words.mjs';
+import {chooseMove} from './strategy.mjs';
 export const SIZE=11, CENTER=60, RACK=7;
 export const values=Object.freeze({A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:2,V:4,W:4,X:8,Y:4,Z:10,'?':0});
 const counts={A:8,B:2,C:2,D:4,E:11,F:2,G:3,H:2,I:8,J:1,K:1,L:4,M:2,N:5,O:7,P:2,Q:1,R:5,S:4,T:5,U:4,V:2,W:2,X:1,Y:2,Z:1,'?':2};
@@ -83,18 +84,38 @@ function getTrie(){
  if(trie)return trie;trie=Object.create(null);
  for(const word of words){let node=trie;for(const c of word)node=node[c]??=Object.create(null);node.$=true;}return trie;
 }
-export function computerMove(state,difficulty='normal'){
+export function computerMove(state,difficulty='normal',random=Math.random){
  const {board,racks,turn}=state,rack=racks[turn-1],root=getTrie(),empty=!board.some(Boolean),anchors=new Set();
  if(empty)anchors.add(CENTER);else for(let i=0;i<board.length;i++)if(!board[i]&&[1,-1,SIZE,-SIZE].some(d=>board[neighbor(i,d)]))anchors.add(i);
- const best=[];let visited=0;
+ const candidates=new Map();let visited=0;
  for(const dir of [1,SIZE]){
-  const starts=new Set();
+  const starts=new Set(),cross=dir===1?SIZE:1,crossChecks=new Map();
+  for(let i=0;i<board.length;i++){
+   if(board[i])continue;
+   const before=[],after=[];let j=neighbor(i,-cross);while(j>=0&&board[j]){before.unshift(board[j].letter);j=neighbor(j,-cross);}
+   j=neighbor(i,cross);while(j>=0&&board[j]){after.push(board[j].letter);j=neighbor(j,cross);}
+   if(before.length||after.length)crossChecks.set(i,new Set(Object.keys(values).filter(l=>l!=='?'&&words.has(before.join('')+l+after.join('')))));
+  }
   for(const anchor of anchors){let i=anchor,holes=0;while(i>=0){if(!board[i])holes++;if(holes>rack.length)break;if(!board[neighbor(i,-dir)])starts.add(i);i=neighbor(i,-dir);}}
   for(const begin of starts){
    function walk(i,node,used,placements,connected){
     if(++visited>450000)return;
     if(node.$&&connected&&placements.length&&(i<0||!board[i])){
-     const result=evaluate(board,rack,placements);if(!result.error){best.push({score:result.score,placements:[...placements]});best.sort((a,b)=>b.score-a.score);if(best.length>(difficulty==='hard'?12:128))best.pop();}
+     // Identical tiles and one-tile crosses can be discovered by both directions.
+     // Preserve blank identity but count each distinct board result only once.
+     const key=placements.map(p=>p.cell+':'+p.letter+(rack[p.slot]==='?'?'?':'')).join(',');
+     if(!candidates.has(key)){
+      const result=evaluate(board,rack,placements);
+      if(!result.error){
+       const exposed=new Set();
+       for(const p of placements)for(const d of [1,-1,SIZE,-SIZE]){
+        const cell=neighbor(p.cell,d);
+        if(cell>=0&&!result.board[cell]&&!anchors.has(cell)&&premium(cell))exposed.add(cell);
+       }
+       const exposure=[...exposed].reduce((sum,cell)=>sum+(premium(cell)==='TW'?4:premium(cell)==='DW'?2:1),0);
+       candidates.set(key,{score:result.score,words:result.words,exposure,placements:[...placements]});
+      }
+     }
     }
     if(i<0)return;
     if(board[i]){const next=node[board[i].letter];if(next)walk(neighbor(i,dir),next,used,placements,connected);return;}
@@ -102,8 +123,7 @@ export function computerMove(state,difficulty='normal'){
     for(let slot=0;slot<rack.length;slot++){if(used.has(slot)||seen.has(rack[slot]))continue;seen.add(rack[slot]);
      for(const letter of rack[slot]==='?'?Object.keys(node).filter(l=>l!=='$'):[rack[slot]]){
       if(!node[letter])continue;
-      const cross=dir===1?SIZE:1, before=[],after=[];let j=neighbor(i,-cross);while(j>=0&&board[j]){before.unshift(board[j].letter);j=neighbor(j,-cross);}j=neighbor(i,cross);while(j>=0&&board[j]){after.push(board[j].letter);j=neighbor(j,cross);}
-      if((before.length||after.length)&&!words.has(before.join('')+letter+after.join('')))continue;
+      if(crossChecks.has(i)&&!crossChecks.get(i).has(letter))continue;
       used.add(slot);placements.push({cell:i,slot,letter});walk(neighbor(i,dir),node[letter],used,placements,connected||anchors.has(i));placements.pop();used.delete(slot);
      }
     }
@@ -111,9 +131,8 @@ export function computerMove(state,difficulty='normal'){
    walk(begin,root,new Set(),[],false);
   }
  }
- if(best.length){
-  const candidates=difficulty==='hard'?best.slice(0,1):best.slice(Math.floor(best.length*(difficulty==='easy'?0.8:0.55)));
-  const choice=candidates[Math.floor(Math.random()*candidates.length)];
+ if(candidates.size){
+  const choice=chooseMove(candidates.values(),rack,state.bag.length,values,difficulty,random);
   return {kind:'place',placements:choice.placements};
  }
  return state.bag.length?{kind:'exchange',slots:rack.map((_,i)=>i).slice(0,state.bag.length)}:{kind:'pass'};

@@ -12,4 +12,4 @@ export function start(random?:()=>number):State;
 export function evaluate(board:State['board'],rack:string[],placements:Placement[]):{error:string|null;score:number;words:string[];board?:State['board']};
 export function play(state:State,action:Action,random?:()=>number):State|null;
 export function playerView(state:State,seat:number):PlayerView;
-export function computerMove(state:State,difficulty?:'easy'|'normal'|'hard'):Action;
+export function computerMove(state:State,difficulty?:'easy'|'normal'|'hard',random?:()=>number):Action;

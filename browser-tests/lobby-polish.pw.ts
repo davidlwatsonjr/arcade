@@ -147,8 +147,8 @@ test('recent games use compact single rows and independent All Games controls',a
  expect(await library.locator('.lobby-group').evaluateAll(sections=>sections.map(s=>s.getAttribute('aria-label')))).toEqual(['In Progress','Pinned','New & Improved','All Games']);
  const recentTitles=await recent.locator('h3').allTextContents();
  expect(recentTitles).toEqual(['Word Tiles','Hangman','Spider Solitaire','Wordle','Memory']);
- await expect(recent.getByText('New',{exact:true})).toHaveCount(2);
- await expect(recent.getByText('Improved',{exact:true})).toHaveCount(3);
+ await expect(recent.getByText('New',{exact:true})).toHaveCount(1);
+ await expect(recent.getByText('Improved',{exact:true})).toHaveCount(4);
  await expect(catalog.getByRole('group',{name:'Sort All Games'})).toBeVisible();
  await expect(library.locator('.lobby-toolbar .game-sort-controls')).toHaveCount(0);
  for(const width of [320,360,390,768,1366]){
