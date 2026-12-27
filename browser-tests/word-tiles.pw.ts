@@ -58,6 +58,33 @@ test('word tiles: score preview, recall, blank, solo turn and resume',async({pag
   await page.screenshot({path:test.info().outputPath('solo-'+width+'.png'),fullPage:true});
  }
 });
+test('word tiles: replacement, movement and refresh retain draft',async({page})=>{
+ await page.addInitScript(s=>{if(!localStorage.getItem('arcade:word-tiles:v1'))localStorage.setItem('arcade:word-tiles:v1',JSON.stringify(s));},fixture());
+ await page.goto('/games/word-tiles/');
+ await place(page,0,60);await place(page,1,61);
+ await page.locator('.wt-rack button').nth(2).click();await page.locator('[data-cell="60"]').click();
+ await expect(page.locator('[data-cell="60"]')).toHaveAttribute('aria-label',/T 1 points, draft/);
+ await expect(page.locator('.wt-rack button').nth(0)).toBeEnabled();
+ await page.locator('[data-cell="61"]').click();await page.locator('[data-cell="62"]').click();
+ await expect(page.locator('[data-cell="62"]')).toHaveClass(/draft/);
+ await page.locator('[data-cell="60"]').click();await page.locator('.wt-rack button').nth(3).click();
+ await expect(page.locator('[data-cell="60"]')).toHaveAttribute('aria-label',/S 1 points, draft/);
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arcade:word-tiles:v1')!).draft?.map((p:{cell:number;letter:string})=>[p.cell,p.letter]))).toEqual([[62,'A'],[60,'S']]);
+ await page.reload();
+ await expect(page.locator('[data-cell="60"]')).toHaveAttribute('aria-label',/S 1 points, draft/);
+ await expect(page.locator('[data-cell="62"]')).toHaveClass(/draft/);
+ await page.getByRole('button',{name:'Recall'}).click();
+ await expect(page.locator('.wt-cell.draft')).toHaveCount(0);
+ await page.locator('[data-cell="60"]').click();await page.locator('.wt-rack button').nth(0).click();
+ await expect(page.locator('[data-cell="60"]')).toHaveClass(/draft/);
+ await page.locator('[data-cell="60"]').click();await page.locator('[data-cell="60"]').click();
+ await expect(page.locator('.wt-cell.draft')).toHaveCount(0);
+ await place(page,0,60);await place(page,1,61);
+ await page.locator('[data-cell="60"]').click();await page.locator('[data-cell="61"]').click();
+ await expect(page.locator('[data-cell="60"]')).not.toHaveClass(/draft/);
+ await expect(page.locator('[data-cell="61"]')).toHaveAttribute('aria-label',/C 3 points, draft/);
+ await expect(page.locator('.wt-rack button').nth(1)).toBeEnabled();
+});
 test('word tiles: two seats use private racks and exchange turns',async({browser,baseURL})=>{
  const match=newMatch('word-tiles','host','Host','invite');match.tileState=JSON.stringify(fixture());
  change(match,'guest',{type:'join',invite:'invite',name:'Guest'});
@@ -77,6 +104,10 @@ test('word tiles: two seats use private racks and exchange turns',async({browser
   expect(hostBoard).toHaveLength(121);expect(guestBoard).toHaveLength(121);
   await place(host,0,60);await place(host,1,61);await place(host,2,62);
   expect(await boardGeometry(host)).toEqual(hostBoard);
+  await expect.poll(()=>view(match,'host').wordTiles.draft?.length,{timeout:15000}).toBe(3);
+  await host.reload();
+  await expect(host.locator('.match-pilot .wt-cell.draft')).toHaveCount(3);
+  await expect(guest.locator('.match-pilot .wt-cell.draft')).toHaveCount(0);
   await host.getByRole('button',{name:'Play · 10 pts'}).click();
   await expect(guest.locator('.match-pilot .wt-rack button').first()).toBeEnabled({timeout:15000});
   await expect(guest.locator('.match-pilot .wt-cell .wt-tile')).toHaveCount(3);

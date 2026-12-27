@@ -56,17 +56,37 @@ export function canReinvite(match,uid) {
 export function view(match, uid) {
   const seat = match.seats.indexOf(uid) + 1;
   if (!seat) reject(404,'Match unavailable.');
-  const {host,seats,invite,closedInvite,invitationCipher,replacement,seatTransfers,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,tileState,...publicState} = match;
+  const {host,seats,invite,closedInvite,invitationCipher,replacement,seatTransfers,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,tileState,tileDrafts,...publicState} = match;
   const notifications = (events ?? [])
     .filter(event => event.actor !== uid && event.revision > (readThrough?.[uid] ?? -1))
     .map(({ revision, type, at }) => ({ revision, type, at }));
-  return {...publicState, ...hiddenView(match, seat), ...(tileState?{wordTiles:playerView(JSON.parse(tileState),seat)}:{}), seat, notifications,
+  return {...publicState, ...hiddenView(match, seat), ...(tileState?{wordTiles:{...playerView(JSON.parse(tileState),seat),draft:tileDrafts?.[uid]?.revision===match.revision?tileDrafts[uid].placements:[]}}:{}), seat, notifications,
     canReinvite:canReinvite(match,uid),
     ...(replacement?{replacementPending:{seat:replacement.seat,expires:replacement.expires}}:{}),
     ...(seatTransfers?.length?{lastSeatTransfer:{seat:seatTransfers.at(-1).seat,at:seatTransfers.at(-1).at}}:{})};
 }
 export function change(m, uid, action) {
   const seat = m.seats.indexOf(uid) + 1;
+  // Uncommitted tiles are private to the player's identity and are not turns.
+  // They keep the same match revision, so previews never alert the opponent.
+  if (action.type === 'draft') {
+    if (!seat) reject(404,'Match unavailable.');
+    if (m.game!=='word-tiles'||m.outcome!==null||m.turn!==seat||m.seats.length!==2||
+        !m.seats.every(Boolean)||m.replacement||action.revision!==m.revision)
+      reject(409,'Match changed. Review the latest board.');
+    const tiles=JSON.parse(m.tileState),rack=tiles.racks[seat-1],placements=action.placements;
+    if(!Array.isArray(placements)||placements.length>7)reject(400,'Invalid draft.');
+    const slots=new Set(),cells=new Set();
+    for(const p of placements){
+      if(!p||!Number.isInteger(p.slot)||p.slot<0||p.slot>=rack.length||slots.has(p.slot)||
+        !Number.isInteger(p.cell)||p.cell<0||p.cell>=tiles.board.length||tiles.board[p.cell]||cells.has(p.cell)||
+        typeof p.letter!=='string'||!/^[A-Z]$/.test(p.letter)||
+        (rack[p.slot]!=='?'&&rack[p.slot]!==p.letter))reject(400,'Invalid draft.');
+      slots.add(p.slot);cells.add(p.cell);
+    }
+    m.tileDrafts={...(m.tileDrafts??{}),[uid]:{revision:m.revision,placements}};
+    return m;
+  }
   if (action.type === 'markRead') {
     if (!seat) reject(404, 'Match unavailable.');
     if (!Number.isInteger(action.through) || action.through < 0 || action.through > m.revision) {

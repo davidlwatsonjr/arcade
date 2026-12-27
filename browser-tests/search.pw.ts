@@ -31,5 +31,8 @@ test('catalog filters combine with fuzzy tags and restore the full category set'
   await expect(all.getByRole('heading',{name:'Hangman'})).toBeVisible();
   await expect(all.getByRole('heading',{name:'Word Tiles'})).toBeVisible();
   await all.getByRole('button',{name:'All',exact:true}).click();
+  await all.getByRole('searchbox').fill('words with friends');
+  await expect(all.getByRole('heading',{name:'Word Tiles'})).toBeVisible();
+  await all.getByRole('searchbox').fill('');
   await expect(all.getByRole('heading',{name:'Wordle'})).toBeVisible();
 });

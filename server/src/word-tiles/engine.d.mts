@@ -3,7 +3,7 @@ export type Placement={cell:number;slot:number;letter:string};
 export type Action={kind:'place';placements:Placement[]}|{kind:'exchange';slots:number[]}|{kind:'pass'};
 export type Last={seat:number;kind:Action['kind'];score:number;words:string[];cells:number[]};
 export type State={board:(Tile|null)[];racks:string[][];bag:string[];scores:number[];turn:number;outcome:number|'draw'|null;passes:number;moves:number;last:Last|null};
-export type PlayerView=Omit<State,'racks'|'bag'>&{rack:string[];remaining:number;opponentCount:number};
+export type PlayerView=Omit<State,'racks'|'bag'>&{rack:string[];remaining:number;opponentCount:number;draft?:Placement[]};
 export const SIZE:number,CENTER:number,RACK:number;
 export const values:Readonly<Record<string,number>>;
 export function premium(i:number):string;

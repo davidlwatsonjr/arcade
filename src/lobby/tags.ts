@@ -2,7 +2,7 @@ import { matchesTitle } from './search';
 import type { Game } from './organize';
 
 export const tags: Record<string,string> = {
-  'word-tiles': 'words letters crossword spelling scrabble word games',
+  'word-tiles': 'words letters crossword spelling scrabble word games words with friends word with friends',
   memory: 'matching pairs concentration flip tiles',
   hangman: 'words letters spelling guessing',
   'rock-paper-scissors': 'rps quick hands',

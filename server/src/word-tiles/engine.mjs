@@ -94,7 +94,7 @@ export function computerMove(state,difficulty='normal'){
    function walk(i,node,used,placements,connected){
     if(++visited>450000)return;
     if(node.$&&connected&&placements.length&&(i<0||!board[i])){
-     const result=evaluate(board,rack,placements);if(!result.error){best.push({score:result.score,placements:[...placements]});best.sort((a,b)=>b.score-a.score);if(best.length>12)best.pop();}
+     const result=evaluate(board,rack,placements);if(!result.error){best.push({score:result.score,placements:[...placements]});best.sort((a,b)=>b.score-a.score);if(best.length>(difficulty==='hard'?12:128))best.pop();}
     }
     if(i<0)return;
     if(board[i]){const next=node[board[i].letter];if(next)walk(neighbor(i,dir),next,used,placements,connected);return;}
@@ -111,6 +111,10 @@ export function computerMove(state,difficulty='normal'){
    walk(begin,root,new Set(),[],false);
   }
  }
- if(best.length){const index=difficulty==='hard'?0:difficulty==='easy'?best.length-1:Math.min(2,best.length-1);return {kind:'place',placements:best[index].placements};}
+ if(best.length){
+  const candidates=difficulty==='hard'?best.slice(0,1):best.slice(Math.floor(best.length*(difficulty==='easy'?0.8:0.55)));
+  const choice=candidates[Math.floor(Math.random()*candidates.length)];
+  return {kind:'place',placements:choice.placements};
+ }
  return state.bag.length?{kind:'exchange',slots:rack.map((_,i)=>i).slice(0,state.bag.length)}:{kind:'pass'};
 }

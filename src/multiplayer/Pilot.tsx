@@ -4,11 +4,11 @@ import { Modal } from '../components/Modal';
 import { GameAction } from '../components/GameFeedback';
 import { ChoiceButtons, GuessBoard, Duel } from '../games/hidden-rounds/Games';
 import { cleanPhraseEntry, maxPhraseLength, canSetPhrase } from '../games/hidden-rounds/phrase';
-import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
 const WordTilesBoard=lazy(()=>import('../games/word-tiles/WordTiles').then(m=>({default:m.WordTilesBoard})));
-import type { Action as TileAction } from '../../server/src/word-tiles/engine.mjs';
+import type { Action as TileAction, Placement } from '../../server/src/word-tiles/engine.mjs';
 import { legal } from '../games/reversi/engine';
 
 import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titles, unavailable, type Match } from './client';
@@ -41,6 +41,8 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   },[]);
   const [successor, setSuccessor] = useState<{ previous: string; match: Match }>();
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const [tileDraftOverride,setTileDraftOverride]=useState<{key:string;placements:Placement[]}|null>(null);
+  const [tileDraftWarning,setTileDraftWarning]=useState('');
   const retry=useRef<{signature:string;actionId:string}|null>(null);
   const [online,setOnline]=useState(navigator.onLine);
   useEffect(()=>{
@@ -49,9 +51,37 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
   },[]);
   const m=matches.find(x=>x.id===id);
+  const tileDraftKey=m?.game==='word-tiles'?m.id+':'+m.revision+':'+m.seat:'';
+  const localTileDraftKey=m?.game==='word-tiles'?'arcade:word-tiles:match-draft:'+m.id+':'+m.seat:'';
+  const cachedTileDraft=useMemo(()=>{
+    if(!tileDraftKey||!localTileDraftKey)return null;
+    try{
+      const saved=JSON.parse(localStorage.getItem(localTileDraftKey)??'null');
+      return saved?.key===tileDraftKey&&Array.isArray(saved.placements)?saved.placements as Placement[]:null;
+    }catch{return null;}
+  },[tileDraftKey,localTileDraftKey]);
+  const pendingTileDraft=tileDraftOverride?.key===tileDraftKey?tileDraftOverride.placements:null;
   const request=useCallback((path:string,body?:object,revision?:number,signal?:AbortSignal)=>
     requestMatches(user,path,body,revision,signal),[user]);
   useReadNotifications(user, m, online);
+  // Local persistence is immediate; the private match draft is synchronized
+  // without changing turns, notifying the opponent, or blocking board input.
+  useEffect(()=>{
+    if(!online||!id||!m||m.game!=='word-tiles'||pendingTileDraft===null||
+       m.outcome!==null||m.turn!==m.seat)return;
+    const controller=new AbortController();let cancelled=false;
+    const timer=setTimeout(()=>{
+      void request('/'+id,{type:'draft',revision:m.revision,placements:pendingTileDraft},undefined,controller.signal)
+        .then(()=>{if(!cancelled)setTileDraftWarning('');})
+        .catch(()=>{if(!cancelled)setTileDraftWarning('Draft saved on this device; reconnect to sync it.');});
+    },250);
+    return()=>{cancelled=true;clearTimeout(timer);controller.abort();};
+  },[request,id,tileDraftKey,pendingTileDraft,online]);
+  const changeTileDraft=(draft:Placement[])=>{
+    if(!tileDraftKey||!localTileDraftKey)return;
+    setTileDraftOverride({key:tileDraftKey,placements:draft});
+    try{localStorage.setItem(localTileDraftKey,JSON.stringify({key:tileDraftKey,placements:draft}));}catch{/* Offline memory remains available. */}
+  };
   const open = useCallback((next: string) => {
     setSharing(false);
     setShowList(false);
@@ -255,10 +285,12 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     </Modal>}
     {!inviting && !showList && (!online&&id?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
     {m?<section inert={inviting||showList}><h2 className="match-players">{m.names.join(' vs ')}</h2>
+      {tileDraftWarning&&m.game==='word-tiles'&&<p role="status">{tileDraftWarning}</p>}
       {m.lastSeatTransfer&&!m.replacementPending&&<p className="invitation-note">Guest seat {m.lastSeatTransfer.seat} rejoined.</p>}
       {pending&&<InvitationActions key={m.id+':'+(m.replacementPending?'replacement':'original')} match={m} user={user} online={online} busy={busy} onRenewed={invitationRenewed} onRemoved={invitationRemoved} inline/>}
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
       {m.game === 'word-tiles' && m.wordTiles ? <Suspense fallback={<p role="status">Opening board…</p>}><WordTilesBoard key={m.id+':'+m.revision} state={{...m.wordTiles,outcome:m.outcome==='cancelled'?'draw':m.outcome}} seat={m.seat} names={m.names}
+        draft={pendingTileDraft??cachedTileDraft??m.wordTiles.draft??[]} onDraftChange={changeTileDraft}
         disabled={!online||busy||pending||m.outcome!==null||m.turn!==m.seat} submit={action=>void act('move',action)} /></Suspense> : m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
         setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}
         disabled={!online || busy || Boolean(m.replacementPending) || m.outcome !== null || m.turn !== m.seat}
