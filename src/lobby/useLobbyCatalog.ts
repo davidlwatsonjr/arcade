@@ -10,6 +10,7 @@ import {statsKey} from './playStats';
 import {playTimeKey} from '../stats/playTime';
 import {readLobbySort, writeLobbySort, type GameSort} from '../stats/gameSort';
 import {matchesGame} from './tags';
+import {recentDay, recentGames, recentSectionTitle, subscribeRecentDay} from './recent';
 
 function subscribeProgress(refresh: () => void) {
   const events = ['storage', 'pageshow', saveChanged, saveRestored];
@@ -34,6 +35,8 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
   }, games.map(game => game.slug)).join(' ') : '', [account, games, visible]);
   // A stable scalar snapshot avoids re-rendering on clock-only save changes.
   const progress = useSyncExternalStore(subscribeProgress, readProgress).split(' ');
+  const day=useSyncExternalStore(subscribeRecentDay,recentDay);
+  const recent=recentGames(games,day);
   const groups = organize(games, pins, sort, progress, {launches, time}).map(group => group.title !== 'All Games' ? group : {
     ...group,
     games: group.games.filter(game => {
@@ -42,8 +45,10 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
         && matchesGame(game, query, multiplayer);
     }),
   });
+  if(recent.length)groups.splice(groups.length-1,0,{title:recentSectionTitle,games:recent.map(({game})=>game)});
+  const highlights=new Map(recent.map(({game,kind})=>[game.slug,kind]));
   const filters = ['All', ...Array.from(new Set(games.map(game => game.category))).sort(), 'Multiplayer'];
-  return {games, groups, pins, pin: (slug: string) => setPins(old => togglePin(old, slug)),
+  return {games, groups, highlights, pins, pin: (slug: string) => setPins(old => togglePin(old, slug)),
     filter, setFilter, filters, query, setQuery, layout, setLayout, sort, setSort: (next:GameSort) => setSavedSort(writeLobbySort(next)), sectionOpen, setSectionOpen, lastMultiplayerGame, setLastMultiplayerGame};
 }
 export type LobbyCatalog = ReturnType<typeof useLobbyCatalog>;

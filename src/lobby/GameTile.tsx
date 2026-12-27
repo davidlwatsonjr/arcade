@@ -1,10 +1,11 @@
 import {GameGlyph} from '../components/GameGlyph';
 import type {Game} from './organize';
+import type {HighlightKind} from './recent';
 import type {Match} from '../multiplayer/client';
 import {matchStatus,needsMove} from '../multiplayer/matchPresentation';
 import {NavigationIcon} from '../components/ArcadeNavigation';
 import {ShareInvitationButton} from '../multiplayer/Invitation';
-export function GameTile({game,index,pinned,onPin,pinDisabled,match,online=true,onShare}:{game:Game,index:number,pinned?:boolean,onPin?:()=>void,pinDisabled?:boolean,match?:Match,online?:boolean,onShare?:(match:Match,trigger:HTMLElement)=>void}){
+export function GameTile({game,index,pinned,onPin,pinDisabled,match,online=true,onShare,highlight}:{game:Game,index:number,pinned?:boolean,onPin?:()=>void,pinDisabled?:boolean,match?:Match,online?:boolean,highlight?:HighlightKind,onShare?:(match:Match,trigger:HTMLElement)=>void}){
  const opponent=match?.names[match.seat===1?1:0];
  const status=match?matchStatus(match):undefined;
  const unread=match?.notifications?.length??0;
@@ -28,7 +29,7 @@ return <article className={'game-card available '+(pinned?'is-pinned':'')+(match
    <p className="card-match-status">{status}</p>
    {unread>0&&<p className="card-match-unread">{unread} unread</p>}
    {!online&&<p>Offline</p>}
- </div>:<p>{game.subtitle}</p>}</div>
+ </div>:<>{highlight&&<span className="game-highlight" data-kind={highlight}>{highlight}</span>}<p className="card-subtitle">{game.subtitle}</p></>}</div>
  {match&&onShare&&<ShareInvitationButton match={match} online={online} onShare={onShare}/>}
  <a className="game-card-link" href={match&&!online?undefined:'/games/'+game.slug+'/'+(match?'#match='+encodeURIComponent(match.id):'')} role="link" aria-disabled={match&&!online||undefined} aria-label={label}><span className="sr-only">{label}</span></a>
 </article>}

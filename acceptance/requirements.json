@@ -395,6 +395,8 @@
         "browser-tests/sidebar.pw.ts",
         "browser-tests/accessibility.pw.ts",
         "browser-tests/search.pw.ts",
+        "browser-tests/lobby-polish.pw.ts",
+        "src/lobby/recent.test.ts",
         "src/lobby/organize.test.ts",
         "src/stats/gameSort.test.ts"
       ],
@@ -405,6 +407,7 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/accessibility.pw.ts",
+        "browser-tests/lobby-polish.pw.ts",
         "browser-tests/game-menu.pw.ts",
         "browser-tests/visual-evidence.pw.ts"
       ],

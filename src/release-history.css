@@ -1,28 +1,30 @@
 .release-history-link {
-  appearance:none; background:transparent; color:inherit; border:0; font:inherit;
-  text-decoration:underline; text-underline-offset:.18em; cursor:pointer;
-  padding:0 .2em; min-height:24px;
+  appearance:none; background:transparent; color:#d0b9ff; border:0; font:inherit;
+  text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+  padding:0; min-height:24px;
 }
 .release-history-link:focus-visible,.release-history-dialog button:focus-visible {
   outline:2px solid currentColor; outline-offset:3px;
 }
 .release-history-dialog {
   position:fixed; inset:0; margin:auto; width:min(34rem,calc(100% - 24px)); max-height:calc(100dvh - 24px);
-  box-sizing:border-box; padding:0; overflow:hidden; border:1px solid currentColor; border-radius:14px;
-  color:CanvasText; background:Canvas; box-shadow:0 18px 70px #0006; text-align:start;
+  box-sizing:border-box; padding:0; overflow:hidden; border:1px solid #9a82bc; border-radius:14px;
+  color-scheme:dark; color:#f4edff; background:#28233b; box-shadow:0 18px 70px #0006; text-align:start;
   white-space:normal; font:normal 1rem/1.5 system-ui,sans-serif;
 }
+html:has(.release-history-dialog[open]) {overflow:hidden}
 .release-history-dialog[open] {display:flex; flex-direction:column;}
 .release-history-dialog::backdrop {background:#0009}
 .release-history-header {
   display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px;
-  border-bottom:1px solid; flex:none;
+  border-bottom:1px solid #5d5077; flex:none;
 }
 .release-history-header h2 {font-size:1.25rem; margin:0; color:inherit}
 .release-history-header button {
-  min-height:44px; padding:8px 16px; flex:none; border:1px solid currentColor; border-radius:8px;
-  color:CanvasText; background:Canvas; font:inherit; cursor:pointer;
+  min-height:44px; padding:8px 16px; flex:none; border:1px solid #8770a4; border-radius:8px;
+  color:#f4edff; background:#382d50; font:inherit; cursor:pointer;
 }
+.release-history-header button:hover {background:#42345e}
 .release-history-scroll {overflow:auto; overscroll-behavior:contain; padding:0 18px 18px; min-height:0}
 .release-history-entry {padding:16px 0; border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}
 .release-history-dialog h3 {font-size:1.05rem; margin:0 0 4px; color:inherit}

@@ -1,6 +1,8 @@
 import {useState, type MouseEvent, type ReactNode} from 'react';
 import type {LobbyCatalog} from '../lobby/useLobbyCatalog';
 import type {Game} from '../lobby/organize';
+import {recentSectionTitle} from '../lobby/recent';
+import {GameSearch} from './GameSearch';
 import type {MatchDirectory} from '../multiplayer/useMatchDirectory';
 import {ShareInvitationButton} from '../multiplayer/Invitation';
 import type {Match} from '../multiplayer/client';
@@ -27,6 +29,7 @@ export function SyncIndicator({online,state}:{online:boolean;state:LiveStatus}){
 
 const icons:Record<string,string>={
  home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+ sparkles:'M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3L12 3M19 2v6M16 5h6',
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  pin:'M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6zM12 15v6',
  clock:'M12 7v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
@@ -116,6 +119,7 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
  const sections=[
    {title:'In Progress',label:'In Progress',icon:'clock',id:'nav-progress',empty:'No games in progress.'},
    {title:'Pinned',label:'Pinned',icon:'pin',id:'nav-pinned',empty:'No pinned games yet.'},
+   {title:recentSectionTitle,label:recentSectionTitle,icon:'sparkles',id:'nav-new-improved',empty:''},
    {title:'All Games',label:'All Games',icon:'grid',id:'nav-all-games',empty:'No games match your search.'},
  ];
  function go(event:MouseEvent<HTMLAnchorElement>,href:string){
@@ -146,7 +150,9 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
        {sections.map(section=>{
          const games=catalog.groups.find(group=>group.title===section.title)?.games??[];
          const open=expanded.includes(section.id);
-         const pending=profilePending&&section.title!=='All Games';
+         const isRecent=section.title===recentSectionTitle;
+         if(isRecent&&!games.length)return null;
+         const pending=profilePending&&section.title!=='All Games'&&!isRecent;
          const progress=section.title==='In Progress'?progressEntries(games,catalog.games,directory.matches??[]):undefined;
          return <Disclosure key={section.id} id={section.id} label={section.label} icon={section.icon}
            count={pending?undefined:progress?.length??games.length} open={open}
@@ -155,8 +161,7 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
              <a className="nav-browse" href="/#all-games" onClick={event=>go(event,'/#all-games')}>Browse game library <span aria-hidden="true">↗</span></a>
              <div className="nav-search">
                <label className="sr-only" htmlFor="nav-game-search">Search all games</label>
-               <input id="nav-game-search" type="search" placeholder="Search games" value={catalog.query}
-                 onChange={event=>catalog.setQuery(event.target.value)}/>
+               <GameSearch id="nav-game-search" query={catalog.query} onChange={catalog.setQuery} placeholder="Search games"/>
                {catalog.filter!=='All'&&<button type="button" onClick={()=>catalog.setFilter('All')}>Clear {catalog.filter} filter</button>}
              </div>
            </>}

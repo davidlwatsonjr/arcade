@@ -142,7 +142,7 @@
 #help-panel .learning-cards span {display: grid; place-items: center; min-width: 44px; min-height: 58px; padding: 7px; background: #fff; color: #242038; border: 1px solid #a397ba; border-radius: 7px; font-weight: 700}
 #help-panel .learning-cards span[data-red="true"] {color: #a52038}
 #help-panel .learning-points span {padding: 8px; background: var(--help-surface); border: 1px solid var(--help-border); border-radius: 7px}
-#help-panel :focus-visible {outline: 3px solid var(--help-focus)!important; outline-offset: 2px!important}
+#help-panel :where(button,a,input,select,summary,textarea,[tabindex]:not([tabindex="-1"])):focus-visible {outline: 3px solid var(--help-focus)!important; outline-offset: 2px!important}
 @media(max-width: 480px) {
   #help-panel .settings-dialog-header {padding: 10px 14px}
   #help-panel .game-instructions {padding: 14px; gap: 16px}
