@@ -11,6 +11,7 @@
 .release-actions button:focus-visible{outline:3px solid #f9e293;outline-offset:2px}
 .release-actions button:disabled{opacity:.7;cursor:wait}
 @media(max-width:360px){
+  .release-notice{padding-inline:10px}
   .release-actions{gap:6px}
-  .release-actions button{padding-inline:6px}
+  .release-actions button{padding-inline:4px}
 }

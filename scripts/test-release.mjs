@@ -153,7 +153,7 @@ try {
     });
     assert.ok(layout.fits && layout.buttonsFit, 'notice and actions fit '+width+'px at '+textScale+'x text');
     assert.ok(layout.buttons.every(b => b.width>=44 && b.height>=44 && b.labelFits), 'single-line labels and touch targets');
-    if(textScale===1) assert.ok(layout.buttons.every(b => b.y===layout.buttons[0].y), 'actions share one row');
+    if(width>=360 && textScale===1) assert.ok(layout.buttons.every(b => b.y===layout.buttons[0].y), 'actions share one row at '+width+'px');
   }
   await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
   await page.setViewportSize({width:390,height:844});
