@@ -11,7 +11,7 @@ export function MatchHistory({user,directory,online,checking,onShare,onClose,onO
  onShare:(match:Match,trigger:HTMLElement)=>void;onClose:()=>void;onOpen:(match:Match)=>void;
 }){
  const {matches,error,remove}=directory;
- return <Modal id="match-history-panel" title="My matches" closeLabel="Close matches" onClose={onClose}>
+ return <Modal id="match-history-panel" title="My matches" closeLabel="Close matches" footerLabel="Close" onClose={onClose}>
    <div className="settings-dialog-body">
      {checking?<p role="status">Checking sign-in status…</p>:!online?<p role="status">Offline — reconnect to manage matches.</p>:error?<p role="status">Couldn’t load matches. Retrying…</p>:!matches?<p role="status">Loading matches…</p>:matches.length===0?<p>No multiplayer matches yet.</p>:null}
      {!checking&&matches&&<>

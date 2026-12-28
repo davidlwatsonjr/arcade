@@ -394,3 +394,25 @@ test('the newest section order survives an in-flight save and a legacy profile r
  await page.getByRole('tab',{name:'Lobby',exact:true}).click();
  await expect(titles).toHaveText(custom);
 });
+
+test('Settings offers all four dismissal paths without closing from a drag out',async({page})=>{
+  await page.goto('/');
+  const opener=page.getByRole('button',{name:'Settings',exact:true});
+  const modal=page.getByRole('dialog',{name:'Settings',exact:true});
+  for(const method of ['icon','footer','escape','backdrop']){
+    await opener.click();
+    await expect(modal).toBeVisible();
+    if(method==='icon') await modal.getByRole('button',{name:'Close settings',exact:true}).click();
+    else if(method==='footer') await modal.getByRole('button',{name:'Done',exact:true}).click();
+    else if(method==='escape') await page.keyboard.press('Escape');
+    else {
+      const bounds=(await modal.boundingBox())!;
+      await page.mouse.move(bounds.x+bounds.width/2,bounds.y+20);await page.mouse.down();
+      await page.mouse.move(2,2);await page.mouse.up();
+      await expect(modal).toBeVisible();
+      await page.mouse.click(2,2);
+    }
+    await expect(modal).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+});

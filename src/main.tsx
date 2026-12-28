@@ -295,9 +295,9 @@ function App() {
           if(activeGame?.slug===match.game){if(location.pathname+location.hash===target)closePanel();else{history.replaceState(null,'',target);location.reload();}}
           else location.assign(target);
         }}/>}
-      {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" onClose={closePanel}><Statistics games={games} signedIn={!!user} pending={profilePending}/></Modal>}
+      {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" footerLabel="Close" onClose={closePanel}><Statistics games={games} signedIn={!!user} pending={profilePending}/></Modal>}
       {panel === 'help' && (
-        <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" onClose={closePanel}>
+        <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" footerLabel="Close" onClose={closePanel}>
           <GameHelp games={games} activeGame={activeGame} solo={!inMatch} pending={profilePending} />
         </Modal>
       )}
@@ -314,7 +314,7 @@ function App() {
           </section>} />
       )}
       {panel === 'account' && (
-        <Modal id="account-panel" title={checkingSession ? "Account" : accountLabel} closeLabel={user ? "Close profile" : "Close sign-in"} onClose={closePanel}>
+        <Modal id="account-panel" title={checkingSession ? "Account" : accountLabel} closeLabel={user ? "Close profile" : "Close sign-in"} footerLabel="Close" onClose={closePanel}>
           <div className="settings-dialog-body" tabIndex={0}>
             {checkingSession ? <p role="status">Checking sign-in status…</p> : AccountPanel ? (
               <React.Suspense fallback={<p role="status">Loading sign-in…</p>}>

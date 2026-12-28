@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from 'react';
 import './game-feedback.css';
+import { useBackdropDismiss } from './dialog-dismiss';
 export const SoloMenu = createContext<HTMLDivElement | null>(null);
 
 export function SoloAction({children,...props}:ButtonHTMLAttributes<HTMLButtonElement>){
@@ -49,6 +50,7 @@ function Finish({ title, detail, victory, button }: {
     restoreFocus.current = true;
     setReview(true);
   }
+  const backdrop = useBackdropDismiss(viewGame);
   useEffect(() => {
     if (review && restoreFocus.current) {
       const action = reviewButton.current;
@@ -77,7 +79,10 @@ function Finish({ title, detail, victory, button }: {
   if (review) return <button data-reviewed="" ref={reviewButton} {...button} className={`round-next ${button.className ?? ''}`} />;
   return <dialog ref={ref} className="round-finish" aria-labelledby={id}
     aria-describedby={detail ? id + '-detail' : undefined}
-    onCancel={viewGame} onKeyDown={e => e.stopPropagation()}>
+    onCancel={event => {event.preventDefault();viewGame();}} onKeyDown={e => e.stopPropagation()} {...backdrop}>
+    <button type="button" className="finish-close" aria-label="Close result" onClick={viewGame}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
     <div className="finish-emblem" aria-hidden="true">
       <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
         {victory ? <path d="M22 14H58V30C58 60 22 60 22 30ZM22 20H9Q9 39 25 40M58 20H71Q71 39 55 40M40 53V65M27 67H53"/>

@@ -43,3 +43,22 @@ test('Snake pauses when opening game actions and stays paused on cancellation', 
   await page.getByRole('button',{name:'New game'}).click();
   await expect(resume).toBeVisible();
 });
+
+test('result close icon and backdrop review the finished board without replaying',async({page})=>{
+  await page.setViewportSize({width:360,height:640});
+  for(const method of ['icon','backdrop']){
+    await page.goto('/games/tic-tac-toe/');
+    await page.evaluate(()=>localStorage.setItem('arcade.tictactoe.board.v1',
+      JSON.stringify(['X','X',null,'O','O',null,null,null,null])));
+    await page.reload();
+    const cells=page.locator('.board .cell');
+    await cells.nth(2).click();
+    const result=page.getByRole('dialog',{name:'You win!'});
+    await expect(result).toBeVisible();
+    if(method==='icon')await result.getByRole('button',{name:'Close result'}).click();
+    else await page.mouse.click(2,2);
+    await expect(result).toBeHidden();
+    await expect(cells.nth(2)).toHaveText('X');
+    await expect(page.getByRole('button',{name:'Play again',exact:true})).toBeFocused();
+  }
+});

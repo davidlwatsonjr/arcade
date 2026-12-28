@@ -87,6 +87,24 @@ try {
   await page.keyboard.press('Escape');
   await historyDialog.waitFor({state:'hidden'});
   assert.ok(await historyButton.evaluate(el=>el===document.activeElement),'release history restores focus');
+  for (const method of ['icon','footer','backdrop']) {
+    await historyButton.click();
+    await historyDialog.waitFor({state:'visible'});
+    if (method==='icon') await historyDialog.getByRole('button',{name:'Close release history',exact:true}).click();
+    else if (method==='footer') await historyDialog.getByRole('button',{name:'Close',exact:true}).click();
+    else {
+      const bounds = await historyDialog.boundingBox();
+      assert.ok(bounds);
+      await page.mouse.move(bounds.x+bounds.width/2,bounds.y+20);
+      await page.mouse.down();
+      await page.mouse.move(2,2);
+      await page.mouse.up();
+      assert.ok(await historyDialog.isVisible(),'dragging out of the dialog must not dismiss it');
+      await page.mouse.click(2,2);
+    }
+    await historyDialog.waitFor({state:'hidden'});
+    await page.waitForFunction(el=>el===document.activeElement,await historyButton.elementHandle());
+  }
   // Portfolio footer: DOM order, policy, signature, touch targets and responsive positions.
   for (const width of [320, 768, 1280]) {
     await page.setViewportSize({width, height: 844});
@@ -171,7 +189,7 @@ try {
   await pendingDialog.getByText('A verified update note.',{exact:true}).waitFor();
   const pendingRegion=pendingDialog.getByRole('region',{name:'Release notes',exact:true});
   assert.ok(await pendingRegion.evaluate(el=>el.scrollHeight>el.clientHeight),'long notes require scrolling');
-  assert.ok(await pendingDialog.getByRole('button',{name:'Close'}).evaluate(el=>el===document.activeElement),'dialog opens on Close');
+  assert.ok(await pendingDialog.getByRole('button',{name:'Close release history',exact:true}).evaluate(el=>el===document.activeElement),'dialog opens on close icon');
   await page.keyboard.press('Tab');
   assert.ok(await pendingRegion.evaluate(el=>el===document.activeElement),'long release notes can be reached by Tab');
   await page.keyboard.press('PageDown');
@@ -179,7 +197,7 @@ try {
   assert.ok(await pendingRegion.evaluate(el=>el.scrollTop>0),'keyboard scrolls release notes');
   const pendingAudit=await new AxeBuilder({page}).include('.release-history-dialog[open]').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
   assert.deepEqual(pendingAudit.violations.map(v=>v.id),[],'long pending release history accessibility');
-  await pendingDialog.getByRole('button',{name:'Close'}).click();
+  await pendingDialog.getByRole('button',{name:'Close',exact:true}).click();
   await pendingDialog.waitFor({state:'hidden'});
   assert.equal(await footer().getAttribute('data-build'),initial.build,'reading notes must not refresh');
   await page.getByRole('button',{name:'Update now'}).click();

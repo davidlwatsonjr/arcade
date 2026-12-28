@@ -19,7 +19,7 @@ export function AccessibilitySettings({value,onChange,onClose,notifications,lobb
  const [tab,setTab]=useState<SettingsTab>('appearance');
  function change<K extends keyof Preferences>(key:K,v:Preferences[K]){onChange({...value,[key]:v})}
  const tabs:[SettingsTab,string][]=[['appearance','Appearance'],['gameplay','Gameplay'],['lobby','Lobby']];
- return <Modal id="access-panel" title="Settings" closeLabel="Close settings" onClose={onClose}>
+ return <Modal id="access-panel" title="Settings" closeLabel="Close settings" footerLabel="Done" onClose={onClose}>
   <div className="settings-tabs" role="tablist" aria-label="Settings categories">{tabs.map(([key,label])=><button id={'settings-tab-'+key} type="button" key={key} role="tab" aria-selected={tab===key} aria-controls="settings-tabpanel" tabIndex={tab===key?0:-1} onClick={()=>setTab(key)} onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const index=tabs.findIndex(([t])=>t===tab),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;setTab(tabs[next][0]);document.getElementById('settings-tab-'+tabs[next][0])?.focus()}}>{label}</button>)}</div>
   <div id="settings-tabpanel" role="tabpanel" aria-labelledby={'settings-tab-'+tab} className="settings-dialog-body" tabIndex={0}>
   {tab==='appearance'&&<><fieldset className="appearance-settings" disabled={pending} aria-busy={pending||undefined}><legend className="sr-only">Appearance</legend>

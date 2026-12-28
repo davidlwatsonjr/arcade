@@ -19,14 +19,17 @@ function lockPageScroll() {
   };
 }
 
-export function Modal({ id, title, closeLabel, onClose, children }: {
+export function Modal({ id, title, closeLabel, footerLabel, dismissDisabled=false, onClose, children }: {
   id: string;
   title: string;
   closeLabel: string;
+  footerLabel?: string;
+  dismissDisabled?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const backdropPress = useRef(false);
   const headingId = id + '-heading';
 
   useEffect(() => {
@@ -40,7 +43,7 @@ export function Modal({ id, title, closeLabel, onClose, children }: {
     if (event.defaultPrevented) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      onClose();
+      if (!dismissDisabled) onClose();
       return;
     }
     if (event.key !== 'Tab') return;
@@ -62,16 +65,24 @@ export function Modal({ id, title, closeLabel, onClose, children }: {
   }
 
   return createPortal(
-    <div className="settings-layer" onMouseDown={event => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div className="settings-layer"
+      onPointerDown={event => { backdropPress.current = event.button === 0 && event.target === event.currentTarget; }}
+      onPointerCancel={() => { backdropPress.current = false; }}
+      onClick={event => {
+        const closing = backdropPress.current && event.target === event.currentTarget;
+        backdropPress.current = false;
+        if (closing && !dismissDisabled) onClose();
+      }}>
       <section id={id} className="access-panel settings-dialog" role="dialog"
         aria-modal="true" aria-labelledby={headingId} onKeyDown={onKeyDown}>
         <div className="settings-dialog-header">
           <h2 id={headingId} ref={heading} tabIndex={-1}>{title}</h2>
-          <button type="button" aria-label={closeLabel} onClick={onClose}>✕</button>
+          <button type="button" className="settings-close-icon" aria-label={closeLabel} onClick={onClose} disabled={dismissDisabled}>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
         </div>
         {children}
+        {footerLabel && <div className="settings-dialog-footer"><button type="button" onClick={onClose} disabled={dismissDisabled}>{footerLabel}</button></div>}
       </section>
     </div>,
     document.body,
