@@ -42,3 +42,18 @@ export function createSocialProfileStore(db) {
     },
   };
 }
+
+// Use the same trusted Google/neutral fallback for new Match snapshots.
+export function createMatchNameResolver(store,auth) {
+  return async uid=>{
+    const profile=await store.get(uid);
+    if(profile)return normalizeDisplayName(profile.displayName)??'Player';
+    try{
+      const user=await auth.getUser(uid);
+      return suggestedDisplayName({name:user.displayName,email_verified:user.emailVerified,firebase:{identities:{'google.com':user.providerData.filter(p=>p.providerId==='google.com')}}});
+    }catch(error){
+      if(error.code==='auth/user-not-found')return 'Player';
+      throw error;
+    }
+  };
+}

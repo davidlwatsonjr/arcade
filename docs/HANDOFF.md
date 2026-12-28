@@ -398,5 +398,8 @@ After PR #57 the owner reported that a moved section reverted after saving prefe
 Local verification: 277 unit tests, 12 lobby/sidebar/live-sync browser tests (including failing-before/passing-after race, stale read, cloud persistence, unrelated preference retention and reload), configured build, offline/SEO and release checks passed. Fresh CI, deployment and owner retest are required.
 
 
-### AR-022.1 candidate — Arcade display name
-Issue [#59](https://github.com/davidlwatsonjr/arcade/issues/59) adds editable Profile display name with a separate UID-scoped revisioned record and authenticated read/write API. No provider-name change, discovery, bulk Profile migration or Match name integration (#60 follows). Additive storage; backend-first rollout and frontend-first rollback, with separate authorization. Non-deploying acceptance and owner identity verification (Google/email-link both orders and real device) remain required; see #59 for current evidence. Existing v1 gates and unrelated profile preference fixes remain intact.
+### AR-022.1 — Arcade display name
+Issue [#59](https://github.com/davidlwatsonjr/arcade/issues/59) adds editable Profile display name with a separate UID-scoped revisioned record and authenticated read/write API. No provider-name change, discovery, bulk Profile migration or Match name integration (#60 follows). Additive storage; backend-first rollout and frontend-first rollback, with separate authorization. PR #65 passed CI and was merged at 8cc0b6d; API deployment succeeded. See #59 for frontend deployment/smoke and owner identity/device acceptance evidence. Existing v1 gates and unrelated profile preference fixes remain intact.
+
+### AR-022.2 candidate — authoritative Match names
+[#60](https://github.com/davidlwatsonjr/arcade/issues/60) uses server-resolved account names on new seats and both seats in new Rematches. Existing names remain snapshots; guest Nicknames and invitation/ownership semantics are unchanged. The client preview is advisory and a missing preview does not prevent link play. Verify real HTTP/emulator and browser evidence before release; #19–#21 and #27 remain independent gates.

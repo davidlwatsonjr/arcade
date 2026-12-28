@@ -1,3 +1,4 @@
+import {normalizeDisplayName} from '../social-profile.js';
 import { randomUUID, createHash, randomInt } from 'node:crypto';
 import { openingBoard, playReversi } from './reversi.mjs';
 import { hiddenView, playHiddenRound } from './hidden-rounds.mjs';
@@ -25,8 +26,16 @@ export function newMatch(game, uid, name, invite) {
   if (!['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors','word-tiles'].includes(game)) reject(400,'Choose a supported game.');
   const width = game === 'reversi' ? 8 : game === 'connect-four' ? 7 : 3;
   return { id: randomUUID(), game, width, ...(game==='word-tiles'?{tileState:JSON.stringify(startTiles(secureRandom))}:{}), board: game === 'reversi' ? openingBoard() : Array(width === 7 ? 42 : 9).fill(0),
-    host: uid, seats: [uid], names: [nickname(name)], invite: digest(invite), turn: game === 'rock-paper-scissors' ? 0 : 1, outcome: null,
+    host: uid, seats: [uid], names: [seatName(uid,name)], invite: digest(invite), turn: game === 'rock-paper-scissors' ? 0 : 1, outcome: null,
     revision: 0, receipts: [], created: Date.now(), updated: Date.now() };
+}
+function seatName(uid,value) {
+  if(uid.startsWith('account-')) {
+    const name=normalizeDisplayName(value);
+    if(!name)reject(400,'Invalid account display name.');
+    return name;
+  }
+  return nickname(value);
 }
 function nickname(value) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 32) reject(400,'Enter a name of 1–32 characters.');
@@ -103,7 +112,7 @@ export function change(m, uid, action) {
       if(seat)reject(409,'You already have a seat in this match.');
       if(m.outcome!==null||m.seats[m.replacement.seat-1]!==null)reject(404,'Invitation unavailable.');
       if(Date.now()>=m.replacement.expires)reject(410,'This re-invitation expired. Ask the host for a new one.');
-      const name=nickname(action.name), replacement=m.replacement;
+      const name=seatName(uid,action.name), replacement=m.replacement;
       m.seats[replacement.seat-1]=uid; m.names[replacement.seat-1]=name;
       m.seatTransfers=[...(m.seatTransfers??[]).slice(-14),{seat:replacement.seat,previous:replacement.previous,next:uid,at:Date.now()}];
       m.readThrough={...m.readThrough,[uid]:m.revision};
@@ -122,7 +131,7 @@ export function change(m, uid, action) {
     if (m.outcome !== null || !m.invite) reject(404, 'The host cancelled this invitation. Ask for a new one.');
     if (invitationExpired(m)) reject(410, 'This invitation expired after 48 hours. Ask the host for a new one.');
     m.closedInvite = m.invite;
-    m.names.push(nickname(action.name)); m.seats.push(uid); m.invite = null; delete m.invitationCipher;
+    m.names.push(seatName(uid,action.name)); m.seats.push(uid); m.invite = null; delete m.invitationCipher;
     event = 'joined';
   } else {
     if (!seat) reject(404,'Match unavailable.');

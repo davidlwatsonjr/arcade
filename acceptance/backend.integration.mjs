@@ -5,7 +5,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {createApp} from '../server/src/app.js';
 import {createFirestoreStore} from '../server/src/firestore-store.js';
-import {createSocialProfileStore} from '../server/src/social-profile.js';
+import {createSocialProfileStore,createMatchNameResolver} from '../server/src/social-profile.js';
 import {createMatchStore} from '../server/src/pilot/firestore.mjs';
 import {matchHandler} from '../server/src/pilot/server.mjs';
 import {invitationCrypto} from '../server/src/pilot/invitations.mjs';
@@ -37,7 +37,7 @@ const matches='/v1/pilot/matches';
 before(async()=>{
  app=initializeApp({projectId});db=getFirestore(app);
  const verifyToken=token=>getAuth(app).verifyIdToken(token);
- const pilot=matchHandler(createMatchStore(db),'http://127.0.0.1:4173',async token=>(await verifyToken(token)).uid,undefined,invitationCrypto(randomBytes(32).toString('hex')));
+ const pilot=matchHandler(createMatchStore(db),'http://127.0.0.1:4173',async token=>(await verifyToken(token)).uid,undefined,invitationCrypto(randomBytes(32).toString('hex')),createMatchNameResolver(createSocialProfileStore(db),getAuth(app)));
  server=createApp({verifyToken,store:createFirestoreStore(db),socialProfileStore:createSocialProfileStore(db),verifyProfileToken:token=>getAuth(app).verifyIdToken(token,true),pilot,allowedOrigins:['http://127.0.0.1:4173']});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  base='http://127.0.0.1:'+server.address().port;
@@ -205,6 +205,8 @@ test('AR-022.1: isolated Auth emulator Google/email-link identity in both orders
   const first=googleFirst?await google(email,sub):await emailLink(email);
   const firstIdentity='Bearer '+first.idToken;
   assert.deepEqual(await call(path,firstIdentity),{displayName:googleFirst?'Google Person':'Player',revision:0});
+  const defaultMatch=await post(matches,firstIdentity,{game:'tic-tac-toe',name:'Spoof'},201);
+  assert.deepEqual(defaultMatch.names,[googleFirst?'Google Person':'Player']);
   await call(path,firstIdentity,{method:'PUT',body:{displayName:name,baseRevision:0}});
   const second=googleFirst?await emailLink(email,first.idToken):await google(email,sub);
   assert.equal(second.localId,first.localId);
@@ -215,4 +217,31 @@ test('AR-022.1: isolated Auth emulator Google/email-link identity in both orders
   await getAuth(app).updateUser(first.localId,{disabled:true});
   await call(path,'Bearer '+second.idToken,{status:401});
  }
+});
+
+test('AR-022.2: authoritative Match names, snapshots, replacement and concurrent rematch',async()=>{
+ const [host,joiner]=await Promise.all([account(),account()]);
+ const profile='/v1/profile/display-name';
+ const rename=(identity,displayName,baseRevision)=>call(profile,identity,{method:'PUT',body:{displayName,baseRevision}});
+ await rename(host,'María 李',0);await rename(joiner,'María 李',0);
+ const created=await post(matches,host,{game:'tic-tac-toe',name:'Spoof'},201),path=matches+'/'+created.id;
+ assert.deepEqual(created.names,['María 李']);
+ const joined=await post(path,joiner,{type:'join',invite:created.invite,name:'Spoof'});
+ assert.deepEqual(joined.names,['María 李','María 李']);
+ await rename(host,'New host',1);await rename(joiner,'New joiner',1);
+ await call(path,other,{status:404});
+ assert.deepEqual((await post(path,joiner,{type:'join',name:'Spoof'})).names,joined.names);
+ const done=await post(path,host,{type:'resign',revision:joined.revision,actionId:randomUUID()});
+ const [a,b]=await Promise.all([post(path,host,{type:'rematch'}),post(path,joiner,{type:'rematch'})]);
+ assert.equal(a.id,b.id);assert.deepEqual(a.names,['New joiner','New host']);assert.deepEqual(b.names,a.names);
+ assert.deepEqual((await call(path,host)).names,done.names);
+ const mixed=await post(matches,host,{game:'tic-tac-toe'},201),mixedPath=matches+'/'+mixed.id;
+ const oldGuest=guest();
+ const initial=await post(mixedPath,oldGuest,{type:'join',invite:mixed.invite,name:'Guest'});
+ const issued=await post(mixedPath+'/reinvitation',host,{type:'issue',confirm:true,revision:initial.revision});
+ const replacement=await post(mixedPath,joiner,{type:'join',invite:issued.invite,name:'Spoof'});
+ assert.deepEqual(replacement.names,['New host','New joiner']);
+ await call(mixedPath,oldGuest,{status:404});
+ const fallback=await post(matches,await account(),{game:'tic-tac-toe',name:'Spoof'},201);
+ assert.deepEqual(fallback.names,['Player']);
 });

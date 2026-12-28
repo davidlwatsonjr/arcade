@@ -48,3 +48,5 @@ Run `ARCADE_VISUAL_DIR=visual-report npx playwright test browser-tests/visual-ev
 - Real Auth/Firestore acceptance: `acceptance/backend.integration.mjs` (independent UID-owned record and concurrent revisioned writes); `browser-tests/emulator-sync.pw.ts` (cross-device Profile edits, stale revision, offline and sign-out).
 - Built-app browser contract: `browser-tests/display-name.pw.ts` (narrow-layout, focus, validation and stale response recovery, independent of emulators).
 - Pending before rollout: real Google/email-link provider linking in both orders, revocation and reauthentication on disposable accounts; actual mobile/desktop owner acceptance. Existing v1 gates remain unchanged.
+
+AR-022.2 (#60): HTTP Match name contract in `server/test/match-display-name.test.js`, real Auth/Firestore tests in `acceptance/backend.integration.mjs`, and signed-in create/join preview in `browser-tests/emulator-sync.pw.ts`. Preserve existing guest, invitation and rematch acceptance IDs.

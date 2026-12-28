@@ -17,11 +17,11 @@ import { MatchList } from './MatchList';
 import { matchStatus, isInvitationExpired, needsMove, rematchId } from './matchPresentation';
 import {InvitationActions,isPendingInvitation} from './Invitation';
 import { useReadNotifications } from './MatchNotifications';
+import {MatchDisplayName,useMatchDisplayName} from './MatchDisplayName';
 
 export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElement|null;user:User|null;game:string;onMatch:(active:boolean)=>void}){
   const initial = new URLSearchParams(location.hash.slice(1));
   const [nickname,setNickname]=useState(()=>localStorage.getItem('arcade:match-name')??'');
-  const name=user ? (user.displayName?.trim() || 'Player').slice(0,32) : nickname.trim();
   const [askName,setAskName]=useState(false);
   const [sharing,setSharing]=useState(initial.get('share')==='1');
   const [showList,setShowList]=useState(false);
@@ -50,6 +50,8 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     window.addEventListener('online',update);window.addEventListener('offline',update);
     return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};
   },[]);
+  const preview=useMatchDisplayName(user,online,Boolean(invite||askName));
+  const name=user?preview?.name??'Player':nickname.trim();
   const m=matches.find(x=>x.id===id);
   const tileDraftKey=m?.game==='word-tiles'?m.id+':'+m.revision+':'+m.seat:'';
   const localTileDraftKey=m?.game==='word-tiles'?'arcade:word-tiles:match-draft:'+m.id+':'+m.seat:'';
@@ -275,7 +277,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
         <strong>{titles[game]}</strong>
         {sharing && pending && m ? <InvitationActions key={m.id+':'+(m.replacementPending?'replacement':'original')} match={m} user={user} online={online} busy={busy} onRenewed={invitationRenewed} onRemoved={invitationRemoved}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
           <p>{invite?incomingReinvite?'Take the reserved guest seat and continue the existing match.':'Take the open seat and start playing.':'Create a private match, then send your friend the link.'}</p>
-          {user ? <p>Playing as <strong>{name}</strong></p> : <label>Nickname
+          {user ? <MatchDisplayName result={preview} online={online}/> : <label>Nickname
             <input maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} />
           </label>}
           <button className="play" disabled={!online||busy||!name}>{busy?'Connecting…':invite?'Join match':'Create match'}</button>
