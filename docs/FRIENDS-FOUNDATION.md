@@ -1,0 +1,31 @@
+# AR-022.3 — private Friend relationship foundation (#61)
+
+Status: internal implementation only. No HTTP route, UI, production data or discovery exposure. Existing #19–#21, #27 and #59 acceptance remain release gates. Issue #61 is the delivery tracker; this document records the technical contract and remaining release requirements.
+
+## Identity and consent
+
+Use revocation-checked, non-anonymous Firebase UID plus current verified email on both accounts. Resolve one exact email server-side using Auth; never merge accounts by address, expose a lookup API, infer eligibility from the response, or persist the entered address. Verify the candidate's current confirmed email and discoverability before any recipient delivery. A Display name is confirmed only after an explicit profile save (including confirmation of a suggested name); an explicit discoverability choice is a separate preference. Default is off, opted-out players can send, and only opted-in verified accounts may receive new requests. The store accepts only trusted UIDs or a null candidate; it is not an authorization boundary on its own.
+
+## Transactional model
+
+One canonical unordered UID pair (SHA-256 of a sorted, JSON-encoded tuple). The internal pair contains status (none, pending, friends), the directed request, cooldown, known contact/received handles and each member's own block. No external API returns the pair or raw UIDs. The recipient alone accepts/declines; crossing/retry never accepts automatically. A sender may cancel an opaque receipt. Either Friend may remove; an authorized known contact or received request may be blocked, including a stale handle after concurrent cancellation. Two blocks are independent; unblock does not restore a Friend. A block prevents new requests and future direct invitations in both directions; existing Match access remains independent. #62 must use the same check inside its invitation transaction.
+
+- `arcadeFriendPairs/{pairHash}`: internal pair state; canonical transaction serializes crossing, accept/cancel and block races.
+- `arcadeFriendPreferences/{uid}`: explicit boolean discoverable choice. Revisioned owner API remains to be built.
+- `arcadeFriendSenders/{uid}`: bounded submission timestamps; `receipts/{uuid}` private generic sent receipt, with an internal pair reference only if it created a real pending request.
+- `arcadeFriendRecipients/{uid}`: bounded timestamps for real inbound requests.
+
+Provisional limits for review: 5 submissions/rolling day and 20/rolling 30 days, regardless of target; 10 incoming requests/day, 50/30 days per recipient; 7-day pair cooldown following decline, cancellation, expiry or removal; 30-day request lifetime. Rate cap responses depend on sender history only. Idempotent retry with the same receipt ID does not count again. Recipient limits and all pair state transitions are transactional.
+
+## Privacy and API/UI work remaining
+
+- Store receipt projections are identical for eligible, nonexistent, self, blocked, opted-out, repeated and target-capped requests. Sent rows show opaque ID/time, not email, participant UID, eligibility or a decline/block/delivery indicator. Retain the generic receipt until the same 30-day expiry or explicit sender cancellation; do not vary sender-side status when recipient declines or blocks. Friendship acceptance is the intended consent disclosure, via the Friends list. Use a neutral sent-request label and date; cancellation affects the linked pending request only if one exists.
+- The request path still needs uniform HTTP status/shape and measured timing limits. Target-dependent Auth lookup and transaction work can differ; the private store alone is not timing-safe. Use bounded lookups, target-independent response floor, symmetric reads and rate limits; test real latency distributions under repetition and contention. If the gate cannot be met, review durable asynchronous processing with encrypted, short-lived lookup material before exposing discovery. Do not silently ship timing leakage.
+- Read routes need participant-scoped projections, opaque authorized handles, live confirmed names/initials, bounded pagination and foreground refresh. No client-supplied target UID. Scope all caches/requests to current UID, cancel on switch; block/unblock and remove must not disclose a counterpart's private block. Verify revocation and current email verification for each request; do not send unsolicited mail or put addresses in analytics/logs/push.
+- Query/index plan: pair participant array + status, incoming request recipient + status + expiry, own block array; receipts per sender by createdAt descending with server-held cursor. Apply indexes only when the actual read queries and limits are implemented. Explicitly deny any client Firestore access to social collections; only server Admin access.
+- Retention proposal (not yet a deployed policy): expire received/pending and sent views after 30 days; remove expired/cancelled receipt metadata after a further 7-day retry window, purge ledgers after 30 days of inactivity, and purge empty unblocked pairs after cooldown/retry window. Keep accepted pairs and explicit blocks until removal/unblock or account deletion. Implement bounded, transactionally rechecked cleanup (no blind deletion based on stale state). Account deletion must deactivate consent, purge that UID's profile/prefs, receipts, ledgers, and related pairs; keep other senders' opaque receipts on their ordinary expiry schedule. Email change never transfers an existing pair; new requests use the currently verified address. Develop deletion/remediation and abuse reporting with owner privacy review before exposure. Do not enable TTL/indexes, jobs or infrastructure on this PR.
+- Remaining verification: real Auth+HTTP two/three-account privacy, rate/race/expiry tests and timing/metadata limits; actual Friends UI in drawer/Profile and mobile/desktop keyboard/offline/account-switch coverage. No direct invitations or notifications in this slice.
+
+## Evidence
+
+`server/test/friend-relationship.test.js` exercises the domain and `acceptance/friends.integration.mjs` exercises real isolated Firestore transactions. The latter is imported by the existing non-deploying backend acceptance entrypoint; no production Auth or database configuration is needed.
