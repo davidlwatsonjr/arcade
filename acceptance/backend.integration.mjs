@@ -1,4 +1,5 @@
 // Real HTTP API, Authentication and Firestore transactions; never use production.
+import './friends.integration.mjs';
 import assert from 'node:assert/strict';
 import {test,before,after} from 'node:test';
 import {randomUUID,randomBytes} from 'node:crypto';

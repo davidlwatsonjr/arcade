@@ -74,3 +74,12 @@ The optional, game-specific in-play guidance for solo play, separate from How to
 
 **Display name**:
 The signed-in player's editable, non-unique Arcade name, separate from account identity, provider name and synchronized preferences. A Guest uses a separate Nickname.
+
+**Friend**:
+Another signed-in player with a mutually accepted relationship. A Friend is not a Match participant unless separately invited and accepted.
+
+**Friend request**:
+A directed request for mutual consent, separate from a link Invitation or Direct match invitation.
+
+**Direct match invitation**:
+An account-addressed invitation to start a Match with a Friend; distinct from an existing share-link Invitation and a Friend request.

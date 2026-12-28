@@ -50,3 +50,4 @@ Run `ARCADE_VISUAL_DIR=visual-report npx playwright test browser-tests/visual-ev
 - Pending before rollout: real Google/email-link provider linking in both orders, revocation and reauthentication on disposable accounts; actual mobile/desktop owner acceptance. Existing v1 gates remain unchanged.
 
 AR-022.2 (#60): HTTP Match name contract in `server/test/match-display-name.test.js`, real Auth/Firestore tests in `acceptance/backend.integration.mjs`, and signed-in create/join preview in `browser-tests/emulator-sync.pw.ts`. Preserve existing guest, invitation and rematch acceptance IDs.
+AR-022.3 (#61, private foundation): `server/test/friend-relationship.test.js` and `acceptance/friends.integration.mjs` cover pair transitions, opaque sender receipts, consent, concurrency, rate limits and blocking against isolated Firestore. No HTTP discovery or UI exposure; privacy metadata/timing tests and device acceptance remain mandatory for later delivery.
