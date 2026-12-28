@@ -5,6 +5,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {createApp} from '../server/src/app.js';
 import {createFirestoreStore} from '../server/src/firestore-store.js';
+import {createSocialProfileStore} from '../server/src/social-profile.js';
 import {createMatchStore} from '../server/src/pilot/firestore.mjs';
 import {matchHandler} from '../server/src/pilot/server.mjs';
 import {invitationCrypto} from '../server/src/pilot/invitations.mjs';
@@ -37,7 +38,7 @@ before(async()=>{
  app=initializeApp({projectId});db=getFirestore(app);
  const verifyToken=token=>getAuth(app).verifyIdToken(token);
  const pilot=matchHandler(createMatchStore(db),'http://127.0.0.1:4173',async token=>(await verifyToken(token)).uid,undefined,invitationCrypto(randomBytes(32).toString('hex')));
- server=createApp({verifyToken,store:createFirestoreStore(db),pilot,allowedOrigins:['http://127.0.0.1:4173']});
+ server=createApp({verifyToken,store:createFirestoreStore(db),socialProfileStore:createSocialProfileStore(db),verifyProfileToken:token=>getAuth(app).verifyIdToken(token,true),pilot,allowedOrigins:['http://127.0.0.1:4173']});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  base='http://127.0.0.1:'+server.address().port;
  [alice,bob,other]=await Promise.all([account(),account(),account()]);
@@ -158,5 +159,60 @@ test('G15: expired account and guest invitations renew atomically without duplic
   await post(path,joiner,{type:'join',invite:created.invite,name:'Guest'},404);
   await post(path,joiner,{type:'join',invite:renewed.invite,name:'Guest'});
   await post(path+'/invitation',host,{renew:true,revision:2},404);
+ }
+});
+
+test('AR-022.1: display names use UID-scoped transactions independent of saves',async()=>{
+ const path='/v1/profile/display-name';
+ const put=(identity,displayName,baseRevision,status=200)=>call(path,identity,{method:'PUT',body:{displayName,baseRevision},status});
+ assert.deepEqual(await call(path,alice),{displayName:'Player',revision:0});
+ assert.deepEqual(await call(path,bob),{displayName:'Player',revision:0});
+ await call(path,guest(),{status:401});
+ assert.deepEqual(await put(alice,'  María  李 ',0),{displayName:'María 李',revision:1});
+ assert.deepEqual(await put(bob,'María 李',0),{displayName:'María 李',revision:1});
+ const changes=await Promise.all(['First','Second'].map(displayName=>fetch(base+path,{method:'PUT',headers:{authorization:alice,'content-type':'application/json'},body:JSON.stringify({displayName,baseRevision:1})})));
+ assert.deepEqual(changes.map(r=>r.status).sort(),[200,409]);
+ const selected=await call(path,alice);assert.equal(selected.revision,2);
+ await put(alice,'Stale',1,409);
+ assert.deepEqual(await call(path,alice),selected);
+ assert.equal((await call(path,bob)).displayName,'María 李');
+ assert.deepEqual(await call(path,other),{displayName:'Player',revision:0});
+ const saves=await call('/v1/saves',alice);assert.ok(!saves.saves.some(save=>save.key.includes('display-name')));
+ await call(path+'/other',other,{status:404});
+});
+
+test('AR-022.1: isolated Auth emulator Google/email-link identity in both orders',async()=>{
+ const authBase='http://127.0.0.1:9099';
+ const authPost=async(endpoint,body)=>{
+  const response=await fetch(authBase+'/identitytoolkit.googleapis.com/v1/accounts:'+endpoint+'?key=local-test',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  assert.equal(response.status,200,endpoint);
+  return response.json();
+ };
+ const google=(email,sub,verified=true)=>authPost('signInWithIdp',{
+  requestUri:'http://127.0.0.1:4173/',returnSecureToken:true,returnIdpCredential:true,
+  postBody:new URLSearchParams({providerId:'google.com',id_token:JSON.stringify({sub,email,email_verified:verified,name:'Google Person'})}).toString(),
+ });
+ const emailLink=async(email,idToken)=>{
+  await authPost('sendOobCode',{requestType:'EMAIL_SIGNIN',email,continueUrl:'http://127.0.0.1:4173/auth/email-link/',canHandleCodeInApp:true});
+  const codes=await (await fetch(authBase+'/emulator/v1/projects/'+projectId+'/oobCodes')).json();
+  const code=codes.oobCodes.filter(c=>c.email===email).at(-1)?.oobCode;
+  assert.ok(code);
+  return authPost('signInWithEmailLink',{email,oobCode:code,...(idToken?{idToken}:{})});
+ };
+ const path='/v1/profile/display-name',name='Chosen Arcade name';
+ for(const googleFirst of [true,false]){
+  const email=randomUUID()+'@example.test',sub=randomUUID();
+  const first=googleFirst?await google(email,sub):await emailLink(email);
+  const firstIdentity='Bearer '+first.idToken;
+  assert.deepEqual(await call(path,firstIdentity),{displayName:googleFirst?'Google Person':'Player',revision:0});
+  await call(path,firstIdentity,{method:'PUT',body:{displayName:name,baseRevision:0}});
+  const second=googleFirst?await emailLink(email,first.idToken):await google(email,sub);
+  assert.equal(second.localId,first.localId);
+  assert.deepEqual(await call(path,'Bearer '+second.idToken),{displayName:name,revision:1});
+  const ambiguous=await google(email,randomUUID(),false);
+  assert.ok(ambiguous.needConfirmation||ambiguous.errorMessage);
+  assert.equal(ambiguous.idToken,undefined);
+  await getAuth(app).updateUser(first.localId,{disabled:true});
+  await call(path,'Bearer '+second.idToken,{status:401});
  }
 });

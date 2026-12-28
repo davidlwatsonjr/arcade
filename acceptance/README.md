@@ -42,3 +42,9 @@ PR accessibility regression gate compares actual candidate and base reports by g
 ## Shared visual evidence pilot
 
 Run `ARCADE_VISUAL_DIR=visual-report npx playwright test browser-tests/visual-evidence.pw.ts` after the synthetic build above. Fixed phone/tablet/desktop viewports, a signed-out fixture, reduced motion, a long palette label and blocked non-preview network calls keep captures repeatable and private. Browser assertions gate touch target size, chevron centering/inset, label overlap, horizontal overflow and keyboard focus return. CI captures identical scenes on the PR and its base, uploads both PNG sets plus per-pixel difference images and counts in `acceptance-chromium`. Changed pixels are advisory: inspect intentional and unexpected visual differences in review; structural and existing accessibility checks remain mandatory. No golden images or production data in the repo. Add new shared scenes only when they cover a distinct visual risk. Use the visual helper with actual app controls, not a duplicate test UI.
+
+## Post-v1 AR-022.1 — Display name
+- HTTP contract: `server/test/display-name.test.js` (token/UID scoping, validated names, fallback, conflict and isolation).
+- Real Auth/Firestore acceptance: `acceptance/backend.integration.mjs` (independent UID-owned record and concurrent revisioned writes); `browser-tests/emulator-sync.pw.ts` (cross-device Profile edits, stale revision, offline and sign-out).
+- Built-app browser contract: `browser-tests/display-name.pw.ts` (narrow-layout, focus, validation and stale response recovery, independent of emulators).
+- Pending before rollout: real Google/email-link provider linking in both orders, revocation and reauthentication on disposable accounts; actual mobile/desktop owner acceptance. Existing v1 gates remain unchanged.

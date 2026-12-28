@@ -71,3 +71,6 @@ The signed-in player's account and synchronized preferences, saves and statistic
 
 **Learning Mode**:
 The optional, game-specific in-play guidance for solo play, separate from How to Play lessons and practice.
+
+**Display name**:
+The signed-in player's editable, non-unique Arcade name, separate from account identity, provider name and synchronized preferences. A Guest uses a separate Nickname.

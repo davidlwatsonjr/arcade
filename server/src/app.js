@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import {suggestedDisplayName,validateDisplayNameRequest} from './social-profile.js';
 import { HttpError, MAX_BODY_BYTES, MAX_SAVE_BYTES, parseRevision, validSaveKey, validateSaveRequest } from './contracts.js';
 
 function send(res, status, payload, headers={}) {
@@ -27,7 +28,7 @@ async function readJson(req, limit) {
 /**
  * @param {{ verifyToken:(token:string)=>Promise<{uid:string}>, store:{get:(uid:string,key:string)=>Promise<unknown>, list:(uid:string)=>Promise<unknown>, put:(uid:string,key:string,request:object)=>Promise<unknown>, delete:(uid:string,key:string,revision:number)=>Promise<unknown>}, allowedOrigins?:string[], maxSaveBytes?:number }} dependencies
  */
-export function createApp({verifyToken, store, pilot, allowedOrigins=['https://arcade.davidlwatsonjr.com'], maxSaveBytes=MAX_SAVE_BYTES}) {
+export function createApp({verifyToken, verifyProfileToken=verifyToken, store, socialProfileStore, pilot, allowedOrigins=['https://arcade.davidlwatsonjr.com'], maxSaveBytes=MAX_SAVE_BYTES}) {
   const origins = new Set(allowedOrigins.map(x=>x.trim()).filter(Boolean));
   const server = createServer(async (req,res)=>{
     if (pilot && req.url?.startsWith('/v1/pilot/')) return pilot(req,res);
@@ -48,14 +49,22 @@ export function createApp({verifyToken, store, pilot, allowedOrigins=['https://a
       const url=new URL(req.url||'/', 'http://localhost');
       if (['/healthz','/v1/health'].includes(url.pathname) && req.method==='GET') return send(res,200,{status:'ok',service:'arcade-api'});
       const path=url.pathname;
-      if (!(path==='/v1/saves' || /^\/v1\/saves\/[^/]+$/.test(path)))
+      const displayNameRoute=path==='/v1/profile/display-name'&&Boolean(socialProfileStore);
+      if (!displayNameRoute && !(path==='/v1/saves' || /^\/v1\/saves\/[^/]+$/.test(path)))
         throw new HttpError(404,'not_found','Endpoint not found');
       const bearer=req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_.-]+)$/);
       if (!bearer) throw new HttpError(401,'unauthorized','A Firebase ID token is required');
-      let uid;
-      try { uid=(await verifyToken(bearer[1])).uid; }
+      let identity;
+      try { identity=await (displayNameRoute?verifyProfileToken:verifyToken)(bearer[1]); }
       catch { throw new HttpError(401,'unauthorized','Invalid or expired Firebase ID token'); }
+      const uid=identity?.uid;
       if (typeof uid!=='string' || !uid || uid.length>128) throw new HttpError(401,'unauthorized','Invalid user identity');
+      if (displayNameRoute) {
+        if(identity.firebase?.sign_in_provider==='anonymous')throw new HttpError(401,'unauthorized','A signed-in account is required');
+        if(req.method==='GET')return send(res,200,await socialProfileStore.get(uid)??{displayName:suggestedDisplayName(identity),revision:0});
+        if(req.method==='PUT')return send(res,200,await socialProfileStore.put(uid,validateDisplayNameRequest(await readJson(req,2048))));
+        throw new HttpError(405,'method_not_allowed','Unsupported method');
+      }
       if (path==='/v1/saves') {
         if (req.method!=='GET') throw new HttpError(405,'method_not_allowed','Unsupported method');
         return send(res,200,{saves:await store.list(uid)});
