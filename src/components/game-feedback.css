@@ -83,3 +83,9 @@ dialog.round-finish p { margin: 0 0 1rem; color: #e0d6f9; font: 500 1rem/1.5 sys
 }
 .game-content button.round-next:enabled:hover { filter: brightness(1.08); }
 .game-content button.round-next:disabled { opacity: .6; }
+
+.game-content dialog.round-finish button.finish-close {
+  position:absolute;top:8px;right:8px;width:44px;height:44px;min-height:44px;
+  margin:0;padding:0;border-color:transparent;background:transparent;color:inherit;
+}
+.game-content dialog.round-finish button.finish-close:hover {background:#433557}

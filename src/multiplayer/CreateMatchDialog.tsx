@@ -30,7 +30,7 @@ export function CreateMatchDialog({games,user,online,initialGame,onCreated,onClo
       submitting.current=false;setBusy(false);
     }
   }
-  return <Modal id="create-match-panel" title="Play a friend" closeLabel="Close play a friend" onClose={()=>{if(!busy)onClose()}}>
+  return <Modal id="create-match-panel" title="Play a friend" closeLabel="Close play a friend" dismissDisabled={busy} onClose={()=>{if(!busy)onClose()}}>
     <form className="settings-dialog-body create-match-form" onSubmit={event=>{event.preventDefault();void submit()}}>
       <CustomSelect className="multiplayer-game-picker" label="Game" value={selected} onChange={setSelected} disabled={busy||!online}
         options={options.map(game=>({value:game.slug,label:game.name,icon:<span className={'nav-game-icon game-icon icon-'+games.indexOf(game)%8} aria-hidden="true"><GameGlyph game={game}/></span>}))}/>

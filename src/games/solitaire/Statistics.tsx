@@ -6,7 +6,7 @@ export const clock=(seconds:number)=>Math.floor(seconds/60)+':'+String(seconds%6
 export function SolitaireStatistics({state,onClose}:{state:State,onClose:()=>void}) {
   const stats=statistics(state);
   const earlierWins=Math.max(0,state.wins-stats[1].wins-stats[3].wins);
-  return <Modal id="solitaire-statistics" title="Solitaire statistics" closeLabel="Close statistics" onClose={onClose}>
+  return <Modal id="solitaire-statistics" title="Solitaire statistics" closeLabel="Close statistics" footerLabel="Close" onClose={onClose}>
     <div className="settings-dialog-body sol-statistics">
       <div className="sol-stat-total"><strong>{state.wins}</strong><span>Lifetime wins</span></div>
       <div className="sol-stat-modes">

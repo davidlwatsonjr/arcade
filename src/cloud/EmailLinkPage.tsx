@@ -33,7 +33,7 @@ export default function EmailLinkPage({ url }: { url: string }) {
   const destination = returnToGame(url);
   return <main className="shell">
     <Modal id="email-confirm" title={purpose === 'link' ? 'Add email sign-in' : 'Sign in to Arcade'}
-      closeLabel="Close email sign-in" onClose={() => {if(!busy) location.replace(destination)}}>
+      closeLabel="Close email sign-in" dismissDisabled={busy} footerLabel={complete||!valid?"Close":undefined} onClose={() => {if(!busy) location.replace(destination)}}>
     <div className="settings-dialog-body">
 
     {complete ? <p role="status">{purpose === 'link' ? 'Email sign-in has been added to your account.' : 'You’re signed in.'}</p>

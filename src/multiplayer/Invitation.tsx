@@ -124,7 +124,7 @@ export function InvitationActions({match,user,online,busy=false,inline=false,onR
 }
 
 export function InvitationDialog({match,user,online,onClose,onRenewed,onRemoved}:{match:Match|undefined;user:User|null;online:boolean;onClose:()=>void}&InvitationUpdates){
-  return <Modal id="share-invitation-panel" title={match?.replacementPending?'Re-invite guest':'Invite a friend'} closeLabel="Close invitation" onClose={onClose}>
+  return <Modal id="share-invitation-panel" title={match?.replacementPending?'Re-invite guest':'Invite a friend'} closeLabel="Close invitation" footerLabel="Close" onClose={onClose}>
     <div className="settings-dialog-body">
       {match&&isPendingInvitation(match)?<><strong>{titles[match.game]}</strong><InvitationActions key={match.id+':'+(user?.uid??'guest')+':'+(match.replacementPending?'replacement':'original')} match={match} user={user} online={online} onRenewed={onRenewed} onRemoved={onRemoved}/></>
         :<p role="status">This invitation is no longer pending.</p>}

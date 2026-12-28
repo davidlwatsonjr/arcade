@@ -272,7 +272,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {id && !m && online && <p role="status" className="game-menu-status" title={error||"Loading match…"}>{error.startsWith("Match unavailable")?"Unavailable":error?"Retrying…":"Loading…"}</p>}
     </>,menuHost)}
     {inviting && <Modal id="invite-panel" title={invite?'Join match':m?.replacementPending?'Re-invite guest':pending?'Invite a friend':'Play a friend'}
-      closeLabel="Close invitation" onClose={close}>
+      closeLabel="Close invitation" dismissDisabled={busy} footerLabel={sharing&&pending?"Close":undefined} onClose={close}>
       <div className="settings-dialog-body">
         <strong>{titles[game]}</strong>
         {sharing && pending && m ? <InvitationActions key={m.id+':'+(m.replacementPending?'replacement':'original')} match={m} user={user} online={online} busy={busy} onRenewed={invitationRenewed} onRemoved={invitationRemoved}/> : <form onSubmit={event=>{event.preventDefault();start();}}>
@@ -331,7 +331,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       )}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
-    {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" onClose={close}>
+    {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" dismissDisabled={busy} footerLabel="Close" onClose={close}>
       <section className="settings-dialog-body" aria-label="My matches">
         {listError && <p role="alert">{listError}</p>}
         {loaded&&listMatches.length===0&&<p>No matches yet.</p>}
