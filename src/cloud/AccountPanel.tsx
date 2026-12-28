@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { GoogleAuthProvider, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { arcadeAuth } from './session';
 import { emailLinkEnabled } from './config';
+import DisplayNameEditor from './DisplayNameEditor';
 
 const EmailLinkForm = emailLinkEnabled ? lazy(() => import('./EmailLinkForm')) : null;
 
@@ -25,7 +26,7 @@ export default function AccountPanel({ user, online }: { user: User | null; onli
 
   return <>
     {user ? <>
-      {user.displayName && <p><strong>{user.displayName}</strong></p>}
+      <DisplayNameEditor key={user.uid} user={user} online={online} />
       {user.email && <p>{user.email}</p>}
     </> : <p>Sign in to sync your games across devices.</p>}
     <button type="button" disabled={busy||!online} title={!online?"Offline — reconnect to change account":undefined} onClick={() => void changeSession()}>

@@ -71,3 +71,45 @@ test('A1/A5/A6/A7: real emulator devices sync, resolve offline divergence and is
   await expect(stranger.locator('.cell.human')).toHaveCount(0);
  }finally{await Promise.all(contexts.map(c=>c.close()));}
 });
+
+test('AR-022.1: edit a display name, reconcile conflicts and isolate other accounts',async({browser,baseURL,request})=>{
+ test.skip(process.env.ARCADE_EMULATOR_BROWSER!=='1','Run only in the isolated emulator browser job');
+ test.setTimeout(120000);
+ const contexts=await Promise.all([360,1280,768].map(width=>browser.newContext({baseURL,serviceWorkers:'block',viewport:{width,height:800}})));
+ const email=randomUUID()+'@example.test';
+ try{
+  const first=await signIn(contexts[0],request,email),second=await signIn(contexts[1],request,email),other=await signIn(contexts[2],request,randomUUID()+'@example.test');
+  const open=async(page:typeof first)=>{
+   await page.goto('/');
+   await page.getByRole('button',{name:'Profile',exact:true}).click();
+   await expect(page.getByRole('button',{name:'Edit display name'})).toBeEnabled();
+  };
+  const editor=(page:typeof first)=>page.getByRole('region',{name:'Arcade display name'});
+  await open(first);await open(second);await open(other);
+  await expect(editor(first).getByText('Player',{exact:true})).toBeVisible();
+  await editor(first).getByRole('button',{name:'Edit display name'}).click();
+  await editor(second).getByRole('button',{name:'Edit display name'}).click();
+  await editor(first).getByLabel('Display name').fill('  María  李  ');
+  await editor(first).getByRole('button',{name:'Save',exact:true}).click();
+  await expect(editor(first).getByText('María 李',{exact:true})).toBeVisible();
+  await editor(second).getByLabel('Display name').fill('Stale edit');
+  await editor(second).getByRole('button',{name:'Save',exact:true}).click();
+  await expect(editor(second).getByRole('status')).toContainText('changed on another device');
+  await editor(second).getByRole('button',{name:'Refresh display name'}).click();
+  await expect(editor(second).getByText('María 李',{exact:true})).toBeVisible();
+  await expect(editor(other).getByText('Player',{exact:true})).toBeVisible();
+  await contexts[0].setOffline(true);
+  await expect(editor(first).getByRole('button',{name:'Edit display name'})).toBeDisabled();
+  await expect(editor(first).getByRole('status')).toContainText('Offline');
+  await contexts[0].setOffline(false);
+  await expect(editor(first).getByRole('button',{name:'Edit display name'})).toBeEnabled();
+  await editor(first).getByRole('button',{name:'Edit display name'}).click();
+  await editor(first).getByLabel('Display name').fill('Bad@name');
+  await editor(first).getByRole('button',{name:'Save',exact:true}).click();
+  await expect(editor(first).getByRole('status')).toContainText('without email addresses');
+  await editor(first).getByRole('button',{name:'Cancel'}).click();
+  await expect(editor(first).getByText('María 李',{exact:true})).toBeVisible();
+  await first.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(editor(first)).toHaveCount(0);
+ }finally{await Promise.all(contexts.map(c=>c.close()));}
+});

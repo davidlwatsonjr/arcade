@@ -3,6 +3,7 @@ import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {createApp} from '../server/src/app.js';
 import {createFirestoreStore} from '../server/src/firestore-store.js';
+import {createSocialProfileStore} from '../server/src/social-profile.js';
 import {createMatchStore} from '../server/src/pilot/firestore.mjs';
 import {matchHandler} from '../server/src/pilot/server.mjs';
 import {invitationCrypto} from '../server/src/pilot/invitations.mjs';
@@ -16,7 +17,7 @@ const {getAuth}=require('firebase-admin/auth');
 const {getFirestore}=require('firebase-admin/firestore');
 const app=initializeApp({projectId}),db=getFirestore(app),verifyToken=token=>getAuth(app).verifyIdToken(token);
 const origin='http://127.0.0.1:4173';
-const server=createApp({store:createFirestoreStore(db),verifyToken,allowedOrigins:[origin],pilot:matchHandler(createMatchStore(db),origin,async token=>(await verifyToken(token)).uid,undefined,invitationCrypto(randomBytes(32).toString('hex')))});
+const server=createApp({store:createFirestoreStore(db),socialProfileStore:createSocialProfileStore(db),verifyProfileToken:token=>getAuth(app).verifyIdToken(token,true),verifyToken,allowedOrigins:[origin],pilot:matchHandler(createMatchStore(db),origin,async token=>(await verifyToken(token)).uid,undefined,invitationCrypto(randomBytes(32).toString('hex')))});
 try{
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(8080,'127.0.0.1',resolve);});
  const child=spawn(process.execPath,['node_modules/@playwright/test/cli.js','test','emulator-sync.pw.ts'],{stdio:'inherit',env:{...process.env,ARCADE_EMULATOR_BROWSER:'1',ARCADE_REPORT_DIR:'acceptance-report/emulator'}});
