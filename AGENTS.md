@@ -38,6 +38,10 @@ For every new or changed game, use Hangman as the visual quality reference. Pres
 - Work tracking: before material planning or implementation, search repository GitHub Issues and the private Software Portfolio Project (see private Drive Project Index). Reuse the existing issue; create an independently verifiable issue for approved untracked work (use `to-tickets` for decomposition). Record priority, lifecycle, owner, next action, blockers/dependencies and acceptance criteria; keep stable initiative IDs. Link PRs, test and deployment evidence; leave open until acceptance, including manual gates; avoid automatic PR closing keywords when acceptance is pending. Update the issue at decision, implementation, deployment, acceptance and handoff. Keep private evidence, strategies and personal information in Drive; only sanitized references/status in public issues. Calendar is for actual owner time reservations, linked to the issue, never a second tracker. Report any unavailable or unverified issue/Project updates at handoff.
 
 
+## Issue comment automation
+
+- For issues created with ChatGPT for the owner, add the standalone `<!-- codex-managed-issue -->` marker to the body. Existing issues require explicit enrollment. When posting issue comments through the owner's connected GitHub account as an agent, include `<!-- codex-generated-comment -->` to avoid self-triggering. The event-driven Arcade pilot (#68) is opt-in and disabled until the owner configures the API secret and enable variable. Follow [the issue-agent operating guide](docs/ISSUE_AGENT.md); normal PR review, explicit merge/deploy authorization and owner acceptance remain mandatory.
+
 ## Acceptance automation
 
 - Keep acceptance/requirements.json aligned with the owner checklist; link new/regression tests to relevant IDs without duplicating existing engine tests. Run node scripts/acceptance-report.mjs and retain CI artifacts. Coverage classification is not a pass or owner approval. Run the non-deploying acceptance workflow before release; never point emulator tests at production. Do not waive data integrity, privacy, account isolation or hidden-state blockers. See acceptance/README.md.
