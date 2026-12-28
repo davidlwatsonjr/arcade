@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - run: node --test scripts/issue-agent.test.mjs
+      - run: node --test scripts/issue-agent.node-test.mjs
 
   gate:
     if: >-

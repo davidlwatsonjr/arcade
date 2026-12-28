@@ -62,3 +62,9 @@ test('raw staged diff validation catches protected paths and type changes', () =
   assert.throws(() => validateStagedChanges(raw('000000', '100644', 'A', '.github/workflows/new.yml')));
   assert.throws(() => validateStagedChanges(''));
 });
+
+test('generated PR text cannot use automatic closing keywords', () => {
+  for (const input of ['Closes #59', 'fixes davidlwatsonjr/arcade#59', 'Resolves https://github.com/davidlwatsonjr/arcade/issues/59']) {
+    assert.match(sanitizeReply(input), /\(reference\)/);
+  }
+});
