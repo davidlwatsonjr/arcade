@@ -405,3 +405,7 @@ For the #59 retry report, the client now uses AbortController directly so browse
 
 ### AR-022.2 candidate — authoritative Match names
 [#60](https://github.com/davidlwatsonjr/arcade/issues/60) uses server-resolved account names on new seats and both seats in new Rematches. Existing names remain snapshots; guest Nicknames and invitation/ownership semantics are unchanged. The client preview is advisory and a missing preview does not prevent link play. Verify real HTTP/emulator and browser evidence before release; #19–#21 and #27 remain independent gates.
+
+### AR-022.3 candidate — private identity, consent and generic receipt reads
+
+[#61](https://github.com/davidlwatsonjr/arcade/issues/61): build on the merged private relationship foundation with revocation-checked/current verified Auth identity and exact verified-email resolution, revisioned default-off consent, and authenticated self-scoped consent/receipt methods. Separate the server-generated recipient/contact handle from the sender's idempotency receipt; bounded sent pages reveal no target, delivery, decline or block status. No API routes, UI, production configuration/indexes or data changes. See [FRIENDS-FOUNDATION.md](FRIENDS-FOUNDATION.md) for the technical contract, index plan and remaining timing/rate, retention/deletion, participant-scoped actions and UI gates. #19–#21 and #59 are closed; #60 and #27 remain open; no social release authorization. Real emulator, CI and release evidence remain separate.
