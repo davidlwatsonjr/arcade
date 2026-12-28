@@ -5,11 +5,14 @@ import {test} from 'node:test';
 import {randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {createFriendStore} from '../server/src/friends/store.js';
+import {createFriendIdentity} from '../server/src/friends/identity.js';
+import {createFriendSelfService} from '../server/src/friends/self-service.js';
 import {pairKey,requestLifetime,cooldownLifetime} from '../server/src/friends/relationship.js';
 
 const require=createRequire(new URL('../server/package.json',import.meta.url));
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getFirestore}=require('firebase-admin/firestore');
+const {getAuth}=require('firebase-admin/auth');
 
 test('AR-022.3 private foundation: Firestore pair/receipt transactions, consent, caps, blocking and retries',async()=>{
  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8088','Only isolated emulator allowed');
@@ -20,7 +23,7 @@ test('AR-022.3 private foundation: Firestore pair/receipt transactions, consent,
  async function consent(uid,discoverable=true){
   await Promise.all([
    db.collection('arcadeSocialProfiles').doc(uid).set({displayName:'Same Name',revision:1}),
-   db.collection('arcadeFriendPreferences').doc(uid).set({discoverable}),
+   db.collection('arcadeFriendPreferences').doc(uid).set({discoverable,revision:1}),
   ]);
  }
  const pair=async(x,y)=>(await db.collection('arcadeFriendPairs').doc(pairKey(x,y)).get()).data();
@@ -35,6 +38,12 @@ test('AR-022.3 private foundation: Firestore pair/receipt transactions, consent,
   const pending=await pair(a,b);
   assert.equal(pending.status,'pending');assert.equal(pending.members.length,2);
   const {from,to,id:winningId}=pending.request;
+  assert.notEqual(winningId,id);
+  assert.notEqual(winningId,reverse);
+  for(const [actor,receipt] of [[a,one],[b,two]]){
+   const page=await store.listSent(actor);
+   assert.deepEqual(page,{items:[receipt],next:null});
+  }
   assert.equal((await store.change(from,to,{type:'accept',requestId:winningId})).status,'pending');
   const [accepted,duplicate]=await Promise.all([store.change(to,from,{type:'accept',requestId:winningId}),store.change(to,from,{type:'accept',requestId:winningId})]);
   assert.equal(accepted.status,'friends');assert.equal(duplicate.status,'friends');
@@ -51,7 +60,24 @@ test('AR-022.3 private foundation: Firestore pair/receipt transactions, consent,
   }
   assert.equal(await pair(a,c),undefined);
   await assert.rejects(store.send(a,randomUUID(),d),{status:429});
+  // The sender's view has no incoming handle or target-dependent status;
+  // blocking/acceptance do not alter its visible receipt.
+  const all=await store.listSent(a);
+  assert.equal(all.items.length,5);
+  for(const item of all.items)assert.deepEqual(Object.keys(item).sort(),['createdAt','expiresAt','id']);
+  assert.ok(all.items.some(item=>item.id===one.id));
+  assert.deepEqual(await store.listSent(c),{items:[],next:null});
+  const first=await store.listSent(a,{limit:2});
+  const second=await store.listSent(a,{limit:2,cursor:first.next});
+  const third=await store.listSent(a,{limit:2,cursor:second.next});
+  assert.deepEqual([...first.items,...second.items,...third.items],all.items);
+  assert.equal(third.next,null);
+  await assert.rejects(store.listSent(a,{limit:100}),{status:400});
+  await assert.rejects(store.listSent(a,null),{status:400});
+  await assert.rejects(store.listSent(a,{uid:b}),{status:400});
+  await assert.rejects(store.listSent(a,{cursor:{expiresAt:now,id:'bad'}}),{status:400});
   await store.cancel(a,missing.id);await store.cancel(a,missing.id);
+  assert.equal((await store.listSent(a)).items.some(item=>item.id===missing.id),false);
   await store.change(a,b,{type:'unblock'});assert.deepEqual((await pair(a,b)).blockedBy,[b]);
   await store.change(b,a,{type:'unblock'});assert.deepEqual((await pair(a,b)).blockedBy,[]);
   now+=cooldownLifetime;
@@ -60,7 +86,10 @@ test('AR-022.3 private foundation: Firestore pair/receipt transactions, consent,
   assert.equal((await pair(a,b)).status,'none');
   const either=await store.send(c,randomUUID(),d); // opted-out sender can request
   assert.equal((await pair(c,d)).status,'pending');
-  await store.change(d,c,{type:'decline',requestId:either.id});
+  const received=(await pair(c,d)).request;
+  assert.notEqual(received.id,either.id);
+  await store.change(d,c,{type:'decline',requestId:received.id});
+  assert.deepEqual(await store.listSent(c),{items:[either],next:null});
   assert.equal((await pair(c,d)).status,'none');
   // Simultaneous attempts from one sender cannot exceed its remaining daily budget.
   const burst=await Promise.allSettled(Array.from({length:8},()=>store.send(f,randomUUID(),null)));
@@ -76,6 +105,65 @@ test('AR-022.3 private foundation: Firestore pair/receipt transactions, consent,
   const actual=await Promise.all(senders.map(uid=>pair(uid,inboundTarget)));
   assert.equal(actual.filter(value=>value?.status==='pending').length,10);
   assert.equal(actual[10],undefined); // recipient cap invisible to sender
+  now+=requestLifetime;
+  assert.deepEqual(await store.listSent(a),{items:[],next:null});
 
+ }finally{await db.terminate();await deleteApp(app);}
+});
+
+test('AR-022.3 private identity and consent: verified Auth accounts, explicit default-off and revisioned preference',async()=>{
+ assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099','Only isolated emulator allowed');
+ assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8088','Only isolated emulator allowed');
+ const app=initializeApp({projectId:'demo-arcade-acceptance'},'friend-consent-'+randomUUID());
+ const db=getFirestore(app),auth=getAuth(app),identity=createFriendIdentity(auth),store=createFriendStore(db);
+ const self=createFriendSelfService(auth,store);
+ const password=randomUUID();
+ async function account(verified=true){
+  const email=randomUUID()+'@example.test';
+  const user=await auth.createUser({email,password,emailVerified:verified});
+  const response=await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=local-test',{
+   method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})
+  });
+  assert.equal(response.status,200);
+  return {uid:user.uid,email,token:(await response.json()).idToken};
+ }
+ try{
+  const [a,b,c]=await Promise.all([account(),account(),account(false)]);
+  assert.equal(await identity.actorForToken(a.token),a.uid);
+  assert.equal(await identity.candidateForEmail(b.email),b.uid);
+  assert.equal(await identity.candidateForEmail(c.email),null);
+  await assert.rejects(identity.actorForToken(c.token),{status:401});
+  assert.equal(await identity.candidateForEmail(randomUUID()+'@example.test'),null);
+  assert.deepEqual(await self.getPreference(a.token),{discoverable:false,revision:0});
+  await assert.rejects(self.getPreference(c.token),{status:401});
+  assert.deepEqual(await self.getPreference(b.token),{discoverable:false,revision:0});
+  await Promise.all([a,b].map(user=>db.collection('arcadeSocialProfiles').doc(user.uid).set({displayName:'Same Name',revision:1})));
+  await assert.rejects(store.send(a.uid,randomUUID(),b.uid),{status:409});
+  // Explicit opt-out is a saved choice but never permits inbound delivery.
+  assert.deepEqual(await self.putPreference(a.token,{discoverable:false,baseRevision:0}),{discoverable:false,revision:1});
+  await store.send(a.uid,randomUUID(),b.uid);
+  assert.equal((await db.collection('arcadeFriendPairs').doc(pairKey(a.uid,b.uid)).get()).exists,false);
+  const outcomes=await Promise.allSettled([true,false].map(discoverable=>self.putPreference(b.token,{discoverable,baseRevision:0})));
+  assert.equal(outcomes.filter(r=>r.status==='fulfilled').length,1);
+  assert.deepEqual(outcomes.find(r=>r.status==='rejected').reason.code,'revision_conflict');
+  const current=await self.getPreference(b.token);
+  await self.putPreference(b.token,{discoverable:true,baseRevision:current.revision});
+  const sent=await store.send(a.uid,randomUUID(),await identity.candidateForEmail(b.email));
+  assert.deepEqual(Object.keys(sent).sort(),['createdAt','expiresAt','id']);
+  assert.equal((await db.collection('arcadeFriendPairs').doc(pairKey(a.uid,b.uid)).get()).data().status,'pending');
+  assert.deepEqual(await self.listSent(b.token),{items:[],next:null});
+  await self.cancelSent(b.token,sent.id); // guessing another sender's receipt has no effect
+  assert.ok((await self.listSent(a.token)).items.some(item=>item.id===sent.id));
+  await assert.rejects(self.cancelSent(c.token,sent.id),{status:401});
+  const changed=randomUUID()+'@example.test';
+  await auth.updateUser(b.uid,{email:changed,emailVerified:true});
+  assert.equal(await identity.candidateForEmail(b.email),null);
+  assert.equal(await identity.candidateForEmail(changed),b.uid);
+  await assert.rejects(identity.actorForToken(b.token),{status:401});
+  await assert.rejects(self.getPreference(b.token),{status:401});
+  await auth.updateUser(a.uid,{disabled:true});
+  await assert.rejects(identity.actorForToken(a.token),{status:401});
+  await assert.rejects(self.listSent(a.token),{status:401});
+  assert.equal(await identity.candidateForEmail(a.email),null);
  }finally{await db.terminate();await deleteApp(app);}
 });
