@@ -56,7 +56,14 @@ export function createApp({verifyToken, verifyProfileToken=verifyToken, store, s
       if (!bearer) throw new HttpError(401,'unauthorized','A Firebase ID token is required');
       let identity;
       try { identity=await (displayNameRoute?verifyProfileToken:verifyToken)(bearer[1]); }
-      catch { throw new HttpError(401,'unauthorized','Invalid or expired Firebase ID token'); }
+      catch (error) {
+        // Revocation checking needs an Admin user lookup. Never fall back to save verification.
+        if(displayNameRoute && ['auth/insufficient-permission','auth/internal-error','app/network-error','app/invalid-credential'].includes(error?.code)){
+          console.error('Profile verification failed',error.code);
+          throw new HttpError(503,'verification_unavailable','Account verification unavailable');
+        }
+        throw new HttpError(401,'unauthorized','Invalid or expired Firebase ID token');
+      }
       const uid=identity?.uid;
       if (typeof uid!=='string' || !uid || uid.length>128) throw new HttpError(401,'unauthorized','Invalid user identity');
       if (displayNameRoute) {
