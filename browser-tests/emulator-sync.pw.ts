@@ -113,3 +113,34 @@ test('AR-022.1: edit a display name, reconcile conflicts and isolate other accou
   await expect(editor(first)).toHaveCount(0);
  }finally{await Promise.all(contexts.map(c=>c.close()));}
 });
+
+test('AR-022.2: account display names preview and appear on new Match seats',async({browser,baseURL,request})=>{
+ test.skip(process.env.ARCADE_EMULATOR_BROWSER!=='1','Run only in the isolated emulator browser job');
+ test.setTimeout(120000);
+ const contexts=await Promise.all([360,1280].map(width=>browser.newContext({baseURL,serviceWorkers:'block',viewport:{width,height:800}})));
+ try{
+  const host=await signIn(contexts[0],request,randomUUID()+'@example.test');
+  const other=await signIn(contexts[1],request,randomUUID()+'@example.test');
+  for(const [page,name] of [[host,'María 李'],[other,'Friend Name']] as const){
+   await page.goto('/');
+   await page.getByRole('button',{name:'Profile',exact:true}).click();
+   await page.getByRole('button',{name:'Edit display name'}).click();
+   await page.getByLabel('Display name',{exact:true}).fill(name);
+   await page.getByRole('region',{name:'Arcade display name'}).getByRole('button',{name:'Save',exact:true}).click();
+   await expect(page.getByRole('region',{name:'Arcade display name'}).getByText(name,{exact:true})).toBeVisible();
+   await page.getByRole('button',{name:'Close profile',exact:true}).click();
+  }
+  await host.getByRole('button',{name:'Play a friend',exact:true}).click();
+  const picker=host.getByRole('dialog',{name:'Play a friend'});
+  await expect(picker.getByText('María 李',{exact:true})).toBeVisible();
+  await picker.getByRole('button',{name:'Create match'}).click();
+  const invite=host.getByRole('dialog',{name:'Invite a friend'}).getByLabel('Invite link');
+  await expect(invite).toHaveValue(/&invite=/);
+  await other.goto(await invite.inputValue());
+  const join=other.getByRole('dialog',{name:'Join match'});
+  await expect(join.getByText('Friend Name',{exact:true})).toBeVisible();
+  await join.getByRole('button',{name:'Join match'}).click();
+  await expect(other.locator('.match-players')).toHaveText('María 李 vs Friend Name');
+  await expect(host.locator('.match-players')).toHaveText('María 李 vs Friend Name');
+ }finally{await Promise.all(contexts.map(c=>c.close()));}
+});

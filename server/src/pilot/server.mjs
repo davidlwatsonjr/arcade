@@ -1,8 +1,12 @@
+import {normalizeDisplayName} from '../social-profile.js';
 import { randomBytes } from 'node:crypto';
 import {recoverInvitation,renewInvitation,reinviteGuest,openReinvitation} from './invitations.mjs';
 import { change, digest, listMatches, newMatch, recordMatchEvent, reject, rematchId, view } from './matches.mjs';
 
-export function matchHandler(store, origin, verifyAccount, push, invitationCrypto) {
+export function matchHandler(store, origin, verifyAccount, push, invitationCrypto, resolveAccountName=async()=>'Player') {
+  async function nameFor(uid,guestName){
+    return uid.startsWith('account-') ? normalizeDisplayName(await resolveAccountName(uid.slice(8)))??'Player' : guestName;
+  }
   return async(req,res)=>{
     function send(status,value){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(value));}
     try {
@@ -79,7 +83,7 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
       }
       if(!route){
         const invite=randomBytes(24).toString('hex');
-        const m=newMatch(a.game,uid,a.name,invite);
+        const m=newMatch(a.game,uid,await nameFor(uid,a.name),invite);
         if(uid.startsWith('account-')){
           if(!invitationCrypto)reject(503,'Invitation creation is temporarily unavailable.');
           m.invitationCipher=invitationCrypto.seal(m,invite);
@@ -89,13 +93,18 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
       if(a.type==='rematch'){
         const old=await store.get(route[1]);view(old,uid);
         if(old.outcome===null || old.seats.length!==2 || !old.seats.every(Boolean))reject(409,'Finish the match first.');
-        const next=newMatch(old.game,uid,old.names[old.seats.indexOf(uid)],'');
+        const existingId=rematchId(old.id);
+        const existing=await Promise.resolve().then(()=>store.get(existingId)).catch(error=>{if(error.status!==404)throw error;});
+        if(existing)return send(200,view(existing,uid));
+        const names=await Promise.all(old.seats.map((seat,index)=>nameFor(seat,old.names[index])));
+        const next=newMatch(old.game,uid,names[old.seats.indexOf(uid)],'');
         // One rematch for each completed match, including simultaneous requests.
         next.id=rematchId(old.id);
-        next.seats=[...old.seats].reverse();next.names=[...old.names].reverse();next.invite=null;
+        next.seats=[...old.seats].reverse();next.names=names.reverse();next.invite=null;
         recordMatchEvent(next, uid, 'rematch');
         return await sendMatch(await store.rematch(next, Boolean(push)), true);
       }
+      if(a.type==='join' && uid.startsWith('account-'))a={...a,name:await nameFor(uid)};
       await sendMatch(await store.update(route[1],m=>change(m,uid,a),Boolean(push)), a.type!=='markRead');
     } catch(e){send(e.status??500,{error:e.status?e.message:'Match service unavailable.'});}
   };
