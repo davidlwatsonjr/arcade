@@ -4,6 +4,7 @@ import { playTimeKey } from '../stats/playTime';
 import { statsKey } from '../lobby/playStats';
 import { accountKey, saveChanged } from './local';
 import { dailyProgressKey, mergeDailyProgress } from '../daily/progress';
+import {normalizeSectionOrder,type SectionId} from '../lobby/sectionOrder';
 
 export const profileKey = 'profile-preferences';
 export const accessibilityKey = 'arcade:accessibility:v2';
@@ -119,6 +120,25 @@ export function mergeProfile(local: Profile, remote: Profile, baseline: Settings
   };
 }
 
+// Keep the latest explicit section order outside the shared profile document as
+// well. An older tab can rewrite that document without the newly added key.
+export type SectionOrderState={order:SectionId[];pending:string|null};
+export function readSectionOrderState(uid:string):SectionOrderState|null {
+  try {
+    const value=JSON.parse(localStorage.getItem(accountKey(uid,lobbySectionOrderKey))??'null');
+    if(!value||!Array.isArray(value.order))return null;
+    return {order:normalizeSectionOrder(value.order),pending:typeof value.pending==='string'?value.pending:null};
+  } catch {return null;}
+}
+
+export function rememberSectionOrder(uid:string,value:unknown,pending:string|null):boolean {
+  const key=accountKey(uid,lobbySectionOrderKey);
+  const next=JSON.stringify({order:normalizeSectionOrder(value),pending});
+  if(localStorage.getItem(key)===next)return false;
+  localStorage.setItem(key,next);
+  return true;
+}
+
 export const profileChanged = 'arcade:profile-changed';
 let activeAccount: string | null = null;
 export function setProfileAccount(uid: string | null) {
@@ -129,6 +149,10 @@ export function setProfileAccount(uid: string | null) {
 export function readProfileSetting(key: string, uid = activeAccount): string | null {
   if (!uid) return localStorage.getItem(key);
   const profile = readProfile(localStorage.getItem(accountKey(uid, profileKey)));
+  if (key === lobbySectionOrderKey) {
+    const state=readSectionOrderState(uid);
+    if(state)return JSON.stringify(state.order);
+  }
   if (key === bestKey) return JSON.stringify(profile.best);
   if (countKeys.includes(key)) {
     const total: Counts = Object.create(null);
@@ -170,6 +194,7 @@ export function writeProfileSetting<T>(key: string, update: T | ((value: T) => T
         current[field] = add(current[field] ?? 0, Math.max(0, after[field] - (before[field] ?? 0)));
       }
     } else if (preferenceKeys.includes(key)) {
+      if(key===lobbySectionOrderKey)rememberSectionOrder(uid,next,crypto.randomUUID());
       profile.settings[key] = next;
     } else return;
     localStorage.setItem(location, JSON.stringify(profile));
