@@ -222,6 +222,13 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     open('');
     requestAnimationFrame(()=>document.getElementById('game-menu')?.focus({preventScroll:true}));
   }
+  function newMatch(){
+    if(!online||busy||invite)return;
+    setShowList(false);
+    setSharing(false);
+    setError('');
+    setAskName(true);
+  }
   function start(){
     if(!name){setAskName(true);return;}
     void act(invite?'join':'create');
@@ -258,7 +265,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     data-match-turn={id || invite || askName || showList
       ? (m && online && !busy && !error && needsMove(m) ? 'ready' : 'waiting') : undefined}>
     {menuHost && createPortal(<>
-      {!id && <button disabled={!online||busy} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
+      <button disabled={!online||busy||Boolean(invite)} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={newMatch}>{id?'New match':'Play a friend'}</button>
       {m?.canReinvite&&<button disabled={!online||busy} title={!online?'Offline — reconnect to re-invite the guest':undefined} onClick={()=>void reinvite()}>{m.replacementPending?'New re-invitation link':'Re-invite guest'}</button>}
       {pending && <button disabled={!online||busy} title={!online?"Offline — reconnect to share invitations":undefined} onClick={()=>setSharing(true)}>{m&&isInvitationExpired(m)?'Manage invitation':'Share invitation'}</button>}
       {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{setShowList(true);setLoaded(false);setListError('');}}>My matches</button>}
@@ -272,7 +279,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {!online && <p role="status" className="game-menu-status" title="Offline — reconnect to use multiplayer">Offline</p>}
       {id && !m && online && <p role="status" className="game-menu-status" title={error||"Loading match…"}>{error.startsWith("Match unavailable")?"Unavailable":error?"Retrying…":"Loading…"}</p>}
     </>,menuHost)}
-    {inviting && <Modal id="invite-panel" title={invite?'Join match':m?.replacementPending?'Re-invite guest':pending?'Invite a friend':'Play a friend'}
+    {inviting && <Modal id="invite-panel" title={invite?'Join match':sharing&&pending?(m?.replacementPending?'Re-invite guest':'Invite a friend'):id?'New match':'Play a friend'}
       closeLabel="Close invitation" dismissDisabled={busy} footerLabel={sharing&&pending?"Close":undefined} onClose={close}>
       <div className="settings-dialog-body">
         <strong>{titles[game]}</strong>
@@ -334,6 +341,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
     {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" dismissDisabled={busy} footerLabel="Close" onClose={close}>
       <section className="settings-dialog-body" aria-label="My matches">
+        <button type="button" className="play" disabled={!online||busy} title={!online?'Offline — reconnect to create a match':undefined} onClick={newMatch}>New match</button>
         {listError && <p role="alert">{listError}</p>}
         {loaded&&listMatches.length===0&&<p>No matches yet.</p>}
         {!online?<p role="status">Offline — reconnect to see matches.</p> :!loaded && !listError && <p role="status">Loading matches…</p>}
