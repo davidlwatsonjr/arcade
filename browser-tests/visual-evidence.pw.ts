@@ -20,6 +20,7 @@ test.describe('shared visual evidence',()=>{
    await expect(page.getByRole('button',{name:'Settings'})).toBeEnabled();
    await page.getByRole('button',{name:'Settings'}).click();
    const settings=page.getByRole('dialog',{name:'Settings'});
+   await settings.getByRole('tab',{name:'Appearance'}).click();
    const palette=settings.getByRole('button',{name:/Palette:/});
    await expect(palette).toContainText('Color-vision friendly');
    await expectDisclosureGeometry(palette);

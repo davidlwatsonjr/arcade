@@ -16,9 +16,9 @@ export function useAccessibility(account: string | null) {
 import { Modal } from '../components/Modal';
 type SettingsTab='appearance'|'gameplay'|'lobby';
 export function AccessibilitySettings({value,onChange,onClose,notifications,lobby,pending=false}:{value:Preferences,onChange:(p:Preferences)=>void,onClose:()=>void,notifications?:ReactNode,lobby:ReactNode,pending?:boolean}){
- const [tab,setTab]=useState<SettingsTab>('appearance');
+ const [tab,setTab]=useState<SettingsTab>('gameplay');
  function change<K extends keyof Preferences>(key:K,v:Preferences[K]){onChange({...value,[key]:v})}
- const tabs:[SettingsTab,string][]=[['appearance','Appearance'],['gameplay','Gameplay'],['lobby','Lobby']];
+ const tabs:[SettingsTab,string][]=[['gameplay','Gameplay'],['lobby','Lobby'],['appearance','Appearance']];
  return <Modal id="access-panel" title="Settings" closeLabel="Close settings" footerLabel="Done" onClose={onClose}>
   <div className="settings-tabs" role="tablist" aria-label="Settings categories">{tabs.map(([key,label])=><button id={'settings-tab-'+key} type="button" key={key} role="tab" aria-selected={tab===key} aria-controls="settings-tabpanel" tabIndex={tab===key?0:-1} onClick={()=>setTab(key)} onKeyDown={e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const index=tabs.findIndex(([t])=>t===tab),next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;setTab(tabs[next][0]);document.getElementById('settings-tab-'+tabs[next][0])?.focus()}}>{label}</button>)}</div>
   <div id="settings-tabpanel" role="tabpanel" aria-labelledby={'settings-tab-'+tab} className="settings-dialog-body" tabIndex={0}>

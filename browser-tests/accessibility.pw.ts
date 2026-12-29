@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';import AxeBuilder from '@axe-core/playwright';import {mkdir,writeFile,readFile} from 'node:fs/promises';
 const catalog: {name:string;slug:string}[] = JSON.parse(await readFile(new URL('../src/game-catalog.json',import.meta.url),'utf8'));
-test('lobby keyboard navigation and persistent preferences',async({page})=>{await page.goto('/');await page.getByRole('link',{name:'Skip to main content'}).waitFor({state:'attached'});await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to main content'})).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#main-content')).toBeFocused();await page.getByRole('button',{name:'Settings'}).click();await expect(page.getByRole('heading',{name:'Settings',exact:true})).toBeFocused();await page.getByRole('button',{name:/Palette:/}).click();await page.getByRole('option',{name:'Color-vision friendly'}).click();await expect(page.getByLabel('Larger controls')).toHaveCount(0);await expect(page.getByLabel('Larger text')).toHaveCount(0);await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();await page.reload();await expect(page.locator('html')).toHaveClass(/accessible-colors/);await expect(page.locator('.pin-game').first()).toHaveCSS('min-width','44px')});
+test('lobby keyboard navigation and persistent preferences',async({page})=>{await page.goto('/');await page.getByRole('link',{name:'Skip to main content'}).waitFor({state:'attached'});await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to main content'})).toBeFocused();await page.keyboard.press('Enter');await expect(page.locator('#main-content')).toBeFocused();await page.getByRole('button',{name:'Settings'}).click();await expect(page.getByRole('heading',{name:'Settings',exact:true})).toBeFocused();await page.getByRole('tab',{name:'Appearance'}).click();await page.getByRole('button',{name:/Palette:/}).click();await page.getByRole('option',{name:'Color-vision friendly'}).click();await expect(page.getByLabel('Larger controls')).toHaveCount(0);await expect(page.getByLabel('Larger text')).toHaveCount(0);await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Settings'})).toBeFocused();await page.reload();await expect(page.locator('html')).toHaveClass(/accessible-colors/);await expect(page.locator('.pin-game').first()).toHaveCSS('min-width','44px')});
 
 test('game tile opens directly while pin remains an independent control',async({page})=>{
  await page.goto('/');
@@ -186,10 +186,30 @@ test('Settings overlay stays within viewport, scrolls internally, and switches t
  const box=await dialog.boundingBox();expect(box).toBeTruthy();expect(box!.y).toBeGreaterThanOrEqual(0);expect(box!.y+box!.height).toBeLessThanOrEqual(550);
  expect(box!.height).toBe(440);
  expect(await page.locator('header').boundingBox()).toEqual(initial);
- await expect(page.getByRole('tab',{name:'Appearance'})).toHaveAttribute('aria-selected','true');
- await page.getByRole('tab',{name:'Gameplay'}).click();await expect(page.getByRole('button',{name:/Computer speed:/})).toBeVisible();
+ const tabs=dialog.getByRole('tablist',{name:'Settings categories'});
+ await expect(tabs.getByRole('tab')).toHaveText(['Gameplay','Lobby','Appearance']);
+ const gameplay=tabs.getByRole('tab',{name:'Gameplay'}),lobby=tabs.getByRole('tab',{name:'Lobby'}),appearance=tabs.getByRole('tab',{name:'Appearance'});
+ await expect(gameplay).toHaveAttribute('aria-selected','true');
+ await expect(dialog.getByRole('tabpanel',{name:'Gameplay'}).getByRole('button',{name:/Computer speed:/})).toBeVisible();
+ await gameplay.focus();
+ await page.keyboard.press('ArrowRight');
+ await expect(lobby).toBeFocused();
+ await expect(lobby).toHaveAttribute('aria-selected','true');
+ await expect(dialog.getByRole('tabpanel',{name:'Lobby'}).getByRole('list',{name:'Lobby section order'})).toBeVisible();
  expect((await dialog.boundingBox())?.height).toBe(box!.height);
- await page.getByRole('tab',{name:'Appearance'}).click();
+ await page.keyboard.press('ArrowRight');
+ await expect(appearance).toBeFocused();
+ await expect(appearance).toHaveAttribute('aria-selected','true');
+ await expect(dialog.getByRole('tabpanel',{name:'Appearance'}).getByRole('button',{name:/Palette:/})).toBeVisible();
+ await page.keyboard.press('ArrowRight');
+ await expect(gameplay).toBeFocused();
+ await page.keyboard.press('End');
+ await expect(appearance).toBeFocused();
+ await page.keyboard.press('Home');
+ await expect(gameplay).toBeFocused();
+ await page.keyboard.press('ArrowLeft');
+ await expect(appearance).toBeFocused();
+ await expect(appearance).toHaveAttribute('aria-selected','true');
  expect((await dialog.boundingBox())?.height).toBe(box!.height);
  const body=dialog.locator('.settings-dialog-body');await expect(body).toHaveCSS('overflow-y','auto');
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
@@ -315,6 +335,7 @@ test('Appearance has compact labels and default sizing despite legacy preference
   await expect(page.locator('.card-content p').first()).toHaveCSS('font-size','18.4px');
   await expect(page.locator('.pin-game').first()).toHaveCSS('min-width','44px');
   await page.getByRole('button',{name:'Settings'}).click();
+  await page.getByRole('tab',{name:'Appearance'}).click();
   const appearance=page.locator('.appearance-settings');
   await expect(appearance.getByRole('checkbox')).toHaveCount(3);
   for(const label of ['High contrast','Reduce motion','Screensaver & reminders']){
