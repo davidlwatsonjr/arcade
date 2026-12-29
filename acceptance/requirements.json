@@ -410,7 +410,8 @@
         "browser-tests/accessibility.pw.ts",
         "browser-tests/lobby-polish.pw.ts",
         "browser-tests/game-menu.pw.ts",
-        "browser-tests/visual-evidence.pw.ts"
+        "browser-tests/visual-evidence.pw.ts",
+        "browser-tests/word-tiles.pw.ts"
       ],
       "remaining": "Physical touch/keyboard"
     },
