@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 import {createFriendStore} from '../server/src/friends/store.js';
 import {createFriendIdentity} from '../server/src/friends/identity.js';
 import {createFriendSelfService} from '../server/src/friends/self-service.js';
+import {createFriendRetention,retryWindow} from '../server/src/friends/retention.js';
 import {pairKey,requestLifetime,cooldownLifetime} from '../server/src/friends/relationship.js';
 
 const require=createRequire(new URL('../server/package.json',import.meta.url));
@@ -105,8 +106,15 @@ test('AR-022.3 private foundation: Firestore pair/receipt transactions, consent,
   const actual=await Promise.all(senders.map(uid=>pair(uid,inboundTarget)));
   assert.equal(actual.filter(value=>value?.status==='pending').length,10);
   assert.equal(actual[10],undefined); // recipient cap invisible to sender
+  const firstReceived=await store.listParticipants(inboundTarget,'received',{limit:3});
+  const secondReceived=await store.listParticipants(inboundTarget,'received',{limit:3,cursor:firstReceived.next});
+  const thirdReceived=await store.listParticipants(inboundTarget,'received',{limit:4,cursor:secondReceived.next});
+  assert.equal(thirdReceived.next,null);
+  assert.equal(new Set([...firstReceived.items,...secondReceived.items,...thirdReceived.items].map(item=>item.id)).size,10);
+  assert.deepEqual(await store.listParticipants(senders[10],'received'),{items:[],next:null});
   now+=requestLifetime;
   assert.deepEqual(await store.listSent(a),{items:[],next:null});
+  assert.deepEqual(await store.listParticipants(inboundTarget,'received'),{items:[],next:null});
 
  }finally{await db.terminate();await deleteApp(app);}
 });
@@ -128,7 +136,7 @@ test('AR-022.3 private identity and consent: verified Auth accounts, explicit de
   return {uid:user.uid,email,token:(await response.json()).idToken};
  }
  try{
-  const [a,b,c]=await Promise.all([account(),account(),account(false)]);
+  const [a,b,c,d]=await Promise.all([account(),account(),account(false),account()]);
   assert.equal(await identity.actorForToken(a.token),a.uid);
   assert.equal(await identity.candidateForEmail(b.email),b.uid);
   assert.equal(await identity.candidateForEmail(c.email),null);
@@ -155,6 +163,58 @@ test('AR-022.3 private identity and consent: verified Auth accounts, explicit de
   await self.cancelSent(b.token,sent.id); // guessing another sender's receipt has no effect
   assert.ok((await self.listSent(a.token)).items.some(item=>item.id===sent.id));
   await assert.rejects(self.cancelSent(c.token,sent.id),{status:401});
+  const received=await self.listParticipants(b.token,'received');
+  assert.equal(received.items.length,1);
+  const handle=received.items[0].id;
+  assert.notEqual(handle,sent.id);
+  assert.deepEqual(Object.keys(received.items[0]).sort(),['createdAt','displayName','expiresAt','id']);
+  assert.equal(received.items[0].displayName,'Same Name');
+  assert.deepEqual(await self.listParticipants(a.token,'received'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(d.token,'received'),{items:[],next:null});
+  await self.changeRelationship(d.token,{type:'accept',id:handle});
+  await self.changeRelationship(a.token,{type:'accept',id:handle});
+  assert.deepEqual(await self.listParticipants(b.token,'received'),received);
+  await assert.rejects(self.changeRelationship(b.token,{type:'accept',id:handle,uid:a.uid}),{status:400});
+  await assert.rejects(self.listParticipants(c.token,'received'),{status:401});
+  await Promise.all([self.changeRelationship(b.token,{type:'accept',id:handle}),self.changeRelationship(b.token,{type:'accept',id:handle})]);
+  assert.deepEqual(await self.listParticipants(b.token,'received'),{items:[],next:null});
+  for(const token of [a.token,b.token])assert.deepEqual(await self.listParticipants(token,'friends'),{items:[{id:handle,displayName:'Same Name'}],next:null});
+  await db.collection('arcadeSocialProfiles').doc(b.uid).set({displayName:'Updated Name',revision:2});
+  assert.deepEqual(await self.listParticipants(a.token,'friends'),{items:[{id:handle,displayName:'Updated Name'}],next:null});
+  await self.changeRelationship(d.token,{type:'remove',id:handle});
+  assert.equal((await self.listParticipants(a.token,'friends')).items.length,1);
+  await self.changeRelationship(b.token,{type:'block',id:handle});
+  assert.deepEqual(await self.listParticipants(a.token,'friends'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(a.token,'blocked'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[{id:handle,displayName:'Same Name'}],next:null});
+  await self.changeRelationship(a.token,{type:'unblock',id:handle});
+  assert.equal((await self.listParticipants(b.token,'blocked')).items.length,1);
+  await self.changeRelationship(b.token,{type:'unblock',id:handle});
+  assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(b.token,'friends'),{items:[],next:null});
+  assert.ok((await self.listSent(a.token)).items.some(item=>item.id===sent.id));
+  await db.collection('arcadeSocialProfiles').doc(d.uid).set({displayName:'Third Friend',revision:1});
+  await self.putPreference(d.token,{discoverable:false,baseRevision:0});
+  await store.send(d.uid,randomUUID(),b.uid);
+  const thirdHandle=(await self.listParticipants(b.token,'received')).items[0].id;
+  await auth.updateUser(d.uid,{disabled:true});
+  await self.changeRelationship(b.token,{type:'accept',id:thirdHandle});
+  assert.equal((await self.listParticipants(b.token,'received')).items.length,1);
+  await auth.updateUser(d.uid,{disabled:false});
+  await self.changeRelationship(b.token,{type:'accept',id:thirdHandle});
+  assert.equal((await self.listParticipants(b.token,'friends')).items.length,1);
+  await self.changeRelationship(b.token,{type:'remove',id:thirdHandle});
+  assert.deepEqual(await self.listParticipants(b.token,'friends'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[],next:null});
+  await self.changeRelationship(b.token,{type:'block',id:thirdHandle});
+  await self.changeRelationship(b.token,{type:'block',id:handle});
+  const blockPage=await self.listParticipants(b.token,'blocked',{limit:1});
+  const blockPage2=await self.listParticipants(b.token,'blocked',{limit:1,cursor:blockPage.next});
+  assert.deepEqual(new Set([...blockPage.items,...blockPage2.items].map(item=>item.id)),new Set([thirdHandle,handle]));
+  assert.equal(blockPage2.next,null);
+  await self.changeRelationship(b.token,{type:'unblock',id:thirdHandle});
+  await self.changeRelationship(b.token,{type:'unblock',id:handle});
+  assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[],next:null});
   const changed=randomUUID()+'@example.test';
   await auth.updateUser(b.uid,{email:changed,emailVerified:true});
   assert.equal(await identity.candidateForEmail(b.email),null);
@@ -165,5 +225,58 @@ test('AR-022.3 private identity and consent: verified Auth accounts, explicit de
   await assert.rejects(identity.actorForToken(a.token),{status:401});
   await assert.rejects(self.listSent(a.token),{status:401});
   assert.equal(await identity.candidateForEmail(a.email),null);
+ }finally{await db.terminate();await deleteApp(app);}
+});
+
+
+test('AR-022.3 retention: bounded private cleanup rechecks state and keeps accepted and blocked pairs',async()=>{
+ assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8088','Only isolated emulator allowed');
+ const app=initializeApp({projectId:'demo-arcade-acceptance'},'friend-retention-'+randomUUID()),db=getFirestore(app);
+ let now=Date.UTC(2026,11,27),start=now;
+ const store=createFriendStore(db,{clock:()=>now}),retention=createFriendRetention(db,{clock:()=>now});
+ const [actor,accepted,blocked,pending,declined,cancelled,outsider]=Array.from({length:7},()=>randomUUID());
+ const pair=target=>db.collection('arcadeFriendPairs').doc(pairKey(actor,target));
+ try{
+  await Promise.all([actor,accepted,blocked,pending,declined,cancelled,outsider].map(async uid=>{
+   await db.collection('arcadeSocialProfiles').doc(uid).set({displayName:'Same Name',revision:1});
+   await store.putPreference(uid,{discoverable:true,baseRevision:0});
+  }));
+  for(const target of [accepted,blocked,pending,declined,cancelled]){
+   const receipt=await store.send(actor,randomUUID(),target);
+   const handle=(await pair(target).get()).data().request.id;
+   if(target===accepted)await store.change(target,actor,{type:'accept',requestId:handle});
+   if(target===blocked)await store.change(target,actor,{type:'block',requestId:handle});
+   if(target===declined)await store.change(target,actor,{type:'decline',requestId:handle});
+   if(target===cancelled)await store.cancel(actor,receipt.id);
+  }
+  now=start+cooldownLifetime+retryWindow-1;
+  assert.deepEqual(await retention.cleanupPairs(actor),{examined:0,removed:0});
+  now++;
+  assert.deepEqual(await retention.cleanupPairs(outsider),{examined:0,removed:0});
+  assert.deepEqual(await retention.cleanupPairs(actor,1),{examined:1,removed:1});
+  assert.deepEqual(await retention.cleanupPairs(actor),{examined:1,removed:1});
+  assert.equal((await pair(declined).get()).exists,false);
+  assert.equal((await pair(cancelled).get()).exists,false);
+  assert.ok((await pair(pending).get()).exists);
+  now=start+requestLifetime+retryWindow-1;
+  assert.deepEqual(await retention.cleanupReceipts(actor),{examined:0,removed:0});
+  assert.deepEqual(await retention.cleanupLedgers(actor),{examined:2,removed:1});
+  now++;
+  assert.deepEqual(await retention.cleanupReceipts(actor,2),{examined:2,removed:2});
+  assert.deepEqual(await retention.cleanupReceipts(actor),{examined:3,removed:3});
+  assert.deepEqual(await store.listSent(actor),{items:[],next:null});
+  // Corrupted stale hints never delete an accepted or blocked relationship.
+  await Promise.all([accepted,blocked].map(target=>pair(target).update({purgeAfter:now})));
+  assert.deepEqual(await retention.cleanupPairs(actor),{examined:2,removed:0});
+  assert.equal((await pair(accepted).get()).data().purgeAfter,null);
+  assert.equal((await pair(blocked).get()).data().purgeAfter,null);
+  now=start+requestLifetime+cooldownLifetime+retryWindow;
+  assert.deepEqual(await retention.cleanupPairs(actor),{examined:1,removed:1});
+  assert.equal((await pair(pending).get()).exists,false);
+  assert.equal((await pair(accepted).get()).data().status,'friends');
+  assert.equal((await pair(blocked).get()).data().blockedBy.length,1);
+  await assert.rejects(retention.cleanupReceipts(actor,100),{status:400});
+  await assert.rejects(retention.cleanupLedgers('nested/path'),{status:400});
+  assert.equal((await db.collection('arcadeSocialProfiles').doc(actor).get()).exists,true);
  }finally{await db.terminate();await deleteApp(app);}
 });

@@ -42,7 +42,7 @@ jobs:
           JS
       - id: pr-plan
         if: github.event_name == 'pull_request'
-        uses: davidlwatsonjr/shared-workflows/actions/release-batch-plan@47baaf5ec1e046b8dbe10e110c199baf3c8ac5d6
+        uses: davidlwatsonjr/shared-workflows/actions/release-batch-plan@ab56b239959521cfd229c0a2f7755c30ea250fbf
         with:
           state: ${{ steps.fixture.outputs.state }}
       - if: github.event_name == 'pull_request'
@@ -60,7 +60,7 @@ jobs:
         run: node scripts/release-shadow.mjs
       - id: shadow-plan
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: davidlwatsonjr/shared-workflows/actions/release-batch-plan@47baaf5ec1e046b8dbe10e110c199baf3c8ac5d6
+        uses: davidlwatsonjr/shared-workflows/actions/release-batch-plan@ab56b239959521cfd229c0a2f7755c30ea250fbf
         with:
           state: ${{ steps.observed.outputs.state }}
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

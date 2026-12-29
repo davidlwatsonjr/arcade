@@ -3,10 +3,12 @@ import {HttpError} from '../contracts.js';
 import {normalizeDisplayName} from '../social-profile.js';
 import {validateDiscoveryPreference} from './identity.js';
 import {newPair,pairKey,transition,requestLifetime} from './relationship.js';
+import {canAct,participantView,parseParticipantPage,validHandle} from './participants.js';
+import {pairPurgeAfter} from './retention.js';
 
 const day=86400000;
 const senderLimit={day:5,month:20},recipientLimit={day:10,month:50};
-const validId=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
+const validId=validHandle;
 const preferenceView=prefs=>typeof prefs?.discoverable==='boolean'&&Number.isSafeInteger(prefs.revision)&&prefs.revision>0
   ? {discoverable:prefs.discoverable,revision:prefs.revision} : {discoverable:false,revision:0};
 const confirmed=(profile,prefs)=>Boolean(normalizeDisplayName(profile?.displayName)&&Number.isSafeInteger(profile.revision)&&profile.revision>0&&preferenceView(prefs).revision>0);
@@ -70,10 +72,10 @@ export function createFriendStore(db,{clock=Date.now}={}){
         const counterpart=prune(data(recipient),now);
         const resolvedPrefs=data(targetPrefs);
         if(confirmed(data(targetProfile),resolvedPrefs)&&resolvedPrefs.discoverable===true&&!capped(counterpart,recipientLimit,now)){
-          const before=data(current)??newPair(actor,candidate);
+          const before=data(current)??{...newPair(actor,candidate),listId:randomUUID()};
           const after=transition(before,actor,{type:'send',requestId:relationshipId},now);
           if(after!==before){
-            writePair={ref,value:after};
+            writePair={ref,value:withPairMetadata(before,after)};
             if(after.request?.id===relationshipId&&after.request?.from===actor){
               link=ref.id;
               writeRecipient={ref:recipientRef,attempts:[...counterpart,now]};
@@ -122,10 +124,82 @@ export function createFriendStore(db,{clock=Date.now}={}){
       }
       if(pair){
         const next=transition(pair,actor,{type:'cancel',requestId:record.relationshipId??record.id},now);
-        if(next!==pair)tx.set(pairDoc,next);
+        if(next!==pair)tx.set(pairDoc,withPairMetadata(pair,next));
       }
       tx.update(ref,{cancelled:true});
     });
+  }
+  // Bounded, participant-only read models. Names are resolved live from the
+  // private social profile collection; neither pair keys nor UIDs leave here.
+  async function listParticipants(actor,kind,page){
+    const {limit,cursor}=parseParticipantPage(kind,page),now=clock();
+    let query;
+    if(kind==='received'){
+      query=pairs.where('request.to','==',actor).where('status','==','pending')
+        .where('request.expiresAt','>',now).orderBy('request.expiresAt').orderBy('request.id');
+      if(cursor)query=query.startAfter(cursor.expiresAt,cursor.id);
+    }else if(kind==='friends'){
+      query=pairs.where('members','array-contains',actor).where('status','==','friends').orderBy('contactId');
+      if(cursor)query=query.startAfter(cursor.id);
+    }else{
+      query=pairs.where('blockedBy','array-contains',actor).orderBy('listId');
+      if(cursor)query=query.startAfter(cursor.id);
+    }
+    return db.runTransaction(async tx=>{
+      const snapshot=await tx.get(query.limit(limit+1));
+      const records=snapshot.docs.slice(0,limit).map(doc=>doc.data());
+      const items=(await Promise.all(records.map(async pair=>{
+        // Check authorization before even reading the counterpart profile.
+        // Query and name lookup share a read snapshot, not a later profile
+        // change after a concurrent block/removal.
+        if(!participantView(pair,actor,kind,now,null))return null;
+        const other=pair.members.find(uid=>uid!==actor);
+        const profile=data(await tx.get(profiles.doc(other)));
+        return participantView(pair,actor,kind,now,profile);
+      }))).filter(Boolean);
+      const last=records.at(-1);
+      const next=snapshot.docs.length>limit
+        ? kind==='received'?{id:last.request.id,expiresAt:last.request.expiresAt}
+          : {id:kind==='friends'?last.contactId:last.listId}
+        : null;
+      return {items,next};
+    },{readOnly:true});
+  }
+
+  // Only an opaque handle from an authorized view can select a relationship.
+  // The two limited queries are actor scoped; recheck canonical state in the
+  // write transaction, so stale handles and concurrent removal cannot grant access.
+  async function changeByHandle(actor,action,verifyOther){
+    if(!action||typeof action!=='object'||Array.isArray(action)||Object.keys(action).length!==2||
+      !['accept','decline','remove','block','unblock'].includes(action.type)||!validHandle(action.id))
+      throw new HttpError(400,'bad_request','Invalid relationship action.');
+    const {id,type}=action;
+    const scoped=pairs.where('members','array-contains',actor);
+    const [received,contact]=await Promise.all([
+      scoped.where('lastReceived.to','==',actor).where('lastReceived.id','==',id).limit(2).get(),
+      scoped.where('contactId','==',id).limit(2).get(),
+    ]);
+    const matches=new Map([...received.docs,...contact.docs].map(doc=>[doc.id,doc]));
+    if(matches.size!==1)return;
+    const doc=matches.values().next().value,prior=doc.data();
+    if(!canAct(prior,actor,type,id,clock()))return;
+    // Auth is checked outside Firestore's retried transaction. Revalidate the
+    // relationship after it; cross-service deletion/revocation handling remains
+    // a release gate. No provider error or target data reaches the client.
+    if(type==='accept'&&(!verifyOther||!await verifyOther(prior.members.find(uid=>uid!==actor))))return;
+    return db.runTransaction(async tx=>{
+      const current=data(await tx.get(doc.ref)),now=clock();
+      if(!canAct(current,actor,type,id,now))return;
+      const next=transition(current,actor,{type,requestId:id},now);
+      if(next!==current)tx.set(doc.ref,withPairMetadata(current,next));
+    });
+  }
+
+  // Retention is recomputed on every state change. Stable random pair
+  // paging order is independent of either participant's
+  // block lifecycle. Unblock/reblock cannot expose the other actor's block.
+  function withPairMetadata(prior,next){
+    return {...next,listId:prior.listId??randomUUID(),purgeAfter:pairPurgeAfter(next)};
   }
   // Internal only: the eventual API must resolve a server-authorized received,
   // friend or own-block handle and never accept a client-supplied target UID.
@@ -136,9 +210,9 @@ export function createFriendStore(db,{clock=Date.now}={}){
       const prior=data(await tx.get(ref));
       if(!prior)return null;
       const next=transition(prior,actor,action,now);
-      if(next!==prior)tx.set(ref,next);
+      if(next!==prior)tx.set(ref,withPairMetadata(prior,next));
       return next;
     });
   }
-  return {getPreference,putPreference,send,listSent,cancel,change};
+  return {getPreference,putPreference,send,listSent,cancel,change,listParticipants,changeByHandle};
 }

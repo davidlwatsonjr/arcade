@@ -34,21 +34,30 @@ test('Spider hints highlight legal moves; keyboard selects, moves, and undoes wi
   await expect(page.locator('.spider-card.chosen')).toHaveCount(0);
 });
 
-test('Spider distinguishes legal deal, empty column restriction and no legal moves', async ({ page }) => {
-  const s = { ...fresh(), tableau: Array.from({length:10},(_, i)=>[card(7,i)]), stock: [] as Card[], moves: 12 };
-  await seed(page,s);
+// Each position starts in a fresh browser context: changing a live game's save
+// before reload can race the pending-auth persistence effect in the old page.
+const noMovesPosition = (): State => ({ ...fresh(), tableau: Array.from({length:10},(_, i)=>[card(7,i)]), stock: [], moves: 12 });
+const oneStockRow = (): Card[] => Array.from({length:10},(_,i)=>({id:i+20,rank:8,suit:'S',up:false}));
+
+test('Spider recognizes no legal moves', async ({ page }) => {
+  await seed(page,noMovesPosition());
   await expect(page.locator('.spider-message')).toContainText('No legal moves remain');
   await expect(page.getByRole('button',{name:'Hint'})).toBeDisabled();
-  await expect(page.getByRole('button',{name:'Deal 0'})).toBeDisabled();
-  await page.evaluate(({key,s}) => localStorage.setItem(key, JSON.stringify({...s,stock:Array.from({length:10},(_,i)=>({id:i+20,rank:8,suit:'S',up:false}))})),{key,s});
-  await page.reload();
-  await expect(page.getByRole('button',{name:'Deal 1'})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Deal 0 rows remaining',exact:true})).toBeDisabled();
+});
+
+test('Spider recognizes and hints a legal deal', async ({ page }) => {
+  await seed(page,{...noMovesPosition(),stock:oneStockRow()});
+  await expect(page.getByRole('button',{name:'Deal 1 row remaining',exact:true})).toBeEnabled();
   await page.getByRole('button',{name:'Hint'}).click();
   await expect(page.locator('.spider-message')).toContainText('Deal a new row');
   await expect(page.locator('.spider-deal')).toHaveClass(/hinted/);
-  await page.evaluate(({key,s}) => localStorage.setItem(key, JSON.stringify({...s,tableau:[[],...s.tableau.slice(1)],stock:Array.from({length:10},(_,i)=>({id:i+20,rank:8,suit:'S',up:false}))})),{key,s});
-  await page.reload();
-  await expect(page.getByRole('button',{name:'Deal 1'})).toBeDisabled();
+});
+
+test('Spider prevents dealing with an empty column', async ({ page }) => {
+  const s = noMovesPosition();
+  await seed(page,{...s,tableau:[[],...s.tableau.slice(1)],stock:oneStockRow()});
+  await expect(page.getByRole('button',{name:'Deal 1 row remaining',exact:true})).toBeDisabled();
   await expect(page.locator('.spider-message')).toContainText('Fill every empty column');
   await expect(page.getByRole('button',{name:'Hint'})).toBeEnabled();
 });
