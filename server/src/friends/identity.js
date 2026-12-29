@@ -29,6 +29,12 @@ export function createFriendIdentity(auth){
         return claims.uid;
       }catch{throw unauthorized();}
     },
+    async isVerifiedAccount(uid){
+      try{
+        const current=await auth.getUser(uid);
+        return eligible(current)&&current.uid===uid;
+      }catch{return false;}
+    },
     async candidateForEmail(input){
       const email=exactAddress(input);
       if(!email)return null;

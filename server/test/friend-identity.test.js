@@ -55,15 +55,20 @@ test('self service resolves the actor for each operation; no caller-supplied UID
     async putPreference(uid,body){calls.push(['put',uid,body]);return {discoverable:body.discoverable,revision:1};},
     async listSent(uid,page){calls.push(['list',uid,page]);return {items:[],next:null};},
     async cancel(uid,id){calls.push(['cancel',uid,id]);},
+    async listParticipants(uid,kind,page){calls.push(['participants',uid,kind,page]);return {items:[],next:null};},
+    async changeByHandle(uid,action,verifyOther){calls.push(['change',uid,action]);assert.equal(typeof verifyOther,'function');},
   };
   const stub=auth(),self=createFriendSelfService(stub,store);
   await self.getPreference('token');
   await self.putPreference('token',{discoverable:false,baseRevision:0});
   await self.listSent('token',{limit:2});
   await self.cancelSent('token','receipt');
-  assert.deepEqual(calls,[['get','alice'],['put','alice',{discoverable:false,baseRevision:0}],['list','alice',{limit:2}],['cancel','alice','receipt']]);
+  await self.listParticipants('token','friends',{limit:2});
+  const action={type:'remove',id:'opaque'};
+  await self.changeRelationship('token',action);
+  assert.deepEqual(calls,[['get','alice'],['put','alice',{discoverable:false,baseRevision:0}],['list','alice',{limit:2}],['cancel','alice','receipt'],['participants','alice','friends',{limit:2}],['change','alice',action]]);
   stub.getUser=async()=>({...verified,disabled:true});
-  for(const call of [()=>self.getPreference('token'),()=>self.putPreference('token',{}),()=>self.listSent('token'),()=>self.cancelSent('token','receipt')])
+  for(const call of [()=>self.getPreference('token'),()=>self.putPreference('token',{}),()=>self.listSent('token'),()=>self.cancelSent('token','receipt'),()=>self.listParticipants('token','friends'),()=>self.changeRelationship('token',action)])
     await assert.rejects(call(),{status:401});
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,6);
 });
