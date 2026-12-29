@@ -62,5 +62,8 @@ test('result close icon and backdrop review the finished board without replaying
     await expect(result).toBeHidden();
     await expect(cells.nth(2)).toHaveText('X');
     await expect(page.getByRole('button',{name:'Play again',exact:true})).toBeFocused();
+    // A non-Back close retires the temporary history entry asynchronously.
+    // Finish that traversal before the next fixture navigates/reloads.
+    await page.waitForFunction(()=>!history.state?.__dwatsonModalHistory);
   }
 });
