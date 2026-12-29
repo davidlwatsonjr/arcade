@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/release-shadow*'
+      - 'server/scripts/build-identity.mjs'
       - '.github/workflows/release-shadow.yml'
       - 'docs/RELEASE-BATCHING.md'
   push:

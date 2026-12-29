@@ -3,8 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { readApiBuild } from '../server/scripts/build-identity.mjs';
 
 const sha=/^[a-f0-9]{40}$/;
+const apiUrl='https://arcade-api-82074668769.us-east1.run.app';
 export const rules={
   frontend:['src/','public/','index.html','package.json','package-lock.json','vite.config.ts','tsconfig.json','release-config.mjs','release-config.d.mts','release-notes/','scripts/'],
   api:['server/'], shared:[],
@@ -20,9 +22,9 @@ export function selectVerified(runs,jobs,kind,live) {
     const j=jobs(r.id);
     const target=j.find(x=>x.name===(kind==='api'?'deploy':'release'));
     if(target?.conclusion==='skipped') continue;
-    const step=kind==='api'?'Verify deployed API':'Verify production release identity';
-    if(target?.conclusion!=='success'||!target.steps?.some(s=>s.name===step&&s.conclusion==='success')) throw new Error('Missing verified '+kind+' deployment job: '+r.id);
-    if(kind==='frontend'&&r.head_sha!==live) throw new Error('Live frontend does not match latest verified release');
+    const steps=kind==='api'?['Verify deployed API','Verify exact deployed API identity']:['Verify production release identity','Verify read-only production smoke'];
+    if(target?.conclusion!=='success'||!steps.every(step=>target.steps?.some(s=>s.name===step&&s.conclusion==='success'))) throw new Error('Missing verified '+kind+' deployment job: '+r.id);
+    if(!sha.test(live)||r.head_sha!==live) throw new Error('Live '+kind+' does not match latest verified deployment');
     return {base:r.head_sha,verified:true,run:r.id};
   }
   throw new Error('No verified '+kind+' baseline in bounded history');
@@ -62,7 +64,8 @@ async function observe(){
     assert.match(live.version,/^\d+\.\d+\.\d+$/);assert.match(live.build,sha);
     assert.equal(git('rev-list','-n','1','v'+live.version),live.build,'Published tag must match live build');
     const frontend=selectVerified(frontendRuns,jobs,'frontend',live.build);
-    const backend=selectVerified(apiRuns,jobs,'api');
+    const apiBuild=await readApiBuild(apiUrl);
+    const backend=selectVerified(apiRuns,jobs,'api',apiBuild);
     assert(ancestor(frontend.base,candidate)&&ancestor(backend.base,candidate),'Deployment baseline not an ancestor');
     const oldest=ancestor(frontend.base,backend.base)?frontend.base:backend.base;
     assert(ancestor(oldest,frontend.base)&&ancestor(oldest,backend.base),'Divergent component baselines');
@@ -70,8 +73,8 @@ async function observe(){
     // Shadow conservatively includes all observed pushes, even docs-only; production
     // must limit timestamps to affected pending pushes and reconcile durable attempts.
     const times=pendingTimes(commits,[...frontendRuns,...apiRuns],now);
-    console.log('Shadow evidence: frontend run '+frontend.run+', API run '+backend.run+
-      '; API workflow smoke evidence is historical, not independent live revision identity.');
+    assert.equal(await readApiBuild(apiUrl),apiBuild,'Live API changed during observation');
+    console.log('Shadow evidence: frontend run '+frontend.run+', API run '+backend.run+'; exact live API build '+apiBuild+'.');
     return {...blocked,unresolved:false,now,...times,components:{frontend,api:backend},rules};
   }catch(e){
     console.log('Shadow blocked: '+e.message);

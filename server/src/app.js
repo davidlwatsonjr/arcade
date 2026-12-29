@@ -26,9 +26,9 @@ async function readJson(req, limit) {
 }
 
 /**
- * @param {{ verifyToken:(token:string)=>Promise<{uid:string}>, store:{get:(uid:string,key:string)=>Promise<unknown>, list:(uid:string)=>Promise<unknown>, put:(uid:string,key:string,request:object)=>Promise<unknown>, delete:(uid:string,key:string,revision:number)=>Promise<unknown>}, allowedOrigins?:string[], maxSaveBytes?:number }} dependencies
+ * @param {{ verifyToken:(token:string)=>Promise<{uid:string}>, store:{get:(uid:string,key:string)=>Promise<unknown>, list:(uid:string)=>Promise<unknown>, put:(uid:string,key:string,request:object)=>Promise<unknown>, delete:(uid:string,key:string,revision:number)=>Promise<unknown>}, allowedOrigins?:string[], maxSaveBytes?:number, buildSha?:string }} dependencies
  */
-export function createApp({verifyToken, verifyProfileToken=verifyToken, store, socialProfileStore, pilot, allowedOrigins=['https://arcade.davidlwatsonjr.com'], maxSaveBytes=MAX_SAVE_BYTES}) {
+export function createApp({verifyToken, verifyProfileToken=verifyToken, store, socialProfileStore, pilot, allowedOrigins=['https://arcade.davidlwatsonjr.com'], maxSaveBytes=MAX_SAVE_BYTES, buildSha}) {
   const origins = new Set(allowedOrigins.map(x=>x.trim()).filter(Boolean));
   const server = createServer(async (req,res)=>{
     if (pilot && req.url?.startsWith('/v1/pilot/')) return pilot(req,res);
@@ -49,6 +49,11 @@ export function createApp({verifyToken, verifyProfileToken=verifyToken, store, s
       const url=new URL(req.url||'/', 'http://localhost');
       if (['/healthz','/v1/health'].includes(url.pathname) && req.method==='GET') return send(res,200,{status:'ok',service:'arcade-api'});
       const path=url.pathname;
+      if(path==='/v1/version'){
+        if(req.method!=='GET') throw new HttpError(405,'method_not_allowed','Unsupported method');
+        if(typeof buildSha!=='string'||buildSha.length!==40||!/^[a-f0-9]{40}$/.test(buildSha)) throw new HttpError(503,'build_unavailable','API build identity is unavailable');
+        return send(res,200,{build:buildSha});
+      }
       const displayNameRoute=path==='/v1/profile/display-name'&&Boolean(socialProfileStore);
       if (!displayNameRoute && !(path==='/v1/saves' || /^\/v1\/saves\/[^/]+$/.test(path)))
         throw new HttpError(404,'not_found','Endpoint not found');
