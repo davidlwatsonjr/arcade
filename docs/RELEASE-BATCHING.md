@@ -1,0 +1,9 @@
+# Release batching shadow pilot
+
+Portfolio tracking: davidlwatsonjr/shared-workflows#2; related #48. Shared PR davidlwatsonjr/shared-workflows#3 supplies the read-only planner. The existing production triggers, API enable variable, release contract and owner approval gates are **unchanged**.
+
+Shadow on PR runs fixtures only. On main, push/scheduled/manual runs use read-only workflow history plus the existing production smoke and published tag to observe component baselines. The last successful API **deploy job** with smoke is evidence of the deployed revision at that time, not an independently verified current Cloud Run identity. Missing or ambiguous history blocks the prediction; no deployment, publishing, data mutation or production credentials. The clock conservatively includes all observed pending pushes, even docs-only; no production decision relies on this adapter until affected-push timing and durable attempt identity are verified.
+
+This initial shadow mode will often report blocked (ongoing immediate deployment) or noop (already deployed). Replay known pending ranges and compare against historical push/deploy evidence before promoting. Shared planner tests exercise waiting, ready, component selection and failure paths. Keep the shared pin on a reviewed, green immutable SHA; do not merge this PR before shared main includes the capability.
+
+Next: implement durable attempt reconciliation and exact API revision evidence, validate inherited cloud/ref permissions, preserve existing full acceptance and deploy gates, then use the same lock for all production attempts. Set immediate as initial mode; switch to batched only after shadow and recovery checks. Keep emergency dispatch as timing-only override. Remove obsolete API cutover gate as part of the validated replacement, not as a standalone bypass. Other apps remain unchanged during the pilot.

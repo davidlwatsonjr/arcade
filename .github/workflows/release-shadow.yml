@@ -1,0 +1,70 @@
+name: Release batching shadow (no deploy)
+on:
+  pull_request:
+    paths:
+      - 'scripts/release-shadow*'
+      - '.github/workflows/release-shadow.yml'
+      - 'docs/RELEASE-BATCHING.md'
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: release-shadow-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node --test scripts/release-shadow.node.mjs
+      - id: fixture
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          node --input-type=module - <<'JS'
+          import { appendFileSync } from 'node:fs';
+          const base=process.env.GITHUB_SHA, verified={base,verified:true};
+          const state={candidate:base,mode:'batched',emergency:false,unresolved:false,components:{frontend:verified,api:verified},rules:{frontend:[],api:[],shared:[],ignored:[]}};
+          appendFileSync(process.env.GITHUB_OUTPUT,'state='+JSON.stringify(state)+'\n');
+          JS
+      - id: pr-plan
+        if: github.event_name == 'pull_request'
+        uses: davidlwatsonjr/shared-workflows/actions/release-batch-plan@ab56b239959521cfd229c0a2f7755c30ea250fbf
+        with:
+          state: ${{ steps.fixture.outputs.state }}
+      - if: github.event_name == 'pull_request'
+        env:
+          PLAN: ${{ steps.pr-plan.outputs.plan }}
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          assert.deepEqual(JSON.parse(process.env.PLAN),{status:'noop',candidate:process.env.GITHUB_SHA,deploy:[],dueAt:null});
+          JS
+      - id: observed
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-shadow.mjs
+      - id: shadow-plan
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: davidlwatsonjr/shared-workflows/actions/release-batch-plan@ab56b239959521cfd229c0a2f7755c30ea250fbf
+        with:
+          state: ${{ steps.observed.outputs.state }}
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          PLAN: ${{ steps.shadow-plan.outputs.plan }}
+        run: |
+          printf 'Read-only release prediction: %s\n' "$PLAN" >> "$GITHUB_STEP_SUMMARY"
