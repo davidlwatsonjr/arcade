@@ -83,17 +83,47 @@
 @media(max-width:480px){#in-progress .list-layout .game-card:not(.multiplayer-card){grid-template-columns:40px minmax(0,1fr) 44px}}
 
 
-/* The view preference applies to every group; sort and filters belong to All Games. */
-.lobby-search>.catalog-tools{display:flex;align-items:flex-end;gap:12px;max-width:none;flex-wrap:wrap}
-.catalog-search-control{flex:1 1 300px;min-width:0}
-.catalog-tools .game-sort-controls{flex:0 1 350px;min-width:0}
-.catalog-tools .custom-select__trigger{min-height:47px}
-.catalog-search-control label{font-size:.85rem;color:#d1c2e6}
-.catalog-search-control .game-search-field input{min-height:47px}
+/* The catalog fields share one two-line control treatment. Leave Statistics and
+   the drawer's standalone search on their existing shared component styles. */
+.lobby-search>.catalog-tools{
+ --catalog-control-gap:12px;
+ --catalog-field-border:#a694cc;
+ --catalog-field-bg:#28243c;
+ --catalog-field-label:#cbc0de;
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(350px,38%);gap:var(--catalog-control-gap)
+}
+.catalog-search-control{position:relative;min-width:0;display:flex}
+.catalog-search-control label{
+ position:absolute;z-index:1;top:9px;left:13px;margin:0;cursor:text;
+ font-size:.75rem;font-weight:650;line-height:1.2;color:var(--catalog-field-label)
+}
+.catalog-search-control .game-search-field{display:flex}
+.catalog-tools .game-sort-controls{
+ display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+ align-items:stretch;gap:var(--catalog-control-gap)
+}
+.catalog-tools .game-sort-controls .custom-select__trigger,.catalog-search-control input[type=search]{
+ min-height:calc(18px + .9rem + 3px + 1.25rem);height:100%;border-radius:10px;
+ border-color:var(--catalog-field-border);background:var(--catalog-field-bg)
+}
+.catalog-tools .custom-select__trigger{padding:8px 12px}
+.catalog-tools .custom-select__text{gap:3px}
+.catalog-tools .custom-select__label{font-size:.75rem;line-height:1.2}
+.catalog-tools .custom-select__value{font-size:1rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.catalog-search-control input[type=search]{
+ padding:calc(8px + .9rem + 3px) 48px 8px 12px;font-size:1rem;line-height:1.25
+}
+.catalog-search-control input[type=search]:hover,
+.catalog-tools .game-sort-controls .custom-select__trigger:not(:disabled):hover,
+.catalog-tools .game-sort-controls .custom-select__trigger[aria-expanded=true]{border-color:#ffe278;background:#40345c}
 .lobby-search .catalog-filters{margin:12px 0 16px}
+.catalog-filters button,.catalog-filters button[aria-pressed=true]{font-weight:650}
+.catalog-filters button:not([aria-pressed=true]):hover{background:#40345c;border-color:#a694cc}
 @media(max-width:650px){
- .catalog-search-control,.catalog-tools .game-sort-controls{flex:1 1 100%}
- .lobby-search>.catalog-tools{gap:10px}
+ .lobby-search>.catalog-tools{--catalog-control-gap:10px;grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:400px){
+ .catalog-tools .custom-select__trigger{padding-inline:8px;gap:5px}
 }
 
 /* Curated sections are single-row, native horizontal scroll surfaces. Keep the

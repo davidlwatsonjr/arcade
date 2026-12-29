@@ -69,3 +69,25 @@ test.describe('How to Play visual evidence',()=>{
   }
  }
 });
+
+test.describe('All Games control visual evidence',()=>{
+ test.use({serviceWorkers:'block'});
+ test.skip(!directory,'Opt-in synthetic visual audit; acceptance CI enables it');
+ for(const viewport of visualViewports){
+  test(viewport.name+' catalog controls',async({page})=>{
+   await page.setViewportSize({width:viewport.width,height:viewport.height});
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4173'?route.continue():route.abort());
+   await page.addInitScript(()=>localStorage.setItem('arcade:lobby:order',JSON.stringify('time:desc')));
+   await page.goto('/');
+   const catalog=page.getByRole('region',{name:'All Games'});
+   const criterion=catalog.getByRole('button',{name:/Sort All Games by/});
+   await expect(criterion).toBeEnabled();
+   await catalog.locator('.lobby-search').scrollIntoViewIfNeeded();
+   await captureVisual(page,directory!,viewport.name+'-catalog-controls');
+   await criterion.click();
+   await expect(catalog.getByRole('listbox')).toBeVisible();
+   await captureVisual(page,directory!,viewport.name+'-catalog-sort-open');
+  });
+ }
+});
