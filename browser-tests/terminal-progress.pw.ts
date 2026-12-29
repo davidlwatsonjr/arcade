@@ -3,7 +3,7 @@ import {fresh,mark} from '../src/games/sum-logic/engine';
 
 test('Sum Logic loss leaves lobby and drawer In Progress without deleting the board',async({page})=>{
   await page.setViewportSize({width:360,height:640});
-  let puzzle={...fresh('Easy',undefined,'2026-12-29'),daily:null};
+  let puzzle:ReturnType<typeof fresh>={...fresh('Easy',undefined,'2026-12-29'),daily:null};
   const wrong=puzzle.puzzle.solution.flatMap((value,index)=>value===1?[index]:[]).slice(0,3);
   expect(wrong).toHaveLength(3);
   puzzle=mark(mark(puzzle,wrong[0],-1),wrong[1],-1);
