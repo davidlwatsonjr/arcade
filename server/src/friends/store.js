@@ -4,6 +4,7 @@ import {normalizeDisplayName} from '../social-profile.js';
 import {validateDiscoveryPreference} from './identity.js';
 import {newPair,pairKey,transition,requestLifetime} from './relationship.js';
 import {canAct,participantView,parseParticipantPage,validHandle} from './participants.js';
+import {pairPurgeAfter} from './retention.js';
 
 const day=86400000;
 const senderLimit={day:5,month:20},recipientLimit={day:10,month:50};
@@ -74,7 +75,7 @@ export function createFriendStore(db,{clock=Date.now}={}){
           const before=data(current)??{...newPair(actor,candidate),listId:randomUUID()};
           const after=transition(before,actor,{type:'send',requestId:relationshipId},now);
           if(after!==before){
-            writePair={ref,value:withListId(before,after)};
+            writePair={ref,value:withPairMetadata(before,after)};
             if(after.request?.id===relationshipId&&after.request?.from===actor){
               link=ref.id;
               writeRecipient={ref:recipientRef,attempts:[...counterpart,now]};
@@ -123,7 +124,7 @@ export function createFriendStore(db,{clock=Date.now}={}){
       }
       if(pair){
         const next=transition(pair,actor,{type:'cancel',requestId:record.relationshipId??record.id},now);
-        if(next!==pair)tx.set(pairDoc,next);
+        if(next!==pair)tx.set(pairDoc,withPairMetadata(pair,next));
       }
       tx.update(ref,{cancelled:true});
     });
@@ -190,14 +191,15 @@ export function createFriendStore(db,{clock=Date.now}={}){
       const current=data(await tx.get(doc.ref)),now=clock();
       if(!canAct(current,actor,type,id,now))return;
       const next=transition(current,actor,{type,requestId:id},now);
-      if(next!==current)tx.set(doc.ref,withListId(current,next));
+      if(next!==current)tx.set(doc.ref,withPairMetadata(current,next));
     });
   }
 
-  // Stable random pair paging order, independent of either participant's
+  // Retention is recomputed on every state change. Stable random pair
+  // paging order is independent of either participant's
   // block lifecycle. Unblock/reblock cannot expose the other actor's block.
-  function withListId(prior,next){
-    return {...next,listId:prior.listId??randomUUID()};
+  function withPairMetadata(prior,next){
+    return {...next,listId:prior.listId??randomUUID(),purgeAfter:pairPurgeAfter(next)};
   }
   // Internal only: the eventual API must resolve a server-authorized received,
   // friend or own-block handle and never accept a client-supplied target UID.
@@ -208,7 +210,7 @@ export function createFriendStore(db,{clock=Date.now}={}){
       const prior=data(await tx.get(ref));
       if(!prior)return null;
       const next=transition(prior,actor,action,now);
-      if(next!==prior)tx.set(ref,withListId(prior,next));
+      if(next!==prior)tx.set(ref,withPairMetadata(prior,next));
       return next;
     });
   }

@@ -413,3 +413,7 @@ For the #59 retry report, the client now uses AbortController directly so browse
 ### AR-022.3 candidate — authorized participant management
 
 PR #78 merged at `08e3698fd03f62191a4323ae17e0a4cfee9cabf4`; both [API deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/52402716618) and [frontend deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/52402716644) passed, including live v0.31.5 identity, exact build, API health and anonymous-save denial. Private participant increment adds bounded received/Friends/own-block projections and handle actions with transactional rechecks, current verified counterpart at acceptance, live normalized names and no UID/email/block leakage. Unit and Auth/Firestore emulator tests cover participant isolation, accept, removal/block/unblock, pagination and expiry. No public routes or indexes; retention, timing resistance and UI remain separate.
+
+### AR-022.3 candidate — bounded retention
+
+Private, unscheduled per-owner cleanup adapter retains accepted contacts and explicit blocks, expires generic receipts after the uniform grace and ledgers after rolling-month inactivity, and transactionally rechecks purge hints before deletion. No production job, TTL, index or account-deletion operation is authorized or enabled. Account deletion tombstone, cross-service race handling, privacy approval and abuse remediation remain release gates. See FRIENDS-FOUNDATION.md for exact policy and index requirements.
