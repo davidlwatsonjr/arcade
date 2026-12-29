@@ -20,6 +20,7 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
   if(onDraftChange)onDraftChange(next);else setLocalDraft(next);
  };
  const [order,setOrder]=useState(()=>state.rack.map((_,i)=>i));
+ const selectedDraft=sourceCell===null?undefined:draft.find(p=>p.cell===sourceCell);
  const used=new Set(draft.map(p=>p.slot)),preview=useMemo(()=>evaluate(state.board,state.rack,draft),[state.board,state.rack,draft]);
  const clear=()=>{setDraft([]);select(null);setSourceCell(null);setBlank(null);setSwaps([]);setExchange(false);};
  // Rack -> board replaces a provisional tile; permanently played tiles cannot move.
@@ -29,10 +30,16 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
   setDraft(old=>[...old.filter(p=>p.cell!==cell),{cell,slot,letter:letter??state.rack[slot]}]);
   select(null);setSourceCell(null);setBlank(null);
  };
+ // Recall only the selected placement; its rack slot and blank identity are unchanged.
+ const returnToRack=(cell:number)=>{
+  if(disabled||exchange||!draft.some(p=>p.cell===cell))return;
+  setDraft(old=>old.filter(p=>p.cell!==cell));
+  select(null);setSourceCell(null);setBlank(null);
+ };
  // Draft -> board moves the source and returns any displaced tile to the rack.
  const move=(from:number,to:number)=>{
   if(disabled||exchange||state.board[to]){setSourceCell(null);return;}
-  if(from===to){setDraft(old=>old.filter(p=>p.cell!==from));setSourceCell(null);return;}
+  if(from===to){returnToRack(from);return;}
   const source=draft.find(p=>p.cell===from);
   if(!source)return;
   setDraft(old=>[...old.filter(p=>p.cell!==from&&p.cell!==to),{...source,cell:to}]);
@@ -49,9 +56,13 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
  };
  const chooseRack=(slot:number)=>{
   if(disabled)return;
+  if(used.has(slot)){
+   if(selectedDraft)returnToRack(selectedDraft.cell);
+   return;
+  }
   setBlank(null);
   if(exchange){setSwaps(old=>old.includes(slot)?old.filter(x=>x!==slot):[...old,slot]);return;}
-  if(sourceCell!==null&&!used.has(slot)){put(sourceCell,slot);return;}
+  if(sourceCell!==null){put(sourceCell,slot);return;}
   select(selected===slot?null:slot);setSourceCell(null);
  };
  const send=(action:Action)=>submit(action);
@@ -72,7 +83,7 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
   </div>
   <div className="wt-legend">{Object.entries(bonusNames).map(([short,label])=><span key={short}><i className={short.toLowerCase()}>{short}</i>{label.replace('Double','2×').replace('Triple','3×')}</span>)}</div>
   <div className="wt-rack-header"><strong>{exchange?'Choose tiles to exchange':'Your rack'}</strong><span>{state.opponentCount} opponent tiles</span></div>
-  <div className="wt-rack" role="group" aria-label="Your tiles" onDragOver={e=>{if(!disabled&&!exchange)e.preventDefault();}} onDrop={e=>{e.preventDefault();const raw=e.dataTransfer.getData('text/word-tile');if(!raw.startsWith('board:')||disabled||exchange)return;const cell=Number(raw.slice(6));if(!Number.isInteger(cell))return;setDraft(old=>old.filter(p=>p.cell!==cell));setSourceCell(null);}}>{order.map(i=><button key={i} disabled={disabled||used.has(i)} aria-pressed={exchange?swaps.includes(i):selected===i} aria-label={'Tile '+(i+1)+': '+(state.rack[i]==='?'?'★ 0 points, blank':state.rack[i]+' '+values[state.rack[i]]+' points')} draggable={!disabled&&!used.has(i)&&!exchange} onDragStart={e=>e.dataTransfer.setData('text/word-tile','rack:'+i)}
+  <div className="wt-rack" role="group" aria-label="Your tiles" onDragOver={e=>{if(!disabled&&!exchange)e.preventDefault();}} onDrop={e=>{e.preventDefault();const raw=e.dataTransfer.getData('text/word-tile');if(!raw.startsWith('board:')||disabled||exchange)return;const cell=Number(raw.slice(6));if(!Number.isInteger(cell))return;returnToRack(cell);}}>{order.map(i=><button key={i} disabled={disabled||(used.has(i)&&(!selectedDraft||exchange))} aria-pressed={exchange?swaps.includes(i):selected===i} aria-label={used.has(i)?'Empty rack slot '+(i+1)+(selectedDraft&&!disabled&&!exchange?', return selected tile':''):'Tile '+(i+1)+': '+(state.rack[i]==='?'?'★ 0 points, blank':state.rack[i]+' '+values[state.rack[i]]+' points')} draggable={!disabled&&!used.has(i)&&!exchange} onDragStart={e=>e.dataTransfer.setData('text/word-tile','rack:'+i)}
    onClick={()=>chooseRack(i)}>{used.has(i)?<span className="wt-placeholder"/>:<Tile letter={state.rack[i]}/>}</button>)}</div>
   {blank!==null&&<div className="wt-blank-picker" role="group" aria-label="Choose blank letter">{'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(letter=><button key={letter} disabled={disabled} onClick={()=>put(blank.cell,blank.slot,letter)}>{letter}</button>)}<button onClick={()=>setBlank(null)}>Cancel</button></div>}
   <div className="wt-controls">

@@ -6,6 +6,7 @@ The current release target is Milestone 1 (v1.0.0). Completed releases and histo
 
 - Candidate v0.24.0: original 11×11 connected-word game with solo and private two-player play, shared persistence, server-side rack privacy and scoring, notifications, invitations and rematches. See [#43](https://github.com/davidlwatsonjr/arcade/issues/43) for actual verification, release and owner acceptance status.
 - Difficulty refinement: all discovered legal moves (within the existing bounded search) are ranked into equal-quality tiers and sampled with Gaussian centers of 17%, 50%, and 83% from weakest to strongest. Difficulty also weights familiar vocabulary, rack balance, exposed premium squares and endgame tile deductions. Easy can occasionally make an excellent play and Hard can miss one; no hidden opponent tiles or future draws are used. Keep three difficulty settings and preserve existing saves. Recalibrate from owner play feedback; reproduce engine calibration with `node scripts/simulate-word-tiles.mjs 12 581`. See #43 for verification and acceptance.
+- Draft interaction regression: [#86](https://github.com/davidlwatsonjr/arcade/issues/86) tracks selective board-to-rack return, click/tap/keyboard, drag/drop and solo/private-match coverage.
 
 
 ## Milestone 1 — v1.0.0 production readiness
