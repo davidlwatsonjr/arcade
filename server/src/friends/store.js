@@ -47,49 +47,73 @@ export function createFriendStore(db,{clock=Date.now}={}){
     });
   }
 
-  async function send(actor,requestId,target=null){
+  // Commit sender-only capacity and the generic receipt before any candidate
+  // lookup. Exactly one invocation owns the in-memory delivery attempt.
+  // Do not expose this path publicly: a process failure after reservation has
+  // no durable lookup material, and timing/error parity is not yet verified.
+  async function sendWithLookup(actor,requestId,resolveTarget){
     if(!validId(requestId))throw new HttpError(400,'bad_request','Invalid request ID.');
-    const now=clock(),receiptRef=receipt(actor,requestId),senderRef=senders.doc(actor);
-    // Keep the client-generated sender receipt independent of the server-generated
-    // relationship handle. Different senders cannot deliberately collide handles.
-    const relationshipId=randomUUID();
-    const candidate=target&&target!==actor?target:null;
-    return db.runTransaction(async tx=>{
+    if(typeof resolveTarget!=='function')throw new TypeError('Internal target resolver required');
+    const now=clock(),receiptRef=receipt(actor,requestId),senderRef=senders.doc(actor),claim=randomUUID();
+    const reservation=await db.runTransaction(async tx=>{
       const [existing,profile,prefs,sender]=await Promise.all([
         tx.get(receiptRef),tx.get(profiles.doc(actor)),tx.get(preferences.doc(actor)),tx.get(senderRef),
       ]);
       if(!confirmed(data(profile),data(prefs)))throw new HttpError(409,'social_confirmation_required','Confirm your display name and discovery preference.');
-      // Retrying the exact receipt does not consume another rate-limit slot.
-      if(existing.exists)return receiptView(data(existing));
+      if(existing.exists)return {fresh:false,record:data(existing)};
       const attempts=prune(data(sender),now);
       if(capped(attempts,senderLimit,now))throw new HttpError(429,'request_limit','Too many requests. Try again later.');
+      const record={id:requestId,createdAt:now,expiresAt:now+requestLifetime,cancelled:false,submissionClaim:claim};
+      tx.create(receiptRef,record);
+      tx.set(senderRef,{attempts:[...attempts,now]});
+      return {fresh:true,record};
+    });
+    if(!reservation.fresh)return receiptView(reservation.record);
+    // External Auth resolution is outside Firestore's retryable callback.
+    let target;
+    try{target=await resolveTarget();}
+    catch{throw new HttpError(503,'social_unavailable','Friend request service unavailable.');}
+    const candidate=target&&target!==actor?target:null;
+    const relationshipId=randomUUID();
+    await db.runTransaction(async tx=>{
+      const [existing,profile,prefs]=await Promise.all([
+        tx.get(receiptRef),tx.get(profiles.doc(actor)),tx.get(preferences.doc(actor)),
+      ]);
+      const record=data(existing),at=clock();
+      if(record?.submissionClaim!==claim||record.cancelled||record.expiresAt<=at)return;
       let link=null,writePair=null,writeRecipient=null;
-      if(candidate){
+      if(candidate&&confirmed(data(profile),data(prefs))){
         const ref=pairRef(actor,candidate),recipientRef=recipients.doc(candidate);
         const [targetProfile,targetPrefs,current,recipient]=await Promise.all([
           tx.get(profiles.doc(candidate)),tx.get(preferences.doc(candidate)),tx.get(ref),tx.get(recipientRef),
         ]);
-        const counterpart=prune(data(recipient),now);
+        const counterpart=prune(data(recipient),at);
         const resolvedPrefs=data(targetPrefs);
-        if(confirmed(data(targetProfile),resolvedPrefs)&&resolvedPrefs.discoverable===true&&!capped(counterpart,recipientLimit,now)){
+        if(confirmed(data(targetProfile),resolvedPrefs)&&resolvedPrefs.discoverable===true&&!capped(counterpart,recipientLimit,at)){
           const before=data(current)??{...newPair(actor,candidate),listId:randomUUID()};
-          const after=transition(before,actor,{type:'send',requestId:relationshipId},now);
+          const after=transition(before,actor,{type:'send',requestId:relationshipId},at);
           if(after!==before){
-            writePair={ref,value:withPairMetadata(before,after)};
             if(after.request?.id===relationshipId&&after.request?.from===actor){
+              // Receipt and delivered request share the same expiry, even if
+              // resolution or transaction contention took extra time.
+              after.request={...after.request,createdAt:record.createdAt,expiresAt:record.expiresAt};
               link=ref.id;
-              writeRecipient={ref:recipientRef,attempts:[...counterpart,now]};
+              writeRecipient={ref:recipientRef,attempts:[...counterpart,at]};
             }
+            writePair={ref,value:withPairMetadata(before,after)};
           }
         }
       }
-      const record={id:requestId,createdAt:now,expiresAt:now+requestLifetime,cancelled:false,...(link?{pair:link,relationshipId}:{})};
-      tx.create(receiptRef,record);
-      tx.set(senderRef,{attempts:[...attempts,now]});
+      tx.update(receiptRef,{submissionClaim:null,...(link?{pair:link,relationshipId}:{})});
       if(writePair)tx.set(writePair.ref,writePair.value);
       if(writeRecipient)tx.set(writeRecipient.ref,{attempts:writeRecipient.attempts});
-      return receiptView(record);
     });
+    return receiptView(reservation.record);
+  }
+
+  // Existing internal fixture seam, never caller-supplied target identity.
+  function send(actor,requestId,target=null){
+    return sendWithLookup(actor,requestId,async()=>target);
   }
   // Only the sender's generic receipts are visible. The cursor is composed of
   // fields already visible in that sender's rows and does not encode any UID
@@ -214,5 +238,5 @@ export function createFriendStore(db,{clock=Date.now}={}){
       return next;
     });
   }
-  return {getPreference,putPreference,send,listSent,cancel,change,listParticipants,changeByHandle};
+  return {getPreference,putPreference,send,sendWithLookup,listSent,cancel,change,listParticipants,changeByHandle};
 }
