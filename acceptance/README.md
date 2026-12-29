@@ -46,7 +46,7 @@ Run `ARCADE_VISUAL_DIR=visual-report npx playwright test browser-tests/visual-ev
 ## Post-v1 AR-022.1 — Display name
 - HTTP contract: `server/test/display-name.test.js` (token/UID scoping, validated names, fallback, conflict and isolation).
 - Real Auth/Firestore acceptance: `acceptance/backend.integration.mjs` (independent UID-owned record and concurrent revisioned writes); `browser-tests/emulator-sync.pw.ts` (cross-device Profile edits, stale revision, offline and sign-out).
-- Request tests in `src/cloud/displayName.test.ts` cover browser compatibility, cancellation and timeout. The built-app fixture in `browser-tests/display-name.pw.ts` covers a failed read, retry without `AbortSignal.any`, suggestion prefill, narrow layout, focus, validation and stale edit recovery.
+- Request tests in `src/cloud/displayName.test.ts` cover browser compatibility, cancellation, timeout and one token refresh on 401. `server/test/profile-verification.test.js` checks that rejected tokens and Admin lookup failures both block profile access and return distinct statuses. The built-app fixture in `browser-tests/display-name.pw.ts` covers a failed read, retry without `AbortSignal.any`, suggestion prefill, narrow layout, focus, validation and stale edit recovery.
 - Pending before rollout: real Google/email-link provider linking in both orders, revocation and reauthentication on disposable accounts; actual mobile/desktop owner acceptance. Existing v1 gates remain unchanged.
 
 AR-022.2 (#60): HTTP Match name contract in `server/test/match-display-name.test.js`, real Auth/Firestore tests in `acceptance/backend.integration.mjs`, and signed-in create/join preview in `browser-tests/emulator-sync.pw.ts`. Preserve existing guest, invitation and rematch acceptance IDs.
