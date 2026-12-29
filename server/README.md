@@ -27,6 +27,8 @@ Grant federation to the Arcade repository identity and configure Cloud Run sourc
 
 Run the API workflow from main for the initial deployment. Set the **repository** variable ARCADE_API_DEPLOY_ENABLED to true to deploy backend changes automatically on pushes to main after setup. The Pages workflow publishes the frontend dist directory separately.
 
+The API deploy stamps the checked-out commit in ARCADE_BUILD_SHA. GET /v1/version returns only the public Git SHA, with no-store caching; unstamped local or legacy deployments return 503. Health and authentication contracts are unchanged. Deployment verification also requires the reconciled latest ready Cloud Run revision to serve all normal traffic and the service and configured public API URLs to report that SHA. Split traffic, mismatched identity and unsettled control-plane state fail verification. No deployment enable or privacy gate is changed.
+
 ## Pending invitation recovery
 
 The Cloud Run runtime requires the dedicated Secret Manager secret `arcade-invitation-key`, version 1, mapped to `ARCADE_INVITE_KEY`. Create it once with 32 cryptographically random bytes encoded as 64 hex characters; do not use the repository, CI logs, or a profile to store the key.

@@ -21,6 +21,6 @@ const socialProfileStore=createSocialProfileStore(getFirestore(app));
 const pilot = process.env.PILOT_ENABLED === "true" ? matchHandler(createMatchStore(getFirestore(app)),allowedOrigins[0],async token=>{
   try{return (await getAuth(app).verifyIdToken(token)).uid;}catch{reject(401,'Invalid player identity.');}
 }, createPushService(getFirestore(app), getMessaging(app), allowedOrigins[0]), invitationCrypto(process.env.ARCADE_INVITE_KEY),createMatchNameResolver(socialProfileStore,getAuth(app))) : undefined;
-const server=createApp({store,pilot,socialProfileStore,verifyProfileToken:token=>getAuth(app).verifyIdToken(token,true),verifyToken: token=>getAuth(app).verifyIdToken(token),allowedOrigins});
+const server=createApp({store,pilot,socialProfileStore,buildSha:process.env.ARCADE_BUILD_SHA,verifyProfileToken:token=>getAuth(app).verifyIdToken(token,true),verifyToken: token=>getAuth(app).verifyIdToken(token),allowedOrigins});
 server.listen(port,'0.0.0.0',()=>console.log('arcade-api listening',port));
 for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>server.close(()=>process.exit(0)));
