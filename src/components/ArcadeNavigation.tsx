@@ -130,9 +130,8 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
    event.preventDefault();
    onClose();
    if(lobby){
-     if(!target.hash){replaceModalRoute(null,'',target.pathname);requestAnimationFrame(()=>window.scrollTo(0,0));return;}
-     replaceModalRoute(null,'',target.hash);
-     requestAnimationFrame(()=>document.getElementById(target.hash.slice(1))?.scrollIntoView({block:'start'}));
+     if(!target.hash){replaceModalRoute(null,'',target.pathname,()=>requestAnimationFrame(()=>window.scrollTo(0,0)));return;}
+     replaceModalRoute(null,'',target.hash,()=>requestAnimationFrame(()=>document.getElementById(target.hash.slice(1))?.scrollIntoView({block:'start'})));
      return;
    }
    // Hash-only links on a game route would otherwise leave the previous match mounted.
@@ -140,8 +139,7 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
    const selectingMatch=new URLSearchParams(target.hash.slice(1)).has('match');
    const leavingMatch=new URLSearchParams(location.hash.slice(1)).has('match');
    if(target.hash!==location.hash&&(selectingMatch||leavingMatch)){
-     replaceModalRoute(null,'',target.pathname+target.hash);
-     location.reload();
+     replaceModalRoute(null,'',target.pathname+target.hash,()=>location.reload());
    }
  }
  return <Modal id="navigation-panel" title="Arcade" closeLabel="Close navigation" onClose={onClose}>

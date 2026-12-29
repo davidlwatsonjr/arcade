@@ -8,6 +8,23 @@ export function createModalHistory(win) {
   let handling = false;
   let returningFromForward;
   let serial = 0;
+  let originalScrollRestoration;
+  const later = fn => win.setTimeout ? win.setTimeout(fn, 0) : fn();
+
+  function finishTraversal(focus, after) {
+    const url = location.href;
+    later(() => {
+      if (guard || entries.length || location.href !== url) return;
+      if (originalScrollRestoration !== undefined) {
+        history.scrollRestoration = originalScrollRestoration;
+        originalScrollRestoration = undefined;
+      }
+      // Browsers can restore fragment focus after popstate. Retain the modal's
+      // existing focus-return contract instead of focusing the route anchor.
+      if (focus?.isConnected) focus.focus({ preventScroll: true });
+      after?.();
+    });
+  }
   const session = Math.random().toString(36).slice(2);
 
   function marked(state, id) {
@@ -20,15 +37,20 @@ export function createModalHistory(win) {
     const url = location.href;
     const baseState = history.state;
     try {
+      if (originalScrollRestoration === undefined && 'scrollRestoration' in history) {
+        originalScrollRestoration = history.scrollRestoration;
+        history.scrollRestoration = 'manual';
+      }
       history.pushState(marked(baseState, id), '');
       guard = { id, url, baseState, retiring: false, replacement: null };
-    } catch { /* History may be unavailable; existing dismissal still works. */ }
+    } catch { finishTraversal(undefined); /* History may be unavailable; existing dismissal still works. */ }
   }
 
   function retire() {
     if (handling || entries.length || !guard || guard.retiring) return;
     if (history.state?.[marker] !== guard.id) { guard = undefined; return; }
     guard.retiring = true;
+    guard.focus = win.document?.activeElement;
     history.back();
   }
 
@@ -47,12 +69,12 @@ export function createModalHistory(win) {
 
   // Preserve an intentional route/filter replace while a modal is open. The
   // underlying entry is updated when we traverse back off the temporary guard.
-  function replaceState(state, title, url) {
+  function replaceState(state, title, url, after) {
     if (guard && history.state?.[marker] === guard.id) {
       if (state?.[marker] === guard.id) state = guard.replacement ? guard.replacement.state : guard.baseState;
       history.replaceState(marked(state, guard.id), title, url);
-      guard.replacement = { state, title, url: location.href };
-    } else history.replaceState(state, title, url);
+      guard.replacement = { state, title, url: location.href, after };
+    } else { history.replaceState(state, title, url); after?.(); }
   }
 
   function onPop(event) {
@@ -69,7 +91,13 @@ export function createModalHistory(win) {
       const previous = guard;
       guard = undefined;
       // Real route traversal (e.g. an explicit multi-entry jump) is not ours.
-      if (location.href !== previous.url) return;
+      if (location.href !== previous.url) {
+        if (originalScrollRestoration !== undefined) {
+          history.scrollRestoration = originalScrollRestoration;
+          originalScrollRestoration = undefined;
+        }
+        return;
+      }
       event.stopImmediatePropagation();
       handling = true;
       try {
@@ -84,6 +112,7 @@ export function createModalHistory(win) {
       } finally {
         handling = false;
         arm();
+        if (!guard && !entries.length) finishTraversal(previous.focus ?? win.document?.activeElement, previous.replacement?.after);
       }
     } else if (!guard && typeof event.state?.[marker] === 'string' && event.state[marker].startsWith(session + ':')) {
       // Forward into a retired guard must not resurrect an old modal or leave
@@ -100,7 +129,18 @@ export function createModalHistory(win) {
 let controller;
 function modalHistory() { return controller ??= createModalHistory(window); }
 export function registerModalBack(dismiss, isOpen) { return modalHistory().register(dismiss, isOpen); }
-export function replaceModalRoute(state, title, url) { return modalHistory().replaceState(state, title, url); }
+export function replaceModalRoute(state, title, url, after) { return modalHistory().replaceState(state, title, url, after); }
+
+// Android's system Back is a platform close request on supported Chromium.
+// Keep the history fallback for toolbar Back and browsers without CloseWatcher.
+export function watchModalClose(dismiss, canDismiss) {
+  if (typeof window.CloseWatcher !== 'function') return () => {};
+  let watcher;
+  try { watcher = new window.CloseWatcher(); } catch { return () => {}; }
+  watcher.addEventListener('cancel', event => { if (!canDismiss()) event.preventDefault(); });
+  watcher.addEventListener('close', () => { if (canDismiss()) dismiss(); });
+  return () => watcher.destroy();
+}
 
 const nativeDialogs = new WeakMap();
 // Opt in actual native modals only; screensavers and nonmodal popovers are excluded.

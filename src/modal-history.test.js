@@ -76,3 +76,13 @@ test('retired Forward guard never reopens a dialog or adds another Back stop', (
   assert.equal(modal.open, false); assert.equal(r.index, 1); assert.equal(r.routeEvents, 0);
   r.back(); assert.equal(r.index, 0);
 });
+
+
+test('intentional drawer navigation runs only after temporary history is retired', () => {
+  const r=setup(); const modal=r.open(); let navigated=false;
+  r.h.replaceState(null, '', 'https://test/current#all-games', () => { navigated=true; });
+  modal.close(); assert.equal(navigated,false);
+  r.flush(); assert.equal(navigated,true);
+  assert.equal(r.win.location.href,'https://test/current#all-games');
+  r.back(); assert.equal(r.win.location.href,'https://test/previous');
+});

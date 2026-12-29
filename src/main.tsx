@@ -293,7 +293,7 @@ function App() {
       {panel === 'matches' && matchApiUrl && <MatchHistory key={account??'guest'} user={user??null} directory={directory} checking={checkingSession} online={online}
         onClose={closePanel} onShare={shareInvitation} onOpen={match=>{
           const target='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
-          if(activeGame?.slug===match.game){if(location.pathname+location.hash===target)closePanel();else{replaceModalRoute(null,'',target);location.reload();}}
+          if(activeGame?.slug===match.game){if(location.pathname+location.hash===target)closePanel();else{closePanel();replaceModalRoute(null,'',target,()=>location.reload());}}
           else location.assign(target);
         }}/>}
       {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" footerLabel="Close" onClose={closePanel}><Statistics games={games} signedIn={!!user} pending={profilePending}/></Modal>}
