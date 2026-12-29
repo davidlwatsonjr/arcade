@@ -1,3 +1,4 @@
+import { replaceModalRoute } from './modal-history.js';
 import {useLobbyCatalog} from './lobby/useLobbyCatalog';
 import {useMatchDirectory} from './multiplayer/useMatchDirectory';
 import { ReleaseVersion, UpdateNotice } from './Release';
@@ -154,7 +155,7 @@ if (!activeGame && location.hash.startsWith('#pilot')) {
 const emailCallback = route === '/auth/email-link';
 const emailCallbackUrl = emailCallback ? location.href : '';
 const EmailLinkPage = emailCallback && emailLinkEnabled ? React.lazy(() => import('./cloud/EmailLinkPage')) : null;
-if (emailCallback && (location.search || location.hash)) history.replaceState(null, '', location.pathname);
+if (emailCallback && (location.search || location.hash)) replaceModalRoute(null, '', location.pathname);
 
 function App() {
   const online = React.useSyncExternalStore(subscribeConnectivity, () => navigator.onLine);
@@ -249,7 +250,7 @@ function App() {
   }, []);
   function closePanel() {
     if ((panel === 'account' && window.location.hash === '#sign-in') || (panel==='matches'&&!activeGame&&['#multiplayer-matches','#my-matches'].includes(location.hash))) {
-      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      replaceModalRoute(window.history.state, '', window.location.pathname + window.location.search);
     }
     setPanel(null);
     (document.getElementById(navOrigin.current||panel==='matches'?'navigation-trigger':panel + '-trigger') ?? document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
@@ -292,7 +293,7 @@ function App() {
       {panel === 'matches' && matchApiUrl && <MatchHistory key={account??'guest'} user={user??null} directory={directory} checking={checkingSession} online={online}
         onClose={closePanel} onShare={shareInvitation} onOpen={match=>{
           const target='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
-          if(activeGame?.slug===match.game){if(location.pathname+location.hash===target)closePanel();else{history.replaceState(null,'',target);location.reload();}}
+          if(activeGame?.slug===match.game){if(location.pathname+location.hash===target)closePanel();else{replaceModalRoute(null,'',target);location.reload();}}
           else location.assign(target);
         }}/>}
       {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" footerLabel="Close" onClose={closePanel}><Statistics games={games} signedIn={!!user} pending={profilePending}/></Modal>}

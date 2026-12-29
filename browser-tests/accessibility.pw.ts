@@ -354,3 +354,20 @@ test('Appearance has compact labels and default sizing despite legacy preference
   await expect(appearance.getByLabel('Reduce motion')).not.toBeChecked();
   await expect(page.locator('.card-content p').first()).toHaveCSS('font-size','18.4px');
 });
+
+
+test('Back dismisses Settings without route navigation and ordinary close consumes history', async ({page}) => {
+  await page.goto('/games/tic-tac-toe/');
+  await page.goto('/');
+  const current=page.url();
+  const settings=page.getByRole('button',{name:'Settings',exact:true});
+  const dialog=page.getByRole('dialog',{name:'Settings',exact:true});
+  await settings.click(); await expect(dialog).toBeVisible();
+  await page.goBack(); await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(current); await expect(settings).toBeFocused();
+  await page.waitForFunction(()=>!history.state?.__dwatsonModalHistory);
+  await settings.click(); await expect(dialog).toBeVisible();
+  await dialog.getByRole('button',{name:'Done',exact:true}).click();
+  await page.waitForFunction(()=>!history.state?.__dwatsonModalHistory);
+  await page.goBack(); await expect(page).toHaveURL(/\/games\/tic-tac-toe\//);
+});

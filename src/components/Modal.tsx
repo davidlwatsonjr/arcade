@@ -1,5 +1,6 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal, flushSync } from 'react-dom';
+import { registerModalBack } from '../modal-history.js';
 
 function lockPageScroll() {
   const root = document.documentElement;
@@ -31,6 +32,11 @@ export function Modal({ id, title, closeLabel, footerLabel, dismissDisabled=fals
   const heading = useRef<HTMLHeadingElement>(null);
   const backdropPress = useRef(false);
   const headingId = id + '-heading';
+  const dismiss = useRef({ onClose, dismissDisabled });
+  useLayoutEffect(() => { dismiss.current = { onClose, dismissDisabled }; }, [onClose, dismissDisabled]);
+  useLayoutEffect(() => registerModalBack(() => flushSync(() => {
+    if (!dismiss.current.dismissDisabled) dismiss.current.onClose();
+  })), []);
 
   useEffect(() => {
     const unlock = lockPageScroll();

@@ -1,3 +1,4 @@
+import { replaceModalRoute } from '../modal-history.js';
 import {useState, type MouseEvent, type ReactNode} from 'react';
 import type {LobbyCatalog} from '../lobby/useLobbyCatalog';
 import type {Game} from '../lobby/organize';
@@ -129,8 +130,8 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
    event.preventDefault();
    onClose();
    if(lobby){
-     if(!target.hash){history.replaceState(null,'',target.pathname);requestAnimationFrame(()=>window.scrollTo(0,0));return;}
-     history.replaceState(null,'',target.hash);
+     if(!target.hash){replaceModalRoute(null,'',target.pathname);requestAnimationFrame(()=>window.scrollTo(0,0));return;}
+     replaceModalRoute(null,'',target.hash);
      requestAnimationFrame(()=>document.getElementById(target.hash.slice(1))?.scrollIntoView({block:'start'}));
      return;
    }
@@ -139,7 +140,7 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
    const selectingMatch=new URLSearchParams(target.hash.slice(1)).has('match');
    const leavingMatch=new URLSearchParams(location.hash.slice(1)).has('match');
    if(target.hash!==location.hash&&(selectingMatch||leavingMatch)){
-     history.replaceState(null,'',target.pathname+target.hash);
+     replaceModalRoute(null,'',target.pathname+target.hash);
      location.reload();
    }
  }

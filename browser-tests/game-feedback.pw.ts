@@ -15,7 +15,9 @@ test('computer move waits, then a win offers replay, lobby or board review', asy
   await expect(result).toBeVisible();
   await expect(result.getByRole('link', {name:'Back to Lobby'})).toHaveAttribute('href','/');
   await expect(page.locator('html')).toHaveCSS('overflow','hidden');
-  await page.keyboard.press('Escape');
+  const resultUrl=page.url();
+  await page.goBack();
+  await expect(page).toHaveURL(resultUrl);
   await expect(result).toBeHidden();
   await expect(cells.nth(2)).toHaveText('X');
   await page.getByRole('button',{name:/Play again/}).click();
