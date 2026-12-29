@@ -354,3 +354,72 @@ test('Appearance has compact labels and default sizing despite legacy preference
   await expect(appearance.getByLabel('Reduce motion')).not.toBeChecked();
   await expect(page.locator('.card-content p').first()).toHaveCSS('font-size','18.4px');
 });
+
+
+test('Back dismisses Settings without route navigation and ordinary close consumes history', async ({page}) => {
+  await page.goto('/games/tic-tac-toe/');
+  await page.goto('/');
+  const current=page.url();
+  const settings=page.getByRole('button',{name:'Settings',exact:true});
+  const dialog=page.getByRole('dialog',{name:'Settings',exact:true});
+  await settings.click(); await expect(dialog).toBeVisible();
+  await page.goBack(); await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(current); await expect(settings).toBeFocused();
+  await page.waitForFunction(()=>!history.state?.__dwatsonModalHistory);
+  await settings.click(); await expect(dialog).toBeVisible();
+  await dialog.getByRole('button',{name:'Done',exact:true}).click();
+  await page.waitForFunction(()=>!history.state?.__dwatsonModalHistory);
+  await page.goBack(); await expect(page).toHaveURL(/\/games\/tic-tac-toe\//);
+});
+
+test('Android-style Back closes lobby Settings after returning from a game', async ({ browser, browserName, baseURL }) => {
+  test.skip(browserName !== 'chromium', 'Chromium mobile close requests');
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    // Capture a real browser CloseWatcher, not a synthetic popstate or key event.
+    await page.addInitScript(() => {
+      const host = window as any;
+      if (typeof host.CloseWatcher === 'function') {
+        host.CloseWatcher = new Proxy(host.CloseWatcher, {
+          construct(target, args) {
+            const watcher = Reflect.construct(target, args);
+            host.__arcadeTestCloseWatcher = watcher;
+            return watcher;
+          },
+        });
+      }
+    });
+    await page.goto('/');
+    await page.getByRole('region', { name: 'All Games' }).getByRole('link', { name: 'Play Tic-Tac-Toe', exact: true }).tap();
+    await expect(page).toHaveURL(/\/games\/tic-tac-toe\/$/);
+    await page.getByRole('link', { name: 'Arcade — return to game library' }).tap();
+    await expect(page).toHaveURL(/\/$/);
+    const lobby = page.url();
+    const settings = page.getByRole('button', { name: 'Settings', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
+    await settings.tap();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(lobby);
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(lobby);
+    await settings.tap();
+    await expect(dialog).toBeVisible();
+    // Close requests are the Android platform's modal-dismissal mechanism.
+    // This exercises the native API on Chromium, not a physical Android Back press.
+    expect(await page.evaluate(() => {
+      const watcher = (window as any).__arcadeTestCloseWatcher;
+      if (!watcher || typeof watcher.requestClose !== 'function') return false;
+      watcher.requestClose();
+      return true;
+    })).toBe(true);
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => page.evaluate(() => !history.state?.__dwatsonModalHistory)).toBe(true);
+    await expect(page).toHaveURL(lobby);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/games\/tic-tac-toe\/$/);
+  } finally {
+    await context.close();
+  }
+});

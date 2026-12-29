@@ -1,3 +1,4 @@
+import { replaceModalRoute } from '../modal-history.js';
 import {useLastPlacement} from '../hooks/useLastPlacement';
 import { createPortal } from 'react-dom';
 import { Modal } from '../components/Modal';
@@ -92,7 +93,7 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     setError('');
     setAskName(false);
     setSuccessor(undefined);
-    history.replaceState(null, '', location.pathname + (next ? '#match=' + next : ''));
+    replaceModalRoute(null, '', location.pathname + (next ? '#match=' + next : ''));
   }, []);
   useEffect(()=>{onMatch(Boolean(id));return ()=>onMatch(false);},[id,onMatch]);
   useEffect(()=>{
@@ -234,7 +235,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     const params=new URLSearchParams(location.hash.slice(1));
     if(m&&params.get('share')==='1'){
       params.delete('share');
-      history.replaceState(null,'',location.pathname+'#'+params.toString());
+      replaceModalRoute(null,'',location.pathname+'#'+params.toString());
     }
   },[m]);
   const close = () => {

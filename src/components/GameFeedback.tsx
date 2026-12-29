@@ -1,3 +1,4 @@
+import { showBackDialog } from '../modal-history.js';
 import { SaveBlocked } from '../cloud/local';
 import { createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
@@ -68,7 +69,7 @@ function Finish({ title, detail, victory, button }: {
         setReview(true);
         return;
       }
-      dialog.showModal();
+      showBackDialog(dialog);
     }, 520);
     return () => {
       clearTimeout(timer);
