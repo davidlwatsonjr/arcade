@@ -1,4 +1,5 @@
 import {HttpError,parseRevision} from './contracts.js';
+import {friendTombstoneRef,assertSocialActive} from './friends/deactivation.js';
 
 export function normalizeDisplayName(value) {
   // Reject controls and bidi formatting before trimming; preserve script joiners.
@@ -33,7 +34,9 @@ export function createSocialProfileStore(db) {
     async put(uid,{displayName,baseRevision}){
       const doc=ref(uid);
       return db.runTransaction(async tx=>{
-        const snap=await tx.get(doc),revision=snap.exists?snap.data().revision:0;
+        const [snap,tombstone]=await Promise.all([tx.get(doc),tx.get(friendTombstoneRef(db,uid))]);
+        assertSocialActive(tombstone);
+        const revision=snap.exists?snap.data().revision:0;
         if(revision!==baseRevision)throw new HttpError(409,'revision_conflict','Display name changed on another device. Refresh and try again.');
         const value={displayName,revision:revision+1};
         tx.set(doc,value,{merge:true});

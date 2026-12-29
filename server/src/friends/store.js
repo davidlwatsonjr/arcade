@@ -5,6 +5,7 @@ import {validateDiscoveryPreference} from './identity.js';
 import {newPair,pairKey,transition,requestLifetime} from './relationship.js';
 import {canAct,participantView,parseParticipantPage,validHandle} from './participants.js';
 import {pairPurgeAfter} from './retention.js';
+import {friendTombstoneRef,assertSocialActive} from './deactivation.js';
 
 const day=86400000;
 const senderLimit={day:5,month:20},recipientLimit={day:10,month:50};
@@ -29,17 +30,24 @@ export function createFriendStore(db,{clock=Date.now}={}){
   const recipients=db.collection('arcadeFriendRecipients');
   const receipt=(actor,id)=>senders.doc(actor).collection('receipts').doc(id);
   const pairRef=(actor,target)=>pairs.doc(pairKey(actor,target));
+  const tombstone=uid=>friendTombstoneRef(db,uid);
 
   // A missing or legacy/unconfirmed record is OFF, not explicit consent.
   // Revision zero lets the first choice be made transactionally.
   async function getPreference(actor){
-    return preferenceView(data(await preferences.doc(actor).get()));
+    return db.runTransaction(async tx=>{
+      const [snapshot,removed]=await Promise.all([tx.get(preferences.doc(actor)),tx.get(tombstone(actor))]);
+      assertSocialActive(removed);
+      return preferenceView(data(snapshot));
+    },{readOnly:true});
   }
   async function putPreference(actor,body){
     const {discoverable,baseRevision}=validateDiscoveryPreference(body);
     const ref=preferences.doc(actor);
     return db.runTransaction(async tx=>{
-      const current=preferenceView(data(await tx.get(ref)));
+      const [snapshot,removed]=await Promise.all([tx.get(ref),tx.get(tombstone(actor))]);
+      assertSocialActive(removed);
+      const current=preferenceView(data(snapshot));
       if(current.revision!==baseRevision)throw new HttpError(409,'revision_conflict','Discovery preference changed on another device. Refresh and try again.');
       const next={discoverable,revision:current.revision+1};
       tx.set(ref,next);
@@ -56,9 +64,10 @@ export function createFriendStore(db,{clock=Date.now}={}){
     if(typeof resolveTarget!=='function')throw new TypeError('Internal target resolver required');
     const now=clock(),receiptRef=receipt(actor,requestId),senderRef=senders.doc(actor),claim=randomUUID();
     const reservation=await db.runTransaction(async tx=>{
-      const [existing,profile,prefs,sender]=await Promise.all([
-        tx.get(receiptRef),tx.get(profiles.doc(actor)),tx.get(preferences.doc(actor)),tx.get(senderRef),
+      const [existing,profile,prefs,sender,removed]=await Promise.all([
+        tx.get(receiptRef),tx.get(profiles.doc(actor)),tx.get(preferences.doc(actor)),tx.get(senderRef),tx.get(tombstone(actor)),
       ]);
+      assertSocialActive(removed);
       if(!confirmed(data(profile),data(prefs)))throw new HttpError(409,'social_confirmation_required','Confirm your display name and discovery preference.');
       if(existing.exists)return {fresh:false,record:data(existing)};
       const attempts=prune(data(sender),now);
@@ -76,20 +85,20 @@ export function createFriendStore(db,{clock=Date.now}={}){
     const candidate=target&&target!==actor?target:null;
     const relationshipId=randomUUID();
     await db.runTransaction(async tx=>{
-      const [existing,profile,prefs]=await Promise.all([
-        tx.get(receiptRef),tx.get(profiles.doc(actor)),tx.get(preferences.doc(actor)),
+      const [existing,profile,prefs,removed]=await Promise.all([
+        tx.get(receiptRef),tx.get(profiles.doc(actor)),tx.get(preferences.doc(actor)),tx.get(tombstone(actor)),
       ]);
       const record=data(existing),at=clock();
-      if(record?.submissionClaim!==claim||record.cancelled||record.expiresAt<=at)return;
+      if(removed.exists||record?.submissionClaim!==claim||record.cancelled||record.expiresAt<=at)return;
       let link=null,writePair=null,writeRecipient=null;
       if(candidate&&confirmed(data(profile),data(prefs))){
         const ref=pairRef(actor,candidate),recipientRef=recipients.doc(candidate);
-        const [targetProfile,targetPrefs,current,recipient]=await Promise.all([
-          tx.get(profiles.doc(candidate)),tx.get(preferences.doc(candidate)),tx.get(ref),tx.get(recipientRef),
+        const [targetProfile,targetPrefs,current,recipient,targetRemoved]=await Promise.all([
+          tx.get(profiles.doc(candidate)),tx.get(preferences.doc(candidate)),tx.get(ref),tx.get(recipientRef),tx.get(tombstone(candidate)),
         ]);
         const counterpart=prune(data(recipient),at);
         const resolvedPrefs=data(targetPrefs);
-        if(confirmed(data(targetProfile),resolvedPrefs)&&resolvedPrefs.discoverable===true&&!capped(counterpart,recipientLimit,at)){
+        if(!targetRemoved.exists&&confirmed(data(targetProfile),resolvedPrefs)&&resolvedPrefs.discoverable===true&&!capped(counterpart,recipientLimit,at)){
           const before=data(current)??{...newPair(actor,candidate),listId:randomUUID()};
           const after=transition(before,actor,{type:'send',requestId:relationshipId},at);
           if(after!==before){
@@ -130,23 +139,29 @@ export function createFriendStore(db,{clock=Date.now}={}){
       .where('cancelled','==',false).where('expiresAt','>',clock())
       .orderBy('expiresAt').orderBy('id');
     if(cursor)query=query.startAfter(cursor.expiresAt,cursor.id);
-    const snapshot=await query.limit(limit+1).get();
-    const items=snapshot.docs.slice(0,limit).map(doc=>receiptView(doc.data()));
-    const last=items.at(-1);
-    return {items,next:snapshot.docs.length>limit?{expiresAt:last.expiresAt,id:last.id}:null};
+    return db.runTransaction(async tx=>{
+      const [snapshot,removed]=await Promise.all([tx.get(query.limit(limit+1)),tx.get(tombstone(actor))]);
+      assertSocialActive(removed);
+      const items=snapshot.docs.slice(0,limit).map(doc=>receiptView(doc.data()));
+      const last=items.at(-1);
+      return {items,next:snapshot.docs.length>limit?{expiresAt:last.expiresAt,id:last.id}:null};
+    },{readOnly:true});
   }
 
   async function cancel(actor,requestId){
     if(!validId(requestId))throw new HttpError(400,'bad_request','Invalid request ID.');
     const now=clock(),ref=receipt(actor,requestId);
     return db.runTransaction(async tx=>{
-      const snapshot=await tx.get(ref),record=data(snapshot);
+      const [snapshot,removed]=await Promise.all([tx.get(ref),tx.get(tombstone(actor))]);
+      assertSocialActive(removed);
+      const record=data(snapshot);
       if(!record||record.cancelled||record.expiresAt<=now)return;
       let pair=null,pairDoc=null;
       if(record.pair){
         pairDoc=pairs.doc(record.pair);pair=data(await tx.get(pairDoc));
       }
-      if(pair){
+      const other=pair?.members.find(uid=>uid!==actor);
+      if(pair&&other&&!(await tx.get(tombstone(other))).exists){
         const next=transition(pair,actor,{type:'cancel',requestId:record.relationshipId??record.id},now);
         if(next!==pair)tx.set(pairDoc,withPairMetadata(pair,next));
       }
@@ -170,7 +185,8 @@ export function createFriendStore(db,{clock=Date.now}={}){
       if(cursor)query=query.startAfter(cursor.id);
     }
     return db.runTransaction(async tx=>{
-      const snapshot=await tx.get(query.limit(limit+1));
+      const [snapshot,removed]=await Promise.all([tx.get(query.limit(limit+1)),tx.get(tombstone(actor))]);
+      assertSocialActive(removed);
       const records=snapshot.docs.slice(0,limit).map(doc=>doc.data());
       const items=(await Promise.all(records.map(async pair=>{
         // Check authorization before even reading the counterpart profile.
@@ -178,8 +194,8 @@ export function createFriendStore(db,{clock=Date.now}={}){
         // change after a concurrent block/removal.
         if(!participantView(pair,actor,kind,now,null))return null;
         const other=pair.members.find(uid=>uid!==actor);
-        const profile=data(await tx.get(profiles.doc(other)));
-        return participantView(pair,actor,kind,now,profile);
+        const [profile,removedOther]=await Promise.all([tx.get(profiles.doc(other)),tx.get(tombstone(other))]);
+        return removedOther.exists?null:participantView(pair,actor,kind,now,data(profile));
       }))).filter(Boolean);
       const last=records.at(-1);
       const next=snapshot.docs.length>limit
@@ -198,6 +214,7 @@ export function createFriendStore(db,{clock=Date.now}={}){
       !['accept','decline','remove','block','unblock'].includes(action.type)||!validHandle(action.id))
       throw new HttpError(400,'bad_request','Invalid relationship action.');
     const {id,type}=action;
+    assertSocialActive(await tombstone(actor).get());
     const scoped=pairs.where('members','array-contains',actor);
     const [received,contact]=await Promise.all([
       scoped.where('lastReceived.to','==',actor).where('lastReceived.id','==',id).limit(2).get(),
@@ -212,8 +229,11 @@ export function createFriendStore(db,{clock=Date.now}={}){
     // a release gate. No provider error or target data reaches the client.
     if(type==='accept'&&(!verifyOther||!await verifyOther(prior.members.find(uid=>uid!==actor))))return;
     return db.runTransaction(async tx=>{
-      const current=data(await tx.get(doc.ref)),now=clock();
+      const [snapshot,removed]=await Promise.all([tx.get(doc.ref),tx.get(tombstone(actor))]);
+      assertSocialActive(removed);
+      const current=data(snapshot),now=clock();
       if(!canAct(current,actor,type,id,now))return;
+      if((await tx.get(tombstone(current.members.find(uid=>uid!==actor)))).exists)return;
       const next=transition(current,actor,{type,requestId:id},now);
       if(next!==current)tx.set(doc.ref,withPairMetadata(current,next));
     });
@@ -231,8 +251,10 @@ export function createFriendStore(db,{clock=Date.now}={}){
     if(!['accept','decline','remove','block','unblock'].includes(action.type))throw new TypeError('Unsupported relationship action');
     const ref=pairRef(actor,target),now=clock();
     return db.runTransaction(async tx=>{
-      const prior=data(await tx.get(ref));
-      if(!prior)return null;
+      const [snapshot,removed,targetRemoved]=await Promise.all([tx.get(ref),tx.get(tombstone(actor)),tx.get(tombstone(target))]);
+      assertSocialActive(removed);
+      const prior=data(snapshot);
+      if(!prior||targetRemoved.exists)return null;
       const next=transition(prior,actor,action,now);
       if(next!==prior)tx.set(ref,withPairMetadata(prior,next));
       return next;

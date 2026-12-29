@@ -12,19 +12,37 @@ function fixture(){
     records.set('arcadeSocialProfiles/'+uid,{displayName:'Player',revision:1});
     records.set('arcadeFriendPreferences/'+uid,{discoverable:true,revision:1});
   }
-  const collection=path=>({doc:id=>({id,path:path+'/'+id,collection:name=>collection(path+'/'+id+'/'+name)})});
+  const snapshot=ref=>({ref,exists:records.has(ref.path),data:()=>structuredClone(records.get(ref.path))});
+  const collection=path=>{
+    const query=(filter=()=>true,bound=Infinity)=>({
+      where:(field,operation,value)=>{
+        assert.equal(operation,'array-contains');
+        return query(record=>filter(record)&&record[field]?.includes(value),bound);
+      },
+      limit:count=>query(filter,count),
+      get:async()=>{
+        const docs=[...records.entries()].filter(([key,value])=>
+          key.startsWith(path+'/')&&!key.slice(path.length+1).includes('/')&&filter(value))
+          .slice(0,bound).map(([key])=>snapshot(doc(key.slice(path.length+1))));
+        return {docs,size:docs.length};
+      },
+    });
+    const doc=id=>{const ref={id,path:path+'/'+id,collection:name=>collection(path+'/'+id+'/'+name)};return {...ref,get:async()=>snapshot(ref)};};
+    return {doc,...query()};
+  };
   const db={collection,async runTransaction(fn){
     const writes=[];
     const result=await fn({
-      get:async ref=>({exists:records.has(ref.path),data:()=>structuredClone(records.get(ref.path))}),
+      get:async ref=>snapshot(ref),
       create:(ref,value)=>{assert.equal(records.has(ref.path),false);writes.push([ref.path,value]);},
       set:(ref,value)=>writes.push([ref.path,value]),
       update:(ref,value)=>writes.push([ref.path,{...records.get(ref.path),...value}]),
+      delete:ref=>writes.push([ref.path,undefined]),
     });
-    for(const [path,value] of writes)records.set(path,structuredClone(value));
+    for(const [path,value] of writes){if(value===undefined)records.delete(path);else records.set(path,structuredClone(value));}
     return result;
   }};
-  return {store:createFriendStore(db,{clock:()=>now}),records,now};
+  return {db,store:createFriendStore(db,{clock:()=>now}),records,now};
 }
 
 test('reserve sender budget before target resolution; retries and capped requests do not look up an address',async()=>{
@@ -86,4 +104,71 @@ test('a stale in-flight lookup cannot deliver through a replaced receipt generat
     return 'recipient';
   });
   assert.equal([...records.keys()].some(key=>key.startsWith('arcadeFriendPairs/')),false);
+});
+
+
+test('deactivation prevents stale profile and consent writes from restoring a removed account',async()=>{
+  const {db,store,records,now}=fixture();
+  const {createFriendDeactivation}=await import('../src/friends/deactivation.js');
+  const {createSocialProfileStore}=await import('../src/social-profile.js');
+  const cleanup=createFriendDeactivation(db,{clock:()=>now});
+  await cleanup.begin('sender');
+  await cleanup.begin('sender');
+  await assert.rejects(store.putPreference('sender',{discoverable:true,baseRevision:0}),{status:401});
+  await assert.rejects(createSocialProfileStore(db).put('sender',{displayName:'Player',baseRevision:0}),{status:401});
+  await assert.rejects(store.sendWithLookup('sender',randomUUID(),()=>assert.fail('deactivated actor lookup')),{status:401});
+  assert.equal(records.has('arcadeSocialProfiles/sender'),false);
+  assert.equal(records.has('arcadeFriendPreferences/sender'),false);
+});
+
+test('in-flight lookup cannot deliver to or from a tombstoned account even with stale confirmation records',async()=>{
+  const {createFriendDeactivation}=await import('../src/friends/deactivation.js');
+  for(const uid of ['sender','recipient']){
+    const {db,store,records}=fixture();
+    const deactivation=createFriendDeactivation(db);
+    await store.sendWithLookup('sender',randomUUID(),async()=>{
+      await deactivation.begin(uid);
+      // Simulate stale legacy records; the durable tombstone, not the
+      // absence of these documents, must be the decisive guard.
+      records.set('arcadeSocialProfiles/'+uid,{displayName:'Stale',revision:1});
+      records.set('arcadeFriendPreferences/'+uid,{discoverable:true,revision:1});
+      return 'recipient';
+    });
+    assert.equal([...records.keys()].some(key=>key.startsWith('arcadeFriendPairs/')),false);
+  }
+});
+
+test('a tombstoned counterpart cannot be accepted, reblocked or have its relationship mutated by cancellation',async()=>{
+  const {createFriendDeactivation}=await import('../src/friends/deactivation.js');
+  const {pairKey}=await import('../src/friends/relationship.js');
+  const {db,store,records}=fixture();
+  const receipt=await store.send('sender',randomUUID(),'recipient');
+  const key='arcadeFriendPairs/'+pairKey('sender','recipient');
+  const initial=structuredClone(records.get(key));
+  await createFriendDeactivation(db).begin('recipient');
+  await assert.rejects(store.change('recipient','sender',{type:'accept',requestId:initial.request.id}),{status:401});
+  assert.equal(await store.change('sender','recipient',{type:'block',requestId:initial.request.id}),null);
+  await store.cancel('sender',receipt.id);
+  assert.deepEqual(records.get(key),initial);
+});
+
+
+test('bounded deactivation cleanup requires a tombstone and preserves other owners’ receipts',async()=>{
+  const {createFriendDeactivation}=await import('../src/friends/deactivation.js');
+  const {db,store,records}=fixture();
+  const cleanup=createFriendDeactivation(db);
+  const incoming=await store.send('recipient',randomUUID(),'sender');
+  await store.send('sender',randomUUID(),null);
+  await store.send('sender',randomUUID(),null);
+  await assert.rejects(cleanup.cleanup('sender',1),{status:409});
+  await cleanup.begin('sender');
+  const first=await cleanup.cleanup('sender',1);
+  assert.deepEqual(first.pairs,{examined:1,removed:1});
+  assert.deepEqual(first.receipts,{examined:1,removed:1});
+  const second=await cleanup.cleanup('sender',1);
+  assert.deepEqual(second.receipts,{examined:1,removed:1});
+  assert.deepEqual(await cleanup.cleanup('sender',1),{pairs:{examined:0,removed:0},receipts:{examined:0,removed:0},ledgersRemoved:0});
+  assert.ok(records.has('arcadeFriendSenders/recipient/receipts/'+incoming.id));
+  assert.ok(records.has('arcadeFriendTombstones/sender'));
+  await assert.rejects(store.send('sender',randomUUID(),'recipient'),{status:401});
 });

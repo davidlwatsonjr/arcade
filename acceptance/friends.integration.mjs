@@ -316,3 +316,59 @@ test('AR-022.3 private rate reservation: concurrent replay, cap and cancellation
   assert.equal((await store.listParticipants(recipient.uid,'received')).items.length,1);
  }finally{await db.terminate();await deleteApp(app);}
 });
+
+test('AR-022.3 private deactivation: tombstone hides contacts, fences in-flight actions and bounds deletion',async()=>{
+ assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8088','Only isolated emulator allowed');
+ const {createFriendDeactivation}=await import('../server/src/friends/deactivation.js');
+ const {createSocialProfileStore}=await import('../server/src/social-profile.js');
+ const app=initializeApp({projectId:'demo-arcade-acceptance'},'friend-deactivation-'+randomUUID());
+ const db=getFirestore(app),store=createFriendStore(db),deactivation=createFriendDeactivation(db),profiles=createSocialProfileStore(db);
+ const [a,b,c,d,e]=Array.from({length:5},()=>randomUUID());
+ try{
+  for(const uid of [a,b,c,d,e]){
+   await profiles.put(uid,{displayName:'Player',baseRevision:0});
+   await store.putPreference(uid,{discoverable:true,baseRevision:0});
+  }
+  await store.send(a,randomUUID(),b);
+  const friend=(await store.listParticipants(b,'received')).items[0];
+  await store.changeByHandle(b,{type:'accept',id:friend.id},async()=>true);
+  assert.equal((await store.listParticipants(b,'friends')).items.length,1);
+  const incoming=await store.send(c,randomUUID(),a);
+  await store.send(a,randomUUID(),d);
+  const pending=(await store.listParticipants(d,'received')).items[0];
+  await store.send(c,randomUUID(),d); // unrelated pair must survive cleanup
+  const unrelated=await db.collection('arcadeFriendPairs').doc(pairKey(c,d)).get();
+  await assert.rejects(deactivation.cleanup(a,1),{status:409});
+  // Simulate the cross-service window: Auth verified just before deactivation.
+  await store.changeByHandle(d,{type:'accept',id:pending.id},async()=>{await deactivation.begin(a);return true;});
+  assert.equal((await db.collection('arcadeFriendPairs').doc(pairKey(a,d)).get()).data().status,'pending');
+  await deactivation.begin(a); // idempotent
+  assert.deepEqual(await store.listParticipants(b,'friends'),{items:[],next:null});
+  assert.equal((await store.listParticipants(d,'received')).items.length,1);
+  for(const operation of [
+   ()=>profiles.put(a,{displayName:'Stale',baseRevision:0}),
+   ()=>store.putPreference(a,{discoverable:true,baseRevision:0}),
+   ()=>store.getPreference(a),()=>store.listSent(a),()=>store.listParticipants(a,'friends'),
+   ()=>store.changeByHandle(a,{type:'remove',id:friend.id},async()=>true),
+   ()=>store.cancel(a,randomUUID()),
+   ()=>store.sendWithLookup(a,randomUUID(),()=>assert.fail('tombstoned sender resolution')),
+  ])await assert.rejects(operation(),{status:401});
+  // A target deactivated during external resolution must never receive a request.
+  await store.sendWithLookup(e,randomUUID(),async()=>{await deactivation.begin(c);return c;});
+  assert.equal((await db.collection('arcadeFriendPairs').doc(pairKey(c,e)).get()).exists,false);
+  const oldReceipts=await store.listSent(e);
+  assert.equal(oldReceipts.items.length,1);
+  for(let i=0;i<3;i++){
+   const batch=await deactivation.cleanup(a,1);
+   assert.equal(batch.pairs.examined,1);assert.equal(batch.pairs.removed,1);
+   assert.ok(batch.receipts.examined<=1);
+  }
+  assert.deepEqual(await deactivation.cleanup(a,1),{pairs:{examined:0,removed:0},receipts:{examined:0,removed:0},ledgersRemoved:0});
+  assert.equal((await db.collection('arcadeFriendTombstones').doc(a).get()).exists,true);
+  assert.equal((await db.collection('arcadeSocialProfiles').doc(a).get()).exists,false);
+  assert.equal((await db.collection('arcadeFriendPreferences').doc(a).get()).exists,false);
+  assert.equal((await db.collection('arcadeFriendSenders').doc(c).collection('receipts').doc(incoming.id).get()).exists,true);
+  assert.deepEqual((await db.collection('arcadeFriendPairs').doc(pairKey(c,d)).get()).data(),unrelated.data());
+  assert.deepEqual(await store.listSent(e),oldReceipts);
+ }finally{await db.terminate();await deleteApp(app);}
+});
