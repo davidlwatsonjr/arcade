@@ -16,7 +16,13 @@ test('Sum Logic loss leaves lobby and drawer In Progress without deleting the bo
   await page.reload();
   const library=page.getByRole('region',{name:'Game library'});
   const progress=library.getByRole('region',{name:'In Progress',exact:true});
-  await progress.getByRole('link',{name:'Play Sum Logic',exact:true}).click();
+  await expect(progress.getByRole('link',{name:'Play Sum Logic',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Open navigation'}).click();
+  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
+  const drawerProgress=nav.getByRole('button',{name:'In Progress',exact:true});
+  await expect(drawerProgress).toHaveAttribute('aria-description','1 item');
+  await drawerProgress.click();
+  await nav.locator('#nav-progress').getByRole('link',{name:'Sum Logic',exact:true}).click();
   await expect(page.locator('.arc-score')).toContainText('Lives 1');
   await page.getByRole('button',{name:/Erase/}).click();
   await page.locator('[data-sum-cell="'+wrong[2]+'"]').click();
@@ -25,8 +31,10 @@ test('Sum Logic loss leaves lobby and drawer In Progress without deleting the bo
   await result.getByRole('link',{name:'Back to Lobby'}).click();
   await expect(progress).toHaveCount(0);
   await page.getByRole('button',{name:'Open navigation'}).click();
-  const nav=page.getByRole('navigation',{name:'Arcade navigation'});
-  await expect(nav.getByRole('button',{name:'In Progress',exact:true})).toHaveCount(0);
+  await expect(drawerProgress).toHaveAttribute('aria-description','0 items');
+  await drawerProgress.click();
+  await expect(nav.locator('#nav-progress')).toBeVisible();
+  await expect(nav.locator('#nav-progress').getByRole('link',{name:'Sum Logic',exact:true})).toHaveCount(0);
   await expect(nav.getByRole('button',{name:'All Games',exact:true})).toBeVisible();
   await page.goto('/games/sum-logic/');
   await expect(page.locator('.arc-score')).toContainText('Lives 0');
