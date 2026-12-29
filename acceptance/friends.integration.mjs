@@ -105,8 +105,15 @@ test('AR-022.3 private foundation: Firestore pair/receipt transactions, consent,
   const actual=await Promise.all(senders.map(uid=>pair(uid,inboundTarget)));
   assert.equal(actual.filter(value=>value?.status==='pending').length,10);
   assert.equal(actual[10],undefined); // recipient cap invisible to sender
+  const firstReceived=await store.listParticipants(inboundTarget,'received',{limit:3});
+  const secondReceived=await store.listParticipants(inboundTarget,'received',{limit:3,cursor:firstReceived.next});
+  const thirdReceived=await store.listParticipants(inboundTarget,'received',{limit:4,cursor:secondReceived.next});
+  assert.equal(thirdReceived.next,null);
+  assert.equal(new Set([...firstReceived.items,...secondReceived.items,...thirdReceived.items].map(item=>item.id)).size,10);
+  assert.deepEqual(await store.listParticipants(senders[10],'received'),{items:[],next:null});
   now+=requestLifetime;
   assert.deepEqual(await store.listSent(a),{items:[],next:null});
+  assert.deepEqual(await store.listParticipants(inboundTarget,'received'),{items:[],next:null});
 
  }finally{await db.terminate();await deleteApp(app);}
 });
@@ -128,7 +135,7 @@ test('AR-022.3 private identity and consent: verified Auth accounts, explicit de
   return {uid:user.uid,email,token:(await response.json()).idToken};
  }
  try{
-  const [a,b,c]=await Promise.all([account(),account(),account(false)]);
+  const [a,b,c,d]=await Promise.all([account(),account(),account(false),account()]);
   assert.equal(await identity.actorForToken(a.token),a.uid);
   assert.equal(await identity.candidateForEmail(b.email),b.uid);
   assert.equal(await identity.candidateForEmail(c.email),null);
@@ -155,6 +162,58 @@ test('AR-022.3 private identity and consent: verified Auth accounts, explicit de
   await self.cancelSent(b.token,sent.id); // guessing another sender's receipt has no effect
   assert.ok((await self.listSent(a.token)).items.some(item=>item.id===sent.id));
   await assert.rejects(self.cancelSent(c.token,sent.id),{status:401});
+  const received=await self.listParticipants(b.token,'received');
+  assert.equal(received.items.length,1);
+  const handle=received.items[0].id;
+  assert.notEqual(handle,sent.id);
+  assert.deepEqual(Object.keys(received.items[0]).sort(),['createdAt','displayName','expiresAt','id']);
+  assert.equal(received.items[0].displayName,'Same Name');
+  assert.deepEqual(await self.listParticipants(a.token,'received'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(d.token,'received'),{items:[],next:null});
+  await self.changeRelationship(d.token,{type:'accept',id:handle});
+  await self.changeRelationship(a.token,{type:'accept',id:handle});
+  assert.deepEqual(await self.listParticipants(b.token,'received'),received);
+  await assert.rejects(self.changeRelationship(b.token,{type:'accept',id:handle,uid:a.uid}),{status:400});
+  await assert.rejects(self.listParticipants(c.token,'received'),{status:401});
+  await Promise.all([self.changeRelationship(b.token,{type:'accept',id:handle}),self.changeRelationship(b.token,{type:'accept',id:handle})]);
+  assert.deepEqual(await self.listParticipants(b.token,'received'),{items:[],next:null});
+  for(const token of [a.token,b.token])assert.deepEqual(await self.listParticipants(token,'friends'),{items:[{id:handle,displayName:'Same Name'}],next:null});
+  await db.collection('arcadeSocialProfiles').doc(b.uid).set({displayName:'Updated Name',revision:2});
+  assert.deepEqual(await self.listParticipants(a.token,'friends'),{items:[{id:handle,displayName:'Updated Name'}],next:null});
+  await self.changeRelationship(d.token,{type:'remove',id:handle});
+  assert.equal((await self.listParticipants(a.token,'friends')).items.length,1);
+  await self.changeRelationship(b.token,{type:'block',id:handle});
+  assert.deepEqual(await self.listParticipants(a.token,'friends'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(a.token,'blocked'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[{id:handle,displayName:'Same Name'}],next:null});
+  await self.changeRelationship(a.token,{type:'unblock',id:handle});
+  assert.equal((await self.listParticipants(b.token,'blocked')).items.length,1);
+  await self.changeRelationship(b.token,{type:'unblock',id:handle});
+  assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(b.token,'friends'),{items:[],next:null});
+  assert.ok((await self.listSent(a.token)).items.some(item=>item.id===sent.id));
+  await db.collection('arcadeSocialProfiles').doc(d.uid).set({displayName:'Third Friend',revision:1});
+  await self.putPreference(d.token,{discoverable:false,baseRevision:0});
+  await store.send(d.uid,randomUUID(),b.uid);
+  const thirdHandle=(await self.listParticipants(b.token,'received')).items[0].id;
+  await auth.updateUser(d.uid,{disabled:true});
+  await self.changeRelationship(b.token,{type:'accept',id:thirdHandle});
+  assert.equal((await self.listParticipants(b.token,'received')).items.length,1);
+  await auth.updateUser(d.uid,{disabled:false});
+  await self.changeRelationship(b.token,{type:'accept',id:thirdHandle});
+  assert.equal((await self.listParticipants(b.token,'friends')).items.length,1);
+  await self.changeRelationship(b.token,{type:'remove',id:thirdHandle});
+  assert.deepEqual(await self.listParticipants(b.token,'friends'),{items:[],next:null});
+  assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[],next:null});
+  await self.changeRelationship(b.token,{type:'block',id:thirdHandle});
+  await self.changeRelationship(b.token,{type:'block',id:handle});
+  const blockPage=await self.listParticipants(b.token,'blocked',{limit:1});
+  const blockPage2=await self.listParticipants(b.token,'blocked',{limit:1,cursor:blockPage.next});
+  assert.deepEqual(new Set([...blockPage.items,...blockPage2.items].map(item=>item.id)),new Set([thirdHandle,handle]));
+  assert.equal(blockPage2.next,null);
+  await self.changeRelationship(b.token,{type:'unblock',id:thirdHandle});
+  await self.changeRelationship(b.token,{type:'unblock',id:handle});
+  assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[],next:null});
   const changed=randomUUID()+'@example.test';
   await auth.updateUser(b.uid,{email:changed,emailVerified:true});
   assert.equal(await identity.candidateForEmail(b.email),null);
