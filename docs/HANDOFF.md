@@ -417,3 +417,7 @@ PR #78 merged at `08e3698fd03f62191a4323ae17e0a4cfee9cabf4`; both [API deploymen
 ### AR-022.3 candidate — bounded retention
 
 Private, unscheduled per-owner cleanup adapter retains accepted contacts and explicit blocks, expires generic receipts after the uniform grace and ledgers after rolling-month inactivity, and transactionally rechecks purge hints before deletion. No production job, TTL, index or account-deletion operation is authorized or enabled. Account deletion tombstone, cross-service race handling, privacy approval and abuse remediation remain release gates. See FRIENDS-FOUNDATION.md for exact policy and index requirements.
+
+### AR-022.3 candidate — rate-first submission
+
+Reserve the sender-only capacity and generic receipt transactionally before any external exact-email lookup; duplicate/capped submissions cannot invoke another lookup. Recheck cancellation, confirmation, expiry and recipient eligibility in the delivery transaction. Private only: interruption recovery, uniform response/timing verification and account deletion remain blocking release gates. No routes, UI, data migration, job or index changes.

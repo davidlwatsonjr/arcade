@@ -280,3 +280,39 @@ test('AR-022.3 retention: bounded private cleanup rechecks state and keeps accep
   assert.equal((await db.collection('arcadeSocialProfiles').doc(actor).get()).exists,true);
  }finally{await db.terminate();await deleteApp(app);}
 });
+
+test('AR-022.3 private rate reservation: concurrent replay, cap and cancellation precede target lookup',async()=>{
+ assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8088','Only isolated emulator allowed');
+ assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099','Only isolated emulator allowed');
+ const app=initializeApp({projectId:'demo-arcade-acceptance'},'friend-reservation-'+randomUUID());
+ const db=getFirestore(app),auth=getAuth(app),store=createFriendStore(db),identity=createFriendIdentity(auth);
+ try{
+  const sender=await auth.createUser({email:randomUUID()+'@example.test',emailVerified:true});
+  const recipient=await auth.createUser({email:randomUUID()+'@example.test',emailVerified:true});
+  const other=await auth.createUser({email:randomUUID()+'@example.test',emailVerified:true});
+  for(const uid of [sender.uid,recipient.uid,other.uid]){
+   await db.collection('arcadeSocialProfiles').doc(uid).set({displayName:'Player',revision:1});
+   await store.putPreference(uid,{discoverable:true,baseRevision:0});
+  }
+  let lookups=0;
+  const resolve=async()=>{lookups++;return identity.candidateForEmail(recipient.email);};
+  const id=randomUUID();
+  const receipts=await Promise.all(Array.from({length:4},()=>store.sendWithLookup(sender.uid,id,resolve)));
+  assert.equal(lookups,1);
+  for(const receipt of receipts)assert.deepEqual(receipt,receipts[0]);
+  const pair=await db.collection('arcadeFriendPairs').doc(pairKey(sender.uid,recipient.uid)).get();
+  assert.equal(pair.data().request.expiresAt,receipts[0].expiresAt);
+  const cancelledId=randomUUID();
+  await store.sendWithLookup(sender.uid,cancelledId,async()=>{
+   await store.cancel(sender.uid,cancelledId);
+   lookups++;return identity.candidateForEmail(other.email);
+  });
+  assert.equal((await db.collection('arcadeFriendPairs').doc(pairKey(sender.uid,other.uid)).get()).exists,false);
+  const burst=await Promise.allSettled(Array.from({length:5},()=>store.sendWithLookup(sender.uid,randomUUID(),resolve)));
+  assert.equal(burst.filter(r=>r.status==='fulfilled').length,3);
+  assert.ok(burst.filter(r=>r.status==='rejected').every(r=>r.reason.status===429));
+  assert.equal(lookups,5);
+  assert.equal((await store.listSent(sender.uid)).items.some(r=>r.id===cancelledId),false);
+  assert.equal((await store.listParticipants(recipient.uid,'received')).items.length,1);
+ }finally{await db.terminate();await deleteApp(app);}
+});
