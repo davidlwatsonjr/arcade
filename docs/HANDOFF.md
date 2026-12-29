@@ -421,3 +421,7 @@ Private, unscheduled per-owner cleanup adapter retains accepted contacts and exp
 ### AR-022.3 candidate — rate-first submission
 
 Reserve the sender-only capacity and generic receipt transactionally before any external exact-email lookup; duplicate/capped submissions cannot invoke another lookup. Recheck cancellation, confirmation, expiry and recipient eligibility in the delivery transaction. Private only: interruption recovery, uniform response/timing verification and account deletion remain blocking release gates. No routes, UI, data migration, job or index changes.
+
+### AR-022.3 candidate — private deactivation and bounded deletion
+
+Durable UID tombstone, atomic Profile/consent removal, private read/write and in-flight delivery/acceptance fencing, and bounded retryable owner cleanup. The existing Display name write transaction also checks the fence; no new public route or behavior for active accounts. No job, production deletion, TTL or index change. Auth lifecycle, actual owner deletion workflow, recovery/timing evidence and owner privacy approval remain gates.
