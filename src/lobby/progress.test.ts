@@ -31,3 +31,45 @@ it('excludes resigned Spider from In Progress while keeping a stuck or active sa
   expect(hasGameInProgress('spider-solitaire', {moves: 13, completed: 3, resigned: true})).toBe(false);
   expect(hasGameInProgress('spider-solitaire', {moves: 13, completed: 8})).toBe(false);
 });
+
+it('uses the current three-life preference when projecting Sum Logic saves',()=>{
+  const active={marks:[1,-1,1],hints:0,mistakes:2,won:false};
+  const lost={...active,mistakes:3};
+  const store={getItem:(key:string)=>key==='arcade:sum-logic:v1'?JSON.stringify(lost):null};
+  expect(hasGameInProgress('sum-logic',active,true)).toBe(true);
+  expect(hasGameInProgress('sum-logic',lost,true)).toBe(false);
+  expect(hasGameInProgress('sum-logic',{...lost,mistakes:4},true)).toBe(false);
+  expect(hasGameInProgress('sum-logic',lost,false)).toBe(true);
+  expect(hasGameInProgress('sum-logic',{...lost,won:true},true)).toBe(false);
+  expect(hasGameInProgress('sum-logic',{...lost,won:true},false)).toBe(false);
+  expect(hasGameInProgress('sum-logic',{marks:[0,0],mistakes:0,won:false},true)).toBe(false);
+  expect(inProgressSlugs(store,['sum-logic'],true)).toEqual([]);
+  expect(inProgressSlugs(store,['sum-logic'],false)).toEqual(['sum-logic']);
+});
+
+it('Gin Rummy removes all completed rounds, including a stock-exhaustion draw, and ignores untouched new rounds',()=>{
+  const deal={phase:'draw',winner:null,round:3,stock:Array(31).fill(1),discard:[1],turn:0,message:'Draw from the stock or the discard pile.'};
+  expect(hasGameInProgress('gin-rummy',deal)).toBe(false);
+  expect(hasGameInProgress('gin-rummy',{...deal,phase:'discard',stock:[]})).toBe(true);
+  expect(hasGameInProgress('gin-rummy',{...deal,turn:1})).toBe(true);
+  expect(hasGameInProgress('gin-rummy',{...deal,message:'Next player draws.'})).toBe(true);
+  for(const winner of [0,1,null])expect(hasGameInProgress('gin-rummy',{...deal,phase:'round-end',winner,discard:[1,2]})).toBe(false);
+});
+
+it('Dominoes ignores prior round numbers and scores until a tile is played',()=>{
+  const deal={finished:null,chain:[],round:3,scores:[10,20,30,40]};
+  expect(hasGameInProgress('dominoes',deal)).toBe(false);
+  expect(hasGameInProgress('dominoes',{...deal,chain:[{a:1,b:2}]})).toBe(true);
+  for(const finished of [0,1,2,3])expect(hasGameInProgress('dominoes',{...deal,chain:[{a:1,b:2}],finished})).toBe(false);
+});
+
+it('keeps unfinished multi-hand matches resumable between hands, but not their final results',()=>{
+  for(const slug of ['cribbage','euchre']){
+    expect(hasGameInProgress(slug,{round:2,phase:'round-end',winner:null})).toBe(true);
+    expect(hasGameInProgress(slug,{round:2,phase:'match-end',winner:0})).toBe(false);
+  }
+  expect(hasGameInProgress('hearts',{round:2,stage:'hand-end'})).toBe(true);
+  expect(hasGameInProgress('hearts',{round:2,stage:'game-over'})).toBe(false);
+  expect(hasGameInProgress('spades',{handNumber:2,stage:'hand-end'})).toBe(true);
+  expect(hasGameInProgress('spades',{handNumber:2,stage:'game-over'})).toBe(false);
+});
