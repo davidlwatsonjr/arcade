@@ -6,16 +6,16 @@ import { useProfileState } from '../../hooks/useProfileState';
 import './style.css';
 import {useEffect,useRef,useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
-import {fresh,levels,mark,history,totals,deduction,logicalDeduction,type State,type Level,type Mark} from './engine';
+import {fresh,levels,mark,history,totals,deduction,logicalDeduction,sumLogicLost,type State,type Level,type Mark} from './engine';
 const clock=(n:number)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 export function SumLogic({onBack}:{onBack:()=>void}){
  const [s,set]=usePersistentState<State>('arcade:sum-logic:v1',()=>fresh());
  const [mode,setMode]=useState<Mark>(1),[auto]=useProfileState('arcade:sum-logic:auto',false),[challenge]=useProfileState('arcade:sum-logic:challenge',false),[msg,setMsg]=useState('');
  const drag=useRef<{pointer:number,value:Mark,seen:Set<number>}|null>(null);
- const lost=challenge&&s.mistakes>=3&&!s.won;
+ const lost=sumLogicLost(s,challenge);
  useEffect(()=>{if(s.won||lost)return;const t=setInterval(()=>{if(!document.hidden&&!document.documentElement.classList.contains('arcade-screensaver-open'))set(x=>({...x,seconds:x.seconds+1}))},1000);return()=>clearInterval(t)},[s.won,lost,set]);
  const n=s.puzzle.size,ts=totals(s.puzzle,s.marks);
- function apply(i:number,v:Mark){if(!lost)set(x=>challenge&&x.mistakes>=3?x:mark(x,i,v,auto));setMsg('')}
+ function apply(i:number,v:Mark){if(!lost)set(x=>sumLogicLost(x,challenge)?x:mark(x,i,v,auto));setMsg('')}
  function next(l:Level,daily=false){if(!s.won&&!lost&&s.undo.length&&!confirm('Replace this puzzle?'))return;set(x=>fresh(l,x.stats,daily?new Date().toISOString().slice(0,10):null));setMsg('')}
  function hint(){const h=deduction(s.puzzle,s.marks);if(!h||lost||s.won)return;set(x=>mark({...x,hints:x.hints+1},h.index,h.mark,auto));setMsg(h.reason)}
  function target(v:number,goal:number){return <span className={'sum-target '+(v===goal?'met':v>goal?'over':'')}><b>{goal}</b><small>{v}/{goal}</small></span>}
