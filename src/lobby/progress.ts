@@ -1,5 +1,6 @@
 import {saveStorageKey} from '../cloud/saves';
 import {winner as connectFourWinner, type Grid} from '../games/connect-four/engine';
+import {sumLogicLost} from '../games/sum-logic/engine';
 /* Existing local saves are the source of truth. A freshly initialized game is NOT in progress. */
 type Save=Record<string,unknown>;
 const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
@@ -9,7 +10,7 @@ const nonzero=(v:unknown)=>list(v).some(x=>n(x)!==0);
 const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const isThreeDone=(v:unknown)=>{const b=list(v);return b.length===9&&(b.every(Boolean)||lines.some(([a,c,d])=>b[a]&&b[a]===b[c]&&b[a]===b[d]))};
 const completeCards=(v:unknown)=>{const p=obj(v);return Object.values(p).reduce<number>((sum,cards)=>sum+list(cards).length,0)>=52};
-export function hasGameInProgress(slug:string,saved:unknown):boolean{
+export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=false):boolean{
  if(saved===null||saved===undefined)return false;
  const s=obj(saved);
  switch(slug){
@@ -32,11 +33,11 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
   case 'blackjack':return (s.phase==='player'||s.phase==='dealer')&&list(s.player).length>0;
   case 'chinese-checkers':return s.winner==null&&n(s.moves)>0;
   case 'cribbage':return s.winner==null&&(n(s.round)>1||s.phase!=='discard'||list(list(s.hands)[0]).length<6);
-  case 'dominoes':return s.finished==null&&(list(s.chain).length>0||n(s.round)>1);
+  case 'dominoes':return s.finished==null&&list(s.chain).length>0;
   case 'euchre':return s.winner==null&&(n(s.passes)>0||s.trump!=null||n(s.round)>1||list(s.trick).length>0);
   case 'farkle':return s.winner==null&&(n(s.round)>1||nonzero(s.score)||list(s.dice).length>0||n(s.unbanked)>0);
   case 'freecell-solitaire':return n(s.moves)>0&&list(s.foundations).reduce<number>((total,p)=>total+list(p).length,0)<52;
-  case 'gin-rummy':return s.winner==null&&(n(s.round)>1||s.phase!=='draw'||list(s.discard).length>1);
+  case 'gin-rummy':return s.winner==null&&(s.phase==='discard'||s.phase==='draw'&&(s.turn===1||(Array.isArray(s.stock)&&s.stock.length<31)||list(s.discard).length>1||s.message==='Next player draws.'));
   case 'go-fish':return s.phase!=='done'&&(n(s.round)>1||list(list(s.hands)[0]).length!==7||list(s.books).some(p=>list(p).length>0));
   case 'hearts':return s.stage!=='game-over'&&(n(s.round)>1||list(s.trick).length>0||list(list(s.hands)[0]).length<13||list(s.taken).some(p=>list(p).length>0));
   case 'mancala':return s.winner==null&&(list(s.pits).length===14&&list(s.pits).some((p,i)=>n(p)!==([4,4,4,4,4,4,0,4,4,4,4,4,4,0][i])));
@@ -45,7 +46,7 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
   case 'spades':return s.stage!=='game-over'&&(n(s.handNumber)>1||n(s.trickNumber)>0||list(s.trick).length>0||list(s.bids).some(x=>x!==null));
   case 'spider-solitaire':return n(s.moves)>0&&n(s.completed)<8&&s.resigned!==true;
   case 'sudoku':return s.won!==true&&(list(s.board).some((v,i)=>v!==list(s.puzzle)[i])||list(s.notes).some(p=>list(p).length>0)||n(s.hints)>0);
-  case 'sum-logic':return s.won!==true&&(list(s.marks).some(x=>n(x)!==0)||n(s.hints)>0);
+  case 'sum-logic':return s.won!==true&&!sumLogicLost({won:s.won===true,mistakes:n(s.mistakes)},sumLogicChallenge)&&(list(s.marks).some(x=>n(x)!==0)||n(s.hints)>0);
   case 'tonk':return s.phase==='action'||(s.phase==='draw'&&(s.started===true||s.turn===1||
     (Array.isArray(s.deck)&&s.deck.length!==41)||list(s.discard).length>1||
     list(s.melds).some(p=>list(p).length>0)||
@@ -57,4 +58,4 @@ export function hasGameInProgress(slug:string,saved:unknown):boolean{
  }
 }
 function isWordFinished(s:Save){return list(s.guesses).includes(s.answer)||list(s.guesses).length>=6}
-export function inProgressSlugs(storage:Pick<Storage,'getItem'>,slugs:string[]):string[]{return slugs.filter(slug=>{const key=saveStorageKey(slug);if(!key)return false;try{const raw=storage.getItem(key);return raw!==null&&hasGameInProgress(slug,JSON.parse(raw))}catch{return false}})}
+export function inProgressSlugs(storage:Pick<Storage,'getItem'>,slugs:string[],sumLogicChallenge=false):string[]{return slugs.filter(slug=>{const key=saveStorageKey(slug);if(!key)return false;try{const raw=storage.getItem(key);return raw!==null&&hasGameInProgress(slug,JSON.parse(raw),sumLogicChallenge)}catch{return false}})}

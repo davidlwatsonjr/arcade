@@ -47,6 +47,7 @@ export function deduction(p:Puzzle,marks:Mark[]):{index:number,mark:Mark,reason:
 }
 export type Stats=Record<Level,{completed:number,best:number|null,totalSeconds:number}>;
 export type State={level:Level,puzzle:Puzzle,marks:Mark[],undo:Mark[][],redo:Mark[][],seconds:number,hints:number,mistakes:number,won:boolean,stats:Stats,daily:string|null};
+export const sumLogicLost=(s:Pick<State,'mistakes'|'won'>,challenge:boolean)=>challenge&&s.mistakes>=3&&!s.won;
 export function fresh(level:Level='Easy',stats=Object.fromEntries(levels.map(l=>[l,{completed:0,best:null,totalSeconds:0}])) as Stats,daily:string|null=null):State{const puzzle=generate(level,daily?seeded('sum-logic-v1:'+daily+':'+level):Math.random);return {level,puzzle,marks:Array(puzzle.values.length).fill(0),undo:[],redo:[],seconds:0,hints:0,mistakes:0,won:false,stats,daily}}
 function complete(s:State):State{const ts=totals(s.puzzle,s.marks);if(!constraints(s.puzzle).every((l,i)=>l.target===ts[i]))return s;const old=s.stats[s.level];return {...s,won:true,stats:{...s.stats,[s.level]:{completed:old.completed+1,best:old.best===null?s.seconds:Math.min(old.best,s.seconds),totalSeconds:old.totalSeconds+s.seconds}}}}
 export function mark(s:State,i:number,value:Mark,auto=false):State{if(s.won||i<0||i>=s.marks.length||s.marks[i]===value)return s;const marks=s.marks.slice();marks[i]=value;if(auto){for(const l of constraints(s.puzzle))if(sum(s.puzzle.values,l.cells,marks)===l.target&&l.cells.every(j=>marks[j]!==1||s.puzzle.solution[j]===1))for(const j of l.cells)if(!marks[j])marks[j]=-1}

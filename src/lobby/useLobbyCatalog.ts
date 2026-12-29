@@ -33,9 +33,10 @@ export function useLobbyCatalog(games: Game[], account: string | null, visible: 
   const [launches] = useProfileState<Record<string,number>>(statsKey, {}, account);
   const [time] = useProfileState<Record<string,number>>(playTimeKey, {}, account);
   const [pins, setPins] = useProfileState<string[]>(pinsKey, [], account);
+  const [sumLogicChallenge] = useProfileState('arcade:sum-logic:challenge', false, account);
   const readProgress = useCallback(() => visible ? inProgressSlugs({
     getItem: key => localStorage.getItem(gameStorageKey(account, key)),
-  }, games.map(game => game.slug)).join(' ') : '', [account, games, visible]);
+  }, games.map(game => game.slug), sumLogicChallenge).join(' ') : '', [account, games, visible, sumLogicChallenge]);
   // A stable scalar snapshot avoids re-rendering on clock-only save changes.
   const progress = useSyncExternalStore(subscribeProgress, readProgress).split(' ');
   const day=useSyncExternalStore(subscribeRecentDay,recentDay);

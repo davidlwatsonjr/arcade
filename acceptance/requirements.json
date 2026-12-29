@@ -399,7 +399,9 @@
         "src/lobby/recent.test.ts",
         "src/lobby/organize.test.ts",
         "src/lobby/sectionOrder.test.ts",
-        "src/stats/gameSort.test.ts"
+        "src/stats/gameSort.test.ts",
+        "src/lobby/progress.test.ts",
+        "browser-tests/terminal-progress.pw.ts"
       ],
       "remaining": ""
     },
@@ -674,7 +676,8 @@
         "browser-tests/game-layout.pw.ts",
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
-        "src/games/dominoes/engine.test.ts"
+        "src/games/dominoes/engine.test.ts",
+        "src/lobby/progress.test.ts"
       ],
       "remaining": "Place and draw/pass"
     },
@@ -778,7 +781,8 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/gin-rummy/engine.test.ts",
-        "browser-tests/viewport-play.pw.ts"
+        "browser-tests/viewport-play.pw.ts",
+        "src/lobby/progress.test.ts"
       ],
       "remaining": "Full round/resume"
     },
@@ -935,7 +939,9 @@
         "browser-tests/result-actions.pw.ts",
         "src/games/sum-logic/engine.test.ts",
         "browser-tests/daily-puzzles.pw.ts",
-        "browser-tests/game-menu.pw.ts"
+        "browser-tests/game-menu.pw.ts",
+        "src/lobby/progress.test.ts",
+        "browser-tests/terminal-progress.pw.ts"
       ],
       "remaining": ""
     },
