@@ -12,9 +12,9 @@ const uid = letter => 'guest-' + digest(key(letter));
 const token = 'guest-browser-registration-token';
 
 // Real handler and push service over in-memory Firestore collections.
-async function setup({ subscribed = true, failWatches = false } = {}) {
+async function setup({ subscribed = true, failWatches = false, hangLookup = false, hangDelete = false, age = 0, joined = true } = {}) {
   const match = newMatch('hangman', uid('a'), 'Host', 'invite');
-  change(match, uid('b'), { type: 'join', invite: 'invite', name: 'Guest' });
+  if (joined) change(match, uid('b'), { type: 'join', invite: 'invite', name: 'Guest' });
   const matches = new Map([[match.id, match]]);
   const events = new EventEmitter();
   const save = m => { matches.set(m.id, m); events.emit(m.id, structuredClone(m)); };
@@ -41,10 +41,11 @@ async function setup({ subscribed = true, failWatches = false } = {}) {
     const ref = id => ({
       get: async () => {
         if (failWatches && name === 'arcadeMatchWatches') throw new Error('offline');
+        if (hangLookup && name === 'arcadeMatchWatches') return new Promise(() => {});
         return { data: () => docs.get(id) };
       },
       set: async value => { docs.set(id, value); },
-      delete: async () => { docs.delete(id); },
+      delete: async () => hangDelete ? new Promise(() => {}) : void docs.delete(id),
     });
     return { doc: ref, where: (_field, _op, owner) => ({ get: async () => ({
       docs: [...docs].filter(([, v]) => v.uid === owner).map(([id, v]) => ({ data: () => v, ref: ref(id) })),
@@ -52,7 +53,7 @@ async function setup({ subscribed = true, failWatches = false } = {}) {
   } };
   const sent = [];
   const push = createPushService(db, { send: async message => { sent.push(message.data.url); } }, 'https://arcade.example');
-  if (subscribed) collections.arcadePushDevices.set('device', { uid: uid('b'), token, updated: Date.now() });
+  if (subscribed) collections.arcadePushDevices.set('device', { uid: uid(joined ? 'b' : 'a'), token, updated: Date.now() - age });
   const server = createServer(matchHandler(store, 'http://localhost', undefined, push));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = 'http://127.0.0.1:' + server.address().port + '/v1/pilot/matches/';
@@ -67,9 +68,9 @@ async function setup({ subscribed = true, failWatches = false } = {}) {
       .then(result => ({ result, took: Date.now() - started }));
   };
   // An open, visible match: wait for a change, then mark it read.
-  const view = async id => {
-    const current = await request(id, 'b', undefined, matches.get(id).revision);
-    await request(id, 'b', { type: 'markRead', through: current.revision });
+  const view = async (id, letter = 'b') => {
+    const current = await request(id, letter, undefined, matches.get(id).revision);
+    await request(id, letter, { type: 'markRead', through: current.revision });
   };
   const watches = collections.arcadeMatchWatches;
   const watching = async () => { while (!watches.size) await new Promise(resolve => setTimeout(resolve, 5)); };
@@ -91,6 +92,32 @@ test('an update read in the open match sends no push', async () => {
   } finally { await t.close(); }
 });
 
+test('a final move and a join read in the open match send no push', async () => {
+  const final = await setup();
+  const join = await setup({ joined: false });
+  try {
+    let viewing = final.view(final.match.id);
+    await final.watching();
+    assert.equal((await final.act('resign')).result.outcome, 2);
+    await viewing;
+    assert.deepEqual(final.sent, []);
+    viewing = join.view(join.match.id, 'a');
+    await join.watching();
+    await join.request(join.match.id, 'b', { type: 'join', invite: 'invite', name: 'Guest' });
+    await viewing;
+    assert.deepEqual(join.sent, []);
+  } finally { await final.close(); await join.close(); }
+});
+
+test('a stalled watch removal does not hold back the push', async () => {
+  const t = await setup({ hangDelete: true });
+  try {
+    t.seen(t.match.id);
+    await t.act('move', 'ARCADE');
+    assert.equal(t.sent.length, 1);
+  } finally { await t.close(); }
+});
+
 test('a player who just left still gets the push, and only the first move waits', async () => {
   const t = await setup();
   try {
@@ -109,6 +136,7 @@ for (const [name, options, prepare] of [
   ['watching another match', {}, t => t.seen(randomUUID())],
   ['last seen too long ago', {}, t => t.seen(t.match.id, 60000)],
   ['unknown because the lookup failed', { failWatches: true }, t => t.seen(t.match.id)],
+  ['unknown because the lookup stalled', { hangLookup: true }, t => t.seen(t.match.id)],
 ]) {
   test('an opponent ' + name + ' gets the push without delay', async () => {
     const t = await setup(options);
@@ -121,8 +149,11 @@ for (const [name, options, prepare] of [
   });
 }
 
-test('a move does not wait for a viewer without notifications', async () => {
-  const t = await setup({ subscribed: false });
+for (const [name, options] of [
+  ['without notifications', { subscribed: false }],
+  ['whose registration expired', { age: 31 * 86400000 }],
+]) test('a move does not wait for a viewer ' + name, async () => {
+  const t = await setup(options);
   try {
     t.seen(t.match.id);
     const { took } = await t.act('move', 'ARCADE');

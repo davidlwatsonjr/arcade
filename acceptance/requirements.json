@@ -354,9 +354,10 @@
       "evidence": [
         "src/multiplayer/pushWorker.test.ts",
         "browser-tests/matches.pw.ts",
-        "server/test/matches.test.js"
+        "server/test/matches.test.js",
+        "server/test/push-open-match.test.js"
       ],
-      "remaining": "Physical-device check that viewing a match suppresses its push; WebKit deliberately shows every push that is sent"
+      "remaining": "Foreground push suppression on Chromium and Firefox; physical-device check that viewing a match suppresses its push. WebKit deliberately shows every push that is sent"
     },
     {
       "id": "F3",

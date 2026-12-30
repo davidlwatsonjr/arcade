@@ -3,8 +3,11 @@ import { randomBytes } from 'node:crypto';
 import {recoverInvitation,renewInvitation,reinviteGuest,openReinvitation} from './invitations.mjs';
 import { change, digest, listMatches, newMatch, recordMatchEvent, reject, rematchId, view } from './matches.mjs';
 
+// How long a move response may wait for its push to be handed over.
+const deliveryWait = 1500;
+
 // Resolves true once the player has read this revision, or false after ms.
-function waitForRead(store, match, uid, ms) {
+function readWithin(store, match, uid, ms) {
   return new Promise(resolve => {
     let stop, done = false;
     const finish = read => {
@@ -41,25 +44,24 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
       else reject(401,'Player identity unavailable.');
       const path=new URL(req.url,'http://localhost').pathname.replace(/^\/v1\/pilot/, '');
       const pushRoute = Boolean(push && path === '/push');
-      async function sendMatch(result, notify, previous) {
+      async function sendMatch(result, notify) {
         const match = push ? result.match : result;
         if (push && result.changed && notify && match.events?.at(-1)?.revision === match.revision) {
-          let deadline, expire;
+          let deadline, expire, late = false;
           const expired = new Promise(resolve => { expire = resolve; });
-          const allow = ms => { clearTimeout(deadline); deadline = setTimeout(expire, ms); };
-          allow(1500);
+          const allow = ms => { clearTimeout(deadline); deadline = setTimeout(() => { late = true; expire(); }, ms); };
+          allow(deliveryWait);
           try {
             await Promise.race([
-              push.notify(match, uid, {
-                previous,
+              push.notify(match, uid, store.watch && (async (reader, ms) => {
+                // Once the response is sent, deliver at once instead of waiting.
+                if (late) return false;
                 // Waiting for a read has its own limit; delivery keeps its full allowance.
-                waitForRead: store.watch && (async (reader, ms) => {
-                  allow(ms + 1500);
-                  const read = await waitForRead(store, match, reader, ms);
-                  allow(1500);
-                  return read;
-                }),
-              }),
+                allow(ms + deliveryWait);
+                const read = await readWithin(store, match, reader, ms);
+                allow(deliveryWait);
+                return read;
+              })),
               expired,
             ]);
           } catch (error) {
@@ -134,7 +136,7 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
         next.id=rematchId(old.id);
         next.seats=[...old.seats].reverse();next.names=names.reverse();next.invite=null;
         recordMatchEvent(next, uid, 'rematch');
-        return await sendMatch(await store.rematch(next, Boolean(push)), true, old.id);
+        return await sendMatch(await store.rematch(next, Boolean(push)), true);
       }
       if(a.type==='join' && uid.startsWith('account-'))a={...a,name:await nameFor(uid)};
       await sendMatch(await store.update(route[1],m=>change(m,uid,a),Boolean(push)), a.type!=='markRead');
