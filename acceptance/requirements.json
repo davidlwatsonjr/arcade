@@ -362,9 +362,10 @@
       "id": "F3",
       "coverage": "partial",
       "evidence": [
+        "browser-tests/push-notification.pw.ts",
         "server/test/push.test.js"
       ],
-      "remaining": "Browser opt-out"
+      "remaining": "Physical-device opt-out and re-subscribe"
     },
     {
       "id": "F4",

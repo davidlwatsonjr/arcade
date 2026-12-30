@@ -433,3 +433,7 @@ iOS and iPadOS offer web push only to Home Screen web apps, so a browser tab now
 Emailed links open in the browser, whose session the installed app cannot share. The installed app accepts a pasted link, and the browser landing page can copy it without using it. Account matching rules are unchanged. Verification codes are a separate deferred initiative, AR-025 (#97).
 
 Owner acceptance on a physical iPhone or iPad: guest and pasted-link sign-in in the installed app, background and foreground delivery, tapping through to the correct match, and continued delivery after several foreground pushes. Browser tests emulate the iPhone user agent in Chromium; they do not prove Apple push delivery.
+
+### Follow-up — full notification reset (#96)
+
+Owner test on iPadOS 27.3.1 with v0.31.18: pasted-link sign-in passed, but no notifications arrived although Arcade showed them as on. Turning them off and on did not help; removing and re-adding the Home Screen app did. A stale browser subscription is the likely cause, not proven. Turning off now also unsubscribes the browser, so turning on creates a new subscription. Arcade also re-registers when the browser has dropped the subscription, and explains when an account change turned notifications off. The toggle stays in Settings because it applies per device and also serves guests.
