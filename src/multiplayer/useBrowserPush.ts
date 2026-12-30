@@ -77,9 +77,12 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
       const previous = readBinding();
       if (!turnOn) {
         if (previous) await configurePush(user, 'disable', previous.token);
-        await dropSubscription();
         localStorage.removeItem(key);
+        await dropSubscription();
         setBinding(null);
+        if (!explicit && previous && previous.owner !== owner) {
+          setMessage('Notifications turned off because you signed in or out. Turn them on again to keep getting match updates.');
+        }
         return;
       }
       if (explicit) {
@@ -115,10 +118,7 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
       const previous = readBinding();
       setBinding(previous);
       if (!previous) return;
-      if (previous.owner !== owner) {
-        setMessage('Notifications turned off because the account changed. Turn them on again for this account.');
-        void update(false, false);
-      } else if (Notification.permission !== 'granted') void update(false, false);
+      if (previous.owner !== owner || Notification.permission !== 'granted') void update(false, false);
       else if (Date.now() - previous.checked >= recheck) void update(true, false);
       else if (!workerChecked.current) {
         // The push worker has its own scope; normal Arcade page navigations
@@ -126,9 +126,12 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
         workerChecked.current = true;
         void currentRegistration().then(async registration => {
           if (!registration) return;
-          await registration.update();
           // The browser can revoke a subscription without telling the page.
-          if (!await registration.pushManager.getSubscription()) await update(true, false);
+          // An opt-out or account change during this check must still win.
+          const revoked = !await registration.pushManager.getSubscription();
+          const current = readBinding();
+          if (revoked && current?.token === previous.token && current.owner === currentOwner.current) await update(true, false);
+          await registration.update();
         }).catch(() => undefined);
       }
     }
