@@ -48,3 +48,6 @@ input:is([type=checkbox],[type=radio]){flex:none;inline-size:20px;block-size:20p
 .access-panel .appearance-settings label input{flex:none}
 .access-panel .appearance-palette .custom-select__text{flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap}
 .access-panel .appearance-palette .custom-select__value{white-space:normal;overflow:visible}
+
+/* Enlarged text: let a long word wrap inside its card instead of widening the page. */
+.card-content,.card-content p{min-width:0;overflow-wrap:anywhere}

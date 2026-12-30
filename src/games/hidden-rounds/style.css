@@ -157,7 +157,8 @@
   gap: .5rem;
 }
 .duel {
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  font-size: min(1rem, 7vw);
   padding: 1.4rem 0;
   background: radial-gradient(ellipse at top, #403364, #191932 85%);
   border: 1px solid #685494;
@@ -166,7 +167,9 @@
 }
 .duel > span { color: #dbcaff; letter-spacing: .15em; font-size: .8rem }
 .duel b, .move-art { display: block; width: 3rem; height: 3rem; margin: 0 auto .5rem }
-.duel :is(b,svg) { width: 5rem; height: 5rem; margin: .75rem auto }
+.hidden-round-choices .move-art { width: min(3rem, 100%); height: auto; aspect-ratio: 1 }
+.duel > * { min-width: 0; overflow-wrap: break-word }
+.duel :is(b,svg) { box-sizing: border-box; width: min(5rem, 100%); height: auto; aspect-ratio: 1; margin: .75rem auto }
 .duel b { border: 2px dashed #9987bd; border-radius: 50%; line-height: 76px; font-size: 2rem; color: #d8caff }
 .move-0 { color: #c6a6ff }
 .move-1 { color: #87dcff }
@@ -175,7 +178,7 @@
   margin: 0;
   padding: .85rem 0;
   font-weight: 700;
-  font-size: clamp(.85rem, 4vw, 1rem);
+  font-size: min(clamp(.85rem, 4vw, 1rem), 5.2vw);
   border: 1px solid #8775ac;
   border-radius: 14px;
   background: linear-gradient(#353052, #222139);
