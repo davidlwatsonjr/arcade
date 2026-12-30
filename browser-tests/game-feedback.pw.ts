@@ -1,3 +1,4 @@
+import {answerConfirm} from './fixtures/confirm';
 import { expect, test } from '@playwright/test';
 
 test('computer move waits, then a win offers replay, lobby or board review', async ({ page }) => {
@@ -41,8 +42,8 @@ test('Snake pauses when opening game actions and stays paused on cancellation', 
   await page.getByRole('button',{name:'Game menu'}).click();
   const resume = page.getByRole('button',{name:'Resume',exact:true});
   await expect(resume).toBeVisible();
-  page.once('dialog', dialog=>dialog.dismiss());
   await page.getByRole('button',{name:'New game'}).click();
+  await answerConfirm(page,false);
   await expect(resume).toBeVisible();
 });
 

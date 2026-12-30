@@ -1,3 +1,4 @@
+import {answerConfirm,confirmation} from './fixtures/confirm';
 import {test, expect} from '@playwright/test';
 
 for (const touch of [false, true]) {
@@ -36,15 +37,9 @@ test('New deal protects a started deal and leaves fresh deals immediate', async 
   const deal = page.getByRole('button',{name:'New deal'});
   const score = page.locator('.arc-score');
   await expect(deal).toBeHidden();
-  const prompts:string[] = [];
-  page.on('dialog',async dialog=>{
-    prompts.push(dialog.message());
-    if (prompts.length===1) await dialog.dismiss();
-    else await dialog.accept();
-  });
   await menu.click();
   await deal.click();
-  expect(prompts).toHaveLength(0);
+  await expect(confirmation(page)).toHaveCount(0);
   await page.getByRole('button',{name:'Draw from stock'}).click();
   await expect(score).toContainText('Moves 1');
   const saved = () => page.evaluate(()=>{
@@ -54,12 +49,13 @@ test('New deal protects a started deal and leaves fresh deals immediate', async 
   const before = await saved();
   await menu.click();
   await deal.click();
+  await answerConfirm(page,false,'Current progress will be lost.');
   await expect(score).toContainText('Moves 1');
   expect(await saved()).toEqual(before);
   await menu.click();
   await deal.click();
+  await answerConfirm(page,true);
   await expect(score).toContainText('Moves 0');
-  expect(prompts).toHaveLength(2);
 });
 
 for (const touch of [false,true]) {
@@ -127,10 +123,11 @@ test('draw mode changes protect started deals, retain draw count on replay, and 
   const stock=page.getByRole('button',{name:'Draw from stock'});
   const timer=page.locator('.game-timer');
   const score=page.locator('.arc-score');
-  const switchMode=async(count:number)=>{
+  const switchMode=async(count:number,replacing=false)=>{
     await menu.click();
     await page.locator('#game-options summary').filter({hasText:'Draw mode:'}).click();
-    await page.getByRole('radio',{name:count+'-card draw'}).check();
+    await page.getByRole('radio',{name:count+'-card draw'}).click();
+    if(replacing)await answerConfirm(page,true);
     await page.keyboard.press('Escape');await page.keyboard.press('Escape');
   };
   await expect.poll(saved).not.toBeNull();
@@ -138,17 +135,11 @@ test('draw mode changes protect started deals, retain draw count on replay, and 
   await expect(score).toContainText('Draw 1');
   await page.clock.runFor(2000);
   await expect(timer).toContainText('0:00');
-  const prompts:string[]=[];
-  page.on('dialog',async dialog=>{
-    prompts.push(dialog.message());
-    if (prompts.length===1) await dialog.dismiss();
-    else await dialog.accept();
-  });
   // An untouched deal keeps exactly the same cards.
   await switchMode(3);
   await expect(score).toContainText('Draw 3');
   expect((await saved()).stock).toEqual(initial.stock);
-  expect(prompts).toHaveLength(0);
+  await expect(confirmation(page)).toHaveCount(0);
   await stock.click();
   const drawn=await saved();
   expect(drawn.stock).toHaveLength(21);
@@ -161,11 +152,12 @@ test('draw mode changes protect started deals, retain draw count on replay, and 
   await expect(timer).toContainText('0:02');
   await page.locator('#game-options summary').filter({hasText:'Draw mode:'}).click();
   await page.getByRole('radio',{name:'1-card draw'}).click();
+  await answerConfirm(page,false);
   await page.keyboard.press('Escape');await page.keyboard.press('Escape');
   await expect(score).toContainText('Draw 3');
   expect((await saved()).stock).toEqual(drawn.stock);
   expect((await saved()).waste).toEqual(drawn.waste);
-  await switchMode(1);
+  await switchMode(1,true);
   await expect(score).toContainText('Draw 1');
   await expect(score).toContainText('Moves 0');
   await expect(timer).toContainText('0:00');
@@ -178,6 +170,7 @@ test('draw mode changes protect started deals, retain draw count on replay, and 
   await expect(timer).toContainText('0:01');
   await menu.click();
   await page.getByRole('button',{name:'New deal'}).click();
+  await answerConfirm(page,true);
   await expect(score).toContainText('Draw 3');
   await expect(timer).toContainText('0:00');
   expect((await saved()).stock).toHaveLength(24);
@@ -230,10 +223,8 @@ test('hints are opt-in, highlight a legal move, and undo restores a saved deal a
   await expect(ace).toBeVisible();
   await expect(page.getByRole('button',{name:'Face down card'})).toHaveCount(1);
   await menu.click();
-  let prompted=false;
-  page.once('dialog',async dialog=>{ prompted=true; await dialog.dismiss(); });
   await page.getByRole('button',{name:'New deal'}).click();
-  expect(prompted).toBe(true);
+  await answerConfirm(page,false);
   await expect(ace).toBeVisible();
 });
 

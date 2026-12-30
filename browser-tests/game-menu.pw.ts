@@ -1,3 +1,4 @@
+import {answerConfirm} from './fixtures/confirm';
 import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -106,12 +107,12 @@ test('Sum Logic settings stay in the menu and protect an active puzzle',async({p
   await settings.locator('summary').click();
   const select=page.getByRole('radio',{name:'Mensa'});
   const choice=settings.locator('label').filter({has:select});
-  page.once('dialog',dialog=>dialog.dismiss());
   await choice.click({position:{x:55,y:22}});
+  await answerConfirm(page,false);
   await expect(select).not.toBeChecked();
   await expect(page.locator('.arc-score')).toContainText(current.split(' · ')[0]);
-  page.once('dialog',dialog=>dialog.accept());
   await choice.click({position:{x:(await choice.boundingBox())!.width-6,y:22}});
+  await answerConfirm(page,true);
   await expect(page.locator('.arc-score')).toContainText('Mensa');
   await expect(menu).toHaveAttribute('aria-expanded','true');
   const audit=await new AxeBuilder({page}).include('#game-options').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();

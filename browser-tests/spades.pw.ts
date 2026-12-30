@@ -1,3 +1,4 @@
+import {answerConfirm} from './fixtures/confirm';
 import {expect,test} from '@playwright/test';
 import {legalCards,placeBid,playCard,resolveTrick,startHand} from '../src/games/spades/engine';
 
@@ -36,8 +37,8 @@ test('Spades bidding starts blank on a new hand and a fresh match',async({page})
   expect(ordered).toBe(true);
   await expect(page.locator('#game-options')).toContainText('New match');
   expect(newMatchBounds.x+newMatchBounds.width).toBeLessThan(390);
-  page.once('dialog',dialog=>dialog.accept());
   await newMatch.click();
+  await answerConfirm(page,true);
   await expect(confirm).toBeDisabled();
   await expect(page.getByRole('button',{name:'Nil',exact:true})).toHaveAttribute('aria-pressed','false');
   await expect(page.getByRole('group',{name:'Four-player spades table'})).toBeFocused();

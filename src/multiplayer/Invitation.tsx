@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {User} from 'firebase/auth';
+import {useConfirm} from '../components/confirm';
 import {Modal} from '../components/Modal';
 import {invitationExpiry,isInvitationExpired} from './matchPresentation';
 import {MatchRequestError,recoverMatchInvitation,matchReinvitation,renewMatchInvitation,removeInvitation,titles,type Match} from './client';
@@ -70,13 +71,17 @@ export function InvitationActions({match,user,online,busy=false,inline=false,onR
   },[link]);
   const unavailable=!online||busy||Boolean(mutation);
   const disabled=unavailable||expired||loading;
+  const ask=useConfirm();
+  const latest=useRef({unavailable,account,id:match.id});
+  latest.current={unavailable,account,id:match.id};
+  const confirmed=async(message:string,action:string)=>await ask(message,action)&&!latest.current.unavailable&&latest.current.account===account&&latest.current.id===match.id;
   const retry=()=>setAttempt(old=>({count:old.count+1,replace:false}));
-  const replace=()=>{
-    if(window.confirm('Replace this invitation link? The previous link will stop working.'))setAttempt(old=>({count:old.count+1,replace:true}));
+  const replace=async()=>{
+    if(await confirmed('Replace this invitation link? The previous link will stop working.','Replace link'))setAttempt(old=>({count:old.count+1,replace:true}));
   };
   async function manage(type:'renew'|'remove'){
     if(unavailable||(type==='renew'&&!canRenew))return;
-    if(type==='remove'&&!window.confirm('Remove this invitation? '+(replacement?'The waiting match will end.':'It will disappear from your matches.')))return;
+    if(type==='remove'&&!await confirmed('Remove this invitation? '+(replacement?'The waiting match will end.':'It will disappear from your matches.'),'Remove invitation'))return;
     setMutation(type);setFeedback('');
     try{
       if(type==='renew'){

@@ -1,3 +1,4 @@
+import {answerConfirm} from './fixtures/confirm';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { fresh, deal, legalMoves, type State, type Card } from '../src/games/spider/engine';
@@ -67,12 +68,12 @@ test('Spider resignation and replay preserve wins, survive reload, and confirm a
   await seed(page,s);
   const menu = page.getByRole('button',{name:'Game menu'});
   await menu.click();
-  page.once('dialog', d => d.dismiss());
   await page.getByRole('button',{name:'Resign',exact:true}).click();
+  await answerConfirm(page,false);
   await expect(page.locator('.spider-moves strong')).toHaveText('1');
   await menu.click();
-  page.once('dialog', d => d.accept());
   await page.getByRole('button',{name:'Resign',exact:true}).click();
+  await answerConfirm(page,true);
   await expect(page.locator('dialog[open]')).toContainText('Game resigned');
   await page.getByRole('button',{name:'View game'}).click();
   await expect(page.getByRole('button',{name:'Undo'})).toBeDisabled();

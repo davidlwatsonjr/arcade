@@ -1,3 +1,4 @@
+import {answerConfirm,confirmation} from './fixtures/confirm';
 import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -196,11 +197,11 @@ test('signed-in creator recovers the original invitation in fresh browsers and a
     await share.click();
     await expect(dialog.getByRole('button',{name:'Replace link'})).toBeVisible();
     await expect(dialog.getByLabel('Invite link')).toHaveCount(0);
-    second.once('dialog',d=>d.dismiss());
     await dialog.getByRole('button',{name:'Replace link'}).click();
+    await answerConfirm(second,false);
     expect(replacing).toBe(false);
-    second.once('dialog',d=>d.accept());
     await dialog.getByRole('button',{name:'Replace link'}).click();
+    await answerConfirm(second,true);
     await expect(dialog.getByLabel('Invite link')).toHaveValue(link);
     expect(replacing).toBe(true);
     await dialog.getByRole('button',{name:'Close invitation'}).click();
@@ -374,10 +375,19 @@ test('expired invitations can be renewed or removed from the lobby and board',as
   const inline=page.locator('.invitation-inline');
   await expect(inline.getByText('Invitation expired',{exact:true})).toBeVisible();
   const deleteButton=inline.getByRole('button',{name:'Remove invitation'});
-  page.once('dialog',d=>d.dismiss());
-  await deleteButton.click();expect(removals).toBe(0);
-  page.once('dialog',d=>d.accept());
   await deleteButton.click();
+  await answerConfirm(page,false);
+  expect(removals).toBe(0);
+  await deleteButton.click();
+  await expect(confirmation(page)).toBeVisible();
+  // An answer given after the connection dropped must not start the removal.
+  await page.context().setOffline(true);
+  await expect(deleteButton).toBeDisabled();
+  await answerConfirm(page,true);
+  expect(removals).toBe(0);
+  await page.context().setOffline(false);
+  await deleteButton.click();
+  await answerConfirm(page,true);
   await expect(inline).toHaveCount(0);
   await expect(page).toHaveURL(/\/games\/tic-tac-toe\/$/);
   expect(removals).toBe(1);

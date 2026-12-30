@@ -1,3 +1,4 @@
+import {useConfirm} from '../../components/confirm';
 import {GameSetupChoice} from '../../settings/GameSettings';
 import { useEffect } from 'react';
 import { usePersistentState } from '../../hooks/usePersistentState';
@@ -7,7 +8,7 @@ import { conceal, fresh, names, reveal, sizes, symbols, tick, won, type Size } f
 import './style.css';
 
 const clock=(seconds:number)=>Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-export function Memory({onBack}: {onBack:()=>void}) {
+export function Memory({onBack}: {onBack:()=>void}) {const ask=useConfirm();
   const [state,set]=usePersistentState('arcade:memory:v1',()=>fresh());
   const complete=won(state), started=state.moves>0||state.open.length>0;
   useEffect(()=>{
@@ -22,8 +23,8 @@ export function Memory({onBack}: {onBack:()=>void}) {
     },1000);
     return ()=>clearInterval(timer);
   },[started,complete,set]);
-  function reset(size:Size) {
-    if(size!==state.size&&started&&!complete&&!confirm('Start a different Memory board? Current progress will be lost.'))return;
+  async function reset(size:Size) {
+    if(size!==state.size&&started&&!complete&&!await ask('Start a different Memory board? Current progress will be lost.','Change board'))return;
     set(old=>fresh(size,old.best));
   }
   const best=state.best[state.size];

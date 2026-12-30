@@ -1,3 +1,4 @@
+import { useConfirm } from './confirm';
 import { showBackDialog } from '../modal-history.js';
 import { SaveBlocked } from '../cloud/local';
 import { createContext, useContext } from 'react';
@@ -28,11 +29,14 @@ type ActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 export function GameAction({ result, detail, victory, inProgress, ...button }: ActionProps) {
   const host = useContext(SoloMenu);
   const blocked = useContext(SaveBlocked);
+  const ask = useConfirm();
+  const latest = useRef(button);
+  latest.current = button;
   const menu = host && createPortal(<button type="button" className={result ? undefined : "end-match"}
     disabled={blocked || button.disabled}
-    onClick={event => {
-      if (!result && inProgress && !window.confirm(button.children + '? Current progress will be lost.')) return;
-      button.onClick?.(event);
+    onClick={async event => {
+      if (!result && inProgress && !await ask(button.children + '? Current progress will be lost.', String(button.children))) return;
+      if (!latest.current.disabled && latest.current.children === button.children) latest.current.onClick?.(event);
     }}>{button.children}</button>, host);
   return <>{menu}{result && (blocked
     ? <button {...button} className={`round-next ${button.className ?? ''}`} disabled />

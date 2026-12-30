@@ -1,3 +1,4 @@
+import {useConfirm} from '../../components/confirm';
 import { LearningTip } from '../../learning/Learning';
 import { GameAction, Thinking } from '../../components/GameFeedback';
 import { computerDelay } from '../../accessibility/preferences';
@@ -6,7 +7,7 @@ import { useEffect } from 'react';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { fresh, ask, computerTurn, rankLabel, type State } from './engine';
 
-export function GoFish({onBack}: {onBack:()=>void}) {
+export function GoFish({onBack}: {onBack:()=>void}) {const confirmNew=useConfirm();
   const [game,setGame]=usePersistentState<State>('arcade:go-fish:v1',fresh);
   useEffect(()=>{
     if(game.phase!=='playing'||game.turn!==1)return;
@@ -51,7 +52,7 @@ export function GoFish({onBack}: {onBack:()=>void}) {
     <GameAction result={game.phase==='done'?game.books[0].length===game.books[1].length?'Draw':game.books[0].length>game.books[1].length?'You win!':'Computer wins':null}
       victory={game.books[0].length>game.books[1].length}
       detail={'Books: '+game.books.map(b=>b.length).join(' – ')} className="arc-secondary"
-      onClick={()=>{if(game.phase==='done'||confirm('Start a new Go Fish game?'))setGame(fresh())}}>New game</GameAction>
+      onClick={async()=>{if(game.phase==='done'||await confirmNew('Start a new Go Fish game?','New game'))setGame(fresh())}}>New game</GameAction>
     <div className="arc-score">Your books: {game.books[0].length} · Computer books: {game.books[1].length} · Deck: {game.deck.length}</div>
   </main>;
 }

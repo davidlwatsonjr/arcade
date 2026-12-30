@@ -1,3 +1,4 @@
+import {answerConfirm} from './fixtures/confirm';
 import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {randomBytes,randomUUID} from 'node:crypto';
@@ -42,10 +43,11 @@ test('host re-invites a guest from the live match, revokes old access and restor
      await host.getByRole('button',{name:'Game menu'}).click();
      await host.locator('#game-options').getByRole('button',{name:label,exact:true}).click();
    };
-   host.once('dialog',dialog=>dialog.dismiss());
-   await issue();expect(match.replacement).toBeUndefined();
-   host.once('dialog',dialog=>dialog.accept());
    await issue();
+   await answerConfirm(host,false);
+   expect(match.replacement).toBeUndefined();
+   await issue();
+   await answerConfirm(host,true);
    const modal=host.getByRole('dialog',{name:'Re-invite guest'});
    await expect(modal.getByLabel('Invite link')).toHaveValue(/&invite=[a-f0-9]{48}&rejoin=1$/);
    const first=await modal.getByLabel('Invite link').inputValue();

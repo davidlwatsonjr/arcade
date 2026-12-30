@@ -1,3 +1,4 @@
+import {useConfirm} from '../components/confirm';
 import { replaceModalRoute } from '../modal-history.js';
 import {useLastPlacement} from '../hooks/useLastPlacement';
 import { createPortal } from 'react-dom';
@@ -203,15 +204,29 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     }catch(e){report(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
     finally{setBusy(false);}
   }
+  const ask=useConfirm();
+  const latest=useRef({m,user,busy,online,act});
+  latest.current={m,user,busy,online,act};
+  async function resign(){
+    if(!m)return;
+    const waiting=isPendingInvitation(m);
+    if(!await ask(waiting?'Cancel this invitation?':'Resign this match?',waiting?'Cancel invitation':'Resign'))return;
+    // The match keeps syncing behind the question. Never turn a cancelled
+    // invitation into a resignation, or act on a different or finished match.
+    const now=latest.current;
+    if(now.m?.id===m.id&&now.m.outcome===null&&isPendingInvitation(now.m)===waiting&&now.user?.uid===user?.uid)void now.act('resign');
+  }
   async function reinvite(){
     if(!m?.canReinvite||busy||!online)return;
     const opponent=m.names[m.seat===1?1:0];
     const question=m.replacementPending?'Create a new re-invitation link? The previous link will stop working.':
       'Re-invite '+opponent+'? Their current access will be revoked immediately and the game will wait for whoever accepts the new link. Share it only with your intended guest.';
-    if(!window.confirm(question))return;
+    if(!await ask(question,m.replacementPending?'Create new link':'Re-invite guest'))return;
+    const now=latest.current,target=now.m;
+    if(!target?.canReinvite||target.id!==m.id||target.replacementPending!==m.replacementPending||now.user?.uid!==user?.uid||now.busy||!now.online)return;
     setBusy(true);setError('');
     try{
-      const {match}=await matchReinvitation(user,m,'issue');
+      const {match}=await matchReinvitation(user,target,'issue');
       setMatches(old=>[match,...old.filter(item=>item.id!==match.id)]);
       setSharing(true);
     }catch(e){setError(e instanceof Error?e.message:'Could not re-invite the guest. Try again.');}
@@ -279,7 +294,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
         onClick={continueMatch}>{rematchLabel}</button>}
       {id && <button disabled={busy} onClick={()=>open('')}>Back to solo</button>}
       {m && m.outcome===null && <button className="end-match" disabled={!online||busy}
-        onClick={()=>{if(confirm(pending?'Cancel this invitation?':'Resign this match?'))void act('resign');}}>
+        onClick={()=>void resign()}>
         {pending?'Cancel invitation':'Resign'}</button>}
       {!online && <p role="status" className="game-menu-status" title="Offline — reconnect to use multiplayer">Offline</p>}
       {id && !m && online && <p role="status" className="game-menu-status" title={error||"Loading match…"}>{error.startsWith("Match unavailable")?"Unavailable":error?"Retrying…":"Loading…"}</p>}

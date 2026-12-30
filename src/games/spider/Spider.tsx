@@ -1,3 +1,4 @@
+import {useConfirm} from '../../components/confirm';
 import { useState } from 'react';
 import { GameSetupChoice } from '../../settings/GameSettings';
 import { spiderTip } from '../../learning/stackHints';
@@ -27,7 +28,7 @@ function stackOffset(pile: Card[], end: number) {
   return `calc(${end - visible} * var(--spider-down-step) + ${visible} * var(--spider-up-step))`;
 }
 
-export function Spider({ onBack: _onBack }: { onBack: () => void }) {
+export function Spider({ onBack: _onBack }: { onBack: () => void }) {const ask=useConfirm();
   const [s, set] = usePersistentState<State>('arcade:spider:v1', () => fresh());
   const [selected, select] = useState<Source | null>(null);
   const [hintIndex, setHintIndex] = useState(-1);
@@ -57,18 +58,18 @@ export function Spider({ onBack: _onBack }: { onBack: () => void }) {
     }
     select(offset !== undefined && movable(s.tableau[col], offset) ? { col, offset } : null);
   }
-  function reset(mode: Mode) {
-    if (s.moves && !ended && !confirm('Replace this game? Current progress will be lost.')) return;
+  async function reset(mode: Mode) {
+    if (s.moves && !ended && !await ask('Replace this game? Current progress will be lost.', 'New game')) return;
     set(x => fresh(mode, x.wins));
     clear();
   }
-  function restart() {
-    if (s.moves && !ended && !confirm('Replay this deal? Current progress will be lost.')) return;
+  async function restart() {
+    if (s.moves && !ended && !await ask('Replay this deal? Current progress will be lost.', 'Replay deal')) return;
     set(replay);
     clear();
   }
-  function giveUp() {
-    if (!confirm('Resign this game? You can review the board or start another deal.')) return;
+  async function giveUp() {
+    if (!await ask('Resign this game? You can review the board or start another deal.', 'Resign')) return;
     set(resign);
     clear();
   }

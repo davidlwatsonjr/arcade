@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useConfirm } from '../components/confirm';
 import type { User } from 'firebase/auth';
 import { requestMatches, titles, type Match } from './client';
 import {ShareInvitationButton} from './Invitation';
@@ -20,6 +21,10 @@ export function MatchList({ matches, onOpen, onNavigate, onRemoved, user, online
   const [result, setResult] = useState('');
   const visible = matches.filter(match => !hiddenIds.has(match.id));
 
+  const ask = useConfirm();
+  const latest = useRef({ user, online });
+  latest.current = { user, online };
+
   async function remove(match: Match) {
     if(!online)return;
     const active = match.outcome === null;
@@ -27,7 +32,8 @@ export function MatchList({ matches, onOpen, onNavigate, onRemoved, user, online
       const message = (match.names.length === 1 || match.replacementPending)
         ? 'Cancel this invitation and remove it from your list?'
         : 'Resign and remove this match from your list? Your opponent will see the result.';
-      if (!window.confirm(message)) return;
+      if (!await ask(message, message.startsWith('Cancel') ? 'Remove invitation' : 'Resign and remove')) return;
+      if (!latest.current.online || latest.current.user?.uid !== user?.uid) return;
     }
 
     setRemoving(match.id);
