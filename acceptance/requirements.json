@@ -356,7 +356,7 @@
         "browser-tests/matches.pw.ts",
         "server/test/matches.test.js"
       ],
-      "remaining": "Foreground push suppression on Chromium and Firefox; WebKit deliberately shows every push"
+      "remaining": "Physical-device check that viewing a match suppresses its push; WebKit deliberately shows every push that is sent"
     },
     {
       "id": "F3",

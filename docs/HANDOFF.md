@@ -437,3 +437,9 @@ Owner acceptance on a physical iPhone or iPad: guest and pasted-link sign-in in 
 ### Follow-up — full notification reset (#96)
 
 Owner test on iPadOS 27.3.1 with v0.31.18: pasted-link sign-in passed, but no notifications arrived although Arcade showed them as on. Turning them off and on did not help; removing and re-adding the Home Screen app did. A stale browser subscription is the likely cause, not proven. Turning off now also unsubscribes the browser, so turning on creates a new subscription. Arcade also re-registers when the browser has dropped the subscription, and explains when an account change turned notifications off. The toggle stays in Settings because it applies per device and also serves guests.
+
+## December 30 — No push for a match you are viewing (#109)
+
+WebKit must show every push it receives, so the server now decides. An open match renews a watch record (`arcadeMatchWatches`, one per player: last open match and time). When the opponent moves, the API checks that record. If the recipient has notifications on and was just watching, it waits up to 2.5 seconds (4 for a rematch) for the existing read acknowledgement and skips the push once it arrives. No acknowledgement, a failed lookup or no recent watch always sends the push. The watch record only decides whether to wait, so a stale one delays a push and never drops it.
+
+The mover's response waits with it: normally one round trip while both play, and once for the full limit after an opponent leaves. Android and Firefox still also suppress a push while Arcade is visible. Owner acceptance: play with the match open on iPhone and see no notifications, then leave the app and receive the next one.
