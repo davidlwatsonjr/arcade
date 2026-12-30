@@ -30,6 +30,13 @@ function workerRelease(worker: ServiceWorker): Promise<Release | undefined> {
   });
 }
 
+function UpdateIcon({ warning=false }: { warning?: boolean }) {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    {warning ? <path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4m0 4h.01"/>
+      : <path d="M12 3v12m-5-5 5 5 5-5M5 21h14a2 2 0 0 0 2-2v-4M3 15v4a2 2 0 0 0 2 2"/>}
+  </svg>;
+}
+
 export function UpdateNotice() {
   const [latest, setLatest] = useState<Release>();
   const [dismissed, setDismissed] = useState('');
@@ -99,13 +106,16 @@ export function UpdateNotice() {
   }
 
   if (!latest || dismissed === latest.build) return null;
-  return <aside className="release-notice" aria-label="App update">
-    <div role="status"><strong>Update available</strong><span>v{latest.version} · {short(latest.build)}</span>
-      <p>{error ? 'Could not prepare the update. Reconnect or try again.' : updating ? 'Preparing the update…' : 'Refresh when you’re ready.'}</p></div>
+  return <aside className={'release-notice'+(error?' has-error':'')} aria-label="App update" aria-busy={updating}>
+    <span className="release-notice-icon" aria-hidden="true">{error?<UpdateIcon warning/>:<UpdateIcon/>}</span>
+    <div className="release-notice-copy">
+      <div role="status"><strong>Update available</strong>
+        <p>{error ? 'Could not prepare the update. Reconnect or try again.' : updating ? 'Preparing the update…' : 'Refresh when you’re ready.'}</p></div>
+      <p className="release-notice-version">v{latest.version} · <ReleaseHistory release={latest} pending disabled={updating} /></p>
+    </div>
     <div className="release-actions">
+      <button type="button" className="release-secondary" disabled={updating} onClick={() => setDismissed(latest.build)}>Later</button>
       <button type="button" className="release-primary" disabled={updating} onClick={() => void update()}>{updating ? 'Updating…' : 'Update now'}</button>
-      <ReleaseHistory release={latest} pending disabled={updating} />
-      <button type="button" disabled={updating} onClick={() => setDismissed(latest.build)}>Later</button>
     </div>
   </aside>;
 }
