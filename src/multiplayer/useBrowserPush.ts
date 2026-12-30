@@ -13,10 +13,27 @@ function readBinding(): Binding | null {
   catch { return null; }
 }
 
+const pushScope = '/push-notifications/';
+
+async function currentRegistration() {
+  const scope = new URL(pushScope, location.origin).href;
+  const registration = await navigator.serviceWorker.getRegistration(scope);
+  return registration?.scope === scope ? registration : undefined;
+}
+
+// Without this, turning notifications back on reuses the same browser
+// subscription, even one the push service no longer delivers to.
+async function dropSubscription() {
+  try {
+    const subscription = await (await currentRegistration())?.pushManager.getSubscription();
+    await subscription?.unsubscribe();
+  } catch { /* The server binding is already gone, so opting out still holds. */ }
+}
+
 async function getRegistration() {
   const [{ getApp }, sdk] = await Promise.all([import('firebase/app'), import('firebase/messaging')]);
   if (!await sdk.isSupported()) throw new Error('Browser push is unavailable in this browser.');
-  const registration = await navigator.serviceWorker.register('/arcade-push-sw.js', { scope: '/push-notifications/' });
+  const registration = await navigator.serviceWorker.register('/arcade-push-sw.js', { scope: pushScope });
   const worker = registration.installing ?? registration.waiting;
   if (!registration.active && worker) {
     await new Promise<void>((resolve, reject) => {
@@ -60,6 +77,7 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
       const previous = readBinding();
       if (!turnOn) {
         if (previous) await configurePush(user, 'disable', previous.token);
+        await dropSubscription();
         localStorage.removeItem(key);
         setBinding(null);
         return;
@@ -97,15 +115,20 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
       const previous = readBinding();
       setBinding(previous);
       if (!previous) return;
-      if (previous.owner !== owner || Notification.permission !== 'granted') void update(false, false);
+      if (previous.owner !== owner) {
+        setMessage('Notifications turned off because the account changed. Turn them on again for this account.');
+        void update(false, false);
+      } else if (Notification.permission !== 'granted') void update(false, false);
       else if (Date.now() - previous.checked >= recheck) void update(true, false);
       else if (!workerChecked.current) {
         // The push worker has its own scope; normal Arcade page navigations
         // do not necessarily refresh it. Check once per page without rotating tokens.
         workerChecked.current = true;
-        const scope = new URL('/push-notifications/', location.origin).href;
-        void navigator.serviceWorker.getRegistration(scope).then(registration => {
-          if (registration?.scope === scope) return registration.update();
+        void currentRegistration().then(async registration => {
+          if (!registration) return;
+          await registration.update();
+          // The browser can revoke a subscription without telling the page.
+          if (!await registration.pushManager.getSubscription()) await update(true, false);
         }).catch(() => undefined);
       }
     }
