@@ -418,3 +418,40 @@ test('new matches from history and game menu preserve independent opponents and 
   await page.goto('/');
   await expect(page.locator('#in-progress .multiplayer-card')).toHaveCount(4);
 });
+
+test('cancelling a new match keeps an unavailable match status',async({page})=>{
+  await page.addInitScript(()=>{localStorage.setItem('arcade:match-guest','a'.repeat(64));localStorage.setItem('arcade:match-name','Host');});
+  await page.route('**/v1/pilot/matches**',route=>route.fulfill({status:404,json:{error:'Match not found'}}));
+  await page.goto('/games/tic-tac-toe/#match=10000000-0000-4000-8000-000000000001');
+  const status=page.getByText('Match unavailable. Ask the host for a new invitation.',{exact:true});
+  await expect(status).toBeVisible();
+  await page.getByRole('button',{name:'Game menu'}).click();
+  await page.locator('#game-options').getByRole('button',{name:'New match',exact:true}).click();
+  const form=page.getByRole('dialog',{name:'New match',exact:true});
+  await expect(form.getByRole('button',{name:'Create match'})).toBeEnabled();
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  await expect(status).toBeVisible();
+  await expect(page.getByText('Opening match…',{exact:true})).toHaveCount(0);
+});
+
+test('a failed new match does not leave an error on the current board',async({page})=>{
+  const id='10000000-0000-4000-8000-000000000001';
+  const current=match(id,{names:['Host','Original opponent'],turn:1});
+  await page.addInitScript(()=>{localStorage.setItem('arcade:match-guest','a'.repeat(64));localStorage.setItem('arcade:match-name','Host');});
+  await page.route('**/v1/pilot/matches**',route=>route.request().method()==='POST'
+    ?route.fulfill({status:503,json:{error:'Try again later'}}):route.fulfill({json:current}));
+  await page.goto('/games/tic-tac-toe/#match='+id);
+  const board=page.locator('.match-pilot');
+  await expect(board).toHaveAttribute('data-match-turn','ready');
+  await page.getByRole('button',{name:'Game menu'}).click();
+  await page.locator('#game-options').getByRole('button',{name:'New match',exact:true}).click();
+  const form=page.getByRole('dialog',{name:'New match',exact:true});
+  await form.getByRole('button',{name:'Create match'}).click();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(id+'$'));
+  await expect(board).toHaveAttribute('data-match-turn','ready');
+});

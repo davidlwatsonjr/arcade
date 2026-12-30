@@ -42,6 +42,8 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   },[]);
   const [successor, setSuccessor] = useState<{ previous: string; match: Match }>();
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
+  // A creation failure belongs to its dialog, not the currently selected board.
+  const [createError,setCreateError]=useState('');
   const [tileDraftOverride,setTileDraftOverride]=useState<{key:string;placements:Placement[]}|null>(null);
   const [tileDraftWarning,setTileDraftWarning]=useState('');
   const retry=useRef<{signature:string;actionId:string}|null>(null);
@@ -181,7 +183,9 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   const [wordEntry, setWordEntry] = useState('');
   useEffect(() => setWordEntry(''), [id]);
   async function act(type:string,target?:number|string|TileAction){
-    if(busy||!navigator.onLine)return;setBusy(true);setError('');
+    if(busy||!navigator.onLine)return;
+    const report=type==='create'?setCreateError:setError;
+    setBusy(true);report('');
     try{
       if(!user&&type!=='create')localStorage.setItem('arcade:match-name',name);
       let next:Match;
@@ -196,7 +200,7 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
       if(next.game!==game){location.replace('/games/'+next.game+'/#match='+next.id);return;}
       setMatches(old=>(old.find(x=>x.id===next.id)?.revision??-1)>next.revision ? old : [next,...old.filter(x=>x.id!==next.id)]);open(next.id);
       if(type==='create') setSharing(true);
-    }catch(e){setError(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
+    }catch(e){report(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
     finally{setBusy(false);}
   }
   async function reinvite(){
@@ -226,7 +230,7 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     if(!online||busy||invite)return;
     setShowList(false);
     setSharing(false);
-    setError('');
+    setCreateError('');
     setAskName(true);
   }
   function start(){
@@ -261,6 +265,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     else void act('rematch');
   };
   const inviting = Boolean(invite || askName || (sharing && pending));
+  const dialogError = invite || (sharing && pending) ? error : createError;
   return <section className="match-pilot" aria-label="Multiplayer"
     data-match-turn={id || invite || askName || showList
       ? (m && online && !busy && !error && needsMove(m) ? 'ready' : 'waiting') : undefined}>
@@ -290,7 +295,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           </label>}
           <button className="play" disabled={!online||busy||!name}>{busy?'Connecting…':invite?'Join match':'Create match'}</button>
         </form>}
-        {!online && !(sharing&&pending) ? <p role="alert">Reconnect to continue.</p> : error && <p role="alert">{error}</p>}
+        {!online && !(sharing&&pending) ? <p role="alert">Reconnect to continue.</p> : dialogError && <p role="alert">{dialogError}</p>}
       </div>
     </Modal>}
     {!inviting && !showList && (!online&&id?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
