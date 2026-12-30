@@ -228,6 +228,37 @@ for (const game of ['tic-tac-toe','connect-four','reversi','hangman','rock-paper
   });
 }
 
+test('solo and match cards share one size in the lobby rows',async({page})=>{
+ const unread=[{revision:1,type:'moved',at:3}];
+ const matches=[
+   match('active',{names:['Host','An opponent with a very long display name'],updated:3,notifications:unread}),
+   match('waiting',{game:'rock-paper-scissors',names:['Host','Rival'],turn:2,updated:8,notifications:unread}),
+   match('pending',{names:['Host'],updated:1}),
+ ];
+ await page.addInitScript(()=>{
+   localStorage.setItem('arcade:match-guest','a'.repeat(64));
+   localStorage.setItem('arcade:lobby:pins',JSON.stringify(['ultimate-tic-tac-toe','rock-paper-scissors','chess']));
+ });
+ await page.route('**/v1/pilot/matches**',route=>route.fulfill({json:matches}));
+ await page.goto('/');
+ await expect(page.locator('.lobby-rail .multiplayer-card')).toHaveCount(3);
+ // Device fonts differ in width, so also check text wide enough to wrap.
+ for(const spacing of ['normal','.4px','1.2px'])for(const width of [320,360,390,768,1366]){
+   await page.setViewportSize({width,height:800});
+   await page.locator('.lobby').evaluate((el,value)=>{(el as HTMLElement).style.letterSpacing=value},spacing);
+   const sizes=await page.locator('.lobby-rail .game-card').evaluateAll(cards=>cards.map(card=>{
+     const {width,height}=card.getBoundingClientRect();return Math.round(width)+'x'+Math.round(height);
+   }));
+   expect(sizes.length).toBeGreaterThan(8);
+   expect([...new Set(sizes)],'one card size at '+width+'px, spacing '+spacing).toHaveLength(1);
+   const pending=page.locator('.lobby-rail [data-match-id="pending"]');
+   const [text,share]=await Promise.all([
+     pending.locator('.card-match-status').evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);return range.getBoundingClientRect().right}),
+     pending.locator('.invitation-share-icon').boundingBox()]);
+   expect(text).toBeLessThanOrEqual(share!.x);
+ }
+});
+
 test('unified progress preserves independent solo and multiplayer cards, pins, offline status and history',async({page,context})=>{
  const active=match('active',{names:['Host','First rival'],updated:3,notifications:[{revision:1,type:'moved',at:3}]});
  const waiting=match('waiting',{names:['Host','Second rival'],turn:2,updated:8});

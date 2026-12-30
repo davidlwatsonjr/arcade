@@ -185,8 +185,12 @@ test('recent games use compact single rows and independent All Games controls',a
      const rail=recent.locator('.lobby-rail');
      await recent.getByRole('link',{name:'Play Word Tiles'}).focus();
      await rail.evaluate(el=>el.scrollLeft=0);
-     const firstThree=await rail.evaluate(el=>[...el.querySelectorAll('.game-card')].slice(0,3).every(card=>card.getBoundingClientRect().right<=el.getBoundingClientRect().right+1));
-     expect(firstThree).toBe(true);
+     // Two whole cards, with part of the third showing that the row scrolls.
+     const third=await rail.evaluate(el=>{
+       const cards=[...el.querySelectorAll('.game-card')].map(card=>card.getBoundingClientRect()),edge=el.getBoundingClientRect().right;
+       return {twoFit:cards[1].right<=edge+1,thirdPeeks:cards[2].left<edge&&cards[2].right>edge};
+     });
+     expect(third).toEqual({twoFit:true,thirdPeeks:true});
      await recent.getByRole('link',{name:'Play Memory'}).focus();
      await expect.poll(()=>rail.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
    }
