@@ -22,8 +22,8 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     uses: davidlwatsonjr/shared-workflows/.github/workflows/project-membership.yml@0150fd17a4019e9006640381014457c409c556bf
     with:
-      aggregate-project-number: ${{ inputs.aggregate-project-number }}
-      dedicated-project-number: ${{ inputs.dedicated-project-number }}
+      aggregate-project-number: ${{ fromJSON(github.event.inputs['aggregate-project-number']) }}
+      dedicated-project-number: ${{ fromJSON(github.event.inputs['dedicated-project-number']) }}
       audit-only: ${{ ! inputs.apply }}
     secrets:
       PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
