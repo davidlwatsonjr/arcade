@@ -1,3 +1,4 @@
+import {useConfirm} from '../../components/confirm';
 import {GameSetupChoice} from '../../settings/GameSettings';
 import { LearningTip } from '../../learning/Learning';
 import { GameAction, SoloMenu } from '../../components/GameFeedback';
@@ -19,7 +20,7 @@ function Face({card}:{card:Card}) {
   </span>;
 }
 
-export function Solitaire({onBack}:{onBack:()=>void}) {
+export function Solitaire({onBack}:{onBack:()=>void}) {const ask=useConfirm();
   const [game,setGame] = usePersistentState<State>('arcade:solitaire:v1',fresh);
   const [selected,setSelected] = useState<Pile|null>(null);
   const [hintsEnabled] = useProfileState(solitaireHintsKey,false);
@@ -74,8 +75,8 @@ export function Solitaire({onBack}:{onBack:()=>void}) {
 
   useEffect(()=>{ if (!hintsEnabled) clearHint(); },[hintsEnabled]);
 
-  function switchDrawCount() {
-    if (started && !completed && !window.confirm('Start a new '+nextDraw+'-card draw deal? Current progress will be lost.')) return;
+  async function switchDrawCount() {
+    if (started && !completed && !await ask('Start a new '+nextDraw+'-card draw deal? Current progress will be lost.','New deal')) return;
     clearInteraction();
     setGame(old=>changeDrawCount(old,nextDraw));
   }

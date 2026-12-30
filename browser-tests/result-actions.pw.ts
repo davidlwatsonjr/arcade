@@ -1,3 +1,4 @@
+import {answerConfirm,confirmation} from './fixtures/confirm';
 import { expect, test } from '@playwright/test';
 import { fresh as backgammon } from '../src/games/backgammon/engine';
 import { start as battleship } from '../src/games/battleship/engine';
@@ -111,10 +112,8 @@ for (const [slug,key,state,board,status,record] of cases) {
     await expect(menuAction).toBeVisible();
     await expect(menuAction).toBeEnabled();
     if (slug === 'wordle' || slug === 'memory' || slug === 'tic-tac-toe') {
-      const prompts: string[] = [];
-      page.on('dialog', async dialog => { prompts.push(dialog.message()); await dialog.dismiss(); });
       await menuAction.click();
-      expect(prompts).toEqual([]);
+      await expect(confirmation(page)).toHaveCount(0);
       await expect(menu).toHaveAttribute('aria-expanded','false');
       if (slug === 'wordle') {
         await expect(page.locator('.arc-score')).toContainText('Wins 1');
@@ -136,16 +135,12 @@ test('Wordle menu restart preserves an in-progress word when cancelled',async({p
   const menu=page.getByRole('button',{name:'Game menu'});
   await menu.click();
   const action=page.locator('.solo-options').getByRole('button',{name:'New word',exact:true});
-  const prompt=page.waitForEvent('dialog');
-  const click=action.click();
-  const dialog=await prompt;
-  expect(dialog.message()).toContain('Replace this puzzle?');
-  await dialog.dismiss();
-  await click;
+  await action.click();
+  await answerConfirm(page,false,'Replace this puzzle?');
   await expect(page.locator('.word-tile').first()).toHaveText('S');
   await menu.click();
-  page.once('dialog',dialog=>dialog.accept());
   await action.click();
+  await answerConfirm(page,true);
   await expect(page.locator('.word-tile').first()).toHaveText('');
   await expect(page.locator('.arc-score')).toContainText('Wins 2');
 });
@@ -182,13 +177,13 @@ test('Tonk completed rounds leave lobby and drawer In Progress, and new rounds p
   await page.getByRole('button',{name:'Game menu'}).click();
   const newRound=page.locator('#game-options').getByRole('button',{name:'New round',exact:true});
   await expect(newRound).toBeVisible();
-  page.once('dialog',dialog=>dialog.dismiss());
   await newRound.click();
+  await answerConfirm(page,false);
   await expect(page.locator('.arc-score')).toContainText('Round 4');
   // Dismiss an open menu if cancelling replacement leaves it open.
   if(await page.getByRole('button',{name:'Game menu'}).getAttribute('aria-expanded')==='true')await page.getByRole('button',{name:'Game menu'}).click();
-  page.once('dialog',dialog=>dialog.accept());
   await page.getByRole('button',{name:/^Knock \(/}).click();
+  await answerConfirm(page,true);
   const result=page.locator('.round-finish[open]');
   await expect(result).toContainText('You win!');
   await expect(result.getByRole('button',{name:'New round',exact:true})).toBeVisible();

@@ -1,4 +1,5 @@
-import {useEffect,useMemo,useState,useContext} from 'react';
+import {useConfirm} from '../../components/confirm';
+import {useEffect,useMemo,useRef,useState,useContext} from 'react';
 import {CENTER,SIZE,values,premium,evaluate,play,playerView,start,shuffle,type Action,type Placement,type PlayerView,type State} from '../../../server/src/word-tiles/engine.mjs';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {GameAction,Thinking} from '../../components/GameFeedback';
@@ -13,6 +14,7 @@ function Tile({letter,blank=false}:{letter:string;blank?:boolean}){
  return <span className={'wt-tile'+(blank?' wt-blank':'')}><b>{letter==='?'?'★':letter}</b>{' '}<small>{blank?0:values[letter]}</small></span>;
 }
 export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedDraft,onDraftChange}:{state:PlayerView;seat:number;names:string[];disabled:boolean;submit:(action:Action)=>void;draft?:Placement[];onDraftChange?:(draft:Placement[])=>void}){
+ const ask=useConfirm();
  const [localDraft,setLocalDraft]=useState<Placement[]>([]),[selected,select]=useState<number|null>(null),[sourceCell,setSourceCell]=useState<number|null>(null),[exchange,setExchange]=useState(false),[swaps,setSwaps]=useState<number[]>([]),[blank,setBlank]=useState<{cell:number;slot:number}|null>(null),[focus,setFocus]=useState(CENTER);
  const draft=providedDraft??localDraft;
  const setDraft=(update:Placement[]|((previous:Placement[])=>Placement[]))=>{
@@ -66,6 +68,13 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
   select(selected===slot?null:slot);setSourceCell(null);
  };
  const send=(action:Action)=>submit(action);
+ const latest=useRef({disabled,moves:state.moves,submit});
+ latest.current={disabled,moves:state.moves,submit};
+ const pass=async()=>{
+  if(!await ask('Pass this turn?','Pass turn'))return;
+  // Another device can play this turn while the question is open.
+  if(!latest.current.disabled&&latest.current.moves===state.moves)latest.current.submit({kind:'pass'});
+ };
  const last=state.last;
  return <div className="wt-game">
   <div className="wt-scorebar">{[1,2].map(s=><div key={s} className={'wt-player'+(state.turn===s&&state.outcome===null?' current':'')}>
@@ -91,7 +100,7 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
    <button disabled={disabled||(!draft.length&&!exchange&&selected===null)} onClick={clear}>{exchange?'Cancel':'Recall'}</button>
    <button disabled={disabled||exchange} onClick={()=>setOrder(old=>shuffle(old))}>Shuffle</button>
    <button disabled={disabled||exchange||state.remaining===0} onClick={()=>{clear();setExchange(true);}}>Exchange</button>
-   <button disabled={disabled||exchange} onClick={()=>{if(window.confirm('Pass this turn?'))send({kind:'pass'});}}>Pass</button>
+   <button disabled={disabled||exchange} onClick={()=>void pass()}>Pass</button>
   </div>
   <div className="wt-feedback" aria-live="polite">{state.outcome!==null?'Game complete':exchange?'Select up to '+state.remaining+' tiles. An exchange uses your turn.':disabled?'Waiting for the next turn':draft.length?preview.error??preview.words.join(' + ')+' · '+preview.score+' points':selected!==null?'Choose a square to place or replace a tile':sourceCell!==null?(draft.some(p=>p.cell===sourceCell)?'Choose another square to move, or a rack tile to replace this tile':'Choose a rack tile to place here'):state.moves===0?'Start a word across the center star.':'Select a tile to build a connected word.'}</div>
   {last&&<p className="wt-last">{last.seat===seat?'You':names[last.seat-1]??'Opponent'} {last.kind==='place'?'played '+last.words.join(', ')+' for '+last.score+' points':last.kind==='pass'?'passed':'exchanged tiles'}.</p>}

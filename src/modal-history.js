@@ -112,7 +112,10 @@ export function createModalHistory(win) {
       } finally {
         handling = false;
         arm();
-        if (!guard && !entries.length) finishTraversal(previous.focus ?? win.document?.activeElement, previous.replacement?.after);
+        // The confirmed action may have moved focus since the guard retired.
+        const current = win.document?.activeElement;
+        const focus = current && current !== win.document.body ? current : previous.focus ?? current;
+        if (!guard && !entries.length) finishTraversal(focus, previous.replacement?.after);
       }
     } else if (!guard && typeof event.state?.[marker] === 'string' && event.state[marker].startsWith(session + ':')) {
       // Forward into a retired guard must not resurrect an old modal or leave

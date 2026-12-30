@@ -1,3 +1,4 @@
+import {useConfirm} from '../../components/confirm';
 import {GameSetupChoice} from '../../settings/GameSettings';
 import { LearningTip } from '../../learning/Learning';
 import { GameAction } from '../../components/GameFeedback';
@@ -8,7 +9,7 @@ import {useEffect,useRef,useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {fresh,levels,mark,history,totals,deduction,logicalDeduction,sumLogicLost,type State,type Level,type Mark} from './engine';
 const clock=(n:number)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
-export function SumLogic({onBack}:{onBack:()=>void}){
+export function SumLogic({onBack}:{onBack:()=>void}){const ask=useConfirm();
  const [s,set]=usePersistentState<State>('arcade:sum-logic:v1',()=>fresh());
  const [mode,setMode]=useState<Mark>(1),[auto]=useProfileState('arcade:sum-logic:auto',false),[challenge]=useProfileState('arcade:sum-logic:challenge',false),[msg,setMsg]=useState('');
  const drag=useRef<{pointer:number,value:Mark,seen:Set<number>}|null>(null);
@@ -16,7 +17,7 @@ export function SumLogic({onBack}:{onBack:()=>void}){
  useEffect(()=>{if(s.won||lost)return;const t=setInterval(()=>{if(!document.hidden&&!document.documentElement.classList.contains('arcade-screensaver-open'))set(x=>({...x,seconds:x.seconds+1}))},1000);return()=>clearInterval(t)},[s.won,lost,set]);
  const n=s.puzzle.size,ts=totals(s.puzzle,s.marks);
  function apply(i:number,v:Mark){if(!lost)set(x=>sumLogicLost(x,challenge)?x:mark(x,i,v,auto));setMsg('')}
- function next(l:Level,daily=false){if(!s.won&&!lost&&s.undo.length&&!confirm('Replace this puzzle?'))return;set(x=>fresh(l,x.stats,daily?new Date().toISOString().slice(0,10):null));setMsg('')}
+ async function next(l:Level,daily=false){if(!s.won&&!lost&&s.undo.length&&!await ask('Replace this puzzle?','Replace puzzle'))return;set(x=>fresh(l,x.stats,daily?new Date().toISOString().slice(0,10):null));setMsg('')}
  function hint(){const h=deduction(s.puzzle,s.marks);if(!h||lost||s.won)return;set(x=>mark({...x,hints:x.hints+1},h.index,h.mark,auto));setMsg(h.reason)}
  function target(v:number,goal:number){return <span className={'sum-target '+(v===goal?'met':v>goal?'over':'')}><b>{goal}</b><small>{v}/{goal}</small></span>}
  return <main className="arc-game sum-game"><LearningTip tip={()=>s.won||lost?'Start a new puzzle to practice sum deductions.':(()=>{const h=logicalDeduction(s.puzzle,s.marks);return h?'Row '+(Math.floor(h.index/s.puzzle.size)+1)+', column '+(h.index%s.puzzle.size+1)+': '+(h.mark===1?'Circle':'Cross out')+' this value. '+h.reason:'Compare each row, column and region target with its remaining possible total.'})()}/>

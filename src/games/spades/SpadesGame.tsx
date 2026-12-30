@@ -1,3 +1,4 @@
+import {useConfirm} from '../../components/confirm';
 import { LearningTip } from '../../learning/Learning';
 import { spadesTip } from '../../learning/hints';
 import { GameAction, Thinking } from '../../components/GameFeedback';
@@ -21,7 +22,7 @@ function PlayingCard({card,enabled=false,onClick,small=false,dragProps={}}: {car
   </button>;
 }
 
-export function SpadesGame({onBack}:Props) {
+export function SpadesGame({onBack}:Props) {const ask=useConfirm();
   const [game,setGame] = usePersistentState('arcade.spades.match.v1', () => startHand());
   const [earlySpadeLeads] = useProfileState(earlySpadeLeadsKey, false);
   const [selectedBid,setSelectedBid] = useState<number | null>(null);
@@ -94,8 +95,8 @@ export function SpadesGame({onBack}:Props) {
     setGame(s=>placeBid(s,0,selectedBid));
     setSelectedBid(null);
   };
-  const newGame=()=>{
-    if(!window.confirm('Start a fresh Spades match? Current match progress will be replaced.'))return;
+  const newGame=async()=>{
+    if(!await ask('Start a fresh Spades match? Current match progress will be replaced.','New match'))return;
     setSelectedBid(null);
     returnToTable.current=false;
     setDealRevision(n=>n+1);
