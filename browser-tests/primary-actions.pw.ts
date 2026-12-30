@@ -7,8 +7,11 @@ test('single required gameplay actions are primary while strategic alternatives 
   const color='rgb(168, 134, 244)';
   await page.goto('/games/farkle/');
   await expect(page.getByRole('button',{name:'Roll 6 dice'})).toHaveCSS('background-color',color);
+  // Seed away from the running game: its first save waits for account state and
+  // could land after the fixture and replace it.
+  await page.goto('/robots.txt');
   await page.evaluate(s=>localStorage.setItem('arcade:farkle:v1',JSON.stringify(s)),{...farkleStart(),phase:'choose',dice:[1,2,3,4,5,6],selected:[0]});
-  await page.reload();
+  await page.goto('/games/farkle/');
   const keep=page.getByRole('button',{name:'Keep 100 points'});
   await expect(keep).toHaveCSS('background-color',color);
   await keep.click();
