@@ -365,7 +365,15 @@ test('new matches from history and game menu preserve independent opponents and 
   await expect(list.getByText('Original opponent',{exact:false})).toBeVisible();
   for(const [width,height] of [[360,640],[768,1024],[1366,768]]){
     await page.setViewportSize({width,height});
-    expect((await listNew.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const create=(await listNew.boundingBox())!;
+    const dismiss=(await list.locator('.settings-dialog-footer').getByRole('button',{name:'Close',exact:true}).boundingBox())!;
+    const lastCard=(await list.locator('.match-list-rows>li').last().boundingBox())!;
+    expect(create.height).toBeGreaterThanOrEqual(44);
+    // The primary action sits bottom right, beside Close and below the matches.
+    expect(create.y).toBeCloseTo(dismiss.y,0);
+    expect(create.x).toBeGreaterThan(dismiss.x+dismiss.width);
+    expect(create.y).toBeGreaterThan(lastCard.y+lastCard.height);
+    expect(create.y+create.height).toBeLessThanOrEqual(height);
     await page.screenshot({path:testInfo.outputPath('new-match-'+width+'.png')});
   }
   await context.setOffline(true);
@@ -406,7 +414,9 @@ test('new matches from history and game menu preserve independent opponents and 
   // All-game history also supports creating the currently open title.
   await page.getByRole('button',{name:'Open navigation'}).click();
   await page.getByRole('navigation',{name:'Arcade navigation'}).getByRole('button',{name:'My matches',exact:true}).click();
-  await page.getByRole('dialog',{name:'My matches'}).getByRole('button',{name:'New match',exact:true}).click();
+  const history=page.getByRole('dialog',{name:'My matches'});
+  await expect(history.locator('.settings-dialog-footer').getByRole('button')).toHaveText(['Close','New match']);
+  await history.getByRole('button',{name:'New match',exact:true}).click();
   const picker=page.getByRole('dialog',{name:'Play a friend'});
   await expect(picker.getByRole('button',{name:/Game:.*Tic-Tac-Toe/})).toBeVisible();
   await picker.getByRole('button',{name:'Create match'}).click();

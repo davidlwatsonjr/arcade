@@ -11,9 +11,9 @@ export function MatchHistory({user,directory,online,checking,profilePending,onSh
  onShare:(match:Match,trigger:HTMLElement)=>void;onClose:()=>void;onOpen:(match:Match)=>void;onCreate:()=>void;
 }){
  const {matches,error,remove}=directory;
- return <Modal id="match-history-panel" title="My matches" closeLabel="Close matches" footerLabel="Close" onClose={onClose}>
+ return <Modal id="match-history-panel" title="My matches" closeLabel="Close matches" footerLabel="Close" onClose={onClose}
+   footerAction={<button type="button" disabled={!online||checking||profilePending} title={!online?'Offline — reconnect to create a match':checking||profilePending?'Checking account settings…':undefined} onClick={onCreate}>New match</button>}>
    <div className="settings-dialog-body">
-     <button type="button" className="play" disabled={!online||checking||profilePending} title={!online?'Offline — reconnect to create a match':checking||profilePending?'Checking account settings…':undefined} onClick={onCreate}>New match</button>
      {checking?<p role="status">Checking sign-in status…</p>:!online?<p role="status">Offline — reconnect to manage matches.</p>:error?<p role="status">Couldn’t load matches. Retrying…</p>:!matches?<p role="status">Loading matches…</p>:matches.length===0?<p>No multiplayer matches yet.</p>:null}
      {!checking&&matches&&<>
        <MatchNotifications matches={matches} online={online} onOpen={onOpen}/>

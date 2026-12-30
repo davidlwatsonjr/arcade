@@ -47,7 +47,10 @@
   background:transparent;border:1px solid transparent;border-radius:8px;color:inherit;
 }
 .settings-dialog-header .settings-close-icon:hover:not(:disabled) {background:#40345c}
-.settings-dialog-footer {display:flex;justify-content:flex-end;flex:none;padding:12px 20px;border-top:1px solid #5d5077}
+.settings-dialog-footer {display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;flex:none;padding:12px 20px;border-top:1px solid #5d5077}
 .settings-dialog-footer button {min-height:44px;min-width:88px;background:#d0b9ff;color:#28233b;border:1px solid transparent;font-weight:700}
 .settings-dialog-footer button:hover:not(:disabled) {background:#e5d5ff}
+.settings-dialog-footer button:disabled {opacity:.65;cursor:not-allowed}
+.settings-dialog-footer .settings-dialog-secondary {background:transparent;color:inherit;border-color:#8f7ab4}
+.settings-dialog-footer .settings-dialog-secondary:hover:not(:disabled) {background:#40345c}
 @media(max-width:480px){.settings-dialog-footer{padding:10px 14px}}
