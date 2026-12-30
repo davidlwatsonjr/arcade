@@ -307,7 +307,7 @@ function App() {
           lobby={<LobbyOrderSettings order={catalogState.sectionOrder} onMove={catalogState.moveLobbySection} onReset={catalogState.resetSectionOrder} pending={profilePending}/>}
           notifications={push.available && <section aria-label="Browser notifications">
             <h3>Browser notifications</h3>
-            <p>Get match updates on this browser when Arcade is in the background.</p>
+            <p>Get match updates on this browser, even when Arcade is in the background.</p>
             <button type="button" disabled={checkingSession || push.busy || !online} title={!online?'Offline — reconnect to change notifications':undefined} onClick={push.toggle}>
               {checkingSession?'Checking notifications…':push.enabled ? 'Turn off on this browser' : 'Turn on for this browser'}
             </button>

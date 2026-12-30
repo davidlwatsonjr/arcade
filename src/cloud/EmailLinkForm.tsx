@@ -5,7 +5,7 @@ import { emailLinkError, sendArcadeEmailLink } from './emailLink';
 import PasteEmailLink from './PasteEmailLink';
 import { isAppleMobile, isInstalledApp } from '../platform';
 
-export default function EmailLinkForm({ user, online }: { user: User | null; online:boolean }) {
+export default function EmailLinkForm({ user, online, onSignedIn }: { user: User | null; online:boolean; onSignedIn:()=>void }) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,5 +32,5 @@ export default function EmailLinkForm({ user, online }: { user: User | null; onl
     <p><button type="submit" disabled={busy||!online} title={!online?"Offline — reconnect to send email":undefined}>{busy ? 'Sending…' : user ? 'Add email sign-in' : 'Email me a sign-in link'}</button></p>
     <p role="status">{status}</p>
   </form>
-  {isAppleMobile() && isInstalledApp() && <PasteEmailLink user={user} email={email} online={online} />}</>;
+  {isAppleMobile() && isInstalledApp() && <PasteEmailLink user={user} email={email} online={online} onSignedIn={onSignedIn} />}</>;
 }

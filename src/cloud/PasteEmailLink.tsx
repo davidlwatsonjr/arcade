@@ -3,7 +3,7 @@ import type { User } from 'firebase/auth';
 import { emailLinkError, emailLinkPurpose, finishArcadeEmailLink, pastedEmailLink, rememberedLinkEmail } from './emailLink';
 
 // iOS opens emailed links in the browser, whose session the installed app cannot share.
-export default function PasteEmailLink({ user, email, online }: { user: User | null; email: string; online: boolean }) {
+export default function PasteEmailLink({ user, email, online, onSignedIn }: { user: User | null; email: string; online: boolean; onSignedIn: () => void }) {
   const [link, setLink] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,7 +27,8 @@ export default function PasteEmailLink({ user, email, online }: { user: User | n
       const result = await finishArcadeEmailLink(address, url);
       if (result === 'complete') {
         setLink('');
-        setStatus(user ? 'Email sign-in has been added to your account.' : 'You’re signed in.');
+        if (user) setStatus('Email sign-in has been added to your account.');
+        else onSignedIn();
       }
       if (result === 'invalid') setStatus('This link is invalid. Request a new link.');
       if (result === 'wrong-account') setStatus('Sign in with the account that requested this link, then paste it again.');

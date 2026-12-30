@@ -44,6 +44,28 @@ test('the installed app signs in with a pasted email link', async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('a successful pasted sign-in is announced and keeps focus', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { value: true }); });
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const idToken = part({ alg: 'none' }) + '.' + part({ sub: 'pasted-user', user_id: 'pasted-user', iat: now, exp: now + 3600 }) + '.signature';
+  await page.route('http://127.0.0.1:8080/**', route => route.abort());
+  await page.route('https://identitytoolkit.googleapis.com/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('accounts:signInWithEmailLink')) return route.fulfill({ json: { idToken, refreshToken: 'fixture', expiresIn: '3600', localId: 'pasted-user', email: 'test@example.com' } });
+    if (path.endsWith('accounts:lookup')) return route.fulfill({ json: { users: [{ localId: 'pasted-user', email: 'test@example.com', emailVerified: true, providerUserInfo: [] }] } });
+    return route.abort();
+  });
+  await page.goto('/#sign-in');
+  await page.getByLabel('Email address').fill('test@example.com');
+  await page.getByLabel('Link from your email').fill(emailed);
+  await page.getByRole('button', { name: 'Sign in with pasted link' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  const status = page.getByText('You’re signed in.');
+  await expect(status).toBeVisible();
+  await expect(status).toBeFocused();
+});
+
 test('the browser landing page offers the link to the installed app without using it', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { sessionStorage.setItem('copied', text); } } });
