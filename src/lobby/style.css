@@ -136,8 +136,9 @@
  scrollbar-color:#8c76b0 #191b30;
 }
 .lobby-rail .game-card{
- /* One size for solo and match cards: two fit a phone, with part of a third. */
- width:clamp(136px,calc((100vw - 60px) / 2),170px);min-height:158px;min-width:0;padding:10px;
+ /* One size for solo and match cards: two fit a phone, with part of a third.
+    The height fits a match status on two lines, which some fonts need. */
+ width:clamp(136px,calc((100vw - 60px) / 2),170px);min-height:176px;min-width:0;padding:10px;
  border-radius:12px;gap:6px;overflow-wrap:anywhere;
 }
 .lobby-rail .game-card:hover{transform:none;background:#26223a}
@@ -158,5 +159,3 @@
  .lobby-rail .game-card{padding:8px}
  .lobby-rail .game-card .pin-game{right:3px;top:3px}
 }
-/* The longest match status can need a second line here, depending on the font. */
-@media(max-width:385px){.lobby-rail .game-card{min-height:174px}}
