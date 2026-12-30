@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { configurePush } from './client';
+import { isAppleMobile, isInstalledApp } from '../platform';
 
 const publicKey = import.meta.env.VITE_ARCADE_PUSH_PUBLIC_KEY;
 const key = 'arcade:push-device';
@@ -46,6 +47,8 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const available = Boolean(publicKey && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window);
+  // iOS and iPadOS only offer push to Home Screen web apps.
+  const needsInstall = Boolean(publicKey) && !available && isAppleMobile() && !isInstalledApp();
   const enabled = available && binding?.owner === owner && Notification.permission === 'granted';
 
   async function update(turnOn: boolean, explicit: boolean) {
@@ -115,5 +118,5 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
     };
   }, [available, owner, online, checking]);
 
-  return { available, enabled, busy, message, toggle: () => void update(!enabled, true) };
+  return { available, needsInstall, enabled, busy, message, toggle: () => void update(!enabled, true) };
 }

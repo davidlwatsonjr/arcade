@@ -2,8 +2,10 @@ import './emailLink.css';
 import { useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import { emailLinkError, sendArcadeEmailLink } from './emailLink';
+import PasteEmailLink from './PasteEmailLink';
+import { isAppleMobile, isInstalledApp } from '../platform';
 
-export default function EmailLinkForm({ user, online }: { user: User | null; online:boolean }) {
+export default function EmailLinkForm({ user, online, onSignedIn }: { user: User | null; online:boolean; onSignedIn:()=>void }) {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -24,10 +26,11 @@ export default function EmailLinkForm({ user, online }: { user: User | null; onl
   }
 
   if (user && (!user.emailVerified || !user.email || user.providerData.some(provider => provider.providerId === 'password'))) return null;
-  return <form className="email-link-form" onSubmit={event => void send(event)}>
+  return <><form className="email-link-form" onSubmit={event => void send(event)}>
     {!user && <label className="email-link-field">Email address <input type="email" required autoComplete="email"
       value={email} onChange={event => setEmail(event.target.value)} /></label>}
     <p><button type="submit" disabled={busy||!online} title={!online?"Offline — reconnect to send email":undefined}>{busy ? 'Sending…' : user ? 'Add email sign-in' : 'Email me a sign-in link'}</button></p>
     <p role="status">{status}</p>
-  </form>;
+  </form>
+  {isAppleMobile() && isInstalledApp() && <PasteEmailLink user={user} email={email} online={online} onSignedIn={onSignedIn} />}</>;
 }
