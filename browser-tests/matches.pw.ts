@@ -242,13 +242,15 @@ test('solo and match cards share one size in the lobby rows',async({page})=>{
  await page.route('**/v1/pilot/matches**',route=>route.fulfill({json:matches}));
  await page.goto('/');
  await expect(page.locator('.lobby-rail .multiplayer-card')).toHaveCount(3);
- for(const width of [320,360,390,768,1366]){
+ // Device fonts differ in width, so also check slightly wider text.
+ for(const spacing of ['normal','.4px'])for(const width of [320,360,390,768,1366]){
    await page.setViewportSize({width,height:800});
+   await page.locator('.lobby').evaluate((el,value)=>{(el as HTMLElement).style.letterSpacing=value},spacing);
    const sizes=await page.locator('.lobby-rail .game-card').evaluateAll(cards=>cards.map(card=>{
      const {width,height}=card.getBoundingClientRect();return Math.round(width)+'x'+Math.round(height);
    }));
    expect(sizes.length).toBeGreaterThan(8);
-   expect([...new Set(sizes)],'one card size at '+width+'px').toHaveLength(1);
+   expect([...new Set(sizes)],'one card size at '+width+'px, spacing '+spacing).toHaveLength(1);
    const pending=page.locator('.lobby-rail [data-match-id="pending"]');
    const [text,share]=await Promise.all([
      pending.locator('.card-match-status').evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);return range.getBoundingClientRect().right}),

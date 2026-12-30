@@ -158,5 +158,5 @@
  .lobby-rail .game-card{padding:8px}
  .lobby-rail .game-card .pin-game{right:3px;top:3px}
 }
-/* The longest match status needs a second line here. */
-@media(max-width:350px){.lobby-rail .game-card{min-height:174px}}
+/* The longest match status can need a second line here, depending on the font. */
+@media(max-width:385px){.lobby-rail .game-card{min-height:174px}}
