@@ -1,15 +1,53 @@
-import { digest, reject } from './matches.mjs';
+import { digest, reject, rematchId } from './matches.mjs';
 
 const games = new Set(['tic-tac-toe', 'connect-four', 'reversi', 'hangman','word-tiles', 'rock-paper-scissors']);
 const invalidRegistration = new Set([
   'messaging/registration-token-not-registered', 'messaging/invalid-registration-token',
 ]);
 const deviceAge = 30 * 24 * 60 * 60 * 1000;
+// An open match renews its watch at least every 20 seconds. A finished match
+// stops renewing, but its screen still opens a rematch by itself.
+const watchAge = 25 * 1000;
+const finishedWatchAge = 2 * 60 * 1000;
+const readWait = 2500;
+const rematchReadWait = 4000;
+const lookupWait = 500;
 
 export function createPushService(db, messaging, origin) {
   const devices = db.collection('arcadePushDevices');
   const ref = token => devices.doc(digest(token));
+  // The last match each player had open. This only decides whether to wait for
+  // a read: a wrong or missing entry can delay a push, never drop one.
+  const watches = db.collection('arcadeMatchWatches');
+  const watchRef = uid => watches.doc(digest(uid));
+  async function readWaitMs(uid, match) {
+    let timer;
+    try {
+      // A slow lookup must not use up the time needed to deliver the push.
+      const snapshot = await Promise.race([
+        watchRef(uid).get(),
+        new Promise(resolve => { timer = setTimeout(resolve, lookupWait); }),
+      ]);
+      const watch = snapshot?.data();
+      if (!watch) return 0;
+      const age = Date.now() - watch.at;
+      if (watch.match === match.id && age < watchAge) return readWait;
+      if (age < finishedWatchAge && rematchId(watch.match) === match.id) return rematchReadWait;
+    } catch (error) {
+      console.warn('Arcade match watch lookup failed', error.code);
+    } finally {
+      clearTimeout(timer);
+    }
+    return 0;
+  }
   return {
+    async watching(uid, id) {
+      try {
+        await watchRef(uid).set({ match: id, at: Date.now() });
+      } catch (error) {
+        console.warn('Arcade match watch failed', error.code);
+      }
+    },
     async configure(uid, { type, token }) {
       if (typeof token !== 'string' || !/^[\w:-]{20,2048}$/.test(token)) {
         reject(400, 'Invalid browser registration.');
@@ -32,16 +70,27 @@ export function createPushService(db, messaging, origin) {
       }
       await device.set({ uid, token, updated: Date.now() });
     },
-    async notify(match, actor) {
+    // waitForRead(uid, ms) resolves true once that player has read this update.
+    async notify(match, actor, waitForRead) {
       const event = match.events?.at(-1);
       const opponent = match.seats.find(seat => seat !== actor);
       if (!opponent || !event || event.actor !== actor || !games.has(match.game)) return;
-      const subscriptions = await devices.where('uid', '==', opponent).get();
+      const [subscriptions, wait] = await Promise.all([
+        devices.where('uid', '==', opponent).get(),
+        waitForRead ? readWaitMs(opponent, match) : 0,
+      ]);
+      const current = subscriptions.docs.filter(device => Date.now() - device.data().updated < deviceAge);
+      if (!current.length) return;
+      if (wait) {
+        if (await waitForRead(opponent, wait)) return;
+        // They left, so later moves should not wait for them. Never hold the push for this.
+        void watchRef(opponent).delete().catch(error =>
+          console.warn('Arcade match watch removal failed', error.code));
+      }
       const url = new URL('/games/' + match.game + '/#match=' + match.id, origin).href;
-      await Promise.all(subscriptions.docs.map(async device => {
-        const { token, updated } = device.data();
+      await Promise.all(current.map(async device => {
+        const { token } = device.data();
         try {
-          if (Date.now() - updated >= deviceAge) return;
           await messaging.send({
             token,
             data: { url },

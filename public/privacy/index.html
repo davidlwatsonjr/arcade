@@ -37,7 +37,7 @@
   <main>
     <a class="back" href="/">‹ Game library</a>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: December 27, 2026</p>
+    <p class="updated">Last updated: December 30, 2026</p>
     <article>
       <h2>Solo play and guest storage</h2>
       <p>Arcade is operated by David Watson. You can play solo games without creating an account. Game state, saved games, scores, play statistics, daily challenge progress, pinned games and preferences are stored in your browser. Guest solo saves are not uploaded to our cloud save service unless you choose to import them into an account. Online multiplayer is described separately below.</p>
@@ -46,7 +46,7 @@
       <p>While signed in, game saves, scores, progress, play statistics, pinned games and settings may synchronize to our authenticated Google Cloud Run API and Firestore database under your account identifier. Save revisions, timestamps and device identifiers help coordinate sync and reconcile changes. Account copies are also stored locally, separately from guest saves.</p>
       <p>You can choose an Arcade display name in Profile. This name is stored separately under your authenticated account identifier and synced when you open Profile. It does not change your Google name or sign-in address. There is no public profile directory or email discovery in this version; the existing multiplayer naming behavior is unchanged. You can edit the name or request removal using the data request process below.</p>
       <h2>Online multiplayer and invitations</h2>
-      <p>Online multiplayer requires a connection but not an account. We use a browser-generated guest credential or your signed-in account identifier to identify your seat. We store your chosen guest nickname or account display name, match identifiers, participant identities, game state, moves, turns, results, timestamps and match notifications to operate matches and support recovery and rematches.</p>
+      <p>Online multiplayer requires a connection but not an account. We use a browser-generated guest credential or your signed-in account identifier to identify your seat. We store your chosen guest nickname or account display name, match identifiers, participant identities, game state, moves, turns, results, timestamps and match notifications to operate matches and support recovery and rematches. We also store which online match you last had open and when, to avoid notifying you about a match you are viewing.</p>
       <p>Your opponent can see your player name and match information needed for play. Private game information is restricted to authorized views, and choices that must remain hidden during a game are not disclosed to opponents prematurely. Invitations are access links; share them only with intended players. Pending invitation and guest-seat replacement credentials may be stored on your device or encrypted by the server for authorized host recovery. A guest's browser credential is necessary to resume their seat; clearing browser data can permanently remove that access.</p>
       <h2>Optional browser notifications</h2>
       <p>If you choose to enable browser notifications, Arcade uses Firebase Cloud Messaging to register a device notification token associated with your account or guest identity. It uses that token to deliver relevant match updates. You can turn off browser notifications in Arcade Settings or revoke permission in your browser. Disable notifications in Arcade while online before clearing site data to unregister the device.</p>

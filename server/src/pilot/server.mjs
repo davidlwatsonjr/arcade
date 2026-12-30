@@ -3,6 +3,28 @@ import { randomBytes } from 'node:crypto';
 import {recoverInvitation,renewInvitation,reinviteGuest,openReinvitation} from './invitations.mjs';
 import { change, digest, listMatches, newMatch, recordMatchEvent, reject, rematchId, view } from './matches.mjs';
 
+// How long a move response may wait for its push to be handed over.
+const deliveryWait = 1500;
+
+// Resolves true once the player has read this revision, or false after ms.
+function readWithin(store, match, uid, ms) {
+  return new Promise(resolve => {
+    let stop, done = false;
+    const finish = read => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      stop?.();
+      resolve(read);
+    };
+    const timer = setTimeout(finish, ms, false);
+    stop = store.watch(match.id, current => {
+      if ((current.readThrough?.[uid] ?? -1) >= match.revision) finish(true);
+    }, () => finish(false));
+    if (done) stop();
+  });
+}
+
 export function matchHandler(store, origin, verifyAccount, push, invitationCrypto, resolveAccountName=async()=>'Player') {
   async function nameFor(uid,guestName){
     return uid.startsWith('account-') ? normalizeDisplayName(await resolveAccountName(uid.slice(8)))??'Player' : guestName;
@@ -25,11 +47,22 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
       async function sendMatch(result, notify) {
         const match = push ? result.match : result;
         if (push && result.changed && notify && match.events?.at(-1)?.revision === match.revision) {
-          let deadline;
+          let deadline, expire, late = false;
+          const expired = new Promise(resolve => { expire = resolve; });
+          const allow = ms => { clearTimeout(deadline); deadline = setTimeout(() => { late = true; expire(); }, ms); };
+          allow(deliveryWait);
           try {
             await Promise.race([
-              push.notify(match, uid),
-              new Promise(resolve => { deadline = setTimeout(resolve, 1500); }),
+              push.notify(match, uid, store.watch && (async (reader, ms) => {
+                // Once the response is sent, deliver at once instead of waiting.
+                if (late) return false;
+                // Waiting for a read has its own limit; delivery keeps its full allowance.
+                allow(ms + deliveryWait);
+                const read = await readWithin(store, match, reader, ms);
+                allow(deliveryWait);
+                return read;
+              })),
+              expired,
             ]);
           } catch (error) {
             console.warn('Arcade push delivery failed', error.code);
@@ -47,6 +80,7 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
         const id=route[1], current=view(await store.get(id),uid);
         const since=req.headers['if-none-match'];
         if(since!==String(current.revision) || !store.watch) return send(200,current);
+        void push?.watching(uid,id);
         // A bounded wait closes on change, disconnect, or timeout. Revalidate seat on every response.
         let stop=()=>{}, timer;
         const cleanup=()=>{clearTimeout(timer);stop();};
