@@ -50,10 +50,12 @@ test('Snake pauses when opening game actions and stays paused on cancellation', 
 test('result close icon and backdrop review the finished board without replaying',async({page})=>{
   await page.setViewportSize({width:360,height:640});
   for(const method of ['icon','backdrop']){
-    await page.goto('/games/tic-tac-toe/');
+    // Seed away from the running game: its first save waits for account state and
+    // could land after the fixture and replace it.
+    await page.goto('/robots.txt');
     await page.evaluate(()=>localStorage.setItem('arcade.tictactoe.board.v1',
       JSON.stringify(['X','X',null,'O','O',null,null,null,null])));
-    await page.reload();
+    await page.goto('/games/tic-tac-toe/');
     const cells=page.locator('.board .cell');
     await cells.nth(2).click();
     const result=page.getByRole('dialog',{name:'You win!'});
