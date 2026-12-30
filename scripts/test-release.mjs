@@ -153,7 +153,7 @@ try {
   // The update controls stay in DOM/tab order, fit on one line and retain touch
   // targets. At larger text sizes the buttons may wrap as units, never as labels.
   const actions = notice.getByRole('button');
-  assert.deepEqual(await actions.allTextContents(), ['Update now', "What's New", 'Later']);
+  assert.deepEqual(await actions.allTextContents(), ["What's New", 'Later', 'Update now']);
   for (const [width,height,textScale] of [[320,640,1],[360,640,1],[390,844,1],[768,1024,1],[1366,768,1],[320,640,2],[390,844,2],[480,800,2]]) {
     await page.setViewportSize({width,height});
     await page.evaluate(scale => document.documentElement.style.fontSize = scale === 1 ? '' : '200%', textScale);
@@ -173,7 +173,10 @@ try {
     });
     assert.ok(layout.fits && layout.buttonsFit, 'notice and actions fit '+width+'px at '+textScale+'x text');
     assert.ok(layout.buttons.every(b => b.width>=44 && b.height>=44 && b.labelFits), 'single-line labels and touch targets');
-    if(width>=768 && textScale===1) assert.ok(layout.buttons.every(b => b.y===layout.buttons[0].y), 'actions share one row at '+width+'px');
+    if(width>=768 && textScale===1) {
+      const [,later,updateNow] = layout.buttons;
+      assert.ok(later.y===updateNow.y && later.right<=updateNow.x, 'primary action sits to the right of Later at '+width+'px');
+    }
   }
   await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
   await page.setViewportSize({width:390,height:844});
