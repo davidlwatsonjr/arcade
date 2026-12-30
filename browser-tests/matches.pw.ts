@@ -399,7 +399,7 @@ test('new matches from history and game menu preserve independent opponents and 
   await expect(page).toHaveURL(new RegExp(thirdId+'$'));
   list=await openList();
   await expect(list.getByRole('heading',{name:'Waiting (3)'})).toBeVisible();
-  await list.getByRole('button',{name:/Tic-Tac-Toe.*Original opponent/}).click();
+  await list.getByRole('button',{name:/^Tic-Tac-Toe.*Original opponent/}).click();
   await expect(page).toHaveURL(new RegExp(originalId+'$'));
   await expect(page.getByText('Host vs Original opponent',{exact:true})).toBeVisible();
 
