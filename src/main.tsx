@@ -212,6 +212,7 @@ function App() {
     !activeGame && window.location.hash === '#sign-in' ? 'account' : !activeGame&&matchApiUrl&&['#multiplayer-matches','#my-matches'].includes(location.hash)?'matches':null,
   );
   const [creatingMatch,setCreatingMatch]=useState(false);
+  const createFromHistory=React.useRef(false);
   const [shareTarget,setShareTarget]=useState<{id:string;account:string|null}>();
   const shareTrigger=React.useRef<HTMLElement|null>(null);
   const catalogState=useLobbyCatalog(games, account, !activeGame || panel==='navigation');
@@ -288,10 +289,16 @@ function App() {
       {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={setPanel} online={online} signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError}
         catalog={catalogState} showMatches={Boolean(matchApiUrl)} directory={directory} checkingSession={checkingSession} profilePending={profilePending} onShare={shareInvitation} />}
       {creatingMatch&&!checkingSession&&<CreateMatchDialog key={account??'guest'} games={games} user={user??null} online={online}
-        initialGame={catalogState.lastMultiplayerGame} onCreated={game=>{if(!profilePending)catalogState.setLastMultiplayerGame(game)}} onClose={()=>{setCreatingMatch(false);document.getElementById('play-friend-trigger')?.focus({preventScroll:true})}}/>}
+        initialGame={createFromHistory.current&&supportsMatches?activeGame!.slug:catalogState.lastMultiplayerGame} onCreated={match=>{
+          if(!profilePending)catalogState.setLastMultiplayerGame(match.game);
+          const target='/games/'+match.game+'/#match='+encodeURIComponent(match.id)+'&share=1';
+          // A same-title fragment navigation alone would not reinitialize Pilot.
+          if(activeGame?.slug===match.game){setCreatingMatch(false);replaceModalRoute(null,'',target,()=>location.reload());}
+          else location.assign(target);
+        }} onClose={()=>{setCreatingMatch(false);document.getElementById(createFromHistory.current?'navigation-trigger':'play-friend-trigger')?.focus({preventScroll:true});createFromHistory.current=false}}/>}
       {sharingMatch&&!checkingSession&&<InvitationDialog match={directory.matches?.find(match=>match.id===shareTarget?.id)} user={user??null} online={online} onClose={closeInvitation} onRenewed={directory.update} onRemoved={id=>{directory.remove(id);closeInvitation();}}/>}
-      {panel === 'matches' && matchApiUrl && <MatchHistory key={account??'guest'} user={user??null} directory={directory} checking={checkingSession} online={online}
-        onClose={closePanel} onShare={shareInvitation} onOpen={match=>{
+      {panel === 'matches' && matchApiUrl && <MatchHistory key={account??'guest'} user={user??null} directory={directory} checking={checkingSession} online={online} profilePending={profilePending}
+        onCreate={()=>{if(!matchesAvailable||profilePending)return;createFromHistory.current=true;closePanel();setCreatingMatch(true)}} onClose={closePanel} onShare={shareInvitation} onOpen={match=>{
           const target='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
           if(activeGame?.slug===match.game){if(location.pathname+location.hash===target)closePanel();else{closePanel();replaceModalRoute(null,'',target,()=>location.reload());}}
           else location.assign(target);
@@ -351,7 +358,7 @@ function App() {
           </section>
           <Lobby catalog={catalogState} checkingSession={profilePending} playFriend={matchApiUrl&&<button id="play-friend-trigger" type="button" className="play lobby-play-friend"
             aria-haspopup="dialog" aria-expanded={creatingMatch} disabled={!matchesAvailable||profilePending}
-            title={!online?'Offline — reconnect to play multiplayer':profilePending?'Checking account settings…':undefined} onClick={()=>setCreatingMatch(true)}><NavigationIcon name="players"/>Play a friend</button>} matches={directory.matches} online={online} onShare={shareInvitation}/>
+            title={!online?'Offline — reconnect to play multiplayer':profilePending?'Checking account settings…':undefined} onClick={()=>{createFromHistory.current=false;setCreatingMatch(true)}}><NavigationIcon name="players"/>Play a friend</button>} matches={directory.matches} online={online} onShare={shareInvitation}/>
         </main>
       )}
       {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}

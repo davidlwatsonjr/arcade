@@ -5,7 +5,7 @@ import './game-menu.css';
 export function PendingMatchActions({offline=false,match=false}:{offline?:boolean;match?:boolean}){
   const reason=offline?'Offline — reconnect to use multiplayer':'Checking multiplayer…';
   return <div aria-busy={!offline||undefined} title={reason}>
-    {!match && <button disabled>Play a friend</button>}
+    <button disabled>{match?'New match':'Play a friend'}</button>
     <button disabled>My matches</button>
     {match && <button disabled>Back to solo</button>}
     <p className="game-menu-status" role="status" title={reason}>{offline?"Offline":"Checking…"}</p>

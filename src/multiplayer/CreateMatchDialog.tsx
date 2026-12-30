@@ -5,10 +5,10 @@ import {Modal} from '../components/Modal';
 import {CustomSelect} from '../components/CustomSelect';
 import {GameGlyph} from '../components/GameGlyph';
 import {multiplayerGames} from './games';
-import {createMatch} from './client';
+import {createMatch,type Match} from './client';
 import {MatchDisplayName,useMatchDisplayName} from './MatchDisplayName';
 
-export function CreateMatchDialog({games,user,online,initialGame,onCreated,onClose}:{games:Game[];user:User|null;online:boolean;initialGame:string;onCreated:(game:string)=>void;onClose:()=>void}){
+export function CreateMatchDialog({games,user,online,initialGame,onCreated,onClose}:{games:Game[];user:User|null;online:boolean;initialGame:string;onCreated:(match:Match)=>void;onClose:()=>void}){
   const options=games.filter(game=>multiplayerGames.has(game.slug)).sort((a,b)=>a.name.localeCompare(b.name));
   const [selected,setSelected]=useState(options.some(g=>g.slug===initialGame)?initialGame:options[0].slug);
   const [nickname,setNickname]=useState(()=>localStorage.getItem('arcade:match-name')??'');
@@ -22,9 +22,7 @@ export function CreateMatchDialog({games,user,online,initialGame,onCreated,onClo
     submitting.current=true;setBusy(true);setError('');
     try{
       const match=await createMatch(user,selected,name);
-      onCreated(selected);
-      // Only the non-secret match ID and one-time UI flag belong in the host URL.
-      location.assign('/games/'+match.game+'/#match='+encodeURIComponent(match.id)+'&share=1');
+      onCreated(match);
     }catch(e){
       setError(e instanceof Error?e.message:'Could not create your match. Try again.');
       submitting.current=false;setBusy(false);

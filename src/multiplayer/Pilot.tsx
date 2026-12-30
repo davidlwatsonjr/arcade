@@ -42,6 +42,8 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   },[]);
   const [successor, setSuccessor] = useState<{ previous: string; match: Match }>();
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
+  // A creation failure belongs to its dialog, not the currently selected board.
+  const [createError,setCreateError]=useState('');
   const [tileDraftOverride,setTileDraftOverride]=useState<{key:string;placements:Placement[]}|null>(null);
   const [tileDraftWarning,setTileDraftWarning]=useState('');
   const retry=useRef<{signature:string;actionId:string}|null>(null);
@@ -181,7 +183,9 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
   const [wordEntry, setWordEntry] = useState('');
   useEffect(() => setWordEntry(''), [id]);
   async function act(type:string,target?:number|string|TileAction){
-    if(busy||!navigator.onLine)return;setBusy(true);setError('');
+    if(busy||!navigator.onLine)return;
+    const report=type==='create'?setCreateError:setError;
+    setBusy(true);report('');
     try{
       if(!user&&type!=='create')localStorage.setItem('arcade:match-name',name);
       let next:Match;
@@ -196,7 +200,7 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
       if(next.game!==game){location.replace('/games/'+next.game+'/#match='+next.id);return;}
       setMatches(old=>(old.find(x=>x.id===next.id)?.revision??-1)>next.revision ? old : [next,...old.filter(x=>x.id!==next.id)]);open(next.id);
       if(type==='create') setSharing(true);
-    }catch(e){setError(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
+    }catch(e){report(e instanceof Error?e.message:'Connection lost. Check the board before retrying.');}
     finally{setBusy(false);}
   }
   async function reinvite(){
@@ -221,6 +225,13 @@ export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElem
     setListMatches(old=>old.filter(item=>item.id!==removed));
     open('');
     requestAnimationFrame(()=>document.getElementById('game-menu')?.focus({preventScroll:true}));
+  }
+  function newMatch(){
+    if(!online||busy||invite)return;
+    setShowList(false);
+    setSharing(false);
+    setCreateError('');
+    setAskName(true);
   }
   function start(){
     if(!name){setAskName(true);return;}
@@ -254,11 +265,12 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     else void act('rematch');
   };
   const inviting = Boolean(invite || askName || (sharing && pending));
+  const dialogError = invite || (sharing && pending) ? error : createError;
   return <section className="match-pilot" aria-label="Multiplayer"
     data-match-turn={id || invite || askName || showList
       ? (m && online && !busy && !error && needsMove(m) ? 'ready' : 'waiting') : undefined}>
     {menuHost && createPortal(<>
-      {!id && <button disabled={!online||busy} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={()=>{setError('');setAskName(true);}}>Play a friend</button>}
+      <button disabled={!online||busy||Boolean(invite)} title={!online?"Offline — reconnect to play multiplayer":undefined} onClick={newMatch}>{id?'New match':'Play a friend'}</button>
       {m?.canReinvite&&<button disabled={!online||busy} title={!online?'Offline — reconnect to re-invite the guest':undefined} onClick={()=>void reinvite()}>{m.replacementPending?'New re-invitation link':'Re-invite guest'}</button>}
       {pending && <button disabled={!online||busy} title={!online?"Offline — reconnect to share invitations":undefined} onClick={()=>setSharing(true)}>{m&&isInvitationExpired(m)?'Manage invitation':'Share invitation'}</button>}
       {<button disabled={!online||busy} title={!online?"Offline — reconnect to see matches":undefined} onClick={()=>{setShowList(true);setLoaded(false);setListError('');}}>My matches</button>}
@@ -272,7 +284,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {!online && <p role="status" className="game-menu-status" title="Offline — reconnect to use multiplayer">Offline</p>}
       {id && !m && online && <p role="status" className="game-menu-status" title={error||"Loading match…"}>{error.startsWith("Match unavailable")?"Unavailable":error?"Retrying…":"Loading…"}</p>}
     </>,menuHost)}
-    {inviting && <Modal id="invite-panel" title={invite?'Join match':m?.replacementPending?'Re-invite guest':pending?'Invite a friend':'Play a friend'}
+    {inviting && <Modal id="invite-panel" title={invite?'Join match':sharing&&pending?(m?.replacementPending?'Re-invite guest':'Invite a friend'):id?'New match':'Play a friend'}
       closeLabel="Close invitation" dismissDisabled={busy} footerLabel={sharing&&pending?"Close":undefined} onClose={close}>
       <div className="settings-dialog-body">
         <strong>{titles[game]}</strong>
@@ -283,7 +295,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           </label>}
           <button className="play" disabled={!online||busy||!name}>{busy?'Connecting…':invite?'Join match':'Create match'}</button>
         </form>}
-        {!online && !(sharing&&pending) ? <p role="alert">Reconnect to continue.</p> : error && <p role="alert">{error}</p>}
+        {!online && !(sharing&&pending) ? <p role="alert">Reconnect to continue.</p> : dialogError && <p role="alert">{dialogError}</p>}
       </div>
     </Modal>}
     {!inviting && !showList && (!online&&id?<p role="status">Offline. Reconnect to play your turn.</p>:error&&<p role="status">{error}</p>)}
@@ -334,6 +346,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
     {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" dismissDisabled={busy} footerLabel="Close" onClose={close}>
       <section className="settings-dialog-body" aria-label="My matches">
+        <button type="button" className="play" disabled={!online||busy} title={!online?'Offline — reconnect to create a match':undefined} onClick={newMatch}>New match</button>
         {listError && <p role="alert">{listError}</p>}
         {loaded&&listMatches.length===0&&<p>No matches yet.</p>}
         {!online?<p role="status">Offline — reconnect to see matches.</p> :!loaded && !listError && <p role="status">Loading matches…</p>}

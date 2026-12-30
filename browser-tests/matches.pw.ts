@@ -323,3 +323,135 @@ test('game My matches keeps the selected live board and only switches on explici
  await expect(page).toHaveURL(new RegExp(second.id+'$'));
  await expect(page.locator('.match-players')).toHaveText('Host vs Second');
 });
+
+test('new matches from history and game menu preserve independent opponents and pending invitations',async({page,context},testInfo)=>{
+  const originalId='10000000-0000-4000-8000-000000000001';
+  const nextId='10000000-0000-4000-8000-000000000002';
+  const thirdId='10000000-0000-4000-8000-000000000003';
+  const fourthId='10000000-0000-4000-8000-000000000004';
+  const original=match(originalId,{names:['Host','Original opponent'],turn:2,board:[1,0,0,0,2,0,0,0,0]});
+  const matches=[original];
+  const ids=[nextId,thirdId,fourthId];
+  const tokens=['a'.repeat(48),'b'.repeat(48),'c'.repeat(48)];
+  let creations=0;
+  await page.addInitScript(()=>{
+    localStorage.setItem('arcade:match-guest','a'.repeat(64));
+    localStorage.setItem('arcade:match-name','Host');
+  });
+  await page.route('**/v1/pilot/matches**',async route=>{
+    const request=route.request(),id=new URL(request.url()).pathname.split('/matches/')[1];
+    if(request.method()==='POST'){
+      expect(id).toBeUndefined();
+      expect(request.postDataJSON()).toEqual({game:'tic-tac-toe',name:'Host'});
+      const next=match(ids[creations],{names:['Host'],updated:Date.now(),revision:0});
+      matches.push(next);
+      return route.fulfill({json:{...next,invite:tokens[creations++]}});
+    }
+    return route.fulfill({json:id?matches.find(m=>m.id===id):matches});
+  });
+  await page.setViewportSize({width:360,height:640});
+  await page.goto('/games/tic-tac-toe/#match='+originalId);
+  await expect(page.getByText('Host vs Original opponent',{exact:true})).toBeVisible();
+  const menu=page.getByRole('button',{name:'Game menu'});
+  async function openList(){
+    await menu.click();
+    await page.locator('#game-options').getByRole('button',{name:'My matches',exact:true}).click();
+    const list=page.getByRole('dialog',{name:'My matches'});
+    await expect(list).toBeVisible();
+    return list;
+  }
+  let list=await openList();
+  const listNew=list.getByRole('button',{name:'New match',exact:true});
+  await expect(list.getByText('Original opponent',{exact:false})).toBeVisible();
+  for(const [width,height] of [[360,640],[768,1024],[1366,768]]){
+    await page.setViewportSize({width,height});
+    expect((await listNew.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({path:testInfo.outputPath('new-match-'+width+'.png')});
+  }
+  await context.setOffline(true);
+  await expect(listNew).toBeDisabled();
+  await context.setOffline(false);
+  await listNew.click();
+  const form=page.getByRole('dialog',{name:'New match',exact:true});
+  await expect(form.getByLabel('Nickname')).toHaveValue('Host');
+  await expect(list).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(originalId+'$'));
+  expect(creations).toBe(0);
+  await expect(page.getByText('Host vs Original opponent',{exact:true})).toBeVisible();
+
+  await menu.click();
+  await page.locator('#game-options').getByRole('button',{name:'New match',exact:true}).click();
+  await form.getByRole('button',{name:'Create match'}).click();
+  const share=page.getByRole('dialog',{name:'Invite a friend'});
+  await expect(share.getByLabel('Invite link')).toHaveValue(new RegExp('#match='+nextId+'&invite='+tokens[0]));
+  await share.getByRole('button',{name:'Close invitation'}).click();
+  await expect(page).toHaveURL(new RegExp(nextId+'$'));
+
+  // A pending match is not a reason to share the old link or prevent another creation.
+  list=await openList();
+  await list.getByRole('button',{name:'New match',exact:true}).click();
+  await expect(form.getByLabel('Nickname')).toBeVisible();
+  await form.getByRole('button',{name:'Create match'}).click();
+  await expect(share.getByLabel('Invite link')).toHaveValue(new RegExp('#match='+thirdId+'&invite='+tokens[1]));
+  await share.getByRole('button',{name:'Close invitation'}).click();
+  await expect(page).toHaveURL(new RegExp(thirdId+'$'));
+  list=await openList();
+  await expect(list.getByRole('heading',{name:'Waiting (3)'})).toBeVisible();
+  await list.getByRole('button',{name:/^Tic-Tac-Toe.*Original opponent/}).click();
+  await expect(page).toHaveURL(new RegExp(originalId+'$'));
+  await expect(page.getByText('Host vs Original opponent',{exact:true})).toBeVisible();
+
+  // All-game history also supports creating the currently open title.
+  await page.getByRole('button',{name:'Open navigation'}).click();
+  await page.getByRole('navigation',{name:'Arcade navigation'}).getByRole('button',{name:'My matches',exact:true}).click();
+  await page.getByRole('dialog',{name:'My matches'}).getByRole('button',{name:'New match',exact:true}).click();
+  const picker=page.getByRole('dialog',{name:'Play a friend'});
+  await expect(picker.getByRole('button',{name:/Game:.*Tic-Tac-Toe/})).toBeVisible();
+  await picker.getByRole('button',{name:'Create match'}).click();
+  await expect(share.getByLabel('Invite link')).toHaveValue(new RegExp('#match='+fourthId+'&invite='+tokens[2]));
+  await share.getByRole('button',{name:'Close invitation'}).click();
+  await expect(page).toHaveURL(new RegExp(fourthId+'$'));
+  expect(creations).toBe(3);
+  expect(matches[0]).toEqual(original);
+  await page.goto('/');
+  await expect(page.locator('#in-progress .multiplayer-card')).toHaveCount(4);
+});
+
+test('cancelling a new match keeps an unavailable match status',async({page})=>{
+  await page.addInitScript(()=>{localStorage.setItem('arcade:match-guest','a'.repeat(64));localStorage.setItem('arcade:match-name','Host');});
+  await page.route('**/v1/pilot/matches**',route=>route.fulfill({status:404,json:{error:'Match not found'}}));
+  await page.goto('/games/tic-tac-toe/#match=10000000-0000-4000-8000-000000000001');
+  const status=page.getByText('Match unavailable. Ask the host for a new invitation.',{exact:true});
+  await expect(status).toBeVisible();
+  await page.getByRole('button',{name:'Game menu'}).click();
+  await page.locator('#game-options').getByRole('button',{name:'New match',exact:true}).click();
+  const form=page.getByRole('dialog',{name:'New match',exact:true});
+  await expect(form.getByRole('button',{name:'Create match'})).toBeEnabled();
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  await expect(status).toBeVisible();
+  await expect(page.getByText('Opening match…',{exact:true})).toHaveCount(0);
+});
+
+test('a failed new match does not leave an error on the current board',async({page})=>{
+  const id='10000000-0000-4000-8000-000000000001';
+  const current=match(id,{names:['Host','Original opponent'],turn:1});
+  await page.addInitScript(()=>{localStorage.setItem('arcade:match-guest','a'.repeat(64));localStorage.setItem('arcade:match-name','Host');});
+  await page.route('**/v1/pilot/matches**',route=>route.request().method()==='POST'
+    ?route.fulfill({status:503,json:{error:'Try again later'}}):route.fulfill({json:current}));
+  await page.goto('/games/tic-tac-toe/#match='+id);
+  const board=page.locator('.match-pilot');
+  await expect(board).toHaveAttribute('data-match-turn','ready');
+  await page.getByRole('button',{name:'Game menu'}).click();
+  await page.locator('#game-options').getByRole('button',{name:'New match',exact:true}).click();
+  const form=page.getByRole('dialog',{name:'New match',exact:true});
+  await form.getByRole('button',{name:'Create match'}).click();
+  await expect(form.getByRole('alert')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(id+'$'));
+  await expect(board).toHaveAttribute('data-match-turn','ready');
+});
