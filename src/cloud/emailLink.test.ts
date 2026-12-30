@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from 'firebase/auth';
-import { finishArcadeEmailLink } from './emailLink';
+import { finishArcadeEmailLink, pastedEmailLink } from './emailLink';
 
 const { auth, isLink, makeCredential, link, signIn } = vi.hoisted(() => ({
   auth: { currentUser: null as User | null, authStateReady: vi.fn() },
@@ -50,5 +50,32 @@ describe('finishArcadeEmailLink', () => {
     auth.currentUser = { uid: 'existing-account' } as User;
     expect(await finishArcadeEmailLink('player@example.com', callback)).toBe('already-signed-in');
     expect(signIn).not.toHaveBeenCalled();
+  });
+});
+
+describe('pastedEmailLink', () => {
+  const origin = 'https://arcade.test';
+  const expected = origin + '/auth/email-link/?apiKey=fixture&mode=signIn&oobCode=code';
+  const firebase = (next: string) => 'https://project.firebaseapp.com/__/auth/action?apiKey=fixture&mode=signIn&oobCode=code&lang=en&continueUrl=' + encodeURIComponent(next);
+
+  beforeEach(() => vi.stubGlobal('location', { origin }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('accepts the emailed Firebase link, a wrapped link and the copied callback', () => {
+    const emailed = firebase(origin + '/auth/email-link/');
+    expect(pastedEmailLink(' ' + emailed + '\n')).toBe(expected);
+    expect(pastedEmailLink('https://project.firebaseapp.com/__/auth/links?link=' + encodeURIComponent(emailed))).toBe(expected);
+    expect(pastedEmailLink(origin + '/auth/email-link/?mode=signIn&oobCode=code&apiKey=fixture')).toBe(expected);
+  });
+
+  it('keeps the account-linking purpose from either form', () => {
+    expect(pastedEmailLink(firebase(origin + '/auth/email-link/?intent=link'))).toBe(expected + '&intent=link');
+    expect(pastedEmailLink(expected + '&intent=link')).toBe(expected + '&intent=link');
+  });
+
+  it('rejects text and links without a sign-in code', () => {
+    for (const value of ['', 'not a link', origin + '/', origin + '/auth/email-link/?mode=signIn&apiKey=fixture']) {
+      expect(pastedEmailLink(value)).toBeNull();
+    }
   });
 });

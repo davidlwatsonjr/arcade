@@ -322,6 +322,7 @@
       "id": "E7",
       "coverage": "partial",
       "evidence": [
+        "browser-tests/apple-installed-app.pw.ts",
         "browser-tests/email-link.pw.ts",
         "browser-tests/live-sync.pw.ts"
       ],
@@ -340,6 +341,7 @@
       "id": "F1",
       "coverage": "partial",
       "evidence": [
+        "src/multiplayer/pushWorker.test.ts",
         "browser-tests/push-notification.pw.ts",
         "browser-tests/screensaver.pw.ts",
         "server/test/push.test.js"
@@ -350,10 +352,11 @@
       "id": "F2",
       "coverage": "partial",
       "evidence": [
+        "src/multiplayer/pushWorker.test.ts",
         "browser-tests/matches.pw.ts",
         "server/test/matches.test.js"
       ],
-      "remaining": "Foreground push suppression"
+      "remaining": "Foreground push suppression on Chromium and Firefox; WebKit deliberately shows every push"
     },
     {
       "id": "F3",

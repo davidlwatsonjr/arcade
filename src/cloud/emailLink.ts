@@ -13,6 +13,25 @@ export function emailLinkPurpose(url: string): EmailLinkPurpose {
   return new URL(url).searchParams.get('intent') === 'link' ? 'link' : 'sign-in';
 }
 
+// A copied link is either Arcade's callback or the Firebase link from the email,
+// which nests the callback in continueUrl and may itself be nested in link.
+export function pastedEmailLink(value: string): string | null {
+  try {
+    let link = new URL(value.trim());
+    const nested = link.searchParams.get('link');
+    if (nested) link = new URL(nested);
+    const callback = new URL(route, location.origin);
+    for (const name of ['apiKey', 'mode', 'oobCode']) {
+      const part = link.searchParams.get(name);
+      if (!part) return null;
+      callback.searchParams.set(name, part);
+    }
+    const continueUrl = link.searchParams.get('continueUrl');
+    if (emailLinkPurpose(continueUrl ?? link.href) === 'link') callback.searchParams.set('intent', 'link');
+    return callback.href;
+  } catch { return null; }
+}
+
 export function rememberedLinkEmail(purpose: EmailLinkPurpose) {
   try { return localStorage.getItem(storedEmailKey + ':' + purpose) ?? ''; }
   catch { return ''; }

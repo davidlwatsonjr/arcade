@@ -425,3 +425,11 @@ Reserve the sender-only capacity and generic receipt transactionally before any 
 ### AR-022.3 candidate — private deactivation and bounded deletion
 
 Durable UID tombstone, atomic Profile/consent removal, private read/write and in-flight delivery/acceptance fencing, and bounded retryable owner cleanup. The existing Display name write transaction also checks the fence; no new public route or behavior for active accounts. No job, production deletion, TTL or index change. Auth lifecycle, actual owner deletion workflow, recovery/timing evidence and owner privacy approval remain gates.
+
+## December 30 — Notifications and email sign-in in the installed iPhone/iPad app (#96)
+
+iOS and iPadOS offer web push only to Home Screen web apps, so a browser tab now shows install guidance in Settings > Gameplay instead of hiding the setting. On WebKit the push worker handles every push itself and always shows a notification, including while Arcade is visible, because Firebase stays silent then and WebKit can revoke the subscription. Unrecognized payloads show a generic notice that opens the lobby. Chromium and Firefox behavior is unchanged. Routing no longer needs `URL.parse`.
+
+Emailed links open in the browser, whose session the installed app cannot share. The installed app accepts a pasted link, and the browser landing page can copy it without using it. Account matching rules are unchanged. Verification codes are a separate deferred initiative, AR-025 (#97).
+
+Owner acceptance on a physical iPhone or iPad: guest and pasted-link sign-in in the installed app, background and foreground delivery, tapping through to the correct match, and continued delivery after several foreground pushes. Browser tests emulate the iPhone user agent in Chromium; they do not prove Apple push delivery.
