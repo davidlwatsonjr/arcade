@@ -62,6 +62,80 @@ test('lobby and per-game lists share grouping, results and rematch history', asy
   await expect(page.locator('.match-board')).toBeVisible();
 });
 
+test('dots lead from the menu to each unread match and updates can be marked read', async ({ page }) => {
+  const event = (revision: number, type: string) => ({ revision, type, at: 1797090000000 + revision });
+  const matches = [
+    match('first', { names: ['Host', 'First'], revision: 3, notifications: [event(2, 'joined'), event(3, 'moved')] }),
+    match('second', { names: ['Host', 'Second'], turn: 2, revision: 4, notifications: [event(4, 'rematch')] }),
+    match('finished', { names: ['Host', 'Third'], outcome: 1, revision: 5, notifications: [event(5, 'resigned')] }),
+    match('quiet', { names: ['Host', 'Quiet'] }),
+  ];
+  const stale = structuredClone(matches);
+  const posts: string[] = [];
+  let failing = '', serveStale = false;
+  await page.addInitScript(() => localStorage.setItem('arcade:match-guest', 'a'.repeat(64)));
+  await page.route('**/v1/pilot/matches**', async route => {
+    const id = new URL(route.request().url()).pathname.split('/matches/')[1];
+    if (route.request().method() !== 'POST') return route.fulfill({ json: serveStale ? stale : matches });
+    const { type, through } = route.request().postDataJSON();
+    posts.push(id + ':' + type + ':' + through);
+    if (id === failing) return route.fulfill({ status: 500, json: { error: 'Match service unavailable.' } });
+    const target = matches.find(m => m.id === id)! as { notifications?: { revision: number }[] };
+    target.notifications = target.notifications!.filter(item => item.revision > through);
+    return route.fulfill({ json: target });
+  });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  const trigger = page.locator('#navigation-trigger');
+  await expect(trigger.locator('.unread-dot')).toBeVisible();
+  await trigger.click();
+  const link = page.getByRole('navigation', { name: 'Arcade navigation' }).getByRole('button', { name: 'My matches', exact: true });
+  await expect(link.locator('.unread-dot')).toBeVisible();
+  await link.click();
+
+  const dialog = page.getByRole('dialog', { name: 'My matches' });
+  const updates = dialog.locator('.match-notifications');
+  const card = (name: string) => dialog.locator('.match-list li').filter({ hasText: 'vs ' + name });
+  await expect(updates.getByText('Match updates (4 unread)', { exact: true }).locator('.unread-dot')).toBeVisible();
+  await expect(updates.getByRole('link')).toHaveCount(3);
+  await expect(updates.getByText('+1 earlier update')).toBeVisible();
+  await expect(card('First').locator('.unread-dot')).toBeVisible();
+  await expect(card('Quiet').locator('.unread-dot')).toHaveCount(0);
+  await expect(dialog.getByText('Finished (1)', { exact: true }).locator('.unread-dot')).toBeVisible();
+  for (const width of [320, 768, 1366]) {
+    await page.setViewportSize({ width, height: 640 });
+    expect(await dialog.locator('.settings-dialog-body').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    for (const button of await dialog.locator('.match-read, .match-list-remove:visible').all()) {
+      const box = (await button.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+  }
+  expect((await new AxeBuilder({ page }).include('#match-history-panel').analyze()).violations).toEqual([]);
+
+  // One match: every update in it is read, its dot goes, and focus stays in the dialog.
+  await updates.getByRole('button', { name: 'Mark read: Tic-Tac-Toe with First' }).press('Enter');
+  await expect(updates.getByText('Match updates (2 unread)', { exact: true })).toBeVisible();
+  await expect(updates.locator('summary')).toBeFocused();
+  await expect(card('First').locator('.unread-dot')).toHaveCount(0);
+  expect(posts).toEqual(['first:markRead:3']);
+  // A slower list response from before the change must not bring the dot back.
+  serveStale = true;
+  await page.waitForResponse(response => response.request().method() === 'GET' && response.url().endsWith('/matches'), { timeout: 15000 });
+  await expect(updates.getByText('Match updates (2 unread)', { exact: true })).toBeVisible();
+  serveStale = false;
+
+  // A partial failure is reported and stays unread; retrying clears everything.
+  failing = 'second';
+  await updates.getByRole('button', { name: 'Mark all read' }).click();
+  await expect(updates.getByRole('status')).toHaveText('Some updates couldn’t be marked as read. Try again.');
+  await expect(updates.getByText('Match updates (1 unread)', { exact: true })).toBeVisible();
+  failing = '';
+  await updates.getByRole('button', { name: 'Mark read: Tic-Tac-Toe with Second' }).press('Enter');
+  await expect(updates.locator('summary')).toHaveCount(0);
+  await expect(dialog.getByRole('heading', { name: 'My matches' })).toBeFocused();
+  await expect(page.locator('.unread-dot')).toHaveCount(0);
+});
+
 test('live viewers follow a rematch while history keeps the final board', async ({ browser, baseURL }) => {
   const oldId = '00000000-0000-4000-8000-000000000001';
   const hash = createHash('sha256').update('rematch:' + oldId).digest('hex').slice(0, 32);
@@ -126,7 +200,7 @@ test('opening an unread update clears it while your turn stays actionable', asyn
   await expect(matchesButton).toHaveAccessibleDescription('1 item, 1 your turn, 1 unread');
   await page.getByRole('button',{name:'Open navigation'}).click();
   await page.getByRole('navigation',{name:'Arcade navigation'}).getByRole('button',{name:'My matches',exact:true}).click();
-  await page.getByText('Match updates (1 unread)', { exact: true }).click();
+  await expect(page.getByText('Match updates (1 unread)', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /Guest made a move/ }).click();
   await expect(page.locator('.match-board')).toBeVisible();
   await expect.poll(() => unread.length).toBe(0);
@@ -318,7 +392,7 @@ test('unified progress preserves independent solo and multiplayer cards, pins, o
  const history=page.getByRole('dialog',{name:'My matches'});
  await expect(history.getByText('Match updates (2 unread)')).toBeVisible();
  await history.getByText('Finished (1)',{exact:true}).click();
- await expect(history.getByRole('link',{name:/Finished rival/})).toBeVisible();
+ await expect(history.locator('.match-list').getByRole('link',{name:/Finished rival/})).toBeVisible();
 });
 
 test('game My matches keeps the selected live board and only switches on explicit selection',async({page})=>{

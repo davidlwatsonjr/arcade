@@ -15,13 +15,14 @@ import { legal } from '../games/reversi/engine';
 
 import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titles, unavailable, type Match } from './client';
 
+import type {Game} from '../lobby/organize';
 import { MatchList } from './MatchList';
 import { matchStatus, isInvitationExpired, needsMove, rematchId } from './matchPresentation';
 import {InvitationActions,isPendingInvitation} from './Invitation';
 import { useReadNotifications } from './MatchNotifications';
 import {MatchDisplayName,useMatchDisplayName} from './MatchDisplayName';
 
-export default function Pilot({user,game,onMatch,menuHost}:{menuHost:HTMLDivElement|null;user:User|null;game:string;onMatch:(active:boolean)=>void}){
+export default function Pilot({games,user,game,onMatch,menuHost}:{games:readonly Game[];menuHost:HTMLDivElement|null;user:User|null;game:string;onMatch:(active:boolean)=>void}){
   const initial = new URLSearchParams(location.hash.slice(1));
   const [nickname,setNickname]=useState(()=>localStorage.getItem('arcade:match-name')??'');
   const [askName,setAskName]=useState(false);
@@ -365,7 +366,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
         {listError && <p role="alert">{listError}</p>}
         {loaded&&listMatches.length===0&&<p>No matches yet.</p>}
         {!online?<p role="status">Offline — reconnect to see matches.</p> :!loaded && !listError && <p role="status">Loading matches…</p>}
-        {loaded && <MatchList matches={listMatches} user={user} onOpen={next=>{if(next===id)close();else open(next);}} online={online} onRemoved={removed=>{setListMatches(old=>old.filter(match=>match.id!==removed));if(removed===id){open('');setShowList(true);}}} onShare={match=>{open(match.id);setSharing(true)}} />}
+        {loaded && <MatchList games={games} matches={listMatches} user={user} onOpen={next=>{if(next===id)close();else open(next);}} online={online} onRemoved={removed=>{setListMatches(old=>old.filter(match=>match.id!==removed));if(removed===id){open('');setShowList(true);}}} onShare={match=>{open(match.id);setSharing(true)}} />}
       </section>
     </Modal>}
   </section>;

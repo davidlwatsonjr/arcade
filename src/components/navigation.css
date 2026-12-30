@@ -44,4 +44,7 @@
 .nav-match-title svg{width:16px;height:16px;color:#d2b7ff;flex:none}
 .nav-unread{font-size:.75rem;color:#e3caff;white-space:nowrap}
 #navigation-trigger{position:relative}
-.nav-unread-dot{position:absolute;top:2px;right:2px;width:9px;height:9px;border:1px solid #25213b;border-radius:50%;background:#ffe19b}
+.unread-dot{display:inline-block;flex:none;width:9px;height:9px;border:1px solid #25213b;border-radius:50%;background:#ffe19b}
+.nav-unread-dot{position:absolute;top:2px;right:2px}
+.nav-icon{position:relative}
+.nav-icon .nav-unread-dot{top:-3px;right:-3px}

@@ -6,6 +6,7 @@ import { Navigation, NavigationIcon, ProfileIcon, SyncIndicator, type Panel } fr
 import { Statistics } from './stats/Statistics';
 import { usePlayTime } from './stats/usePlayTime';
 import { LearningContext, useLearningMode } from './learning/Learning';
+import {UnreadDot} from './components/UnreadDot';
 import {multiplayerGames} from './multiplayer/games';
 import { SaveBlocked, SaveAccountPending, SaveProfilePending, accountKey } from './cloud/local';
 import {SoloMenu} from './components/GameFeedback';
@@ -263,7 +264,7 @@ function App() {
     <SaveAccount.Provider value={account}><div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header ref={headerRef}>
-        <div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-description={!checkingSession&&matchUnread?matchUnread+" unread match updates":undefined} aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>{!checkingSession&&matchUnread>0&&<span className="nav-unread-dot" aria-hidden="true"/>}</button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>
+        <div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-description={!checkingSession&&matchUnread?matchUnread+" unread match updates":undefined} aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>{!checkingSession&&matchUnread>0&&<UnreadDot className="nav-unread-dot"/>}</button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>
         <div className="header-meta">
           {headerActions.map(action => (
             <button key={action.id} type="button" id={action.id + '-trigger'}
@@ -297,7 +298,7 @@ function App() {
           else location.assign(target);
         }} onClose={()=>{setCreatingMatch(false);document.getElementById(createFromHistory.current?'navigation-trigger':'play-friend-trigger')?.focus({preventScroll:true});createFromHistory.current=false}}/>}
       {sharingMatch&&!checkingSession&&<InvitationDialog match={directory.matches?.find(match=>match.id===shareTarget?.id)} user={user??null} online={online} onClose={closeInvitation} onRenewed={directory.update} onRemoved={id=>{directory.remove(id);closeInvitation();}}/>}
-      {panel === 'matches' && matchApiUrl && <MatchHistory key={account??'guest'} user={user??null} directory={directory} checking={checkingSession} online={online} profilePending={profilePending}
+      {panel === 'matches' && matchApiUrl && <MatchHistory games={games} key={account??'guest'} user={user??null} directory={directory} checking={checkingSession} online={online} profilePending={profilePending}
         onCreate={()=>{if(!matchesAvailable||profilePending)return;createFromHistory.current=true;closePanel();setCreatingMatch(true)}} onClose={closePanel} onShare={shareInvitation} onOpen={match=>{
           const target='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
           if(activeGame?.slug===match.game){if(location.pathname+location.hash===target)closePanel();else{closePanel();replaceModalRoute(null,'',target,()=>location.reload());}}
@@ -346,7 +347,7 @@ function App() {
         <div className="sync-slot">{user && !inMatch && <SyncIndicator online={online} state={live} />}</div>
         </GameMenu>
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={menuHost ? createPortal(<PendingMatchActions offline={!online} match={inMatch}/>,menuHost):null}>
-          <Pilot menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
+          <Pilot games={games} menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
         </React.Suspense>}
         <div data-solo-game="" hidden={inMatch} inert={checkingSession} aria-busy={checkingSession||undefined}><React.Fragment key={JSON.stringify([account, saveVersion])}>
         <SaveAccountPending.Provider value={checkingSession}><SaveProfilePending.Provider value={profilePending}><SaveBlocked.Provider value={checkingSession||Boolean(user && online && live === "conflict")}><SoloMenu.Provider value={inMatch ? null : soloHost}><GameSetupHost.Provider value={inMatch ? null : settingsHost}><LearningContext.Provider value={learning && !inMatch}><GameComponent onBack={home} /></LearningContext.Provider></GameSetupHost.Provider></SoloMenu.Provider></SaveBlocked.Provider></SaveProfilePending.Provider></SaveAccountPending.Provider>
