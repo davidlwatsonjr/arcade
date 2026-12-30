@@ -17,7 +17,7 @@
 .game-content .sum-play-actions button {min-height:44px;padding:7px 10px}
 .sum-side{min-width:0}
 .game-content .snake-top {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px auto 6px;max-width:720px}
-.game-content .snake-top .arc-score {margin:0;padding:7px 12px;flex:1;white-space:nowrap}
+.game-content .snake-top .arc-score {margin:0;padding:7px 12px;flex:1;min-width:0}
 .game-content .snake-top .difficulty {margin:0;flex:none}
 .game-content .snake-field {width:min(100%,480px);margin:6px auto}
 .game-content .snake-pad {margin:8px auto;gap:5px}

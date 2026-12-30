@@ -61,3 +61,13 @@
  .wt-board{width:calc(100% - 24px);justify-self:center}
 }
 .wt-bag small{white-space:nowrap}
+/* Enlarged text: keep the board inside the screen and the score cards legible. */
+@media(max-width:480px){
+ .wt-game{grid-template-columns:minmax(0,1fr)}
+ .wt-scorebar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) max-content}
+ .wt-player span,.wt-bag span{font-size:min(1rem,5vw)}
+ .wt-scorebar :is(.wt-player,.wt-bag) strong{font-size:min(1.2rem,7vw)}
+ .wt-scorebar :is(.wt-player,.wt-bag) small{font-size:min(.7rem,4vw)}
+ .wt-controls button{font-size:min(.8rem,4.2vw)}
+ .wt-rack-header{flex-wrap:wrap}
+}
