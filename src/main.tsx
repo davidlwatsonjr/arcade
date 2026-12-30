@@ -312,6 +312,9 @@ function App() {
               {checkingSession?'Checking notifications…':push.enabled ? 'Turn off on this browser' : 'Turn on for this browser'}
             </button>
             {push.message && <p role="status">{push.message}</p>}
+          </section> || push.needsInstall && <section aria-label="Browser notifications">
+            <h3>Browser notifications</h3>
+            <p>To get match updates on iPhone or iPad, add Arcade to your Home Screen: open your browser’s Share menu and choose Add to Home Screen. Then open Arcade from its new icon, sign in if you use an account, and turn on notifications here.</p>
           </section>} />
       )}
       {panel === 'account' && (

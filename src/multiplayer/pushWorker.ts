@@ -2,12 +2,14 @@
 import { initializeApp } from 'firebase/app';
 import { getMessaging, onBackgroundMessage } from 'firebase/messaging/sw';
 import { firebaseConfig } from '../cloud/config';
-import { matchNotification, matchNotificationUrl, notificationWake } from './pushNotification';
+import { fallbackNotification, matchNotification, matchNotificationUrl, mustShowEveryPush, notificationWake } from './pushNotification';
 
 const worker = globalThis as unknown as ServiceWorkerGlobalScope;
 
 worker.addEventListener('notificationclick', event => {
-  const url = matchNotificationUrl(event.notification.data, worker.location.origin);
+  const { origin } = worker.location;
+  const { data } = event.notification;
+  const url = data === origin + '/' ? new URL(data) : matchNotificationUrl(data, origin);
   if (!url) return;
   event.stopImmediatePropagation();
   event.notification.close();
@@ -25,6 +27,20 @@ worker.addEventListener('notificationclick', event => {
     }
   })());
 });
+
+if (mustShowEveryPush(worker.navigator.userAgent)) {
+  // Registered before Firebase, whose own handler stays silent while Arcade is visible.
+  worker.addEventListener('push', event => {
+    event.stopImmediatePropagation();
+    const { origin } = worker.location;
+    let target: unknown;
+    try { target = event.data?.json()?.data?.url; }
+    catch { /* The fallback below still satisfies WebKit. */ }
+    event.waitUntil(worker.registration.showNotification(
+      'Arcade', matchNotification(target, origin) ?? fallbackNotification(origin),
+    ));
+  });
+}
 
 const messaging = getMessaging(initializeApp(firebaseConfig));
 onBackgroundMessage(messaging, async payload => {
