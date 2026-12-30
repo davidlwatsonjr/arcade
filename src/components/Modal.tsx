@@ -20,11 +20,13 @@ function lockPageScroll() {
   };
 }
 
-export function Modal({ id, title, closeLabel, footerLabel, dismissDisabled=false, onClose, children }: {
+export function Modal({ id, title, closeLabel, footerLabel, footerAction, dismissDisabled=false, onClose, children }: {
   id: string;
   title: string;
   closeLabel: string;
   footerLabel?: string;
+  /** Primary next step, placed after a neutral dismiss button. */
+  footerAction?: ReactNode;
   dismissDisabled?: boolean;
   onClose: () => void;
   children: ReactNode;
@@ -91,7 +93,7 @@ export function Modal({ id, title, closeLabel, footerLabel, dismissDisabled=fals
           </button>
         </div>
         {children}
-        {footerLabel && <div className="settings-dialog-footer"><button type="button" onClick={onClose} disabled={dismissDisabled}>{footerLabel}</button></div>}
+        {footerLabel && <div className="settings-dialog-footer"><button type="button" className={footerAction ? 'settings-dialog-secondary' : undefined} onClick={onClose} disabled={dismissDisabled}>{footerLabel}</button>{footerAction}</div>}
       </section>
     </div>,
     document.body,

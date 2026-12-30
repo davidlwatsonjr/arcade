@@ -344,9 +344,9 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       )}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
-    {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" dismissDisabled={busy} footerLabel="Close" onClose={close}>
+    {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" dismissDisabled={busy} footerLabel="Close" onClose={close}
+      footerAction={<button type="button" disabled={!online||busy} title={!online?'Offline — reconnect to create a match':undefined} onClick={newMatch}>New match</button>}>
       <section className="settings-dialog-body" aria-label="My matches">
-        <button type="button" className="play" disabled={!online||busy} title={!online?'Offline — reconnect to create a match':undefined} onClick={newMatch}>New match</button>
         {listError && <p role="alert">{listError}</p>}
         {loaded&&listMatches.length===0&&<p>No matches yet.</p>}
         {!online?<p role="status">Offline — reconnect to see matches.</p> :!loaded && !listError && <p role="status">Loading matches…</p>}
