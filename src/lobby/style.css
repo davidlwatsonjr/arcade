@@ -136,7 +136,8 @@
  scrollbar-color:#8c76b0 #191b30;
 }
 .lobby-rail .game-card{
- width:clamp(98px,calc((100vw - 60px) / 3),170px);min-height:118px;min-width:0;padding:10px;
+ /* One size for solo and match cards: two fit a phone, with part of a third. */
+ width:clamp(136px,calc((100vw - 60px) / 2),170px);min-height:158px;min-width:0;padding:10px;
  border-radius:12px;gap:6px;overflow-wrap:anywhere;
 }
 .lobby-rail .game-card:hover{transform:none;background:#26223a}
@@ -147,13 +148,15 @@
 .lobby-rail .card-subtitle{display:none}
 .game-highlight{display:inline-block;color:#d8c4ff;font-size:.75rem;font-weight:700;margin-top:4px}
 .game-highlight[data-kind="New"]{color:#a5e6c5}
-.lobby-rail .multiplayer-card{width:clamp(172px,48vw,224px)}
 .lobby-rail .multiplayer-card .card-multiplayer-icon{right:53px;top:15px}
 .lobby-rail .multiplayer-card .card-match-details{margin-top:5px;gap:2px}
-.lobby-rail .multiplayer-card .card-match-details p{font-size:.84rem!important;line-height:1.35}
-.lobby-rail .multiplayer-card .invitation-share-icon{margin-top:4px}
+.lobby-rail .multiplayer-card .card-match-details p{font-size:.8rem!important;line-height:1.35}
+.lobby-rail :is(.multiplayer-card h3,.card-opponent){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lobby-rail .multiplayer-card .invitation-share-icon{position:absolute;right:8px;bottom:8px;margin:0}
+.lobby-rail .multiplayer-card:has(.invitation-share-icon) .card-match-details{padding-right:46px}
 @media(max-width:480px){
- .lobby-rail .game-card{padding:8px;min-height:112px}
- .lobby-rail .game-card:not(.multiplayer-card) .game-icon{width:38px;height:38px;font-size:23px}
+ .lobby-rail .game-card{padding:8px}
  .lobby-rail .game-card .pin-game{right:3px;top:3px}
 }
+/* The longest match status needs a second line here. */
+@media(max-width:350px){.lobby-rail .game-card{min-height:174px}}
