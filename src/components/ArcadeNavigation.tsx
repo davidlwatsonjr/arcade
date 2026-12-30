@@ -13,6 +13,7 @@ import {Modal} from './Modal';
 import type {LiveStatus} from '../cloud/live';
 import './navigation.css';
 import {GameGlyph} from './GameGlyph';
+import {UnreadDot} from './UnreadDot';
 import {DisclosureChevron} from './DisclosureChevron';
 
 export type Panel='help'|'settings'|'account'|'navigation'|'statistics'|'matches';
@@ -54,8 +55,8 @@ export function ProfileIcon({signedIn,photo,onPhotoError}:ProfileAppearance){
    <path d="m16 18 2 2 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
  </svg>;
 }
-function NavIcon({name}:{name:string}){
- return <span className="nav-icon" aria-hidden="true"><NavigationIcon name={name}/></span>;
+function NavIcon({name,unread=false}:{name:string;unread?:boolean}){
+ return <span className="nav-icon" aria-hidden="true"><NavigationIcon name={name}/>{unread&&<UnreadDot className="nav-unread-dot"/>}</span>;
 }
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 function Disclosure({id, icon, label, count, open, onToggle, children, disabled=false, reason}: {
@@ -99,7 +100,7 @@ function ProgressLinks({entries,catalog,go,online,onShare,loading,error}:{entrie
      return <li key={match?'match:'+match.id:'solo:'+game.slug} className={match?'nav-match-row':undefined}>
        <a href={disabled?undefined:href} role="link" aria-disabled={disabled||undefined} onClick={event=>disabled?event.preventDefault():go(event,href)}>
          <GameIcon game={game} index={catalog.games.indexOf(game)}/>
-         {match?<span className="nav-match-text"><span className="nav-match-title">{game.name}<NavigationIcon name="players"/></span>
+         {match?<span className="nav-match-text"><span className="nav-match-title">{game.name}<NavigationIcon name="players"/>{unread>0&&<UnreadDot/>}</span>
            {opponent&&<span className="nav-match-detail">vs {opponent}</span>}
            <span className="nav-match-status" data-turn={needsMove(match)}>{matchStatus(match)}{unread>0?' · '+unread+' unread':''}{disabled?' · Offline':''}</span>
          </span>:<span>{game.name}</span>}
@@ -172,7 +173,7 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
        {showMatches&&<button type="button" className="nav-my-matches" aria-haspopup="dialog" disabled={!online||checkingSession}
          title={!online?"Offline — reconnect to see matches":checkingSession?"Checking sign-in status…":undefined}
          aria-description={!checkingSession&&unread?unread+" unread match updates":undefined}
-         onClick={()=>onPanel('matches')}><NavIcon name="players"/><span className="nav-section-label">My matches</span>{!checkingSession&&unread>0&&<span className="nav-unread" aria-hidden="true">{unread} unread</span>}</button>}
+         onClick={()=>onPanel('matches')}><NavIcon name="players" unread={!checkingSession&&unread>0}/><span className="nav-section-label">My matches</span>{!checkingSession&&unread>0&&<span className="nav-unread" aria-hidden="true">{unread} unread</span>}</button>}
      </div>
      <div className="nav-items nav-secondary">
        <button type="button" onClick={()=>onPanel('statistics')}><NavIcon name="stats"/>Statistics</button>

@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Game } from '../lobby/organize';
+import { DisclosureChevron } from '../components/DisclosureChevron';
+import { UnreadDot } from '../components/UnreadDot';
+import { MatchGameIcon } from './MatchGameIcon';
 import { useConfirm } from '../components/confirm';
 import type { User } from 'firebase/auth';
 import { requestMatches, titles, type Match } from './client';
@@ -7,7 +11,8 @@ import { findRematches, groupMatches, matchStatus, needsMove } from './matchPres
 
 const formatActivity = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-export function MatchList({ matches, onOpen, onNavigate, onRemoved, user, online=true, onShare }: {
+export function MatchList({ games, matches, onOpen, onNavigate, onRemoved, user, online=true, onShare }: {
+  games: readonly Game[];
   matches: readonly Match[];
   onNavigate?: (match:Match) => void;
   onOpen?: (id: string) => void;
@@ -70,28 +75,37 @@ export function MatchList({ matches, onOpen, onNavigate, onRemoved, user, online
       const opponent = match.names[match.seat === 1 ? 1 : 0];
       const activity = new Date(match.updated);
       const unread = match.notifications?.length ?? 0;
+      const status = matchStatus(match);
       const content = <>
-        <span className="match-list-card-title">{titles[match.game] ?? match.game}</span>
-        <span className="match-list-badge">{matchStatus(match)}</span>
-        <span className="match-list-detail">{opponent ? 'vs ' + opponent : 'Waiting for a player'}</span>
-        <span className="match-list-detail">Updated <time dateTime={activity.toISOString()}>{formatActivity.format(activity)}</time></span>
-        {unread > 0 && <span className="match-list-detail match-unread">{unread} unread</span>}
-        {match.outcome !== null && match.names.length === 2 && restarted !== undefined &&
-          <span className="match-list-detail">{restarted ? 'Rematch started' : 'No rematch yet'}</span>}
+        <MatchGameIcon games={games} slug={match.game}/>
+        <span className="match-list-text">
+          <span className="match-list-heading">
+            <span className="match-list-card-title">{titles[match.game] ?? match.game}{unread > 0 && <UnreadDot/>}</span>
+            <span className="match-list-badge">{status}</span>
+          </span>
+          <span className="match-list-detail">{opponent ? 'vs ' + opponent : 'Waiting for a player'}</span>
+          <span className="match-list-meta">
+            <span>Updated <time dateTime={activity.toISOString()}>{formatActivity.format(activity)}</time></span>
+            {unread > 0 && <> · <span className="match-unread">{unread} unread</span></>}
+            {match.outcome !== null && match.names.length === 2 && restarted !== undefined &&
+              <> · <span>{restarted ? 'Rematch started' : 'No rematch yet'}</span></>}
+          </span>
+        </span>
       </>;
-      return <li key={match.id} data-turn={needsMove(match)} data-win={match.outcome===match.seat} data-finished={match.outcome !== null} data-restarted={restarted} data-unread={unread > 0}>
+      const removeLabel = 'Remove ' + (titles[match.game] ?? match.game) + (opponent ? ' match with ' + opponent : ' invitation');
+      return <li key={match.id} data-turn={needsMove(match)} data-win={match.outcome===match.seat}>
         {onOpen
           ? <button type="button" className="match-list-card" disabled={!online} onClick={() => onOpen(match.id)}>{content}</button>
           : <a className="match-list-card" href={online?'/games/' + match.game + '/#match=' + match.id:undefined} role="link" aria-disabled={!online||undefined} onClick={event=>{
               if(onNavigate&&online&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onNavigate(match);}
             }}>{content}</a>}
         <div className="match-list-actions">
-        {onShare&&<ShareInvitationButton match={match} online={online} onShare={onShare}/>}
-        <button type="button" className="access-settings match-list-remove" disabled={!online||removing !== undefined} title={!online?"Offline — reconnect to remove matches":undefined}
-          aria-label={'Remove ' + (titles[match.game] ?? match.game) + (opponent ? ' match with ' + opponent : ' invitation')}
-          onClick={() => void remove(match)}>
-          {removing === match.id ? 'Removing…' : 'Remove'}
-        </button>
+          {onShare&&<ShareInvitationButton match={match} online={online} onShare={onShare}/>}
+          <button type="button" className="match-list-remove" disabled={!online||removing !== undefined}
+            title={!online?"Offline — reconnect to remove matches":removeLabel} aria-label={removeLabel} aria-busy={removing === match.id || undefined}
+            onClick={() => void remove(match)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+          </button>
         </div>
       </li>;
     })}</ul>;
@@ -102,11 +116,11 @@ export function MatchList({ matches, onOpen, onNavigate, onRemoved, user, online
     {result && <p role="status">{result}</p>}
     {visible.length === 0 && matches.length > 0 && <p>No matches to display.</p>}
     {(['Your turn', 'Waiting'] as const).map(label => groups[label].length > 0 && <section key={label}>
-      <h2>{label} <span>({groups[label].length})</span></h2>
+      <h2 className="match-section-title">{label} ({groups[label].length})</h2>
       {rows(groups[label])}
     </section>)}
     {groups.Finished.length > 0 && <details>
-      <summary>Finished ({groups.Finished.length})</summary>
+      <summary className="match-section-title">Finished ({groups.Finished.length}){groups.Finished.some(match => match.notifications?.length) && <UnreadDot/>}<DisclosureChevron/></summary>
       {rows(groups.Finished)}
     </details>}
   </div>;

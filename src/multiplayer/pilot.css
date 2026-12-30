@@ -5,47 +5,52 @@
 .match-board{display:grid;gap:.25rem;max-width:28rem;margin:1rem auto}.match-board button{margin:0;aspect-ratio:1;font-weight:bold;font-size:1.3rem}.match-board button:disabled{color:#d2c8e6}
 
 
-.match-list { display: grid; gap: .85rem; margin-block: .65rem; text-align: start; }
-.match-list h2, .match-list summary { margin: 0 0 .4rem; font-size: 1rem; font-weight: 700; }
-.match-list summary { cursor: pointer; padding-block: .6rem; min-height: 44px; }
-.match-list .match-list-rows { display: grid; gap: .48rem; list-style: none; margin: 0; padding: 0; }
-.match-list .match-list-rows li { margin: 0; }
-.match-list .match-list-card {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .24rem .6rem;
-  padding: .65rem .8rem; margin: 0; width: 100%; text-align: start;
-  text-decoration: none; border: 1px solid #8979a7; border-radius: .65rem;
-  background: #28243c; color: #fff; overflow-wrap: anywhere;
+/* My matches: updates, active and finished matches share one row treatment. */
+.match-list, .match-list > section { display: grid; gap: 8px; text-align: start; }
+.match-list { gap: 20px; }
+.match-section-title { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; font-size: 1rem; font-weight: 700; color: #f4edff; }
+summary.match-section-title { min-height: 44px; cursor: pointer; list-style: none; border-radius: 8px; }
+summary.match-section-title::-webkit-details-marker { display: none; }
+summary.match-section-title .disclosure-chevron { margin-inline-start: auto; }
+summary.match-section-title:hover { color: #d9c6ff; }
+.match-notifications details { display: grid; margin-block-end: 20px; text-align: start; }
+.match-list-rows { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.match-list-rows > li {
+  display: flex; align-items: center; min-width: 0; margin: 0;
+  border: 1px solid #5c4c78; border-radius: 12px; background: #211d35;
 }
-.match-list .match-list-card:hover { border-color: #d8c8ff; background: #332b50; }
-.match-list-card-title { font-weight: 700; align-self: center; }
-.match-list-badge {
-  align-self: start; justify-self: end; border: 1px solid #b29dd9;
-  border-radius: 1rem; padding: .12rem .5rem; font-size: .8rem; max-width: 100%;
+.match-list-rows > li:has(.match-list-card:not([aria-disabled], :disabled):hover) { background: #2f2749; border-color: #8c76b0; }
+.match-list-rows .match-list-card {
+  display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; padding: 12px;
+  border: 0; border-radius: 11px; background: transparent; color: #f4edff;
+  text-align: start; text-decoration: none; overflow-wrap: anywhere; font-size: 1rem;
 }
-.match-list-detail { grid-column: 1 / -1; font-size: .85rem; color: #e0d7f6; }
-.match-list [data-finished="true"] .match-list-card { background: #1d1c2f; }
-.match-list [data-restarted="false"] .match-list-card { border-style: dashed; }
-@media (max-width: 350px) {
-  .match-list .match-list-card { grid-template-columns: minmax(0, 1fr); }
-  .match-list-badge { justify-self: start; }
+.match-list-card .match-game-icon { width: 40px; height: 40px; border-radius: 10px; font-size: 22px; margin: 0; flex: none; }
+.match-list-text { display: grid; gap: 3px; flex: 1; min-width: 0; line-height: 1.35; }
+.match-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.match-list-card-title { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
+.match-list-badge { padding: 2px 9px; border: 1px solid #77658e; border-radius: 999px; font-size: .78rem; font-weight: 600; color: #e0d7f6; }
+[data-turn="true"] .match-list-badge { color: #190e2b; background: #cfb4ff; border-color: #cfb4ff; }
+[data-win="true"] .match-list-badge { color: #ffdf98; border-color: #d3a65a; }
+.match-list-detail { font-size: .88rem; color: #e0d7f6; }
+.match-list-meta { font-size: .8rem; color: #c6bfd9; font-variant-numeric: tabular-nums; }
+.match-unread { font-weight: 700; color: #ffe19b; }
+.match-list-actions { display: flex; align-items: center; gap: 4px; flex: none; padding-inline-end: 8px; }
+.match-list-actions :is(.match-list-remove, .invitation-share-icon) {
+  display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0;
+  border: 1px solid transparent; border-radius: 9px; background: transparent; color: #cdbce7;
 }
-
-.match-list .match-list-rows li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .45rem;
+.match-list-actions :is(.match-list-remove, .invitation-share-icon):hover:not(:disabled) { background: #42345e; border-color: #8c76b0; color: #fff; }
+.match-list-remove svg { width: 20px; height: 20px; }
+.match-notifications .match-read { min-height: 44px; margin: 0; padding: 6px 12px; border: 1px solid #77658e; border-radius: 9px; background: transparent; color: #e3d5ff; font-size: .82rem; font-weight: 650; white-space: nowrap; }
+.match-notifications .match-read:hover:not(:disabled) { background: #42345e; border-color: #8c76b0; }
+.match-read[aria-busy="true"], .match-list-remove[aria-busy="true"] { opacity: .65; }
+.match-notifications .match-read-all { display: block; margin: 8px 0 0 auto; }
+.match-read-error { margin: 0 0 12px; color: #ffcf9e; }
+@media (max-width: 480px) {
+  .match-list-rows .match-list-card { gap: 10px; padding: 10px; }
+  .match-list-actions { gap: 0; padding-inline-end: 4px; }
 }
-.match-list .match-list-remove { min-height: 44px; margin: 0; }
-@media (max-width: 400px) {
-  .match-list .match-list-rows li { grid-template-columns: minmax(0, 1fr); }
-  .match-list .match-list-remove { justify-self: end; }
-}
-
-.match-notifications summary { cursor: pointer; padding-block: .65rem; }
-.match-notifications li { overflow-wrap: anywhere; }
-.match-list [data-unread="true"] .match-list-card { border-inline-start: 4px solid #c8b2ff; }
-.match-unread { font-weight: 700; }
 
 .match-board.reversi-match-grid{width:min(100%,28rem);gap:3px}
 .match-board .reversi-match-cell{padding:0;min-width:0;min-height:0;aspect-ratio:1;border-radius:5px;display:grid;place-items:center}
@@ -58,16 +63,6 @@
 .match-pilot:empty {margin:0}
 .match-pilot > section > h2 {font-size:1.1rem;margin:.25rem}
 .match-pilot > section > p {overflow-wrap:anywhere;color:#e6deff}
-.match-list .match-list-card {
-  background:linear-gradient(120deg,#302847,#211e36);
-  border-radius:16px; padding:.9rem 1rem; gap:.35rem .6rem;
-}
-.match-list [data-turn="true"] .match-list-card {border-color:#bc99ff;box-shadow:inset 4px 0 #bc99ff}
-.match-list [data-turn="true"] .match-list-badge {color:#190e2b;background:#cfb4ff;font-weight:750}
-.match-list [data-win="true"] .match-list-badge {color:#ffdf98;border-color:#d3a65a}
-.match-list [data-finished="true"] .match-list-detail {color:#c6bfd9}
-.match-list .match-list-remove {background:transparent;border-color:#695981;color:#e0cfee}
-.match-list time {font-variant-numeric:tabular-nums}
 #matches-panel .settings-dialog-body {overflow:auto}
 
 .match-players { font-size: clamp(1rem, 4vw, 1.25rem); overflow-wrap: anywhere; margin: 0 0 .75rem; }
@@ -89,8 +84,6 @@
 .invitation-feedback:empty{line-height:0;min-height:0}
 .invitation-share-icon{display:grid;place-items:center;min-width:44px;min-height:44px;padding:8px;border:1px solid #9680bb;border-radius:9px;background:#40325d;color:#f5eaff;margin:0;cursor:pointer}
 .invitation-share-icon:not(:disabled):hover{background:#574177}
-.match-list-actions{display:flex;align-items:center;gap:6px}
-@media(max-width:480px){.match-list .match-list-rows li:has(.invitation-share-icon){grid-template-columns:minmax(0,1fr)}.match-list-actions{justify-self:end}}
 .nav-match-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px}
 #navigation-panel .nav-match-row .invitation-share-icon{min-width:44px;min-height:44px;justify-content:center;padding:6px;color:#dac6ff}
 #navigation-panel .nav-match-row:not(:has(.invitation-share-icon)){grid-template-columns:minmax(0,1fr)}
@@ -110,10 +103,6 @@
 .create-match-form .custom-select__option{flex:none;min-height:44px}
 .create-match-form .nav-game-icon{width:34px;height:34px;border-radius:8px;font-size:20px;margin:0;flex:none}
 .create-match-form .create-match-submit{margin:0;width:100%;min-height:48px;font-size:1rem}
-#match-history-panel .match-notifications ul{padding-inline-start:1.5rem}
-#match-history-panel .match-notifications a{display:inline-block;color:#d0b9ff;min-height:44px;padding:8px 0}
-#match-history-panel .match-notifications li+li{margin-block-start:.5rem}
-
 /* Invitation dialogs are short tasks, not full-height settings screens. */
 #share-invitation-panel{height:auto;max-height:90dvh;width:min(94vw,29rem)}
 .invitation-buttons .access-settings{font-size:.9rem;font-weight:600}
