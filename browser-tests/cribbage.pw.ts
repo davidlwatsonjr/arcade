@@ -50,6 +50,7 @@ test('cribbage: sends two cards to the named crib', async ({page}) => {
   // A third card is not taken.
   await button(page, 'Jack of clubs').click();
   await expect(button(page, 'Jack of clubs')).toHaveAttribute('aria-pressed', 'false');
+  await expect(message(page)).toHaveText('You already chose two cards. Unselect one first.');
   await button(page, 'Send two to crib').click();
   expect((await state(page)).scores).toEqual([12, 20]);
   await expect(page.locator('.crib-slot')).toContainText('4 cards, face down');
@@ -73,6 +74,21 @@ test('cribbage: after a Go the player who did not play the last card leads', asy
   await expect(page.locator('.crib-pile h2')).toHaveText('Pegging count: 0/31');
   await expect(page.getByRole('list', {name: 'Cards of the last count'}).getByRole('listitem')).toHaveCount(3);
   await expect(page.locator('.arc-score')).toHaveText('You 34 · Computer 19 · Hand 3 · First to 121');
+});
+
+test('cribbage: an older save that passed 121 ends at once, and an older result lists no hand that did not count', async ({page}) => {
+  await load(page, pegging('7D 2C', '8S', '', {scores: [121, 119], message: 'New count — peg again.'}));
+  await expect(page.getByRole('dialog', {name: 'You win!'})).toHaveAccessibleDescription('You win, 121 to 119.');
+  await page.evaluate(([k, value]) => localStorage.setItem(k, value), [key, JSON.stringify(pegging('', '', '10C 4H', {phase: 'match-end', winner: 0, scores: [121, 119], message: 'You win!'}))] as const);
+  await page.reload();
+  await page.getByRole('button', {name: 'View game'}).click();
+  await expect(page.locator('.crib-row')).toHaveCount(0);
+});
+
+test('cribbage: playing your last card by keyboard keeps the focus in the game', async ({page}) => {
+  await load(page, pegging('5D', '13S 12H', '8C'));
+  await button(page, '5 of diamonds').press('Enter');
+  await expect(page.locator('.crib-game')).toBeFocused();
 });
 
 test('cribbage: plays by keyboard, and the computer’s cards stay hidden', async ({page}) => {
@@ -109,6 +125,8 @@ test('cribbage: 121 while pegging ends the match before any hand counts', async 
   await expect(page.getByRole('dialog', {name: 'You win!'})).toHaveAccessibleDescription('You played the 7 of hearts. Count 15. Fifteen for 2. You win, 121 to 120.');
   await page.getByRole('button', {name: 'View game'}).click();
   await expect(page.getByRole('region', {name: 'How this hand scored'}).getByRole('heading')).toHaveText(['You pegged · 2']);
+  // The winning cards stay on the table.
+  await expect(page.locator('.crib-pile').getByRole('listitem')).toHaveCount(2);
 });
 
 for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) test(`cribbage: ${width}×${height} keeps the count, hand, actions and result in view`, async ({page}) => {
@@ -142,13 +160,15 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   await expect(message(page)).toHaveText('The starter is the 5 of clubs. Your turn.');
   await all();
   // The hand keeps its place through a whole round of pegging.
+  const tops = new Set<number>();
   await expect(async () => {
     if (!await page.locator('.crib-hand').count()) return;
-    expect(await top()).toBe(before);
+    tops.add(await top());
     const go = button(page, 'Say Go'), card = hand(page).and(page.locator(':not([aria-disabled])')).first();
     if (await go.isEnabled()) await go.click(); else if (await card.count()) await card.click({timeout: 500});
     expect(await page.locator('.crib-hand').count()).toBe(0);
   }).toPass({timeout: 40000, intervals: [100]});
+  expect([...tops]).toEqual([before]);
   await page.getByRole('button', {name: 'View game'}).click();
   expect(await bottom('.round-next')).toBeLessThanOrEqual(height);
   await all();

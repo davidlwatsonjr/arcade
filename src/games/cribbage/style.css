@@ -15,7 +15,7 @@
 .crib-pile li[data-mine] small{color:#ffda8b;font-weight:700}
 .crib-pile ol[data-done] .ex-face{filter:brightness(.72)}
 .game-content .crib-hand{margin:5px auto;gap:4px}
-.game-content .crib-hand .ex-select-card{padding:1px}
+.game-content .crib-hand .ex-select-card{padding:2px}
 .game-content .crib-hand .ex-select-card.chosen{background:#614477;border-color:#ffda8b;box-shadow:0 0 0 2px #ffda8b}
 .game-content .crib-hand .ex-select-card[aria-disabled]{cursor:default}
 .game-content .crib-hand [data-over] .ex-face{filter:brightness(.6)}
@@ -26,11 +26,14 @@
 .game-content .crib-action [aria-disabled]:hover{filter:none}
 /* Room for two lines, so the page does not move between turns. */
 .game-content .crib-game .arc-message{box-sizing:border-box;min-height:calc(2lh + 4px);padding:2px 0}
+.crib-track{display:block;height:5px;margin-top:4px;border-radius:3px;background:#141426;overflow:hidden}
+.crib-track i{display:block;height:100%;background:#ffda8b}
+.crib-track+.crib-track i{background:#9fd8ff}
 .crib-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 10px;margin-top:5px}
 .crib-row b{min-width:9.5rem;text-align:right;font-size:.9375rem}
 .crib-scoring{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:8px 18px;margin:12px 0;text-align:left}
 .game-content .crib-scoring h2{font-size:1rem;margin:0 0 2px;text-align:left}
 .crib-scoring ul,.crib-scoring p{margin:0;padding:0;list-style:none;font-size:.875rem;line-height:1.5}
 .crib-made{color:#c9bbe4;white-space:nowrap}
-@media(max-width:500px){.game-content .crib-hand .ex-face{width:46px;min-width:46px;height:68px;padding:3px}}
+@media(max-width:500px){.game-content .crib-hand .ex-face{width:46px;min-width:46px;height:70px;padding:3px}.game-content .crib-hand .ex-select-card{padding:2px 1px}}
 @media(forced-colors:active){.game-content .crib-action [aria-disabled]{color:GrayText;border-color:GrayText;opacity:1}}

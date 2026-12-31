@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
-import {allowed, computer, deck, discard, go, handItems, itemText, peg, scoreHand, start, statusText, type Card, type Side, type State} from './engine';
+import {allowed, computer, deck, discard, go, handItems, itemText, peg, settle, scoreHand, start, statusText, type Card, type Side, type State} from './engine';
 
 /** '5H 11C' is the 5 of hearts and the Jack of clubs. */
 const cards = (text: string): Card[] => text.split(' ').filter(Boolean).map(item => {
@@ -31,6 +31,7 @@ describe('Cribbage deal', () => {
     expect(next).toMatchObject({phase: 'peg', turn: 0, scores: [0, 0], starter: {id: 'C5'}});
     expect(statusText(s)).toBe('Choose two cards for the computer’s crib.');
     expect(statusText(next)).toBe('The starter is the 5 of clubs. Your turn.');
+    expect(statusText(s, s.hands[0][2].id)).toBe('You already chose two cards. Unselect one first.');
     expect(discard(s, [a.id])).toBe(s);
     expect(discard(s, [a.id, a.id])).toBe(s);
   });
@@ -38,20 +39,20 @@ describe('Cribbage deal', () => {
     const s = {...start([10, 10], 0), deck: cards('11D')};
     const next = discard(s, s.hands[0].slice(0, 2).map(card => card.id));
     expect(next.scores).toEqual([12, 10]);
-    expect(statusText(next)).toBe('The starter is the Jack of diamonds. His heels for 2: you deal.');
+    expect(statusText(next)).toBe('The starter is the Jack of diamonds. His heels for 2: you deal. The computer’s turn.');
   });
 });
 
 describe('Cribbage pegging', () => {
   const scored = (s: State) => s.events?.map(event => `${event.side} ${itemText(event)}`);
   it.each([
-    ['fifteen', '8C', '7H', ['0 Fifteen for 2'], 'You played the 7 of hearts. Count 15. Fifteen for 2.'],
-    ['a pair', '7C', '7H', ['0 Pair for 2'], 'You played the 7 of hearts. Count 14. Pair for 2.'],
-    ['three of a kind', '2C 2D', '2H', ['0 Three of a kind for 6'], 'You played the 2 of hearts. Count 6. Three of a kind for 6.'],
-    ['four of a kind', '2C 2D 2S', '2H', ['0 Four of a kind for 12'], 'You played the 2 of hearts. Count 8. Four of a kind for 12.'],
-    ['a run in any order', '4C 6D 3S', '5H', ['0 Run of 4 for 4'], 'You played the 5 of hearts. Count 18. Run of 4 for 4.'],
-    ['fifteen and a run', '4C 6D', '5H', ['0 Fifteen for 2', '0 Run of 3 for 3'], 'You played the 5 of hearts. Count 15. Fifteen for 2. Run of 3 for 3.'],
-    ['nothing', '4C 6D 4S', '9H', undefined, 'You played the 9 of hearts. Count 23.'],
+    ['fifteen', '8C', '7H', ['0 Fifteen for 2'], 'You played the 7 of hearts. Count 15. Fifteen for 2. The computer’s turn.'],
+    ['a pair', '7C', '7H', ['0 Pair for 2'], 'You played the 7 of hearts. Count 14. Pair for 2. The computer’s turn.'],
+    ['three of a kind', '2C 2D', '2H', ['0 Three of a kind for 6'], 'You played the 2 of hearts. Count 6. Three of a kind for 6. The computer’s turn.'],
+    ['four of a kind', '2C 2D 2S', '2H', ['0 Four of a kind for 12'], 'You played the 2 of hearts. Count 8. Four of a kind for 12. The computer’s turn.'],
+    ['a run in any order', '4C 6D 3S', '5H', ['0 Run of 4 for 4'], 'You played the 5 of hearts. Count 18. Run of 4 for 4. The computer’s turn.'],
+    ['fifteen and a run', '4C 6D', '5H', ['0 Fifteen for 2', '0 Run of 3 for 3'], 'You played the 5 of hearts. Count 15. Fifteen for 2. Run of 3 for 3. The computer’s turn.'],
+    ['nothing', '4C 6D 4S', '9H', undefined, 'You played the 9 of hearts. Count 23. The computer’s turn.'],
   ])('scores %s', (_, table, card, expected, text) => {
     const s = peg(pegging(`${card} 1S`, '1C 1D', table), id(card));
     expect(scored(s)).toEqual(expected);
@@ -61,7 +62,7 @@ describe('Cribbage pegging', () => {
   it('scores 31 for two, without a point for Go, and the other player leads', () => {
     const s = peg(pegging('9H 9S', '1C 1D', '10C 2D 10S'), id('9H'));
     expect(s).toMatchObject({count: 0, sequence: [], turn: 1, scores: [52, 40]});
-    expect(statusText(s)).toBe('You played the 9 of hearts. Count 31. Thirty-one for 2. A new count starts.');
+    expect(statusText(s)).toBe('You played the 9 of hearts. Count 31. Thirty-one for 2. A new count starts. The computer’s turn.');
     // The finished cards stay in view until the next one is played.
     expect(s.shown).toHaveLength(4);
     expect(peg(s, id('1C')).shown).toBeUndefined();
@@ -73,12 +74,12 @@ describe('Cribbage pegging', () => {
     expect(statusText(s)).toBe('You said Go. The computer gets Go for 1. A new count starts. Your turn.');
     const mirrored = go(pegging('10H 7D', '9H 8S', '10C 10D 10S', {turn: 1, last: 0}));
     expect(mirrored).toMatchObject({turn: 1, count: 0, scores: [51, 40]});
-    expect(statusText(mirrored)).toBe('The computer said Go. You get Go for 1. A new count starts.');
+    expect(statusText(mirrored)).toBe('The computer said Go. You get Go for 1. A new count starts. The computer’s turn.');
   });
   it('lets a player go on alone after a Go, then gives the point', () => {
     let s = go(pegging('10H 9S', '1C 2D 10S', '9C 8D 10D'));
     expect(s).toMatchObject({turn: 1, count: 27, scores: [50, 40]});
-    expect(statusText(s)).toBe('You said Go.');
+    expect(statusText(s)).toBe('You said Go. The computer’s turn.');
     s = peg(s, id('1C'));
     expect(s).toMatchObject({turn: 1, count: 28});
     s = peg(s, id('2D'));
@@ -182,12 +183,25 @@ describe('Cribbage games', () => {
       expect(s.wins[0] + s.wins[1]).toBeGreaterThan(5);
     } finally {Math.random = random;}
   });
+  it('ends an older save that passed 121 on a Go and played on', () => {
+    // The older version gave the point without ending the match.
+    const saved = pegging('7D 2C', '8S', '', {scores: [121, 119], message: 'New count — peg again.'}), ended = settle(saved);
+    expect(ended).toMatchObject({phase: 'match-end', winner: 0, wins: [1, 0], scores: [121, 119], counted: 0});
+    expect(statusText(ended)).toBe('You win, 121 to 119.');
+    const going = pegging('7D', '8S', '', {scores: [120, 119]});
+    expect(settle(going)).toBe(going);
+    expect(settle(ended)).toBe(ended);
+  });
+  it('does not say that hands were counted when an older save ends while pegging', () => {
+    expect(peg(pegging('4H', '', '10C', {scores: [120, 119], counted: undefined}), id('4H'))).toMatchObject({phase: 'match-end', counted: 0});
+  });
   it('resumes a hand saved by an older version during pegging', () => {
     const saved: State = JSON.parse(readFileSync('browser-tests/fixtures/cribbage-save.json', 'utf8'));
     expect(saved).toMatchObject({phase: 'peg', turn: 0});
     const [card] = allowed(saved, 0), next = peg(saved, card.id);
     expect(next.played).toEqual([...saved.played, card]);
-    expect(next.count || next.shown).toBeTruthy();
+    expect(card.id).toBe('C13');
+    expect(next.count).toBe(27);
     expect(statusText(saved)).toBe(`${saved.message.trim()} Your turn.`);
   });
 });

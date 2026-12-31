@@ -29,7 +29,7 @@ export const pip = (card: Card) => Math.min(card.rank, 10);
 export const nameCard = (card: Card) => spokenCard(card.rank, card.suit);
 const other = (side: Side) => (1 - side) as Side;
 const total = (cards: Card[]) => cards.reduce((sum, card) => sum + pip(card), 0);
-const points = (items: Item[]) => items.reduce((sum, item) => sum + item.points, 0);
+export const points = (items: Item[]) => items.reduce((sum, item) => sum + item.points, 0);
 
 export function deck(random = Math.random): Card[] {
   const suits: Suit[] = ['S', 'H', 'D', 'C'];
@@ -112,7 +112,7 @@ function award(s: State, side: Side, items: Item[], message = ''): State {
   if (scores[side] < 121) return next;
   const wins: State['wins'] = [...s.wins];
   wins[side]++;
-  return {...next, wins, winner: side, phase: 'match-end', message: `${next.message} ${side ? 'The computer wins' : 'You win'}, ${scores[side]} to ${scores[other(side)]}.`};
+  return {...next, counted: s.counted ?? 0, wins, winner: side, phase: 'match-end', message: `${next.message && next.message + ' '}${side ? 'The computer wins' : 'You win'}, ${scores[side]} to ${scores[other(side)]}.`};
 }
 /** Awards points for pegging or his heels, and lists them. */
 const pegPoints = (s: State, side: Side, items: Item[], message = items.map(item => ` ${itemText(item)}.`).join('')) =>
@@ -141,6 +141,12 @@ export function discard(s: State, ids: string[]): State {
   const next: State = {...s, hands, original: [hands[0].slice(), hands[1].slice()], crib: [...yours, ...theirs], deck: cards, starter,
     counted: 0, turn: other(s.dealer), phase: 'peg', message: `The starter is the ${nameCard(starter)}.`};
   return starter.rank === 11 ? pegPoints(next, s.dealer, [{kind: 'heels', points: 2, cards: [starter]}], ` His heels for 2: ${s.dealer ? 'the computer deals' : 'you deal'}.`) : next;
+}
+
+/** Ends a match that an older version let run on after a Go reached 121. */
+export function settle(s: State): State {
+  const side = s.scores[0] >= 121 ? 0 : 1;
+  return s.phase === 'peg' && s.scores[side] >= 121 ? award({...s, message: ''}, side, []) : s;
 }
 
 const playable = (s: State, side: Side) => s.hands[side].filter(card => pip(card) + s.count <= 31);
@@ -224,11 +230,12 @@ export function computer(s: State): State {
   return peg(s, best.card.id);
 }
 
-/** What just happened and what to do next. `refused` is a card you tried that does not fit. */
+/** What just happened and what to do next. `refused` is a card you tried that cannot be used. */
 export function statusText(s: State, refused?: string): string {
-  if (s.phase === 'discard') return `Choose two cards for ${s.dealer ? 'the computer’s' : 'your'} crib.`;
+  if (s.phase === 'discard') return refused ? 'You already chose two cards. Unselect one first.' : `Choose two cards for ${s.dealer ? 'the computer’s' : 'your'} crib.`;
   const message = s.message.trim();
-  if (s.phase !== 'peg' || s.turn) return message;
+  if (s.phase !== 'peg') return message;
+  if (s.turn) return `${message} The computer’s turn.`;
   const card = s.hands[0].find(card => card.id === refused);
   if (card && pip(card) + s.count > 31) return `The ${nameCard(card)} would make ${pip(card) + s.count}, over 31.`;
   return `${message} ${allowed(s, 0).length ? 'Your turn.' : 'None of your cards fit under 31. Say Go.'}`;
