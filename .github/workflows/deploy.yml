@@ -2,9 +2,21 @@ name: Deploy Arcade
 on:
   push:
     branches: [main]
+    # Skip production deployments when nothing that ships has changed.
     paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'acceptance/**'
+      - 'browser-tests/**'
+      - 'playwright.config.ts'
       - 'server/**'
+      - '.github/workflows/acceptance.yml'
       - '.github/workflows/deploy-api.yml'
+      - '.github/workflows/issue-agent.yml'
+      - '.github/workflows/production-smoke.yml'
+      - '.github/workflows/project-membership.yml'
+      - '.github/workflows/release-policy.yml'
+      - '.github/workflows/release-shadow.yml'
   workflow_dispatch:
 permissions:
   contents: read
