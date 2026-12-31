@@ -27,3 +27,13 @@ export function useBoardFocus(start:number,count=Infinity){
     restart(at=start){setActive(at);setRestarts(n=>n+1);},
   };
 }
+
+/** For a match's board, which stays in place when a rematch opens and takes over the focus of the button that opened it. */
+export function useMatchFocus(id:string,start:number){
+  const focus=useBoardFocus(start),shown=useRef(id);
+  useEffect(()=>{
+    if(shown.current!==id)focus.restart();
+    shown.current=id;
+  },[id]);
+  return focus;
+}

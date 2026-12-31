@@ -34,7 +34,7 @@ const cases = JSON.parse(readFileSync(new URL('./reversi-cases.json', import.met
 const seat = mark => mark === 'X' ? 1 : mark === 'O' ? 2 : 0;
 for (const { name, board, turn, legal, moves } of cases) test('Reversi: ' + name, () => {
   const match = { board: [...board.join('')].map(seat), turn: seat(turn), outcome: null };
-  if (legal) assert.deepEqual(match.board.flatMap((_, at) => captures(match.board, at, match.turn).length ? [at] : []), legal);
+  assert.deepEqual(match.board.flatMap((_, at) => captures(match.board, at, match.turn).length ? [at] : []), legal);
   for (const move of moves) {
     const mover = match.turn, before = [...match.board];
     assert.deepEqual(captures(before, move.at, mover).sort((a, b) => a - b), move.flips);

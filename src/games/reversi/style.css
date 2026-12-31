@@ -11,7 +11,7 @@
 .game-content .ex-reversi button{cursor:pointer;min-height:0;border-radius:0}
 .game-content .ex-reversi button[aria-disabled]{cursor:default}
 /* A dashed ring marks a disc the last move flipped; the last disc has the shared solid mark. */
-.ex-reversi [data-flipped] .reversi-disc{outline:2px dashed #fff;outline-offset:-4px}
+.ex-reversi [data-flipped] .reversi-disc{outline:2px dashed currentColor;outline-offset:-4px}
 .game-content .ex-reversi button:focus-visible{outline:3px solid #fff!important;outline-offset:-3px!important}
 .game-content .arc-game .ex-reversi,.game-content .ex-reversi.match-board{border-width:3px;margin-block:4px}
 .game-content .ex-reversi.match-board{max-width:458px}

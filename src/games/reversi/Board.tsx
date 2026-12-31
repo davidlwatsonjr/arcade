@@ -1,5 +1,4 @@
-import {useEffect, useRef} from 'react';
-import {useBoardFocus} from '../../hooks/useBoardFocus';
+import {useMatchFocus, type useBoardFocus} from '../../hooks/useBoardFocus';
 import {cellName, counts, flips, type Side} from './engine';
 import './style.css';
 
@@ -37,17 +36,12 @@ export function Board({board, turn, last = -1, flipped = [], focus, canPlay, pla
   </>;
 }
 
-/** A match's board. It stays in place when a rematch opens, and takes over the focus of the button that opened it. */
+/** A match's board. */
 export function MatchBoard({id, cells, seat, turn, names, ...board}: {
   id: string; cells: readonly number[]; seat: number; turn: number; names: readonly string[];
   last: number; flipped: readonly number[]; canPlay: boolean; play: (cell: number) => void;
 }) {
-  const focus = useBoardFocus(19);
-  const shown = useRef(id);
-  useEffect(() => {
-    if (shown.current !== id) focus.restart();
-    shown.current = id;
-  }, [id]);
+  const focus = useMatchFocus(id, 19);
   const pair = (mine: string, theirs: (at: number) => string) => [0, 1].map(at => at === seat - 1 ? mine : theirs(at)) as [string, string];
   return <Board {...board} board={cells.map(cell => cell === 2 ? -1 : cell)} turn={turn === 2 ? -1 : 1} focus={focus} className="match-board"
     players={pair('You', at => names[at] ?? 'Opponent')} discs={pair('your disc', () => 'opponent disc')} />;

@@ -1,5 +1,4 @@
-import {useEffect, useRef} from 'react';
-import {useBoardFocus} from '../../hooks/useBoardFocus';
+import {useMatchFocus, type useBoardFocus} from '../../hooks/useBoardFocus';
 import {cellName, winningLines, type Board as Cells} from './logic';
 import './style.css';
 
@@ -31,15 +30,10 @@ export function Board({cells, last, focus, canPlay, play, className = ''}: {
 }
 
 const marks = [null, 'X', 'O'] as const;
-/** A match's board. It stays in place when a rematch opens, and takes over the focus of the button that opened it. */
+/** A match's board. */
 export function MatchBoard({id, cells, ...board}: {
   id: string; cells: readonly number[]; last: number; canPlay: boolean; play: (cell: number) => void;
 }) {
-  const focus = useBoardFocus(0);
-  const shown = useRef(id);
-  useEffect(() => {
-    if (shown.current !== id) focus.restart();
-    shown.current = id;
-  }, [id]);
+  const focus = useMatchFocus(id, 0);
   return <Board {...board} cells={cells.map(cell => marks[cell])} focus={focus} className="match-board" />;
 }

@@ -1,9 +1,9 @@
 import {readFileSync} from 'node:fs';
 import {describe as group, expect, it} from 'vitest';
-import {choose, counts, describe, flips, legal, play, start, type Level, type Side, type State} from './engine';
+import {choose, counts, describe, flips, lastMove, legal, play, start, type Level, type Side, type State} from './engine';
 
 type Mark = 'X' | 'O';
-type Case = {name: string; board: string[]; turn: Mark; legal: number[] | null;
+type Case = {name: string; board: string[]; turn: Mark; legal: number[];
   moves: {at: number; flips: number[]; turn?: Mark; passed?: Mark; result?: Mark | 'draw'}[]};
 /** The server's tests run the same cases, so solo and match rules cannot drift apart. */
 const cases: Case[] = JSON.parse(readFileSync(new URL('../../../server/test/reversi-cases.json', import.meta.url), 'utf8'));
@@ -20,16 +20,16 @@ const sorted = (cells: number[] = []) => [...cells].sort((a, b) => a - b);
 group('Reversi rules', () => {
   it.each(cases)('$name', ({board, turn, legal: allowed, moves}) => {
     let s = state([...board.join('')].map(side), side(turn) as Side);
-    if (allowed) expect(legal(s.board, s.turn)).toEqual(allowed);
+    expect(legal(s.board, s.turn)).toEqual(allowed);
     for (const move of moves) {
       const mover = s.turn, before = s.board;
       s = play(s, move.at);
-      expect(sorted(s.flipped)).toEqual(move.flips);
-      expect(s.last).toBe(move.at);
+      expect(sorted(s.move!.flipped)).toEqual(move.flips);
+      expect(s.move!.at).toBe(move.at);
       expect(s.board).toEqual(before.map((disc, at) => at === move.at || move.flips.includes(at) ? mover : disc));
       expect(s.winner).toBe(move.result ? side(move.result) : null);
       if (move.turn) expect(s.turn).toBe(side(move.turn));
-      expect(s.passed).toBe(move.passed && side(move.passed));
+      expect(s.move?.passed).toBe(move.passed && side(move.passed));
     }
   });
   it('rejects a move that flips nothing', () => {
@@ -38,26 +38,39 @@ group('Reversi rules', () => {
     expect(play(s, 27)).toBe(s);
   });
   it('says who passed and why until the next move, and what the computer did meanwhile', () => {
+    let before = '';
     const random = seeded(3), seen = {computer: 0, player: 0, again: 0};
     for (let game = 0; game < 200; game++) for (let s = start(); s.winner === null;) {
       const moves = legal(s.board, s.turn);
-      if (s.passed === -1 && s.turn === 1 && s.board[s.last!] === 1) {
+      if (s.move?.passed === -1 && s.turn === 1 && s.board[s.move!.at] === 1) {
         seen.computer++;
         expect(legal(s.board, -1)).toEqual([]);
-        expect(describe(s)).toBe('Computer has no legal move and passes. Your move.');
-      } else if (s.passed === 1 && s.turn === -1) {
+        expect(describe(s)).toMatch(/^You played row \d, column \d\. Computer has no legal move and passes\. Your move\.$/);
+      } else if (s.move?.passed === 1 && s.turn === -1) {
         seen.player++;
         expect(legal(s.board, 1)).toEqual([]);
-        expect(describe(s)).toBe('You have no legal move and pass. Computer is thinking…');
+        expect(describe(s)).toMatch(/^Computer played row \d, column \d\. You have no legal move and pass\.$/);
         const next = play(s, moves[0]);
         if (next.winner === null && next.turn === 1) {
           seen.again++;
           expect(describe(next)).toMatch(/^You had no legal move\. Computer played row \d, column \d\. Your move\.$/);
         }
       } else expect(describe(s)).not.toMatch(/pass/);
+      // Every move is announced: the text always changes, even for two passes in a row.
+      expect(describe(s)).not.toBe(before);
+      before = describe(s);
       s = play(s, moves[Math.floor(random() * moves.length)]);
     }
     expect(Math.min(...Object.values(seen))).toBeGreaterThan(5);
+  });
+  it('ignores what an older version left behind after it played on', () => {
+    const s = play(play(start(), 19), 18), at = legal(s.board, 1)[0];
+    expect(lastMove(s)?.at).toBe(18);
+    // The released version copies fields it does not know.
+    const {board, turn} = play(s, at);
+    const mixed = {...s, board, turn, message: ''};
+    expect(lastMove(mixed)).toBeUndefined();
+    expect(describe({...mixed, turn: 1})).toBe('Your move.');
   });
   it('counts a result once and names the score', () => {
     const [last] = cases.filter(item => item.name.includes('32'));

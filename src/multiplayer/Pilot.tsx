@@ -14,6 +14,7 @@ import type { Action as TileAction, Placement } from '../../server/src/word-tile
 import { MatchBoard } from '../games/tic-tac-toe/Board';
 import { MatchBoard as FourMatchBoard, fullColumn } from '../games/connect-four/Board';
 import { MatchBoard as ReversiMatchBoard } from '../games/reversi/Board';
+import { cellName } from '../games/reversi/engine';
 
 import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titles, unavailable, type Match } from './client';
 
@@ -259,7 +260,7 @@ const [fullNote, setFullNote] = useState<{at: string; note: ReactNode}>();
 const {last: lastPlacement, flipped} = useLastMove(m?.board ?? [], id);
   // The player who just moved is on turn again, so the other one had to pass.
   const passNote = m?.game === 'reversi' && m.outcome === null && m.board[lastPlacement] === m.turn
-    ? m.turn === m.seat ? 'Your opponent has no legal move and passes' : 'You have no legal move and pass' : '';
+    ? `${cellName(lastPlacement).replace('row', 'Row')}: ${m.turn === m.seat ? 'your opponent has no legal move and passes' : 'you have no legal move and pass'}` : '';
   const pending = Boolean(m&&isPendingInvitation(m));
   useEffect(()=>{
     const params=new URLSearchParams(location.hash.slice(1));

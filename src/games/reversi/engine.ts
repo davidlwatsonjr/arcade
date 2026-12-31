@@ -1,6 +1,8 @@
 export type Side = 1 | -1;
 export type Level = 'easy' | 'medium' | 'hard';
-/** The player is 1 and moves first. Saves from before v1.12 have none of the optional fields. */
+/** What the last move did. `passed` is the side whose turn was skipped just before the current one. */
+type Move = {at: number; flipped: number[]; passed?: Side; discs: number};
+/** The player is 1 and moves first. */
 export type State = {
   board: number[];
   turn: Side;
@@ -8,10 +10,8 @@ export type State = {
   record: [number, number];
   /** Shown by older versions, which can open the same save. */
   message: string;
-  last?: number;
-  flipped?: number[];
-  /** The side whose turn was skipped just before this one. */
-  passed?: Side;
+  /** Missing in older saves. Read it with `lastMove`. */
+  move?: Move;
 };
 
 const directions = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
@@ -40,16 +40,20 @@ export function flips(board: readonly number[], at: number, side: Side): number[
 }
 export const legal = (board: readonly number[], side: Side) => board.flatMap((_, at) => flips(board, at, side).length ? [at] : []);
 
-/** What just happened and who moves now. */
-export function describe({board, turn, winner, last, passed}: State): string {
+/** The last move. An older version keeps a stale one when it plays on, but every move adds a disc, so the count gives it away. */
+export const lastMove = ({move, board}: State) => move?.discs === board.filter(Boolean).length ? move : undefined;
+
+/** What just happened and who moves now. A pass names the cell, so a second pass in a row is announced too. */
+export function describe(s: State): string {
+  const {board, turn, winner} = s, move = lastMove(s);
   if (winner !== null) {
     const [mine, theirs] = counts(board);
     return winner === 0 ? `Draw, ${mine} to ${theirs}.` : winner === 1 ? `You win, ${mine} to ${theirs}.` : `Computer wins, ${theirs} to ${mine}.`;
   }
-  if (turn === -1) return passed === 1 ? 'You have no legal move and pass. Computer is thinking…' : 'Computer is thinking…';
-  if (passed === -1) return 'Computer has no legal move and passes. Your move.';
-  if (last === undefined) return 'Your move.';
-  return `${passed === 1 ? 'You had no legal move. ' : ''}Computer played ${cellName(last)}. Your move.`;
+  if (turn === -1) return move?.passed === 1 ? `Computer played ${cellName(move.at)}. You have no legal move and pass.` : 'Computer is thinking…';
+  if (move?.passed === -1) return `You played ${cellName(move.at)}. Computer has no legal move and passes. Your move.`;
+  if (!move) return 'Your move.';
+  return `${move.passed === 1 ? 'You had no legal move. ' : ''}Computer played ${cellName(move.at)}. Your move.`;
 }
 export function play(s: State, at: number): State {
   const side = s.turn, other = -side as Side;
@@ -57,12 +61,13 @@ export function play(s: State, at: number): State {
   if (!flipped.length) return s;
   const board = s.board.slice();
   for (const cell of [at, ...flipped]) board[cell] = side;
-  const next: State = {...s, board, last: at, flipped, passed: undefined};
+  const move: Move = {at, flipped, discs: board.filter(Boolean).length};
+  const next: State = {...s, board, move};
   if (legal(board, other).length) {
     next.turn = other;
     // The skipped player still sees why, now that the turn is back.
-    if (s.passed === other) next.passed = other;
-  } else if (legal(board, side).length) next.passed = other;
+    if (lastMove(s)?.passed === other) move.passed = other;
+  } else if (legal(board, side).length) move.passed = other;
   else {
     const [mine, theirs] = counts(board);
     next.winner = Math.sign(mine - theirs) as Side | 0;

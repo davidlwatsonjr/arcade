@@ -32,13 +32,13 @@ test('reversi: one tab stop, arrow keys, and named moves and flips that survive 
   await page.keyboard.press('ArrowUp');
   await expect(cell(page, 2, 4)).toBeFocused();
   await page.keyboard.press('Enter');
-  expect((await state(page)).last).toBeUndefined();
+  expect((await state(page)).move).toBeUndefined();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(cell(page, 3, 4)).toHaveAccessibleName(/^Row 3, column 4, (your|computer) disc/);
   await expect(message(page)).toHaveText(/^Computer played row \d, column \d\. Your move\.$/);
   await expect(cell(page, 3, 4)).toBeFocused();
-  const {last, flipped} = await state(page);
+  const {at: last, flipped} = (await state(page)).move;
   const marks = async () => {
     await expect(page.locator('.ex-reversi [data-last]')).toHaveCount(1);
     await expect(page.locator('.ex-reversi [data-flipped]')).toHaveCount(flipped.length);
@@ -72,6 +72,14 @@ test('reversi: an older save opens unchanged on Medium, and Hard keeps the page 
 test('reversi: the counts match the board after every move of a full game', async ({page}) => {
   test.setTimeout(120_000);
   await load(page, {'arcade:reversi:level': 'easy'});
+  // Both players' moves, as the page draws them.
+  await page.evaluate(() => {
+    const drawn: string[] = (window as any).drawn = [];
+    new MutationObserver(() => drawn.push(JSON.stringify([
+      [...document.querySelectorAll('.reversi-counts strong')].map(el => Number(el.textContent)),
+      ['human', 'bot'].map(side => document.querySelectorAll('.ex-reversi .' + side).length),
+    ]))).observe(document.querySelector('.arc-game')!, {childList: true, subtree: true, characterData: true});
+  });
   for (let turn = 0; ; turn++) {
     await expect(message(page)).not.toHaveText(/thinking/);
     const now = await page.evaluate(() => ({
@@ -89,6 +97,10 @@ test('reversi: the counts match the board after every move of a full game', asyn
     await open(page).first().click();
     await expect.poll(async () => (await state(page)).board).not.toEqual(board);
   }
+  const drawn: number[][][] = (await page.evaluate(() => (window as any).drawn)).map((item: string) => JSON.parse(item));
+  for (const [counts, discs] of drawn) expect(counts).toEqual(discs);
+  // Every disc after the first four was drawn on its own turn.
+  expect(new Set(drawn.map(([counts]) => counts[0] + counts[1])).size).toBe((await state(page)).board.filter(Boolean).length - 4);
   await page.getByRole('button', {name: 'View game'}).click();
   await page.locator('.round-next').press('Enter');
   await expect(cell(page, 3, 4)).toBeFocused();
@@ -103,7 +115,7 @@ test('reversi: a pass is explained once and stays until the next move', async ({
     new MutationObserver(() => said.push(document.querySelector('.arc-message')!.textContent!))
       .observe(document.querySelector('.arc-message')!, {childList: true, subtree: true, characterData: true});
   });
-  const text = 'Computer has no legal move and passes. Your move.';
+  const text = 'You played row 1, column 3. Computer has no legal move and passes. Your move.';
   await cell(page, 1, 3).click();
   await expect(message(page)).toHaveText(text);
   await cell(page, 5, 5).click({force: true});
@@ -175,8 +187,8 @@ test('reversi: a pass, the result and the rematch are clear from both match seat
   const status = (page: Page) => page.locator('.match-pilot .arc-message');
   try {
     await cell(host, 1, 3).click();
-    await expect(status(host)).toHaveText('Your opponent has no legal move and passes. Your turn', slow);
-    await expect(status(guest)).toHaveText('You have no legal move and pass. Waiting for opponent', slow);
+    await expect(status(host)).toHaveText('Row 1, column 3: your opponent has no legal move and passes. Your turn', slow);
+    await expect(status(guest)).toHaveText('Row 1, column 3: you have no legal move and pass. Waiting for opponent', slow);
     await cell(host, 1, 6).click();
     for (const [page, text] of [[host, 'You won. Your opponent starts the rematch.'], [guest, 'You lost. You start the rematch.']] as const) {
       await page.getByRole('dialog').getByRole('button', {name: 'View game'}).click(slow);
