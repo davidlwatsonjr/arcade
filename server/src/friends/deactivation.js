@@ -14,8 +14,8 @@ const requireTombstone=snapshot=>{
   if(!snapshot.exists)throw new HttpError(409,'deactivation_required','Deactivate the account before cleanup.');
 };
 
-// Private, unscheduled first step of account deletion. Never invoke against
-// production until the complete deletion and owner privacy workflow is approved.
+// First step of an operator-run deletion (server/scripts/delete-social-data.mjs).
+// It is never reachable over HTTP.
 // Retain the UID tombstone even after all social records are purged.
 export function createFriendDeactivation(db,{clock=Date.now}={}){
   async function begin(uid){
@@ -36,7 +36,8 @@ export function createFriendDeactivation(db,{clock=Date.now}={}){
     requireTombstone(await ref.get());
     const sender=db.collection('arcadeFriendSenders').doc(uid),
       recipient=db.collection('arcadeFriendRecipients').doc(uid);
-    const [pairs,receipts]=await Promise.all([
+    const [invitations,pairs,receipts]=await Promise.all([
+      db.collection('arcadeDirectInvitations').where('members','array-contains',uid).limit(limit).get(),
       db.collection('arcadeFriendPairs').where('members','array-contains',uid).limit(limit).get(),
       sender.collection('receipts').limit(limit).get(),
     ]);
@@ -49,7 +50,8 @@ export function createFriendDeactivation(db,{clock=Date.now}={}){
         return true;
       });
     }
-    let pairsRemoved=0,receiptsRemoved=0;
+    let pairsRemoved=0,receiptsRemoved=0,invitationsRemoved=0;
+    for(const doc of invitations.docs)if(await remove(doc,invitation=>invitation.members?.includes(uid)))invitationsRemoved++;
     for(const doc of pairs.docs)if(await remove(doc,pair=>Array.isArray(pair.members)&&pair.members.includes(uid)))pairsRemoved++;
     for(const doc of receipts.docs)if(await remove(doc,()=>true))receiptsRemoved++;
     const ledgersRemoved=await db.runTransaction(async tx=>{
@@ -58,7 +60,7 @@ export function createFriendDeactivation(db,{clock=Date.now}={}){
       for(const ledger of ledgers)if(ledger.exists)tx.delete(ledger.ref);
       return ledgers.filter(ledger=>ledger.exists).length;
     });
-    return {pairs:{examined:pairs.size,removed:pairsRemoved},
+    return {invitations:{examined:invitations.size,removed:invitationsRemoved},pairs:{examined:pairs.size,removed:pairsRemoved},
       receipts:{examined:receipts.size,removed:receiptsRemoved},ledgersRemoved};
   }
   return {begin,cleanup};

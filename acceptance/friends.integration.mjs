@@ -6,7 +6,6 @@ import {randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {createFriendStore} from '../server/src/friends/store.js';
 import {createFriendIdentity} from '../server/src/friends/identity.js';
-import {createFriendSelfService} from '../server/src/friends/self-service.js';
 import {createFriendRetention,retryWindow} from '../server/src/friends/retention.js';
 import {pairKey,requestLifetime,cooldownLifetime} from '../server/src/friends/relationship.js';
 
@@ -124,7 +123,10 @@ test('AR-022.3 private identity and consent: verified Auth accounts, explicit de
  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8088','Only isolated emulator allowed');
  const app=initializeApp({projectId:'demo-arcade-acceptance'},'friend-consent-'+randomUUID());
  const db=getFirestore(app),auth=getAuth(app),identity=createFriendIdentity(auth),store=createFriendStore(db);
- const self=createFriendSelfService(auth,store);
+ // The same token-to-actor step as friends/http.js, without its response delay.
+ const as=(method,...bound)=>async(token,...args)=>store[method](await identity.actorForToken(token),...args,...bound);
+ const self={getPreference:as('getPreference'),putPreference:as('putPreference'),listSent:as('listSent'),cancelSent:as('cancel'),
+  listParticipants:as('listParticipants'),changeRelationship:as('changeByHandle',identity.isVerifiedAccount)};
  const password=randomUUID();
  async function account(verified=true){
   const email=randomUUID()+'@example.test';
@@ -192,7 +194,8 @@ test('AR-022.3 private identity and consent: verified Auth accounts, explicit de
   await self.changeRelationship(b.token,{type:'unblock',id:handle});
   assert.deepEqual(await self.listParticipants(b.token,'blocked'),{items:[],next:null});
   assert.deepEqual(await self.listParticipants(b.token,'friends'),{items:[],next:null});
-  assert.ok((await self.listSent(a.token)).items.some(item=>item.id===sent.id));
+  // Acceptance closed the sender's receipt; removal and blocking do not reopen it.
+  assert.equal((await self.listSent(a.token)).items.some(item=>item.id===sent.id),false);
   await db.collection('arcadeSocialProfiles').doc(d.uid).set({displayName:'Third Friend',revision:1});
   await self.putPreference(d.token,{discoverable:false,baseRevision:0});
   await store.send(d.uid,randomUUID(),b.uid);
@@ -363,7 +366,7 @@ test('AR-022.3 private deactivation: tombstone hides contacts, fences in-flight 
    assert.equal(batch.pairs.examined,1);assert.equal(batch.pairs.removed,1);
    assert.ok(batch.receipts.examined<=1);
   }
-  assert.deepEqual(await deactivation.cleanup(a,1),{pairs:{examined:0,removed:0},receipts:{examined:0,removed:0},ledgersRemoved:0});
+  assert.deepEqual(await deactivation.cleanup(a,1),{invitations:{examined:0,removed:0},pairs:{examined:0,removed:0},receipts:{examined:0,removed:0},ledgersRemoved:0});
   assert.equal((await db.collection('arcadeFriendTombstones').doc(a).get()).exists,true);
   assert.equal((await db.collection('arcadeSocialProfiles').doc(a).get()).exists,false);
   assert.equal((await db.collection('arcadeFriendPreferences').doc(a).get()).exists,false);

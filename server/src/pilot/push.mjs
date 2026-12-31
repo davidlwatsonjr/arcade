@@ -40,7 +40,30 @@ export function createPushService(db, messaging, origin) {
     }
     return 0;
   }
+  const currentDevices = snapshot => snapshot.docs.filter(device => Date.now() - device.data().updated < deviceAge);
+  async function deliver(current, url) {
+    await Promise.all(current.map(async device => {
+      const { token } = device.data();
+      try {
+        await messaging.send({
+          token,
+          data: { url },
+          webpush: { headers: { TTL: '3600' } },
+        });
+      } catch (error) {
+        if (invalidRegistration.has(error.code)) {
+          await device.ref.delete({ lastUpdateTime: device.updateTime });
+        } else {
+          console.warn('Arcade push delivery failed', error.code);
+        }
+      }
+    }));
+  }
   return {
+    // A fixed destination: the payload never says who, which game or what kind.
+    async social(uid) {
+      await deliver(currentDevices(await devices.where('uid', '==', uid).get()), new URL('/#friends', origin).href);
+    },
     async watching(uid, id) {
       try {
         await watchRef(uid).set({ match: id, at: Date.now() });
@@ -79,7 +102,7 @@ export function createPushService(db, messaging, origin) {
         devices.where('uid', '==', opponent).get(),
         waitForRead ? readWaitMs(opponent, match) : 0,
       ]);
-      const current = subscriptions.docs.filter(device => Date.now() - device.data().updated < deviceAge);
+      const current = currentDevices(subscriptions);
       if (!current.length) return;
       if (wait) {
         if (await waitForRead(opponent, wait)) return;
@@ -88,22 +111,7 @@ export function createPushService(db, messaging, origin) {
           console.warn('Arcade match watch removal failed', error.code));
       }
       const url = new URL('/games/' + match.game + '/#match=' + match.id, origin).href;
-      await Promise.all(current.map(async device => {
-        const { token } = device.data();
-        try {
-          await messaging.send({
-            token,
-            data: { url },
-            webpush: { headers: { TTL: '3600' } },
-          });
-        } catch (error) {
-          if (invalidRegistration.has(error.code)) {
-            await device.ref.delete({ lastUpdateTime: device.updateTime });
-          } else {
-            console.warn('Arcade push delivery failed', error.code);
-          }
-        }
-      }));
+      await deliver(current, url);
     },
   };
 }

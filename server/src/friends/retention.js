@@ -30,9 +30,8 @@ const bound=limit=>{
   return limit;
 };
 
-// Internal maintenance adapter, NOT an HTTP route, cron, TTL policy or account
-// deletion endpoint. Call only from a separately approved maintenance workflow;
-// no production reads/writes are introduced by this module alone.
+// Owner-scoped maintenance, run in the background when that owner uses Friends.
+// It is not a route, schedule, TTL policy or account-deletion endpoint.
 export function createFriendRetention(db,{clock=Date.now}={}){
   const pairs=db.collection('arcadeFriendPairs'),senders=db.collection('arcadeFriendSenders'),recipients=db.collection('arcadeFriendRecipients');
   async function removeIfDue(ref,predicate){
@@ -44,10 +43,12 @@ export function createFriendRetention(db,{clock=Date.now}={}){
     });
   }
   async function cleanupPairs(owner,limit=20){
-    const snapshot=await pairs.where('members','array-contains',ownerId(owner)).where('purgeAfter','>',0)
-      .where('purgeAfter','<=',clock()).orderBy('purgeAfter').limit(bound(limit)).get();
+    const now=clock(),count=bound(limit);
+    const snapshot=await pairs.where('members','array-contains',ownerId(owner)).get();
+    const candidates=snapshot.docs.filter(doc=>doc.data().purgeAfter>0&&doc.data().purgeAfter<=now)
+      .sort((a,b)=>a.data().purgeAfter-b.data().purgeAfter).slice(0,count);
     let removed=0;
-    for(const doc of snapshot.docs){
+    for(const doc of candidates){
       const deleted=await db.runTransaction(async tx=>{
         const current=data(await tx.get(doc.ref));
         if(!current?.members.includes(owner))return false;
@@ -60,7 +61,7 @@ export function createFriendRetention(db,{clock=Date.now}={}){
       });
       if(deleted)removed++;
     }
-    return {examined:snapshot.size,removed};
+    return {examined:candidates.length,removed};
   }
   async function cleanupReceipts(owner,limit=20){
     // Never use a global collection-group query that might touch another

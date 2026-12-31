@@ -16,8 +16,9 @@ function fixture(){
   const collection=path=>{
     const query=(filter=()=>true,bound=Infinity)=>({
       where:(field,operation,value)=>{
-        assert.equal(operation,'array-contains');
-        return query(record=>filter(record)&&record[field]?.includes(value),bound);
+        const matches={'array-contains':found=>found?.includes(value),'==':found=>found===value,'>':found=>found>value}[operation];
+        assert.ok(matches,'Unsupported fixture query');
+        return query(record=>filter(record)&&matches(field.split('.').reduce((found,key)=>found?.[key],record)),bound);
       },
       limit:count=>query(filter,count),
       get:async()=>{
@@ -33,7 +34,7 @@ function fixture(){
   const db={collection,async runTransaction(fn){
     const writes=[];
     const result=await fn({
-      get:async ref=>snapshot(ref),
+      get:async ref=>ref.path?snapshot(ref):ref.get(),
       create:(ref,value)=>{assert.equal(records.has(ref.path),false);writes.push([ref.path,value]);},
       set:(ref,value)=>writes.push([ref.path,value]),
       update:(ref,value)=>writes.push([ref.path,{...records.get(ref.path),...value}]),
@@ -167,8 +168,37 @@ test('bounded deactivation cleanup requires a tombstone and preserves other owne
   assert.deepEqual(first.receipts,{examined:1,removed:1});
   const second=await cleanup.cleanup('sender',1);
   assert.deepEqual(second.receipts,{examined:1,removed:1});
-  assert.deepEqual(await cleanup.cleanup('sender',1),{pairs:{examined:0,removed:0},receipts:{examined:0,removed:0},ledgersRemoved:0});
+  assert.deepEqual(await cleanup.cleanup('sender',1),{invitations:{examined:0,removed:0},pairs:{examined:0,removed:0},receipts:{examined:0,removed:0},ledgersRemoved:0});
   assert.ok(records.has('arcadeFriendSenders/recipient/receipts/'+incoming.id));
   assert.ok(records.has('arcadeFriendTombstones/sender'));
   await assert.rejects(store.send('sender',randomUUID(),'recipient'),{status:401});
+});
+
+test('an interrupted delivery is retried once with its sealed address, then forgotten',async()=>{
+  const {store,records,now}=fixture();
+  const id=randomUUID(),path='arcadeFriendSenders/sender/receipts/'+id;
+  const first=await store.reserve('sender',id,'sealed');
+  await assert.rejects(store.deliver('sender',id,first.claim,async()=>{throw Error('outage');}),{status:503});
+  assert.deepEqual(await store.claimInterrupted('sender'),[],'a fresh attempt still owns the claim');
+  records.set(path,{...records.get(path),claimedAt:now-60_000});
+  assert.equal((await store.overview('sender')).interrupted,true);
+  const [retry]=await store.claimInterrupted('sender');
+  assert.deepEqual([retry.id,retry.submission],[id,'sealed']);
+  assert.equal(await store.deliver('sender',id,first.claim,async()=>'recipient'),null,'the abandoned attempt cannot deliver');
+  assert.equal(await store.deliver('sender',id,retry.claim,async()=>'recipient'),'recipient');
+  assert.equal(records.get(path).submission,null);
+  assert.equal(await store.deliver('sender',id,retry.claim,async()=>'recipient'),null);
+  assert.deepEqual(await store.claimInterrupted('sender'),[]);
+});
+
+test('sealed addresses are erased on cancellation and after a day',async()=>{
+  const {store,records,now}=fixture();
+  const cancelled=randomUUID(),old=randomUUID(),path=id=>'arcadeFriendSenders/sender/receipts/'+id;
+  await store.reserve('sender',cancelled,'sealed');await store.reserve('sender',old,'sealed');
+  await store.cancel('sender',cancelled);
+  assert.equal(records.get(path(cancelled)).submission,null);
+  records.set(path(old),{...records.get(path(old)),createdAt:now-86400000,claimedAt:now-86400000});
+  assert.deepEqual(await store.claimInterrupted('sender'),[]);
+  assert.equal(records.get(path(old)).submission,null);
+  assert.deepEqual((await store.overview('sender')).view.sent.map(item=>item.id),[old]);
 });

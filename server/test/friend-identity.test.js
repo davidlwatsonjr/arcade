@@ -47,28 +47,7 @@ test('discovery preference is an explicit boolean and revision, not a truthy or 
     assert.throws(()=>validateDiscoveryPreference(body),{status:400});
 });
 
-test('self service resolves the actor for each operation; no caller-supplied UID',async()=>{
-  const {createFriendSelfService}=await import('../src/friends/self-service.js');
-  const calls=[];
-  const store={
-    async getPreference(uid){calls.push(['get',uid]);return {discoverable:false,revision:0};},
-    async putPreference(uid,body){calls.push(['put',uid,body]);return {discoverable:body.discoverable,revision:1};},
-    async listSent(uid,page){calls.push(['list',uid,page]);return {items:[],next:null};},
-    async cancel(uid,id){calls.push(['cancel',uid,id]);},
-    async listParticipants(uid,kind,page){calls.push(['participants',uid,kind,page]);return {items:[],next:null};},
-    async changeByHandle(uid,action,verifyOther){calls.push(['change',uid,action]);assert.equal(typeof verifyOther,'function');},
-  };
-  const stub=auth(),self=createFriendSelfService(stub,store);
-  await self.getPreference('token');
-  await self.putPreference('token',{discoverable:false,baseRevision:0});
-  await self.listSent('token',{limit:2});
-  await self.cancelSent('token','receipt');
-  await self.listParticipants('token','friends',{limit:2});
-  const action={type:'remove',id:'opaque'};
-  await self.changeRelationship('token',action);
-  assert.deepEqual(calls,[['get','alice'],['put','alice',{discoverable:false,baseRevision:0}],['list','alice',{limit:2}],['cancel','alice','receipt'],['participants','alice','friends',{limit:2}],['change','alice',action]]);
-  stub.getUser=async()=>({...verified,disabled:true});
-  for(const call of [()=>self.getPreference('token'),()=>self.putPreference('token',{}),()=>self.listSent('token'),()=>self.cancelSent('token','receipt'),()=>self.listParticipants('token','friends'),()=>self.changeRelationship('token',action)])
-    await assert.rejects(call(),{status:401});
-  assert.equal(calls.length,6);
+test('an Admin outage is reported as unavailable, not as a rejected account',async()=>{
+  const outage=auth();outage.verifyIdToken=async()=>{throw Object.assign(Error('secret provider response'),{code:'auth/insufficient-permission'});};
+  await assert.rejects(createFriendIdentity(outage).actorForToken('token'),{status:503,code:'verification_unavailable',message:'Account verification unavailable.'});
 });

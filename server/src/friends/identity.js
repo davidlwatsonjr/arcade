@@ -1,7 +1,7 @@
 import {HttpError,parseRevision} from '../contracts.js';
 
 const validUid=uid=>typeof uid==='string'&&uid.length>0&&uid.length<=128;
-function exactAddress(value){
+export function exactAddress(value){
   if(typeof value!=='string'||/[\p{Cc}\p{Cf}\p{Cs}]/u.test(value))return null;
   const address=value.trim();
   return address.length<=254&&/^[^\s@]+@[^\s@]+$/u.test(address)?address:null;
@@ -11,11 +11,12 @@ function sameAddress(a,b){
   return first!==null&&second!==null&&first.toLowerCase()===second.toLowerCase();
 }
 const eligible=user=>validUid(user?.uid)&&user.emailVerified===true&&user.disabled!==true&&exactAddress(user.email)!==null;
+// Admin failures are not evidence of a bad token; let the client retry later.
+export const verificationOutages=new Set(['auth/insufficient-permission','auth/internal-error','app/network-error','app/invalid-credential','app/network-timeout']);
 const unauthorized=()=>new HttpError(401,'unauthorized','A verified signed-in account is required.');
 
-// Private boundary only. No route may expose candidate UID, availability,
-// lookup errors or timing. Auth lookups must precede no public response until
-// the sender-rate and uniform submission controls have been validated.
+// No route may expose a candidate UID, availability, lookup error or lookup
+// timing. friends/http.js answers submissions without waiting for the lookup.
 export function createFriendIdentity(auth){
   return {
     async actorForToken(token){
@@ -27,7 +28,13 @@ export function createFriendIdentity(auth){
         const current=await auth.getUser(claims.uid);
         if(!eligible(current)||current.uid!==claims.uid||!sameAddress(current.email,claims.email))throw unauthorized();
         return claims.uid;
-      }catch{throw unauthorized();}
+      }catch(error){
+        if(verificationOutages.has(error?.code)){
+          console.error('Friend verification failed',error.code);
+          throw new HttpError(503,'verification_unavailable','Account verification unavailable.');
+        }
+        throw unauthorized();
+      }
     },
     async isVerifiedAccount(uid){
       try{
