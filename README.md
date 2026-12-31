@@ -48,7 +48,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Reversi** — 8×8 flipping game with Easy, Medium and Hard computer, private matches, marked legal moves and flips, and an explained pass.
 - **Mancala** — Kalah sowing, captures, and extra turns. Shows each seed land, marks the last move and explains the final count.
 - **Battleship** — place your own five-ship fleet or randomize it, then find and sink the concealed computer fleet.
-- **Farkle** — push-your-luck six-dice scoring and banking against the computer.
+- **Farkle** — push-your-luck six-dice scoring and banking against the computer. Previews each selection and keeps a losing roll in view.
 - **Gin Rummy** — two-player sets/runs, deadwood evaluation, Gin, knocks and undercuts. Opponent layoff is not yet implemented.
 - **Euchre** — four-player partnerships, two-round trump bidding, right/left bowers and 10-point matches.
 - **Cribbage** — two-player discard-to-crib, pegging, hand and crib scoring, first to 121.
