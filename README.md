@@ -42,7 +42,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 
 - **Tonk** — two-player five-card draw/discard game; rank sets, suited runs, laying off, knock at any deadwood total on your turn, undercuts, and double natural Tonk/going-out bonuses. Rounds are independent; cumulative points include double bonuses, with no target match score. House rules vary; this is the initial Arcade variant.
 - **Backgammon** — human vs. computer, standard starting setup and movement, hitting, bar re-entry, doubles, mandatory maximum dice usage, bearing off, undo until the turn ends, and match wins. No doubling cube or gammon scoring in the initial version.
-- **Chinese Checkers** — two-player full 121-hole star board, adjacent moves and chained jumps over either color, race to fill the opposite triangle. AI uses a greedy distance heuristic.
+- **Chinese Checkers** — two-player full 121-hole star board, adjacent moves and chained jumps over either color, race to fill the opposite triangle. A full triangle with at least one of your checkers wins, so stragglers cannot block it. The computer looks two of its own moves ahead.
 
 - **Uno** — four-player color-and-number shedding game against three computer opponents with skips, direction reversals, draw twos and wilds, at Easy, Medium or Hard; no challenge or call-out penalties yet.
 - **Reversi** — 8×8 flipping game with Easy, Medium and Hard computer, private matches, marked legal moves and flips, and an explained pass.

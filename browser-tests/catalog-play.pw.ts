@@ -24,7 +24,7 @@ const plans:Plan[]=[
  {id:'I04',slug:'chess',key:'arcade:chess:v1',moves:8,board:'.chess-cell',
   actions:[solo+'.chess-cell.target:enabled',solo+'.chess-cell[aria-label*=" White "]:enabled']},
  {id:'I05',slug:'chinese-checkers',key:'arcade:chinese-checkers:v1',moves:8,board:'.cc-board [role=button]',
-  actions:[solo+'.cc-board g[role=button]:has(circle[fill="#acffd5"])',solo+'.cc-board g[aria-label^="Your checker"]']},
+  actions:[solo+'.cc-board [data-way]',solo+'.cc-board g[aria-label^="Your checker"]']},
  {id:'I06',slug:'connect-four',key:'arcade:connectfour:board',moves:3,finish:25,board:'.connect-grid button',
   actions:[solo+'.connect-grid button:not([aria-disabled])']},
  {id:'I07',slug:'dominoes',key:'arcade:dominoes:v1',moves:3,finish:60,board:'.dom-hand button, .dom-chain .dom-tile',
