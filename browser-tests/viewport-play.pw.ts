@@ -75,7 +75,7 @@ for(const viewport of viewports){
     await page.locator('button.ex-back-card').click();
     await fits(page,['.ex-card-table','.gin-hand','.gin-actions']);
     await expect(page.getByRole('button',{name:'Discard selected'})).toBeDisabled();
-    await page.locator('.gin-hand button:enabled').first().click();
+    await page.locator('.gin-hand button').first().click();
     await expect(page.getByRole('button',{name:'Discard selected'})).toBeEnabled();
   });
 }
@@ -109,7 +109,7 @@ test('Uno wild choice locks scrolling, cancels without playing and chooses only 
 });
 test('Gin Rummy shared actions apply the selected card and enforce knock legality',async({page})=>{
   const state=ginDraw(startGin(),'stock');
-  await page.addInitScript(s=>localStorage.setItem('arcade:gin-rummy:v1',JSON.stringify(s)),state);
+  await page.addInitScript(s=>{localStorage.setItem('arcade:gin-rummy:v1',JSON.stringify(s));localStorage.setItem('arcade:gin-rummy:order','"rank"');},state);
   await page.goto('/games/gin-rummy/');
   const cards=page.locator('.gin-hand button');
   await expect(cards).toHaveCount(11);

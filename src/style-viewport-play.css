@@ -74,24 +74,13 @@
 .game-content .tonk-melds h3{margin:4px 0}
 .game-content .tonk-groups span{padding:4px}
 .game-content :is(.tonk-game,.gin-game,.uno-game) .arc-subtitle{margin:8px 0 5px}
-.game-content :is(.tonk-hand,.gin-hand,.ex-uno-hand){margin:5px auto;padding:3px 0;gap:4px}
+.game-content :is(.tonk-hand,.ex-uno-hand){margin:5px auto;padding:3px 0;gap:4px}
 .game-content .tonk-turn-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;margin:6px auto}
 .game-content .tonk-actions{display:contents}
-.game-content :is(.tonk-turn-actions button,.gin-actions button){min-height:44px;padding:9px 12px;border:1px solid #a37cdd;background:#533480;color:#fff;border-radius:9px;font-weight:700}
+.game-content .tonk-turn-actions button{min-height:44px;padding:9px 12px;border:1px solid #a37cdd;background:#533480;color:#fff;border-radius:9px;font-weight:700}
 .game-content .tonk-turn-actions button:disabled{opacity:.45}
 .game-content .tonk-knock{background:#473b5d;border-color:#a691c9}
 .game-content .tonk-turn-actions .arc-secondary{margin:0}
-.game-content .gin-game .ex-card-table h3{margin:0 0 4px;font-size:14px}
-.game-content .gin-game .ex-card-table .ex-card-row{margin:4px auto}
-.game-content .gin-game .ex-card-table .ex-back-card:not(button){min-width:25px;min-height:34px;font-size:13px}
-.game-content .gin-game .ex-center-row{margin:6px auto}
-.game-content .gin-game .ex-center-row button{min-width:51px;min-height:76px;border-radius:8px}
-.game-content .gin-game .ex-center-row button.ex-back-card{background:repeating-linear-gradient(35deg,#543294,#543294 4px,#8053c1 5px,#8053c1 8px);border:1px solid #a689d9}
-.game-content .gin-game .ex-center-row button:not(.ex-back-card):empty{border:1px dashed #81769b}
-.game-content .gin-hand .ex-select-card{padding:1px}
-.game-content .gin-hand .ex-select-card:disabled{opacity:1}
-.game-content .gin-hand .ex-select-card.chosen{background:#614477;border-color:#ffda8b}
-.game-content .gin-actions{margin:6px auto;gap:6px}
 .game-content .uno-game .arc-score{margin:5px auto;padding:6px 8px}
 .game-content .uno-game .ex-uno-table{gap:8px}
 .game-content .uno-seat{padding:5px 3px;gap:4px}
@@ -123,12 +112,10 @@
 @media(max-width:500px){
  .game-content .tonk-hand button {padding:1px}
  .game-content .tonk-card,.game-content .tonk-stock{width:46px;height:65px}
- .game-content .gin-hand .ex-face{width:44px;min-width:44px;height:62px;padding:3px}
  .game-content .uno-game .ex-uno-hand button{width:44px;padding:0;display:flex;justify-content:center;align-items:center}
  .game-content .uno-game .ex-uno-hand .ex-uno-card{width:40px;height:66px;border-width:2px}
  .game-content .uno-game .ex-uno-hand .ex-uno-card small{font-size:8px}
  .game-content .tonk-discard{min-width:46px;min-height:65px}
- .game-content .gin-game .ex-center-row button{min-width:44px;min-height:68px}
  .game-content .uno-seat .ex-uno-backs i{min-width:12px}
  .game-content .tonk-turn-actions button{padding-inline:8px;font-size:12px}
 }
