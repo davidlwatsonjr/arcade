@@ -41,7 +41,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Yahtzee** — five dice, hold and reroll, thirteen scoring categories, and upper-section bonus.
 
 - **Tonk** — two-player five-card draw/discard game; rank sets, suited runs, laying off, knock at any deadwood total on your turn, undercuts, and double natural Tonk/going-out bonuses. Rounds are independent; cumulative points include double bonuses, with no target match score. House rules vary; this is the initial Arcade variant.
-- **Backgammon** — human vs. computer, standard starting setup and movement, hitting, bar re-entry, doubles, mandatory maximum dice usage, bearing off, and match wins. No doubling cube or gammon scoring in the initial version.
+- **Backgammon** — human vs. computer, standard starting setup and movement, hitting, bar re-entry, doubles, mandatory maximum dice usage, bearing off, undo until the turn ends, and match wins. No doubling cube or gammon scoring in the initial version.
 - **Chinese Checkers** — two-player full 121-hole star board, adjacent moves and chained jumps over either color, race to fill the opposite triangle. AI uses a greedy distance heuristic.
 
 - **Uno** — four-player color-and-number shedding game against three computer opponents with skips, direction reversals, draw twos and wilds, at Easy, Medium or Hard; no challenge or call-out penalties yet.

@@ -649,6 +649,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/backgammon/engine.test.ts",
+        "browser-tests/backgammon.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": ""

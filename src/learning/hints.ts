@@ -9,11 +9,11 @@ export function backgammonTip(game: Backgammon, selected: number | 'bar' | null)
   if (game.turn !== 0) return null;
   if (!game.rolled) return 'Roll dice. Each die permits one move, and doubles give four moves.';
   const moves = options(game);
-  if (!moves.length) return 'Pass turn. No move using the remaining dice is legal.';
+  if (!moves.length) return game.dice.length ? 'End your turn. No move using the remaining dice is legal.' : 'Check your moves. Undo any you regret, then end your turn.';
   const move = moves.find(m => m.from === selected) ?? moves[0];
   const from = move.from === 'bar' ? 'the bar' : 'point ' + (move.from + 1);
   const to = move.to === 'off' ? 'Bear off' : 'Move to point ' + (move.to + 1);
-  return (move.from === selected ? '' : 'Select ' + from + '. ') + to + ' using the ' + move.die + '. ' +
+  return (move.from === selected || move.from === 'bar' ? '' : 'Select ' + from + '. ') + to + ' using the ' + move.die + '. ' +
     (move.from === 'bar' ? 'Checkers on the bar must re-enter first.' :
       move.to === 'off' ? 'Removing checkers brings you closer to winning.' : 'This uses an available die and lands on a legal point.');
 }
