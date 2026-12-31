@@ -22,7 +22,7 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
     const word=s.answer, guessed=list(s.guesses);
     return [...word].some(l=>!guessed.includes(l)) && guessed.filter(l=>!word.includes(String(l))).length<6;
   }
-  case 'rock-paper-scissors':return false; // each reveal completes a round
+  case 'rock-paper-scissors':return s.pending!=null; // locked in, not yet revealed
   case 'tic-tac-toe':return list(saved).some(Boolean)&&!isThreeDone(saved);
   case 'connect-four':return list(saved).flatMap(list).some(x=>n(x)!==0)&&connectFourWinner(saved as Grid)===0;
   case 'ultimate-tic-tac-toe':return n(s.moves)>0&&!s.winner;

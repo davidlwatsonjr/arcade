@@ -202,7 +202,7 @@
   color: #f6f1ff;
 }
 .hidden-round-choices button:not([aria-disabled]):is(:hover,:focus-visible) { border-color: #decaff; background: #443663 }
-.game-content .hidden-round-choices [aria-disabled] { opacity: .5; cursor: default }
+.game-content .hidden-round-choices [aria-disabled] { opacity: .5; cursor: not-allowed }
 .game-content .hidden-round-choices [aria-pressed=true] { opacity: 1; border: 2px solid #ffda8b; background: #614477 }
 @media(forced-colors:active) { .game-content .hidden-round-choices [aria-disabled]:not([aria-pressed=true]) { color: GrayText; border-color: GrayText; opacity: 1 } }
 /* Leave room for a long phrase and every letter on a short screen. */

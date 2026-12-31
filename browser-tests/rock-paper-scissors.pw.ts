@@ -15,8 +15,8 @@ async function solo(page: Page, save?: object) {
   await page.goto('/games/rock-paper-scissors/');
   await expect(page.locator('#account-trigger')).toBeEnabled();
 }
-/** Both seats of one match, on the real rules. */
-async function seats(browser: Browser, baseURL: string | undefined, run: (host: Page, guest: Page, sent: string[]) => Promise<void>) {
+/** Both seats of one match, on the real rules. An `older` server does not send `opponentChosen`. */
+async function seats(browser: Browser, baseURL: string | undefined, run: (host: Page, guest: Page, sent: string[]) => Promise<void>, older = false) {
   const match = newMatch('rock-paper-scissors', 'host', 'Host', 'invite'), sent: string[] = [];
   change(match, 'guest', {type: 'join', invite: 'invite', name: 'Guest'});
   const contexts = await Promise.all(['host', 'guest'].map(() => browser.newContext({baseURL, serviceWorkers: 'block', viewport: {width: 360, height: 640}})));
@@ -31,7 +31,9 @@ async function seats(browser: Browser, baseURL: string | undefined, run: (host: 
         } catch (error) {
           return route.fulfill({status: 409, json: {error: (error as Error).message}});
         }
-        const json = id ? view(match, identity) : [view(match, identity)];
+        const seen = view(match, identity);
+        if (older) delete (seen as {opponentChosen?: boolean}).opponentChosen;
+        const json = id ? seen : [seen];
         if (identity === 'guest') sent.push(JSON.stringify(json));
         return route.fulfill({json});
       });
@@ -68,12 +70,14 @@ test('rps: your solo choice locks, survives a refresh and counts once', async ({
   await expect(pick(page, 'Scissors')).toHaveAttribute('aria-pressed', 'true');
   await pick(page, 'Rock').click({force: true});
   await expect(sides(page).first()).toContainText('Scissors');
+  // The computer's answer is already fixed, so another device would end the round the same way.
+  const {computer} = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!).pending, key);
   await page.reload();
   await expect(message(page)).toHaveText('You chose Scissors. The computer is choosing.');
   await page.clock.runFor(3000);
   await expect(page.getByRole('dialog')).toContainText('You: Scissors');
   const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), key);
-  expect(saved.round.player).toBe(2);
+  expect(saved.round).toEqual({player: 2, computer});
   expect(saved.pending).toBeUndefined();
   expect(saved.score.wins + saved.score.losses + saved.score.draws).toBe(1);
 });
@@ -83,10 +87,10 @@ test('rps: a match shows only that a choice was made until both have chosen', as
     await expect(message(host)).toHaveText('Choose your move. Neither choice shows until both are made');
     await pick(host, 'Paper').press('Enter');
     await expect(message(host)).toHaveText('You chose Paper. Waiting for your opponent to choose');
-    await expect(sides(host)).toHaveText(['YouPaper✓ Locked in', 'Opponent?HiddenNot chosen yet']);
+    await expect(sides(host)).toHaveText(['YouPaper✓ Locked in', 'Opponent?Choosing…']);
     await expect(pick(host, 'Paper')).toBeFocused();
     await expect(message(guest)).toHaveText('Your opponent has chosen. Your turn');
-    await expect(sides(guest)).toHaveText(['You?ChooseNot chosen yet', 'Opponent?Hidden✓ Locked in']);
+    await expect(sides(guest)).toHaveText(['You?Choose', 'Opponent?Hidden✓ Locked in']);
     // Nothing on the guest's page or in its responses tells which.
     await expect(guest.locator('.match-pilot [aria-pressed=true]')).toHaveCount(0);
     await expect(guest.locator('.match-pilot .duel .move-art')).toHaveCount(0);
@@ -112,6 +116,18 @@ test('rps: a match shows only that a choice was made until both have chosen', as
   });
 });
 
+test('rps: an older server does not say whether the opponent chose, and offline choices look unavailable', async ({browser, baseURL}) => {
+  await seats(browser, baseURL, async (host, guest) => {
+    await pick(host, 'Paper').click();
+    await expect(sides(host)).toHaveText(['YouPaper✓ Locked in', 'Opponent?Hidden']);
+    await expect(sides(guest)).toHaveText(['You?Choose', 'Opponent?Hidden']);
+    await guest.context().setOffline(true);
+    await expect(pick(guest, 'Rock')).toBeDisabled();
+    await expect(pick(guest, 'Rock')).toHaveCSS('cursor', 'not-allowed');
+    await expect(guest.getByText('Offline. Reconnect to play your turn.')).toBeVisible();
+  }, true);
+});
+
 test('rps: a drawn match still leads to a rematch', async ({browser, baseURL}) => {
   await seats(browser, baseURL, async (host, guest) => {
     await Promise.all([pick(host, 'Rock').click(), pick(guest, 'Rock').click()]);
@@ -132,7 +148,8 @@ test('rps: leaving after one choice never shows it', async ({browser, baseURL}) 
     await answerConfirm(host, true);
     await expect(guest.getByRole('dialog', {name: 'You won by resignation!'})).toBeVisible({timeout: 10000});
     await guest.getByRole('button', {name: 'View game'}).click();
-    await expect(sides(guest).last()).toHaveText('Opponent?Hidden');
+    // The guest never chose, so nothing of the guest's is hidden.
+    await expect(sides(guest)).toHaveText(['You?No choice', 'Opponent?Hidden']);
     await expect(guest.locator('.match-pilot')).not.toContainText('Paper');
   });
 });

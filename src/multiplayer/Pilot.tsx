@@ -358,7 +358,7 @@ const {last: lastPlacement, flipped} = useLastMove(m?.board ?? [], id);
             <button className="play arc-action" type="submit" disabled={!online || !canSetPhrase(wordEntry)} aria-disabled={busy || undefined}>Set word or phrase</button>
           </form> : <p role="status">You guess. Waiting for {opponent} to choose a word or phrase.</p>} /> : m.game === 'rock-paper-scissors' ? <>
           <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent"
-            locked={m.opponentChosen} over={m.outcome !== null} waiting={pending ? '' : 'Not chosen yet'} />
+            locked={m.opponentChosen} over={m.outcome !== null} waiting={pending ? 'Invited' : 'Choosing…'} />
           {m.names.length === 2 && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
             chosen={m.choice ?? undefined} over={m.outcome !== null} choose={choice => void act('move', choice)} />}
         </> : m.game === 'tic-tac-toe' ? <MatchBoard id={m.id} cells={m.board} last={lastPlacement}

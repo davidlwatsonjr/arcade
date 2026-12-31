@@ -27,19 +27,21 @@ function MoveArt({ index }: { index: number }) {
   </svg>;
 }
 
-/** Both sides of a round. `locked` says that a side has chosen, even while the choice itself is hidden. */
-export function Duel({ player, opponent, rival, locked = false, over = false, waiting }: {
+/** Both sides of a round. `locked` says that the rival has chosen, even while the choice itself is hidden;
+ * an older server does not say. */
+export function Duel({ player, opponent, rival, locked, over = false, waiting }: {
   player?: number; opponent?: number; rival: string; locked?: boolean; over?: boolean; waiting: string;
 }) {
-  const shown = player != null && opponent != null && result(player, opponent);
-  const side = (name: string, choice: number | undefined, won: boolean, state: string) => <div className={won ? 'won' : undefined}>
-    {name}{choice == null ? <b aria-hidden="true">?</b> : <MoveArt index={choice} />}
-    <span>{choice == null ? 'Hidden' : choices[choice]}</span><small>{state}</small></div>;
+  const outcome = player != null && opponent != null ? result(player, opponent) : undefined;
+  const side = (name: string, choice: number | undefined, win: 'wins' | 'losses', chosen: boolean | undefined, prompt: string) =>
+    <div className={outcome === win ? 'won' : undefined}>
+      {name}{choice == null ? <b aria-hidden="true">?</b> : <MoveArt index={choice} />}
+      <span>{choice != null ? choices[choice] : chosen !== false ? 'Hidden' : over ? 'No choice' : prompt}</span>
+      <small>{outcome ? outcome === win ? '✓ Winner' : outcome === 'draws' ? 'Draw' : '' : chosen && !over ? '✓ Locked in' : ''}</small></div>;
   return <div className="duel">
-    {player == null && !over ? <div>You<b aria-hidden="true">?</b><span>Choose</span><small>Not chosen yet</small></div>
-      : side('You', player, shown === 'wins', shown ? shown === 'wins' ? '✓ Winner' : shown === 'draws' ? 'Draw' : '' : over ? '' : '✓ Locked in')}
+    {side('You', player, 'wins', player != null, 'Choose')}
     <span>VS</span>
-    {side(rival, opponent, shown === 'losses', shown ? shown === 'losses' ? '✓ Winner' : shown === 'draws' ? 'Draw' : '' : over ? '' : locked ? '✓ Locked in' : waiting)}
+    {side(rival, opponent, 'losses', locked, waiting)}
   </div>;
 }
 
@@ -215,29 +217,29 @@ export function RockPaperScissors() {
   const [{round, score, pending}, save] = usePersistentState<{
     round?: {player: number; computer: number};
     score: {wins: number; losses: number; draws: number};
-    pending?: number;
+    /** Your locked choice, with the computer's, so that every device finishes the round the same way. */
+    pending?: {player: number; computer: number};
   }>('arcade:rps:v1', () => ({score: {wins: 0, losses: 0, draws: 0}}));
   useEffect(() => {
-    if (pending == null) return;
+    if (!pending) return;
     const timer = window.setTimeout(() => {
-      const computer = Math.floor(Math.random() * choices.length);
-      save(({score, pending}) => {
-        if (pending == null) return {score};
-        const outcome = result(pending, computer);
-        return {round: {player: pending, computer}, score: {...score, [outcome]: score[outcome] + 1}};
+      save(saved => {
+        if (!saved.pending) return saved;
+        const outcome = result(saved.pending.player, saved.pending.computer);
+        return {round: saved.pending, score: {...saved.score, [outcome]: saved.score[outcome] + 1}};
       });
     }, computerDelay(450));
     return () => clearTimeout(timer);
   }, [pending]);
   const outcome = round && result(round.player, round.computer);
   const title = outcome && { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[outcome];
-  return <section className="rps-game" aria-label="Rock, Paper, Scissors solo"><LearningTip tip={()=>pending!=null?null:round?'Play another round. The computer selects randomly; previous choices do not predict its next move.':'Choose any move. Rock beats scissors, scissors beats paper, and paper beats rock. No choice has an inherent advantage against random play.'}/>
-    <Duel player={pending ?? round?.player} opponent={round?.computer} rival="Computer"
-      waiting={pending == null ? 'Not chosen yet' : 'Choosing…'} />
-    {pending != null && <span aria-hidden="true"><Thinking /></span>}
-    <ChoiceButtons disabled={pending != null} chosen={pending} over={!!round} choose={choice => save(({score}) => ({score, pending: choice}))} />
+  return <section className="rps-game" aria-label="Rock, Paper, Scissors solo"><LearningTip tip={()=>pending?null:round?'Play another round. The computer selects randomly; previous choices do not predict its next move.':'Choose any move. Rock beats scissors, scissors beats paper, and paper beats rock. No choice has an inherent advantage against random play.'}/>
+    <Duel player={(pending ?? round)?.player} opponent={round?.computer} rival="Computer" locked={false}
+      waiting={pending ? 'Choosing…' : 'Waiting'} />
+    {pending && <span aria-hidden="true"><Thinking /></span>}
+    <ChoiceButtons disabled={!!pending} chosen={pending?.player} over={!!round} choose={player => save(({score}) => ({score, pending: {player, computer: Math.floor(Math.random() * choices.length)}}))} />
     <div className="arc-message" aria-live={round ? 'off' : 'polite'}>{round ? `${reason(round.player, round.computer)}. ${title}`
-      : pending != null ? `You chose ${choices[pending]}. The computer is choosing.` : 'Choose your move'}</div>
+      : pending ? `You chose ${choices[pending.player]}. The computer is choosing.` : 'Choose your move'}</div>
     {round && <GameAction className="restart" result={title} victory={outcome === 'wins'}
       detail={`You: ${choices[round.player]} · Computer: ${choices[round.computer]}. ${reason(round.player, round.computer)}.`}
       onClick={() => save({score})}>Play again</GameAction>}
