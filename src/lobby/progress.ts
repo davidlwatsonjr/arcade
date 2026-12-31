@@ -38,7 +38,7 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
   case 'farkle':return s.winner==null&&(n(s.round)>1||nonzero(s.score)||list(s.dice).length>0||n(s.unbanked)>0);
   case 'freecell-solitaire':return n(s.moves)>0&&list(s.foundations).reduce<number>((total,p)=>total+list(p).length,0)<52;
   case 'gin-rummy':return s.winner==null&&(s.phase==='discard'||s.phase==='draw'&&(s.turn===1||(Array.isArray(s.stock)&&s.stock.length<31)||list(s.discard).length>1||s.message==='Next player draws.'));
-  case 'go-fish':return s.phase!=='done'&&(n(s.round)>1||list(list(s.hands)[0]).length!==7||list(s.books).some(p=>list(p).length>0));
+  case 'go-fish':return s.phase!=='done'&&n(s.round)>1; // a book can be dealt
   case 'hearts':return s.stage!=='game-over'&&(n(s.round)>1||list(s.trick).length>0||list(list(s.hands)[0]).length<13||list(s.taken).some(p=>list(p).length>0));
   case 'mancala':return s.winner==null&&(list(s.pits).length===14&&list(s.pits).some((p,i)=>n(p)!==([4,4,4,4,4,4,0,4,4,4,4,4,4,0][i])));
   case 'reversi':return s.winner==null&&list(s.board).filter(Boolean).length>4;

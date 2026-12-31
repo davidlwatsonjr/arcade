@@ -44,7 +44,7 @@ const plans:Plan[]=[
  {id:'I16',slug:'gin-rummy',key:'arcade:gin-rummy:v1',moves:7,finish:90,board:'.ex-select-card',
   actions:[button(/^Knock$/),button(/^Discard selected$/),solo+'button.ex-back-card:not([aria-disabled])',solo+'.ex-select-card:not([aria-disabled],[data-taken])']},
  {id:'I17',slug:'go-fish',key:'arcade:go-fish:v1',moves:4,finish:200,board:'.fish-rank',
-  actions:[solo+'.fish-rank:enabled']},
+  actions:[solo+'.fish-rank:not([aria-disabled])']},
  {id:'I18',slug:'hearts',key:'arcade:hearts:v1',moves:7,finish:30,board:'.hearts-card',
   actions:[button(/^Pass three cards$/),solo+'.hearts-card:not(.selected):enabled']},
  {id:'I23',slug:'uno',key:'arcade:uno:v2',moves:4,finish:250,board:'[data-uno-card]',
