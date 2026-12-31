@@ -161,7 +161,7 @@ test('C3/I10 repeated Tic-Tac-Toe rounds each count once',async({page})=>{
  const totals=()=>page.locator('.scoreboard strong').allTextContents().then(all=>all.reduce((sum,n)=>sum+Number(n),0));
  for(let round=1;round<=4;round++){
   while(!await result(page).isVisible()){
-   const open=page.locator('.board .cell:enabled');
+   const open=page.locator('.board .cell:not([aria-disabled])');
    await open.nth(round%Math.min(2,await open.count())).click();
    await expect.poll(async()=>{
     await page.clock.runFor(500);
@@ -175,7 +175,7 @@ test('C3/I10 repeated Tic-Tac-Toe rounds each count once',async({page})=>{
    expect(await totals()).toBe(round);
   }
   await result(page).getByRole('button',{name:'Play again'}).click();
-  await expect(page.locator('.board .cell:enabled')).toHaveCount(9);
+  await expect(page.locator('.board .cell:not([aria-disabled])')).toHaveCount(9);
  }
 });
 
@@ -242,7 +242,7 @@ test('G11/I32 swipes steer Snake without scrolling the page',async({browser,base
 test('C1 active time counts play but not menus, idling or a finished board',async({page})=>{
  await open(page,'tic-tac-toe');
  const seconds=async()=>Number(JSON.parse(await saved(page,'arcade:play-time:v1')??'{}')['tic-tac-toe']??0);
- const cell=page.locator('.board .cell:enabled').first();
+ const cell=page.locator('.board .cell:not([aria-disabled])').first();
  await cell.click();
  await page.clock.runFor(31000);
  const played=await seconds();

@@ -13,6 +13,7 @@ export const gameHighlights: Readonly<Record<string,Highlight>> = {
   'word-tiles': {kind:'Improved', date:'2026-12-31'},
   checkers: {kind:'Improved', date:'2026-12-31'},
   battleship: {kind:'Improved', date:'2026-12-31'},
+  'tic-tac-toe': {kind:'Improved', date:'2026-12-31'},
   dominoes: {kind:'Improved', date:'2026-12-31'},
   uno: {kind:'Improved', date:'2026-12-31'},
   chess: {kind:'Improved', date:'2026-12-31'},

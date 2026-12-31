@@ -163,7 +163,7 @@ test('live viewers follow a rematch while history keeps the final board', async 
     await Promise.all([starter.goto(url), viewer.goto(url)]);
     await Promise.all([starter, viewer].map(page => expect(page.locator('.match-board button').first()).toBeEnabled()));
     previous = match(oldId, { outcome: 1, revision: 2, board: [1, 1, 1, 2, 2, 0, 0, 0, 0] });
-    await expect(viewer.getByText('You won', { exact: true })).toBeVisible();
+    await expect(viewer.getByText('You won. Your opponent starts the rematch.')).toBeVisible();
     await starter.locator('.round-finish[open]').getByRole('button',{name:'View game'}).click();
     await starter.getByRole('button',{name:'Game menu'}).click();
     await starter.locator('#game-options').getByRole('button', { name: 'Rematch', exact: true }).click();
@@ -171,7 +171,7 @@ test('live viewers follow a rematch while history keeps the final board', async 
     await expect(viewer.locator('.match-board button').first()).toHaveAttribute('aria-label', /empty/);
 
     await historyPage.goto(url);
-    await expect(historyPage.getByText('You won', { exact: true })).toBeVisible();
+    await expect(historyPage.getByText('You won. Your opponent starts the rematch.')).toBeVisible();
     await expect(historyPage).toHaveURL(new RegExp(oldId + '$'));
     await historyPage.locator('.round-finish[open]').getByRole('button',{name:'View game'}).click();
     await historyPage.getByRole('button',{name:'Game menu'}).click();

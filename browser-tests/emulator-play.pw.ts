@@ -50,14 +50,14 @@ test('D1/D6/D7/E2: signed-in players run two matches, recover, finish and rematc
   await visit(a,board(first));
   await cells(a).nth(0).click();
   await expect(cells(a).nth(0)).toHaveText('X');
-  await expect(cells(b).nth(0)).toHaveText('·');
+  await expect(cells(b).nth(0)).toHaveText('');
   await visit(a,board(second));
   await cells(a).nth(8).click();
   await expect(cells(b).nth(8)).toHaveText('X');
-  await expect(cells(b).nth(0)).toHaveText('·');
+  await expect(cells(b).nth(0)).toHaveText('');
   await visit(b,board(first));
   await expect(cells(b).nth(0)).toHaveText('X');
-  await expect(cells(b).nth(8)).toHaveText('·');
+  await expect(cells(b).nth(8)).toHaveText('');
 
   // D6: a player who loses their connection keeps the board and catches up.
   await visit(a,board(first));
@@ -335,7 +335,7 @@ test('C2/G16/I30: results, daily status and computer speed reach another device 
   const total=async(page:Page)=>(await page.locator('.scoreboard strong').allTextContents()).reduce((sum,n)=>sum+Number(n),0);
   await first.goto('/games/tic-tac-toe/');
   await synced(first);
-  const open=first.locator('.board .cell:enabled'),result=first.locator('dialog.round-finish[open]');
+  const open=first.locator('.board .cell:not([aria-disabled])'),result=first.locator('dialog.round-finish[open]');
   while(!await result.isVisible()){
    await open.first().click();
    await expect.poll(async()=>await result.isVisible()||await open.count()>0).toBe(true);
