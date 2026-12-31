@@ -1,5 +1,6 @@
 import { winner, type Player } from '../games/connect-four/engine';
 import { outcome, type Cell } from '../games/tic-tac-toe/logic';
+import { choices, reason } from '../games/hidden-rounds/rps';
 import type { Match } from './client';
 
 export function isInvitationPending(match:Match){return match.outcome===null&&(match.names.length===1||Boolean(match.replacementPending));}
@@ -36,6 +37,20 @@ export function matchStatus(match: Match) {
   }
   if (isInvitationPending(match)) return isInvitationExpired(match)?'Invitation expired':'Invitation pending';
   return needsMove(match) ? 'Your turn' : 'Waiting for opponent';
+}
+
+/** Why a round of Rock, Paper, Scissors ended as it did, once both choices are shown. */
+export function revealReason({revealedChoices, seat}: Match) {
+  return revealedChoices ? reason(revealedChoices[seat], revealedChoices[3 - seat]) : undefined;
+}
+
+/** The state of a round of Rock, Paper, Scissors. Never says which choice the opponent made before the reveal. */
+export function choiceNote(match: Match) {
+  if (match.game !== 'rock-paper-scissors') return;
+  if (match.revealedChoices) return `${revealReason(match)}. ${matchStatus(match)}`;
+  if (match.outcome !== null || isInvitationPending(match)) return;
+  if (match.choice != null) return `You chose ${choices[match.choice]}. Waiting for your opponent to choose`;
+  return match.opponentChosen ? 'Your opponent has chosen. Your turn' : 'Choose your move. Neither choice shows until both are made';
 }
 
 /** What a rematch changes. Players swap seats: the first seat starts, or sets the word in Hangman. */

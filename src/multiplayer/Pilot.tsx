@@ -20,7 +20,7 @@ import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titl
 
 import type {Game} from '../lobby/organize';
 import { MatchList } from './MatchList';
-import { matchStatus, isInvitationExpired, needsMove, rematchId, rematchNote } from './matchPresentation';
+import { matchStatus, choiceNote, revealReason, isInvitationExpired, needsMove, rematchId, rematchNote } from './matchPresentation';
 import {InvitationActions,isPendingInvitation} from './Invitation';
 import { useReadNotifications } from './MatchNotifications';
 import {MatchDisplayName,useMatchDisplayName} from './MatchDisplayName';
@@ -290,7 +290,7 @@ const {last: lastPlacement, flipped} = useLastMove(m?.board ?? [], id);
   const rematchAction = canRematch && (
     <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
       victory={m.outcome === m.seat} disabled={!online || busy}
-      detail={[m.game === 'hangman' ? m.word : m.names.join(' vs '), nextNote].filter(Boolean).join('. ')}
+      detail={[m.game === 'hangman' ? m.word : m.revealedChoices ? revealReason(m) : m.names.join(' vs '), nextNote].filter(Boolean).join('. ')}
       onClick={continueMatch}>
       {rematchLabel}
     </GameAction>
@@ -357,15 +357,16 @@ const {last: lastPlacement, flipped} = useLastMove(m?.board ?? [], id);
             </div>
             <button className="play arc-action" type="submit" disabled={!online || !canSetPhrase(wordEntry)} aria-disabled={busy || undefined}>Set word or phrase</button>
           </form> : <p role="status">You guess. Waiting for {opponent} to choose a word or phrase.</p>} /> : m.game === 'rock-paper-scissors' ? <>
-          <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
-          {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
-            choose={choice => void act('move', choice)} />}
+          <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent"
+            locked={m.opponentChosen} over={m.outcome !== null} waiting={pending ? '' : 'Not chosen yet'} />
+          {m.names.length === 2 && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
+            chosen={m.choice ?? undefined} over={m.outcome !== null} choose={choice => void act('move', choice)} />}
         </> : m.game === 'tic-tac-toe' ? <MatchBoard id={m.id} cells={m.board} last={lastPlacement}
           canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} /> : m.game === 'connect-four' ? <FourMatchBoard id={m.id} cells={m.board} last={lastPlacement}
           canPlay={online && !busy && needsMove(m)} play={column => void act('move', column)}
           full={column => setFullNote({at: m.id + m.revision, note: fullColumn(column)})} /> : <ReversiMatchBoard id={m.id} cells={m.board} seat={m.seat} turn={m.turn} names={m.names}
           last={lastPlacement} flipped={flipped} canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} />}
-      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : fullNote?.at === m.id + m.revision ? fullNote.note : [passNote, matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
+      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : fullNote?.at === m.id + m.revision ? fullNote.note : [passNote, choiceNote(m) ?? matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
       {m.game !== 'word-tiles' && rematchAction}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
     {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" dismissDisabled={busy} footerLabel="Close" onClose={close}

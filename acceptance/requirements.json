@@ -239,6 +239,8 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/game-feedback.pw.ts",
+        "src/games/hidden-rounds/rps.test.ts",
+        "browser-tests/rock-paper-scissors.pw.ts",
         "server/test/hidden-rounds.test.js",
         "acceptance/backend.integration.mjs",
         "browser-tests/emulator-play.pw.ts"
