@@ -927,6 +927,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/tonk/engine.test.ts",
+        "browser-tests/tonk.pw.ts",
         "browser-tests/result-actions.pw.ts"
       ],
       "remaining": ""
