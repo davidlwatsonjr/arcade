@@ -26,7 +26,7 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
   case 'tic-tac-toe':return list(saved).some(Boolean)&&!isThreeDone(saved);
   case 'connect-four':return list(saved).flatMap(list).some(x=>n(x)!==0)&&connectFourWinner(saved as Grid)===0;
   case 'ultimate-tic-tac-toe':return n(s.moves)>0&&!s.winner;
-  case 'chess':return list(s.history).length>0&&s.complete!==true;
+  case 'chess':return list(s.history).length>(s.side==='b'?1:0)&&s.complete!==true; // the computer opens for White
   case 'checkers':return !s.finished&&list(s.board).some((row,r)=>list(row).some((x,c)=>n(x)!==((r<3&&((r+c)%2===1))?-1:(r>4&&((r+c)%2===1))?1:0)));
   case 'backgammon':return s.winner==null&&(n(s.turns)>1||s.rolled===true||n(list(s.dice)[0])>0);
   case 'battleship':return s.winner==null&&n(s.shots)>0;

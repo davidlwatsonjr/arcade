@@ -1,0 +1,45 @@
+/* The board clips its edges, so the focus ring sits inside the square. */
+.chess-game .chess-cell{position:relative}
+.chess-game .chess-cell:focus-visible{outline:3px solid #1b1230!important;outline-offset:-3px!important;box-shadow:inset 0 0 0 5px #fff}
+.chess-game .chess-cell[aria-disabled=true]{cursor:default}
+.chess-game .chess-cell span{pointer-events:none}
+.chess-game .chess-cell.chosen{background:#ffe28f}
+.chess-game .chess-cell.target:not(:focus-visible){box-shadow:none}
+/* White pieces are a white shape under a dark outline, so they stand out on every square. */
+.chess-game .chess-cell .white{position:relative;color:#20112e;text-shadow:none}
+.chess-game .chess-cell .white::before{content:attr(data-shape);position:absolute;inset:0;z-index:-1;color:#fff}
+/* A dot is an open destination; a ring is a capture. */
+.chess-game .target::after{content:'';position:absolute;inset:34%;border-radius:50%;background:#2c6b22;border:2px solid #fff;pointer-events:none}
+.chess-game .target:has(span)::after{inset:4%;background:none;border:4px solid #2c6b22;outline:1px solid #fff}
+/* Last move: corner brackets on both squares. */
+.chess-game .moved::before{content:'';position:absolute;inset:2px;pointer-events:none;--b:#3a1a6b 0 0;
+  background:linear-gradient(var(--b)) 0 0/10px 3px,linear-gradient(var(--b)) 0 0/3px 10px,linear-gradient(var(--b)) 100% 100%/10px 3px,linear-gradient(var(--b)) 100% 100%/3px 10px;background-repeat:no-repeat}
+.chess-game .chess-cell.checked{background:repeating-linear-gradient(45deg,#ffb3a7 0 6px,#f08a7c 6px 12px)}
+.chess-game .checked::after{content:'!';position:absolute;right:1px;top:1px;width:15px;height:15px;display:grid;place-items:center;border-radius:50%;background:#7d1020;color:#fff;font:700 12px/1 sans-serif;text-shadow:none}
+.chess-game .chess-cell i{position:absolute;font:700 10px/1 sans-serif;color:#130821;pointer-events:none}
+/* Drawn here because every square's name already includes them. */
+.chess-game .chess-cell i::before{content:attr(data-label)}
+.chess-game .rank{left:2px;top:2px}
+.chess-game .file{right:2px;bottom:1px}
+/* Fits a normal screen; a short or zoomed one scrolls rather than shrinking the squares out of use. */
+.game-content .chess-game .chess-board{width:min(100%,max(320px,100svh - 195px));margin:7px auto;container-type:inline-size}
+.chess-game .chess-cell span{font-size:9cqw}
+/* Room for a two-line message on phones, so the controls below never shift. */
+.game-content .chess-game .arc-message{box-sizing:border-box;min-height:calc(2lh + 10px);display:grid;place-items:center;margin-block:0;padding:3px 0}
+@media(min-width:600px){.game-content .chess-game .arc-message{min-height:calc(1lh + 6px)}}
+.game-content .chess-game .chess-history{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-columns:auto;grid-auto-flow:column;gap:10px;align-items:center;max-width:520px;min-height:58px;margin:4px auto 8px;font-size:14px;line-height:1.5}
+.chess-game .chess-history>.arc-secondary{min-height:44px;margin:0;gap:5px}
+.chess-moves{height:58px;box-sizing:border-box;overflow-y:auto;border:1px solid #6d6189;border-radius:8px;padding:6px 10px;text-align:left;color:#e6def5}
+.chess-moves ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 12px}
+.chess-moves li{white-space:nowrap}
+.chess-moves b{color:#b9add2;font-weight:500}
+.chess-sides{display:flex;justify-content:center;align-items:center;gap:6px;border:0;margin:0;padding:0;min-width:0}
+.chess-sides legend{float:left;white-space:nowrap;padding:0 2px 0 0;color:#e6def5}
+.chess-sides label{display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;padding:0 8px;border:1px solid #8a7cab;border-radius:8px;color:#f4eeff;cursor:pointer}
+.chess-sides label:has(:checked){border:2px solid #c9b2ff;background:#3a2d5c}
+.chess-sides span{font-size:20px;line-height:1}
+#chess-promotion{height:auto}
+.chess-promotion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
+.chess-promotion button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;font-size:1rem}
+.chess-promotion span{font-size:34px;line-height:1}
+@media(forced-colors:active){.chess-game .target::after,.chess-game .moved::before,.chess-game .checked::after{forced-color-adjust:none}}
