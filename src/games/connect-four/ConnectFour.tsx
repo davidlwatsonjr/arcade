@@ -1,8 +1,8 @@
-import {useEffect, useState, type ReactNode} from 'react';
-import {computerDelay} from '../../accessibility/preferences';
+import {useEffect, useMemo, useState, type ReactNode} from 'react';
 import {GameAction, Thinking} from '../../components/GameFeedback';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
-import {useLastPlacement} from '../../hooks/useLastPlacement';
+import {useComputerMove} from '../../hooks/useComputerMove';
+import {useLastMove} from '../../hooks/useLastMove';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {useProfileState} from '../../hooks/useProfileState';
 import {connectFourTip} from '../../learning/hints';
@@ -16,7 +16,7 @@ export function ConnectFour({onBack}: {onBack: () => void}) {
   const [record, setRecord] = useProfileState('arcade:connectfour:record', {wins: 0, losses: 0, draws: 0});
   const [level] = useProfileState<Level>('arcade:connectfour:level', 'medium');
   const [note, setNote] = useState<ReactNode>(null);
-  const last = useLastPlacement(board.flat(), 'connect-four');
+  const {last} = useLastMove(board.flat(), 'connect-four');
   const focus = useBoardFocus(3);
   const result = winner(board);
   const discs = (player: number) => board.flat().filter(cell => cell === player).length;
@@ -33,22 +33,10 @@ export function ConnectFour({onBack}: {onBack: () => void}) {
   }
 
   useEffect(() => setNote(null), [board]);
-  useEffect(() => {
-    if (!thinking) return;
-    // The computer thinks in a worker during the pause. A new round ends this effect, so a late answer is never played.
-    let worker: Worker | undefined, answer: number | undefined, ready = false;
-    const go = () => {if (ready && answer !== undefined) play(board, answer, 2);};
-    // Medium is quick enough to stand in when the worker cannot run.
-    const local = () => {worker = undefined; answer = aiColumn(board, level === 'hard' ? 'medium' : level); go();};
-    const timer = setTimeout(() => {ready = true; go();}, computerDelay(330));
-    try {
-      worker = new Worker(new URL('./computer.worker.ts', import.meta.url), {type: 'module'});
-      worker.onmessage = event => {answer = event.data; go();};
-      worker.onerror = local;
-      worker.postMessage({board, level} satisfies Question);
-    } catch {local();}
-    return () => {clearTimeout(timer); worker?.terminate();};
-  }, [thinking, board, level]);
+  const question = useMemo<Question | null>(() => thinking ? {board, level} : null, [thinking, board, level]);
+  // Medium is quick enough to stand in for Hard when the worker cannot run.
+  useComputerMove(question, 330, () => new Worker(new URL('./computer.worker.ts', import.meta.url), {type: 'module'}),
+    ({board, level}) => aiColumn(board, level === 'hard' ? 'medium' : level), column => play(board, column, 2));
 
   const title = result === 1 ? 'You win!' : result === 2 ? 'Computer wins' : 'Draw';
   return <main className="arc-game"><LearningTip tip={() => connectFourTip(board, thinking)}/>

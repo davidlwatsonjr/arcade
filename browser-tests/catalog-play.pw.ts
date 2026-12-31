@@ -32,7 +32,7 @@ const plans:Plan[]=[
  {id:'I08',slug:'mancala',key:'arcade:mancala:v1',moves:4,finish:150,board:'.ex-mancala-line button',
   actions:[solo+'.ex-mancala-line button:enabled']},
  {id:'I09',slug:'reversi',key:'arcade:reversi:v1',moves:5,finish:40,board:'.ex-reversi button',
-  actions:[solo+'.ex-reversi button:enabled']},
+  actions:[solo+'.ex-reversi button:not([aria-disabled])']},
  {id:'I11',slug:'ultimate-tic-tac-toe',key:'arcade:ultimate-ttt:v1',moves:4,finish:45,board:'.utt-cell',
   actions:[solo+'.utt-cell:enabled']},
  {id:'I12',slug:'blackjack',key:'arcade:blackjack:v1',moves:1,finish:12,board:'.bj-card',

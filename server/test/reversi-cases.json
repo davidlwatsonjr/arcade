@@ -1,0 +1,18 @@
+[
+  {"name": "opening, first player", "board": ["........", "........", "........", "...OX...", "...XO...", "........", "........", "........"], "turn": "X", "legal": [19, 26, 37, 44], "moves": [{"at": 19, "flips": [27], "turn": "O"}]},
+  {"name": "opening, second player", "board": ["........", "........", "........", "...OX...", "...XO...", "........", "........", "........"], "turn": "O", "legal": [20, 29, 34, 43], "moves": [{"at": 20, "flips": [28], "turn": "X"}]},
+  {"name": "flips up left", "board": ["........", ".X......", "..O.....", "........", "........", "........", "........", "........"], "turn": "X", "legal": [27], "moves": [{"at": 27, "flips": [18], "result": "X"}]},
+  {"name": "flips up", "board": ["........", "...X....", "...O....", "........", "........", "........", "........", "........"], "turn": "X", "legal": [27], "moves": [{"at": 27, "flips": [19], "result": "X"}]},
+  {"name": "flips up right", "board": ["........", ".....X..", "....O...", "........", "........", "........", "........", "........"], "turn": "X", "legal": [27], "moves": [{"at": 27, "flips": [20], "result": "X"}]},
+  {"name": "flips left", "board": ["........", "........", "........", ".XO.....", "........", "........", "........", "........"], "turn": "X", "legal": [27], "moves": [{"at": 27, "flips": [26], "result": "X"}]},
+  {"name": "flips right", "board": ["........", "........", "........", "....OX..", "........", "........", "........", "........"], "turn": "X", "legal": [27], "moves": [{"at": 27, "flips": [28], "result": "X"}]},
+  {"name": "flips down left", "board": ["........", "........", "........", "........", "..O.....", ".X......", "........", "........"], "turn": "X", "legal": [27], "moves": [{"at": 27, "flips": [34], "result": "X"}]},
+  {"name": "flips down", "board": ["........", "........", "........", "........", "...O....", "...X....", "........", "........"], "turn": "X", "legal": [27], "moves": [{"at": 27, "flips": [35], "result": "X"}]},
+  {"name": "flips down right", "board": ["........", "........", "........", "........", "....O...", ".....X..", "........", "........"], "turn": "X", "legal": [27], "moves": [{"at": 27, "flips": [36], "result": "X"}]},
+  {"name": "flips every direction at once", "board": ["........", ".X.X.X..", "..OOO...", ".XO.OX..", "..OOO...", ".X.X.X..", "........", "........"], "turn": "X", "legal": null, "moves": [{"at": 27, "flips": [18, 19, 20, 26, 28, 34, 35, 36], "result": "X"}]},
+  {"name": "the opponent passes once, then the board fills", "board": ["XO.XO.XX", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX"], "turn": "X", "legal": [2, 5], "moves": [{"at": 2, "flips": [1], "turn": "X", "passed": "O"}, {"at": 5, "flips": [4], "result": "X"}]},
+  {"name": "the first player passes, then the board fills", "board": ["OX.OX.OO", "OOOOOOOO", "OOOOOOOO", "OOOOOOOO", "OOOOOOOO", "OOOOOOOO", "OOOOOOOO", "OOOOOOOO"], "turn": "O", "legal": [2, 5], "moves": [{"at": 2, "flips": [1], "turn": "O", "passed": "X"}, {"at": 5, "flips": [4], "result": "O"}]},
+  {"name": "neither player can move and cells stay empty", "board": ["XO......", "........", "........", "........", "........", "........", "........", ".......O"], "turn": "X", "legal": [2], "moves": [{"at": 2, "flips": [1], "result": "X"}]},
+  {"name": "one player loses every disc", "board": ["OX......", "........", "........", "........", "........", "........", "........", "........"], "turn": "O", "legal": [2], "moves": [{"at": 2, "flips": [1], "result": "O"}]},
+  {"name": "a 32 to 32 tie", "board": ["OOOOOOOO", "OOOOOOOO", "OOOOOOOO", "OOOOOOOO", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "XXXXXXO."], "turn": "X", "legal": [63], "moves": [{"at": 63, "flips": [62], "result": "draw"}]}
+]

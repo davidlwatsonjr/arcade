@@ -276,10 +276,10 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(cells(page).nth(column)).toHaveAttribute('aria-label',new RegExp(`Row ${row+1}: `));
   }}},
  {id:'D3/D8',game:'reversi',title:'Reversi',board:'.match-board button',
-  first:a=>a.locator('.match-board button:enabled').first().click(),
+  first:a=>a.locator('.match-board button:not([aria-disabled])').first().click(),
   finish:async(a,b)=>{
-   for(const page of [b,a,b])await page.locator('.match-board button:enabled').first().click();
-   await expect(a.locator('.match-board button:enabled').first()).toBeVisible();
+   for(const page of [b,a,b])await page.locator('.match-board button:not([aria-disabled])').first().click();
+   await expect(a.locator('.match-board button:not([aria-disabled])').first()).toBeVisible();
    await menu(b,'Resign');await answerConfirm(b,false);
    await expect(a.locator('dialog.round-finish[open]')).toHaveCount(0);
    await menu(b,'Resign');await answerConfirm(b,true);

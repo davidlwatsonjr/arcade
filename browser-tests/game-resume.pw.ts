@@ -7,7 +7,7 @@ async function open(page:Page,slug:string){
 }
 for(const [slug,key,selector,occupied,initial] of [
  ['connect-four','arcade:connectfour:board','.connect-grid button:not([aria-disabled])','.connect-cell.p1, .connect-cell.p2',0],
- ['reversi','arcade:reversi:v1','.ex-reversi button:enabled','.ex-reversi button span',4],
+ ['reversi','arcade:reversi:v1','.ex-reversi button:not([aria-disabled])','.ex-reversi button span',4],
 ] as const){
  test(slug+' settles a natural move and restores its exact board after reload',async({page})=>{
   await open(page,slug);
