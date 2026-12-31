@@ -111,16 +111,17 @@ The owner completed the remaining checks and approved the release in [#27](https
 - **Coordination.** The separate multiplayer effort remains under [#28](https://github.com/davidlwatsonjr/arcade/issues/28), [#29](https://github.com/davidlwatsonjr/arcade/issues/29), [#31](https://github.com/davidlwatsonjr/arcade/issues/31) and [#39](https://github.com/davidlwatsonjr/arcade/issues/39). Reuse #24/#32 for learning and #30 for asynchronous challenges. Do not duplicate their scope or alter their gates.
 - **Next action.** Owner selects candidate slices after validation against current main; specify and track independently verifiable work before implementation. Preserve offline solo, saves, rules, accessibility and account isolation. Private research remains in the project folder.
 
-### 1. Expand two-player multiplayer — Medium
+### 1. Expand two-player multiplayer (AR-012 / #28)
 
-- **Status.** Reversi is live. Production guest play passed on mobile-sized browsers, and a full API match verified forced pass, scoring and rematch. Signed-in recovery across browsers remains open.
-- **Scope.** Reuse server authority, invites, match lists, lifecycle, reconnect and notifications. For this phase, limit all variants to two players. Consider Mancala, Ultimate Tic-Tac-Toe, Checkers, Chess and Chinese Checkers next. Backgammon, Farkle and Yahtzee need server-owned randomness and turn sequencing.
-- **Completion gate.** After Milestone 1 verifies signed-in Reversi recovery, choose the next game and apply the same production acceptance checks.
+- **Status.** In progress. [#28](https://github.com/davidlwatsonjr/arcade/issues/28) and its sub-issues are authoritative for status, order, approved rules, and the polish and delivery contracts. Six games have private matches today; 16 more are planned.
+- **Scope.** First polish each game, then add its private match. The shared foundation ([#187](https://github.com/davidlwatsonjr/arcade/issues/187)) comes before the 16 new private matches and holds the server registry, private state, turns, retries, dealing and the board lookup. After it, each game waits only for its own accepted polish.
+- **Not included.** Hearts, Spades and Euchre variants need a separate decision ([#121](https://github.com/davidlwatsonjr/arcade/issues/121)). Tables of three or more and Blackjack stay in the next section.
+- **Completion gate.** The owner accepts every polish and private-match issue in #28.
 
 ### 2. Private game state and multiplayer tables — Medium
 
-- **Status.** Planned after Milestone 1 and existing two-player private-state validation.
-- **Scope.** Start with Uno for variable seats and private hands, then Spades for partnerships. Decide table seating, disconnect behavior and bots. Consider two-human-plus-bots after full-human play works. Battleship, Dominoes, Go Fish, Hearts, Euchre, Gin Rummy, Tonk, Cribbage and Blackjack can reuse the resulting capabilities.
+- **Status.** Planned after the two-player matches with private hands in #28.
+- **Scope.** Tables of three or more, starting with Uno for variable seats, then Spades for partnerships. Decide table seating, disconnect behavior and bots. Consider two-human-plus-bots after full-human play works. Two-player matches with private hands belong to #28.
 - **Completion gate.** Validate server-owned hidden state, seat-specific views, concurrent actions and the first full live table workflow before expanding.
 
 ### 3. Asynchronous challenges — Low
@@ -137,7 +138,7 @@ The owner completed the remaining checks and approved the release in [#27](https
 
 ### 5. Optional learning and discovery enhancements — Low
 
-Expand interactive board-based lessons, sandbox scenarios and progressive difficulty based on novice feedback. Consider visible tag filters after discovery testing. Competitive two-player Memory is a candidate for the two-player expansion.
+Expand interactive board-based lessons, sandbox scenarios and progressive difficulty based on novice feedback. Consider visible tag filters after discovery testing.
 
 ## Continuous work
 
