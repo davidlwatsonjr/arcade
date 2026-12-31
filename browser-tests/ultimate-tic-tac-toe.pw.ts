@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {fresh, outcome, overall, type Mark, type State} from '../src/games/ultimate-tic-tac-toe/engine';
+import {longestAnswerTask} from './fixtures/blocked';
 
 const key = 'arcade:ultimate-ttt:v1';
 /** A game saved by the release before last-move marks. */
@@ -106,15 +107,10 @@ test('ultimate: an older save opens unchanged, and Hard keeps the page responsiv
   await expect(message(page)).toHaveText('Your turn. Play in any open board.');
   await expect(page.locator('[data-last]')).toHaveCount(0);
   expect(await state(page)).toEqual(saved);
-  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: 4});
-  await page.evaluate(() => {
-    const blocked: number[] = (window as any).blocked = [];
-    new PerformanceObserver(list => blocked.push(...list.getEntries().map(entry => entry.duration))).observe({type: 'longtask'});
-  });
   // The top-left board is finished, so the computer may answer anywhere: its longest decision.
-  await page.locator('.utt-mini[data-legal] .utt-cell:nth-child(1):not([aria-disabled])').first().click();
-  await expect(message(page)).toHaveText(/^Computer played/, {timeout: 15000});
-  expect(Math.max(0, ...await page.evaluate(() => (window as any).blocked))).toBeLessThan(200);
+  const longest = await longestAnswerTask(page, () => page.locator('.utt-mini[data-legal] .utt-cell:nth-child(1):not([aria-disabled])').first().click(),
+    () => expect(message(page)).toHaveText(/^Computer played/, {timeout: 15000}));
+  expect(longest).toBeLessThan(200);
 });
 
 for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) test(`ultimate: ${width}×${height} shows the board, result and replay together`, async ({page}) => {

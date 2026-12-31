@@ -1,0 +1,1 @@
+{"type": "fix", "summary": "After a Go in Cribbage, the player who did not play the last card now leads, and a Go that reaches 121 wins at once."}

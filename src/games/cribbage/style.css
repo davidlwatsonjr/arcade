@@ -1,0 +1,39 @@
+.game-content .crib-game{max-width:820px}
+.game-content .crib-game .ex-card-table{padding:8px 10px;margin:8px auto;border-radius:18px}
+.crib-game [data-label]::before{content:attr(data-label)}
+.crib-top{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:6px 18px}
+.crib-top>div{display:flex;align-items:center;gap:8px}
+.crib-top .crib-slot{display:grid;gap:0;align-content:center;border:1px dashed #82719e;border-radius:10px;padding:4px 12px;min-width:9.5rem;font-size:.875rem;line-height:1.35}
+.crib-faces{display:inline-flex;gap:2px}
+.game-content .crib-faces .ex-face,.crib-top .ex-back-card{min-width:32px;width:32px;height:46px;min-height:46px;padding:1px;font-size:17px;border-radius:5px}
+.game-content .crib-faces .ex-face small{font-size:15px;line-height:1.1;color:inherit}
+.game-content .crib-pile h2{margin:6px 0 2px;font-size:1.0625rem;text-align:center;line-height:1.4}
+/* Room for a row of cards, so the hand does not move as the count grows. */
+.crib-pile ol{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;min-height:64px;margin:0;padding:0;list-style:none}
+.crib-pile li{display:grid;justify-items:center}
+.crib-pile li small{font-size:.6875rem;line-height:1.3;color:#d9cdf0}
+.crib-pile li[data-mine] small{color:#ffda8b;font-weight:700}
+.crib-pile ol[data-done] .ex-face{filter:brightness(.72)}
+.game-content .crib-hand{margin:5px auto;gap:4px}
+.game-content .crib-hand .ex-select-card{padding:2px}
+.game-content .crib-hand .ex-select-card.chosen{background:#614477;border-color:#ffda8b;box-shadow:0 0 0 2px #ffda8b}
+.game-content .crib-hand .ex-select-card[aria-disabled]{cursor:default}
+.game-content .crib-hand [data-over] .ex-face{filter:brightness(.6)}
+.game-content .crib-game .arc-subtitle{text-align:center}
+.crib-action{display:flex;justify-content:center}
+.game-content .crib-action button{margin:4px 0;min-height:44px}
+.game-content .crib-action [aria-disabled]{opacity:.5;cursor:default}
+.game-content .crib-action [aria-disabled]:hover{filter:none}
+/* Room for two lines, so the page does not move between turns. */
+.game-content .crib-game .arc-message{box-sizing:border-box;min-height:calc(2lh + 4px);padding:2px 0}
+.crib-track{display:block;height:5px;margin-top:4px;border-radius:3px;background:#141426;overflow:hidden}
+.crib-track i{display:block;height:100%;background:#ffda8b}
+.crib-track+.crib-track i{background:#9fd8ff}
+.crib-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 10px;margin-top:5px}
+.crib-row b{min-width:9.5rem;text-align:right;font-size:.9375rem}
+.crib-scoring{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:8px 18px;margin:12px 0;text-align:left}
+.game-content .crib-scoring h2{font-size:1rem;margin:0 0 2px;text-align:left}
+.crib-scoring ul,.crib-scoring p{margin:0;padding:0;list-style:none;font-size:.875rem;line-height:1.5}
+.crib-made{color:#c9bbe4;white-space:nowrap}
+@media(max-width:500px){.game-content .crib-hand .ex-face{width:46px;min-width:46px;height:70px;padding:3px}.game-content .crib-hand .ex-select-card{padding:2px 1px}}
+@media(forced-colors:active){.game-content .crib-action [aria-disabled]{color:GrayText;border-color:GrayText;opacity:1}}

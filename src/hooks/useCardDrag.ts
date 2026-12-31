@@ -37,7 +37,8 @@ export function useCardDrag<T>(onDrop:(value:T,target:string)=>void) {
           ghost.setAttribute('aria-hidden','true');ghost.setAttribute('inert','');
           ghost.classList.add('card-drag-ghost');
           Object.assign(ghost.style,{width:rect.width+'px',height:rect.height+'px',left:'0',top:'0'});
-          document.body.appendChild(ghost);a.ghost=ghost;
+          // Beside its source, so styles that depend on the game around it still apply.
+          (a.source.parentElement??document.body).appendChild(ghost);a.ghost=ghost;
           a.source.classList.add('card-dragging');document.body.classList.add('card-drag-active');
         }
         e.preventDefault();

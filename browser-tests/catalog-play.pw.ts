@@ -38,7 +38,7 @@ const plans:Plan[]=[
  {id:'I12',slug:'blackjack',key:'arcade:blackjack:v1',moves:1,finish:12,board:'.bj-card',
   actions:[button(/^Bet \$10$/),button(/^Stand$/)]},
  {id:'I13',slug:'cribbage',key:'arcade:cribbage:v1',moves:4,finish:20,board:'.ex-select-card',
-  actions:[button(/^Send two to crib$/),button(/^Say Go$/),solo+'.ex-select-card:not(.chosen):enabled']},
+  actions:[button(/^Send two to crib$/),button(/^Say Go$/),solo+'.ex-select-card:not(.chosen,[aria-disabled])']},
  {id:'I14',slug:'euchre',key:'arcade:euchre:v1',moves:3,finish:20,board:'button.ex-face',
   actions:[button(/^Order /),button(/^[♠♥♦♣]$/),solo+'button.ex-face:enabled']},
  {id:'I16',slug:'gin-rummy',key:'arcade:gin-rummy:v1',moves:7,finish:90,board:'.ex-select-card',

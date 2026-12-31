@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {change, newMatch, rematchId, view} from '../server/src/pilot/matches.mjs';
+import {longestAnswerTask} from './fixtures/blocked';
 
 const key = 'arcade:connectfour:board';
 /** Rows from the top. X is the player, O the computer. */
@@ -104,14 +105,11 @@ test('connect four: a save without a difficulty plays on Medium, and Hard keeps 
   await page.locator('#game-options summary', {hasText: 'Difficulty: Medium'}).click();
   await page.locator('#game-options').getByRole('radio', {name: 'Hard'}).check();
   await page.keyboard.press('Escape');
-  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: 4});
-  await page.evaluate(() => {
-    const blocked: number[] = (window as any).blocked = [];
-    new PerformanceObserver(list => blocked.push(...list.getEntries().map(entry => entry.duration))).observe({type: 'longtask'});
-  });
-  await page.locator('.connect-column:not([aria-disabled])').first().click();
-  await expect(message(page)).toHaveText(/^Computer played/, {timeout: 15000});
-  expect(Math.max(0, ...await page.evaluate(() => (window as any).blocked))).toBeLessThan(200);
+  const worker = page.waitForEvent('worker');
+  const longest = await longestAnswerTask(page, () => page.locator('.connect-column:not([aria-disabled])').first().click(),
+    () => expect(message(page)).toHaveText(/^Computer played/, {timeout: 15000}));
+  await worker;
+  expect(longest).toBeLessThan(200);
 });
 
 test('connect four: both match seats get the landing place, full columns, the winning four and the rematch', async ({browser, baseURL}) => {
