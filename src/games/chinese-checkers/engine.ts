@@ -117,13 +117,15 @@ export function computerMove(s: State): State {
   return best ? move(s, ...best) : s;
 }
 
+/** Why the game ended. */
+export function reason(s: State): string {
+  const own = home(s, s.winner!), rest = 10 - own;
+  return s.winner ? `Its goal is full with ${own} of its checkers${rest ? ` and ${rest} of yours` : ''}.`
+    : `Your goal is full with ${own} of your checkers${rest ? ` and ${rest} of the computer’s` : ''}.`;
+}
 /** What just happened and what to do next. `tapped` is a hole that could not be used. */
 export function statusText(s: State, {selected, tapped}: {selected?: string; tapped?: string} = {}): string {
-  if (s.winner !== null) {
-    const own = home(s, s.winner), rest = 10 - own;
-    return s.winner ? `The computer wins. Its goal is full with ${own} of its checkers${rest ? ` and ${rest} of yours` : ''}.`
-      : `You win! Your goal is full with ${own} of your checkers${rest ? ` and ${rest} of the computer’s` : ''}.`;
-  }
+  if (s.winner !== null) return (s.winner ? 'The computer wins. ' : 'You win! ') + reason(s);
   if (tapped && !s.turn) return selected ? `Your checker cannot reach ${place(tapped)}. Choose a marked hole.`
     : s.pieces[0].includes(tapped) ? 'That checker cannot move yet. Select another.' : 'Select one of your checkers first.';
   if (selected) return 'Choose a marked hole: a dot is a step, a diamond is a jump.';

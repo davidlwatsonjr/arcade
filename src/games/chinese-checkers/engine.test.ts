@@ -129,9 +129,21 @@ describe('Chinese Checkers computer', () => {
     expect(open.length, open.join('; ')).toBeLessThanOrEqual(2);
     expect(Math.max(...lengths)).toBeLessThan(400);
   }, 120000);
-  it('takes a win, and does not hand you one when it can avoid it', () => {
+  it('takes a win', () => {
     const edge = '5,-1,-4', s = board([], [...theirGoal.filter(hole => hole !== edge), '4,0,-4'], {turn: 1});
     expect(computerMove(s)).toMatchObject({winner: 1, record: [0, 1]});
+  });
+  it('does not let you win with the next move when it can avoid it', () => {
+    // Your goal lacks one hole, which you can reach, and holds one computer checker that can leave.
+    const edge = '-5,1,4', stays = '-5,4,1', yours = [...goal.filter(hole => hole !== edge && hole !== stays), '-4,0,4'];
+    const s = board(yours, [stays, '0,0,0', '1,-1,0', '3,-2,-1'], {turn: 1, pieces: [[...yours, '4,-8,4'], [stays, '0,0,0', '1,-1,0', '3,-2,-1', ...arm(4).slice(0, 6)]]});
+    const canWin = (state: State) => state.pieces[0].some(from => destinations(state, from).some(to => move(state, from, to).winner === 0));
+    expect(canWin({...s, turn: 0})).toBe(true);
+    for (let seed = 1; seed <= 20; seed++) {
+      const next = move(s, ...bestMove(s, seeded(seed))!);
+      expect(next.winner).toBeNull();
+      expect(canWin(next)).toBe(false);
+    }
   });
   it('resumes a game saved by an older version', () => {
     const saved: State = JSON.parse(readFileSync('browser-tests/fixtures/chinese-checkers-save.json', 'utf8'));

@@ -4,7 +4,7 @@ import {GameAction, Thinking} from '../../components/GameFeedback';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {LearningTip} from '../../learning/Learning';
-import {byKey, computerMove, goalOf, home, isStep, move, place, routes, spots, start, statusText, type State} from './engine';
+import {byKey, computerMove, goalOf, home, isStep, move, place, reason, routes, spots, start, statusText, type State} from './engine';
 import './style.css';
 
 const at = (hole: string): [number, number] => {
@@ -40,12 +40,12 @@ export function ChineseCheckers({onBack: _}: {onBack: () => void}) {
   }, [s, set]);
   useEffect(() => {setSelected(undefined); setTapped(undefined); setAim(undefined);}, [s]);
   useEffect(() => {
-    // Zooming in shows the selected checker, or your front row.
+    // Zooming in, or starting again while zoomed, shows the selected checker or your front row.
     const box = view.current, hole = box?.querySelector(`[data-hole="${selected ?? s.pieces[0][0]}"]`)?.getBoundingClientRect();
     if (!zoomed || !box || !hole) return;
     const frame = box.getBoundingClientRect();
     box.scrollBy({left: hole.x + hole.width / 2 - frame.x - frame.width / 2, top: hole.y + hole.height / 2 - frame.y - frame.height / 2, behavior: 'instant'});
-  }, [zoomed]);
+  }, [zoomed, s.moves === 0]);
 
   function choose(hole: string) {
     if (!yours) return;
@@ -89,7 +89,7 @@ export function ChineseCheckers({onBack: _}: {onBack: () => void}) {
       </svg></div>
     </div>
     <div className="arc-message" aria-live={over ? 'off' : 'polite'}>{statusText(s, {selected, tapped})}</div>
-    <GameAction inProgress={s.moves > 0} result={over && title} victory={s.winner === 0} detail={over ? statusText(s).replace(/^.*?[!.] /, '') : undefined} className="play arc-action"
+    <GameAction inProgress={s.moves > 0} result={over && title} victory={s.winner === 0} detail={over ? reason(s) : undefined} className="play arc-action"
       onClick={() => {set(old => ({...start(), record: old.record})); focus.restart();}}>New game</GameAction>
     <div className="arc-score">Your wins {s.record[0]} · Computer wins {s.record[1]} · Moves {s.moves}</div>
   </main>;

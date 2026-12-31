@@ -112,6 +112,24 @@ test('chinese checkers: at 320 px, zooming in gives every hole at least 24 px', 
   expect(await smallest()).toBeLessThan(24);
 });
 
+test('chinese checkers: a phone on its side keeps the zoom, and a new game while zoomed shows your checkers', async ({page}) => {
+  await page.setViewportSize({width: 844, height: 390});
+  await load(page, almost());
+  const smallest = () => page.locator('[data-hole]').evaluateAll(all => Math.min(...all.map(el => el.getBoundingClientRect().width)));
+  // The release before had 16.8 px here.
+  expect(await smallest()).toBeGreaterThan(17);
+  await page.getByRole('button', {name: 'Zoom in'}).click();
+  expect(await smallest()).toBeGreaterThanOrEqual(24);
+  await hole(page, outside).click();
+  await hole(page, edge).click();
+  await page.getByRole('button', {name: 'View game'}).click();
+  await page.locator('.round-next').press('Enter');
+  await expect(page.locator('.cc-board :focus')).toHaveAccessibleName(/^Your checker, row 14/);
+  const [box, focused] = await Promise.all([page.locator('.cc-board').boundingBox(), page.locator('.cc-board :focus').boundingBox()]);
+  expect(focused!.y).toBeGreaterThanOrEqual(box!.y);
+  expect(focused!.y + focused!.height).toBeLessThanOrEqual(box!.y + box!.height);
+});
+
 for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) test(`chinese checkers: ${width}×${height} keeps the board, message and result in view`, async ({page}) => {
   await page.setViewportSize({width, height});
   await load(page, almost());
