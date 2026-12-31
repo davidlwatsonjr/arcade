@@ -27,6 +27,10 @@ import { cloudSavesEnabled, emailLinkEnabled, matchApiUrl } from './cloud/config
 import { Lobby } from './lobby/Lobby';
 import {MatchHistory} from './multiplayer/MatchHistory';
 import {CreateMatchDialog} from './multiplayer/CreateMatchDialog';
+import {FriendsPanel} from './friends/FriendsPanel';
+import {useFriends} from './friends/useFriends';
+import {actionable} from './friends/client';
+import {friendsHash} from './multiplayer/pushNotification';
 import {InvitationDialog} from './multiplayer/Invitation';
 import {hasMatchIdentity,type Match} from './multiplayer/client';
 import { ArcadeScreensaver } from './components/ArcadeScreensaver';
@@ -148,6 +152,9 @@ function subscribeConnectivity(update: () => void) {
 const Pilot = matchApiUrl
   ? React.lazy(() => import('./multiplayer/Pilot')) : null;
 
+// Friends needs an account and direct matches; guests keep using invite links.
+const friendsEnabled = cloudSavesEnabled && Boolean(matchApiUrl);
+
 const supportsMatches = Boolean(activeGame && multiplayerGames.has(activeGame.slug));
 if (!activeGame && location.hash.startsWith('#pilot')) {
   location.replace('/games/tic-tac-toe/' + location.hash);
@@ -210,10 +217,9 @@ function App() {
   useBoardKeyboard();
   useEffect(()=>{document.documentElement.dataset.activeGame=activeGame?.slug||''},[]);
   const [panel, setPanel] = useState<Panel | null>(
-    !activeGame && window.location.hash === '#sign-in' ? 'account' : !activeGame&&matchApiUrl&&['#multiplayer-matches','#my-matches'].includes(location.hash)?'matches':null,
+    !activeGame && window.location.hash === '#sign-in' ? 'account' : !activeGame&&matchApiUrl&&['#multiplayer-matches','#my-matches'].includes(location.hash)?'matches':!activeGame&&friendsEnabled&&location.hash===friendsHash?'friends':null,
   );
-  const [creatingMatch,setCreatingMatch]=useState(false);
-  const createFromHistory=React.useRef(false);
+  const [creatingMatch,setCreatingMatch]=useState<{trigger:string;game?:string;friend?:string}|null>(null);
   const [shareTarget,setShareTarget]=useState<{id:string;account:string|null}>();
   const shareTrigger=React.useRef<HTMLElement|null>(null);
   const catalogState=useLobbyCatalog(games, account, !activeGame || panel==='navigation');
@@ -224,6 +230,22 @@ function App() {
   const sharingMatch=shareTarget?.account===account&&Boolean(shareTarget);
   const directory=useMatchDirectory(user??null, matchesAvailable && ((!activeGame&&hasMatchIdentity(user??null))||browsingMatches||sharingMatch),
     (!activeGame&&(catalogState.sectionOpen['in-progress']??true))||browsingMatches||sharingMatch);
+  const friends=useFriends(friendsEnabled?user??null:null, online, panel==='friends'||panel==='navigation'||Boolean(creatingMatch));
+  const friendActions=checkingSession?0:actionable(friends.view);
+  // An installed app can be reused by a notification that changes only the hash.
+  useEffect(()=>{
+    if(activeGame||!friendsEnabled)return;
+    const open=()=>{if(location.hash===friendsHash){navOrigin.current=true;setPanel('friends');}};
+    window.addEventListener('hashchange',open);
+    return ()=>window.removeEventListener('hashchange',open);
+  },[]);
+  function openMatch(game:string,id:string,share=false){
+    const target='/games/'+game+'/#match='+encodeURIComponent(id)+(share?'&share=1':'');
+    if(activeGame?.slug!==game){location.assign(target);return;}
+    if(!share&&panel)closePanel();
+    // A same-title fragment navigation alone would not reinitialize Pilot.
+    if(location.pathname+location.hash!==target)replaceModalRoute(null,'',target,()=>location.reload());
+  }
   const matchUnread=directory.matches?.reduce((n,m)=>n+(m.notifications?.length??0),0)??0;
   function shareInvitation(match:Match,trigger:HTMLElement){
     if(!matchesAvailable)return;
@@ -251,11 +273,11 @@ function App() {
     return () => {observer.disconnect();root.style.removeProperty('--arcade-header-height');};
   }, []);
   function closePanel() {
-    if ((panel === 'account' && window.location.hash === '#sign-in') || (panel==='matches'&&!activeGame&&['#multiplayer-matches','#my-matches'].includes(location.hash))) {
+    if ((panel === 'account' && window.location.hash === '#sign-in') || (panel==='friends'&&location.hash===friendsHash) || (panel==='matches'&&!activeGame&&['#multiplayer-matches','#my-matches'].includes(location.hash))) {
       replaceModalRoute(window.history.state, '', window.location.pathname + window.location.search);
     }
     setPanel(null);
-    (document.getElementById(navOrigin.current||panel==='matches'?'navigation-trigger':panel + '-trigger') ?? document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
+    (document.getElementById(navOrigin.current||panel==='matches'||panel==='friends'?'navigation-trigger':panel + '-trigger') ?? document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
     navOrigin.current=false;
   }
   const GameComponent = activeGame ? components[activeGame.name as PlayableGameName] : null;
@@ -264,7 +286,7 @@ function App() {
     <SaveAccount.Provider value={account}><div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header ref={headerRef}>
-        <div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-description={!checkingSession&&matchUnread?matchUnread+" unread match updates":undefined} aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>{!checkingSession&&matchUnread>0&&<UnreadDot className="nav-unread-dot"/>}</button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>
+        <div className="brand-group"><button id="navigation-trigger" type="button" aria-label="Open navigation" aria-description={!checkingSession&&[matchUnread&&matchUnread+" unread match updates",friendActions&&friendActions+" waiting in Friends"].filter(Boolean).join(', ')||undefined} aria-haspopup="dialog" aria-expanded={panel==='navigation'} onClick={()=>{navOrigin.current=true;setPanel('navigation')}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>{!checkingSession&&matchUnread+friendActions>0&&<UnreadDot className="nav-unread-dot"/>}</button><a className="brand" href="/" aria-label="Arcade — return to game library" title="Return to game library">✦ <span>ARCADE</span></a></div>
         <div className="header-meta">
           {headerActions.map(action => (
             <button key={action.id} type="button" id={action.id + '-trigger'}
@@ -288,22 +310,20 @@ function App() {
         </div>
       </header>
       {panel === 'navigation' && <Navigation onClose={closePanel} onPanel={setPanel} online={online} signedIn={!!user} photo={profilePhoto} onPhotoError={onPhotoError}
-        catalog={catalogState} showMatches={Boolean(matchApiUrl)} directory={directory} checkingSession={checkingSession} profilePending={profilePending} onShare={shareInvitation} />}
+        catalog={catalogState} showMatches={Boolean(matchApiUrl)} directory={directory} checkingSession={checkingSession} profilePending={profilePending} showFriends={friendsEnabled} friendActions={friendActions} onShare={shareInvitation} />}
       {creatingMatch&&!checkingSession&&<CreateMatchDialog key={account??'guest'} games={games} user={user??null} online={online}
-        initialGame={createFromHistory.current&&supportsMatches?activeGame!.slug:catalogState.lastMultiplayerGame} onCreated={match=>{
+        friends={friends} initialFriend={creatingMatch.friend} initialGame={creatingMatch.game??catalogState.lastMultiplayerGame}
+        onInvited={game=>{if(!profilePending)catalogState.setLastMultiplayerGame(game);}} onCreated={match=>{
           if(!profilePending)catalogState.setLastMultiplayerGame(match.game);
-          const target='/games/'+match.game+'/#match='+encodeURIComponent(match.id)+'&share=1';
-          // A same-title fragment navigation alone would not reinitialize Pilot.
-          if(activeGame?.slug===match.game){setCreatingMatch(false);replaceModalRoute(null,'',target,()=>location.reload());}
-          else location.assign(target);
-        }} onClose={()=>{setCreatingMatch(false);document.getElementById(createFromHistory.current?'navigation-trigger':'play-friend-trigger')?.focus({preventScroll:true});createFromHistory.current=false}}/>}
+          if(activeGame?.slug===match.game)setCreatingMatch(null);
+          openMatch(match.game,match.id,true);
+        }} onClose={()=>{const {trigger}=creatingMatch;setCreatingMatch(null);document.getElementById(trigger)?.focus({preventScroll:true});}}/>}
       {sharingMatch&&!checkingSession&&<InvitationDialog match={directory.matches?.find(match=>match.id===shareTarget?.id)} user={user??null} online={online} onClose={closeInvitation} onRenewed={directory.update} onRemoved={id=>{directory.remove(id);closeInvitation();}}/>}
       {panel === 'matches' && matchApiUrl && <MatchHistory games={games} key={account??'guest'} user={user??null} directory={directory} checking={checkingSession} online={online} profilePending={profilePending}
-        onCreate={()=>{if(!matchesAvailable||profilePending)return;createFromHistory.current=true;closePanel();setCreatingMatch(true)}} onClose={closePanel} onShare={shareInvitation} onOpen={match=>{
-          const target='/games/'+match.game+'/#match='+encodeURIComponent(match.id);
-          if(activeGame?.slug===match.game){if(location.pathname+location.hash===target)closePanel();else{closePanel();replaceModalRoute(null,'',target,()=>location.reload());}}
-          else location.assign(target);
-        }}/>}
+        onCreate={()=>{if(!matchesAvailable||profilePending)return;closePanel();setCreatingMatch({trigger:'navigation-trigger',game:supportsMatches?activeGame!.slug:undefined})}} onClose={closePanel} onShare={shareInvitation} onOpen={match=>openMatch(match.game,match.id)}/>}
+      {panel === 'friends' && <FriendsPanel key={account??'guest'} games={games} user={user??null} friends={friends} checking={checkingSession} online={online} onClose={closePanel}
+        onSignIn={()=>setPanel('account')} onMatch={openMatch}
+        onPlay={friend=>{closePanel();setCreatingMatch({trigger:'navigation-trigger',friend,game:supportsMatches?activeGame!.slug:undefined});}}/>}
       {panel === 'statistics' && <Modal id="statistics-panel" title="Statistics" closeLabel="Close statistics" footerLabel="Close" onClose={closePanel}><Statistics games={games} signedIn={!!user} pending={profilePending}/></Modal>}
       {panel === 'help' && (
         <Modal id="help-panel" title="How to Play" closeLabel="Close instructions" footerLabel="Close" onClose={closePanel}>
@@ -315,7 +335,7 @@ function App() {
           lobby={<LobbyOrderSettings order={catalogState.sectionOrder} onMove={catalogState.moveLobbySection} onReset={catalogState.resetSectionOrder} pending={profilePending}/>}
           notifications={push.available && <section aria-label="Browser notifications">
             <h3>Browser notifications</h3>
-            <p>Get match updates on this browser, even when Arcade is in the background. If they stop arriving, turn this off and on again.</p>
+            <p>Get match and Friends updates on this browser, even when Arcade is in the background. If they stop arriving, turn this off and on again.</p>
             <button type="button" disabled={checkingSession || push.busy || !online} title={!online?'Offline — reconnect to change notifications':undefined} onClick={push.toggle}>
               {checkingSession?'Checking notifications…':push.enabled ? 'Turn off on this browser' : 'Turn on for this browser'}
             </button>
@@ -333,6 +353,7 @@ function App() {
                 <AccountPanel user={user ?? null} online={online} />
               </React.Suspense>
             ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
+            {friendsEnabled&&user&&<button type="button" disabled={!online} title={!online?'Offline — reconnect to see friends':undefined} onClick={()=>setPanel('friends')}>{friendActions?'Friends · '+friendActions+' waiting':'Friends'}</button>}
             <button type="button" onClick={()=>setPanel('statistics')}>View statistics</button>
             <a className="account-privacy-link" href="/privacy/">Privacy Policy</a>
             <div ref={setSavePanel} />
@@ -347,7 +368,8 @@ function App() {
         <div className="sync-slot">{user && !inMatch && <SyncIndicator online={online} state={live} />}</div>
         </GameMenu>
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={menuHost ? createPortal(<PendingMatchActions offline={!online} match={inMatch}/>,menuHost):null}>
-          <Pilot games={games} menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch} />
+          <Pilot games={games} menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch}
+            onInviteFriend={friends.view?.friends.length?()=>setCreatingMatch({trigger:'game-menu',friend:friends.view!.friends[0].id,game:activeGame.slug}):undefined} />
         </React.Suspense>}
         <div data-solo-game="" hidden={inMatch} inert={checkingSession} aria-busy={checkingSession||undefined}><React.Fragment key={JSON.stringify([account, saveVersion])}>
         <SaveAccountPending.Provider value={checkingSession}><SaveProfilePending.Provider value={profilePending}><SaveBlocked.Provider value={checkingSession||Boolean(user && online && live === "conflict")}><SoloMenu.Provider value={inMatch ? null : soloHost}><GameSetupHost.Provider value={inMatch ? null : settingsHost}><LearningContext.Provider value={learning && !inMatch}><GameComponent onBack={home} /></LearningContext.Provider></GameSetupHost.Provider></SoloMenu.Provider></SaveBlocked.Provider></SaveProfilePending.Provider></SaveAccountPending.Provider>
@@ -358,8 +380,8 @@ function App() {
             <p>Classic favorites, computer opponents, and friendly competition.</p>
           </section>
           <Lobby catalog={catalogState} checkingSession={profilePending} playFriend={matchApiUrl&&<button id="play-friend-trigger" type="button" className="play lobby-play-friend"
-            aria-haspopup="dialog" aria-expanded={creatingMatch} disabled={!matchesAvailable||profilePending}
-            title={!online?'Offline — reconnect to play multiplayer':profilePending?'Checking account settings…':undefined} onClick={()=>{createFromHistory.current=false;setCreatingMatch(true)}}><NavigationIcon name="players"/>Play a friend</button>} matches={directory.matches} online={online} onShare={shareInvitation}/>
+            aria-haspopup="dialog" aria-expanded={Boolean(creatingMatch)} disabled={!matchesAvailable||profilePending}
+            title={!online?'Offline — reconnect to play multiplayer':profilePending?'Checking account settings…':undefined} onClick={()=>setCreatingMatch({trigger:'play-friend-trigger'})}><NavigationIcon name="players"/>Play a friend</button>} matches={directory.matches} online={online} onShare={shareInvitation}/>
         </main>
       )}
       {access.screensaver && <ArcadeScreensaver game={activeGame?.slug} />}

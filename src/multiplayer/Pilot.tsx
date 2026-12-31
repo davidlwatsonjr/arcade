@@ -22,7 +22,7 @@ import {InvitationActions,isPendingInvitation} from './Invitation';
 import { useReadNotifications } from './MatchNotifications';
 import {MatchDisplayName,useMatchDisplayName} from './MatchDisplayName';
 
-export default function Pilot({games,user,game,onMatch,menuHost}:{games:readonly Game[];menuHost:HTMLDivElement|null;user:User|null;game:string;onMatch:(active:boolean)=>void}){
+export default function Pilot({games,user,game,onMatch,menuHost,onInviteFriend}:{onInviteFriend?:()=>void;games:readonly Game[];menuHost:HTMLDivElement|null;user:User|null;game:string;onMatch:(active:boolean)=>void}){
   const initial = new URLSearchParams(location.hash.slice(1));
   const [nickname,setNickname]=useState(()=>localStorage.getItem('arcade:match-name')??'');
   const [askName,setAskName]=useState(false);
@@ -310,6 +310,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
             <input maxLength={32} autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} />
           </label>}
           <button className="play" disabled={!online||busy||!name}>{busy?'Connecting…':invite?'Join match':'Create match'}</button>
+          {!invite&&onInviteFriend&&<button type="button" disabled={!online||busy} onClick={()=>{close();onInviteFriend();}}>Invite someone from Friends</button>}
         </form>}
         {!online && !(sharing&&pending) ? <p role="alert">Reconnect to continue.</p> : dialogError && <p role="alert">{dialogError}</p>}
       </div>
