@@ -30,7 +30,7 @@ const plans:Plan[]=[
  {id:'I07',slug:'dominoes',key:'arcade:dominoes:v1',moves:3,finish:60,board:'.dom-hand button, .dom-chain .dom-tile',
   actions:[button(/Place (left|right)/),button(/^Pass$/),solo+'.dom-hand button:not([aria-disabled])']},
  {id:'I08',slug:'mancala',key:'arcade:mancala:v1',moves:4,finish:150,board:'.ex-mancala-line button',
-  actions:[solo+'.ex-mancala-line button:enabled']},
+  actions:[solo+'.ex-mancala-line button:not([aria-disabled])']},
  {id:'I09',slug:'reversi',key:'arcade:reversi:v1',moves:5,finish:40,board:'.ex-reversi button',
   actions:[solo+'.ex-reversi button:not([aria-disabled])']},
  {id:'I11',slug:'ultimate-tic-tac-toe',key:'arcade:ultimate-ttt:v1',moves:4,finish:45,board:'.utt-cell',

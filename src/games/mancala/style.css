@@ -1,0 +1,24 @@
+.game-content .ex-mancala{display:flex;flex-direction:column;margin-block:8px}
+.ex-mancala .ex-mancala-line:nth-child(2){order:1}
+.game-content .ex-mancala-line button{position:relative;min-width:0;padding:0;cursor:pointer;font-variant-numeric:tabular-nums}
+.game-content .ex-mancala .ex-mancala-line button[aria-disabled]{cursor:default}
+.game-content .ex-mancala-line button[aria-disabled]:not([data-last],[data-from]){border-color:#6e627a}
+/* A dot marks a pit you can play. */
+.ex-mancala-line button:not([aria-disabled])::after{content:'';position:absolute;inset:auto 0 12%;width:6px;height:6px;margin:auto;border-radius:50%;background:currentColor}
+.ex-mancala-line button:not([aria-disabled]):hover{background:#3b3560}
+.game-content .ex-stores{position:relative;align-items:center;font-size:14px;padding:10px 4px}
+.ex-stores>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:4px 10px;border:3px solid #0000;border-radius:16px;background:#22253a}
+.ex-stores .bot{color:#ffccad}
+.ex-stores strong{font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+/* The arrows show the sowing order: right along your row, left along the computer's. */
+.ex-sowing{width:48px;flex:none;fill:none;stroke:#dfbfff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ex-stores>:nth-child(2){order:1}
+/* Solid: the last seed. Dashed: the pit it came from. A cross: captured. */
+.game-content .ex-mancala [data-from]{border-style:dashed;border-color:#ffe278}
+.game-content .ex-mancala [data-last]{border-style:solid;border-color:#ffe278;box-shadow:0 0 0 2px #ffe278}
+.ex-mancala [data-emptied]::after{content:'×' / '';position:absolute;inset:auto 0 2px;font-size:.8em;line-height:1;color:#ffe278}
+.game-content .ex-mancala-line button:focus-visible{outline:3px solid #fff!important;outline-offset:2px!important}
+.game-content .ex-mancala~.arc-message{box-sizing:border-box;min-height:calc(3lh + 4px);display:grid;place-items:center;margin-block:0;padding:2px 0;text-wrap:balance}
+@media(min-width:600px){.game-content .ex-mancala~.arc-message{min-height:calc(2lh + 4px)}}
+@media(max-width:700px){.game-content .ex-mancala{border-width:5px;padding:12px 10px;border-radius:40px}.game-content .ex-mancala .ex-mancala-line{gap:5px}.game-content .ex-stores{font-size:13px}}
+@media(forced-colors:active){.game-content .ex-mancala button[aria-disabled]{color:GrayText;border-color:GrayText}.ex-mancala-line button:not([aria-disabled])::after{forced-color-adjust:none;background:ButtonText}.ex-stores>div{border-color:Canvas}.game-content .ex-mancala [data-last],.game-content .ex-mancala [data-from]{border-color:Highlight!important}.ex-sowing{stroke:CanvasText}}
