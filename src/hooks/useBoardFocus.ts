@@ -17,6 +17,12 @@ export function useBoardFocus(start:number,count=Infinity){
   return {
     board,setActive,focus,
     square:(at:number)=>({tabIndex:active===at?0:-1,onFocus:()=>setActive(at)}),
+    /** Call when a square is used up, with the selector of the controls that can do so. Its neighbor takes the focus. */
+    leave(at:number,within:string){
+      const next=Math.max(0,Math.min(at,count-2)),focused=!!document.activeElement?.closest(within);
+      setActive(next);
+      if(focused)requestAnimationFrame(()=>focus(next));
+    },
     /** Call when a new game starts. */
     restart(at=start){setActive(at);setRestarts(n=>n+1);},
   };
