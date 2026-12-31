@@ -31,7 +31,7 @@ function selectionText(s: State, picked: Card[], validMeld: boolean, targets: nu
   if (validMeld) return `These cards make a meld. Laying them down leaves ${left} points.`;
   if (picked.length > 1) return `${picked.length} cards selected. A meld needs three or more of one rank, or of one suit in a row.`;
   const [card] = picked, name = spoken(card);
-  if (card.id === s.drawnDiscardId) return `You just took the ${name}, so it cannot be discarded this turn.${targets ? ' It fits a marked meld.' : ''}`;
+  if (card.id === s.drawnDiscardId) return `You just took the ${name}, so it cannot be discarded this turn.${targets ? ' It fits a marked meld.' : s.hands[0].length === 1 ? ' Knock to end the round.' : ''}`;
   return targets ? `The ${name} fits a marked meld. Choose the meld, or discard the card.` : `Discarding the ${name} leaves ${left} points.`;
 }
 
@@ -79,7 +79,7 @@ export function Tonk({onBack: _}: {onBack: () => void}) {
     if (target === 'discard') return value.card === s.drawnDiscardId ? setRefused('You just took that card, so it cannot be discarded this turn.') : act(old => discardCard(old, value.card));
     if (target === 'meld') {
       const ids = selected.includes(value.card) ? selected : [...selected, value.card];
-      return meldValid(hand.filter(card => ids.includes(card.id))) ? act(old => meld(old, ids)) : setSelected(ids);
+      return meldValid(hand.filter(card => ids.includes(card.id))) ? act(old => meld(old, ids)) : (setRefused(''), setSelected(ids));
     }
     const [, side, index] = target.split(':');
     if (side) act(old => layoff(old, value.card, Number(side) as Side, Number(index)));
@@ -97,9 +97,9 @@ export function Tonk({onBack: _}: {onBack: () => void}) {
         <div {...drag.target('discard', acting)}><h2>Discard</h2>
           <button type="button" className="tonk-discard" {...drag.source({pile: 'discard'}, drawing && !!top)} aria-disabled={!drawing || !top || undefined}
             aria-label={(drawing ? 'Take discard' : 'Discard pile') + ', ' + (top ? spoken(top) : 'empty')} onClick={() => {if (drawing) act(old => draw(old, 'discard'));}}>{top ? <Face card={top} /> : <span data-label="—" />}</button></div>
-        <div><h2>Draw pile</h2>
+        <div><h2>Stock</h2>
           <button type="button" className="tonk-stock" ref={stock} {...drag.source({pile: 'stock'}, drawing)} aria-disabled={!drawing || undefined}
-            aria-label={(drawing ? 'Draw stock' : 'Draw pile') + `, ${s.deck.length} ${s.deck.length === 1 ? 'card' : 'cards'}`} onClick={() => {if (drawing) act(old => draw(old, 'stock'));}}><span data-label="✦" /><small data-label={s.deck.length} /></button></div>
+            aria-label={(drawing ? 'Draw stock' : 'Stock') + `, ${s.deck.length} ${s.deck.length === 1 ? 'card' : 'cards'}`} onClick={() => {if (drawing) act(old => draw(old, 'stock'));}}><span data-label="✦" /><small data-label={s.deck.length} /></button></div>
       </div>
       <div className="tonk-melds">{s.melds.map((groups, side) => <div key={side}><h3>{side ? 'Computer melds' : 'Your melds'}</h3>
         <div className="tonk-groups">{groups.length ? groups.map((group, index) => {

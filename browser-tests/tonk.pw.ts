@@ -17,7 +17,7 @@ function table(yours: string, theirs: string, more: Partial<State>, next: string
 const melds: State['melds'] = [[cards('2♠ 3♠ 4♠')], [cards('7♠ 7♥ 7♣'), cards('9♦ 10♦ 11♦')]];
 const message = (page: Page) => page.locator('.arc-message');
 const held = (page: Page, name: string) => page.locator('.tonk-hand').getByRole('button', {name: new RegExp('^' + name)});
-const button = (page: Page, name: string) => page.locator('.tonk-game').getByRole('button', {name});
+const button = (page: Page, name: string | RegExp) => page.locator('.tonk-game').getByRole('button', {name});
 
 async function load(page: Page, save: State) {
   await page.addInitScript(([k, value]) => {if (!localStorage.getItem(k)) localStorage.setItem(k, value);}, [key, JSON.stringify(save)] as const);
@@ -43,7 +43,7 @@ test('tonk: drawing comes first, then only legal plays', async ({page}) => {
   await button(page, 'Draw stock').click();
   await expect(message(page)).toHaveText('You drew the 5 of spades.');
   await expect(held(page, '5 of spades')).toHaveAccessibleName('5 of spades, new');
-  await expect(button(page, 'Draw pile')).toBeDisabled();
+  await expect(button(page, /^Stock,/)).toBeDisabled();
   await button(page, 'Discard selected').click({force: true});
   await expect(message(page)).toHaveText('Select one card to discard.');
   await held(page, 'Ace of hearts').click();
@@ -65,6 +65,12 @@ test('tonk: a card just taken from the discard pile stays for the turn', async (
   await held(page, '9 of hearts').click();
   await expect(button(page, 'Discard selected')).toBeDisabled();
   await expect(message(page)).toHaveText('You just took the 9 of hearts, so it cannot be discarded this turn.');
+  await held(page, '9 of hearts').click();
+  await button(page, 'Lay meld (0)').click({force: true});
+  await expect(message(page)).toHaveText(/^To lay a meld/);
+  // A dragged card replaces the refusal.
+  await held(page, '9 of hearts').dragTo(button(page, 'Lay meld'));
+  await expect(message(page)).toHaveText('You just took the 9 of hearts, so it cannot be discarded this turn.');
   await held(page, '9 of clubs').click();
   await held(page, '9 of spades').click();
   await expect(message(page)).toHaveText('These cards make a meld. Laying them down leaves 15 points.');
@@ -76,7 +82,7 @@ test('tonk: the keyboard plays a whole turn without losing its place', async ({p
   await load(page, table('7♦ 12♣ 13♥ 1♥ 4♥', '6♥ 6♣ 8♦ 10♣', {melds}, '5♠'));
   await button(page, 'Draw stock').focus();
   await page.keyboard.press('Enter');
-  await expect(button(page, 'Draw pile')).toBeFocused();
+  await expect(button(page, /^Stock,/)).toBeFocused();
   await expect(page.locator('.tonk-hand [tabindex="0"]')).toHaveCount(1);
   await held(page, 'Ace of hearts').focus();
   await page.keyboard.press('ArrowRight');
@@ -93,7 +99,7 @@ test('tonk: the keyboard plays a whole turn without losing its place', async ({p
   await button(page, 'Discard selected').focus();
   await page.keyboard.press('Enter');
   await expect(message(page)).toHaveText('You discarded the King of hearts. The computer’s turn.');
-  await expect(button(page, 'Draw pile')).toBeFocused();
+  await expect(button(page, /^Stock,/)).toBeFocused();
   await expect(button(page, 'Draw stock')).toBeFocused({timeout: 15000});
   await expect(message(page)).toHaveText(/^The computer (drew|took).* and discarded the .*\. Your turn: draw a card\.$/);
 });
@@ -113,6 +119,16 @@ test('tonk: a knock shows both hands, totals and points, and counts once', async
   await page.locator('.round-next').press('Enter');
   await expect(button(page, 'Draw stock')).toBeFocused();
   await expect(page.locator('.arc-score')).toHaveText('Round 5 · Your points 4 · Computer points 2');
+});
+
+test('tonk: a phone on its side shows the piles and the melds together', async ({page}) => {
+  await page.setViewportSize({width: 844, height: 390});
+  await load(page, table('7♦ 12♣ 13♥ 1♥ 4♥', '6♥ 6♣ 8♦ 10♣', {melds}, '5♠'));
+  const felt = (await page.locator('.tonk-table').boundingBox())!;
+  // The release before needed 240 px here, which left no room for the hand.
+  expect(felt.y + felt.height).toBeLessThan(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844);
+  expect((await new AxeBuilder({page}).include('.tonk-game').analyze()).violations).toEqual([]);
 });
 
 for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) test(`tonk: ${width}×${height} keeps the table, hand, actions and result in view`, async ({page}) => {

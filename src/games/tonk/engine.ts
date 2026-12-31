@@ -10,8 +10,8 @@ export type State = {
   scores: Pair<number>; round: number; message: string; drawnDiscardId: string | null; started?: boolean;
   /** The card drawn this turn, from either pile. */
   drawnId?: string;
-  /** The discard pile has become the stock at least once this round. */
-  reshuffled?: boolean;
+  /** How often the discard pile has become the stock this round. */
+  reshuffles?: number;
   /** What the computer has done so far in its turn. */
   events?: string[];
 };
@@ -58,7 +58,7 @@ function settle(s: State, winner: Side, reason: string, bonus: number): State {
 export function fresh(random = Math.random, scores: Pair<number> = [0, 0], round = 1): State {
   const deck = shuffle(random), hands: Pair<Card[]> = [deck.splice(-5), deck.splice(-5)], discard = [deck.pop()!];
   const base: State = {deck, hands, discard, melds: [[], []], turn: 0, phase: 'draw', started: false, winner: null, scores: [...scores], round,
-    message: 'Draw from the deck or discard pile.', drawnDiscardId: null};
+    message: 'Draw from the stock or discard pile.', drawnDiscardId: null};
   const [yours, theirs] = hands.map(hand => total(hand) === 50);
   if (yours) return settle(base, 0, theirs ? 'Natural Tonk for both! Both hands total 50, and that tie goes to you.' : 'Natural Tonk! Your five cards total 50.', 2);
   return theirs ? settle(base, 1, 'Natural Tonk for the computer! Its five cards total 50.', 2) : base;
@@ -73,7 +73,7 @@ const theirTurn = (events: string[]) =>
 
 export function draw(s: State, from: 'stock' | 'discard'): State {
   if (s.phase !== 'draw') return s;
-  let deck = [...s.deck], discard = [...s.discard], {reshuffled} = s;
+  let deck = [...s.deck], discard = [...s.discard], {reshuffles} = s;
   if (from === 'stock' && !deck.length) {
     if (discard.length <= 1) {
       const [yours, theirs] = s.hands.map(total);
@@ -82,13 +82,13 @@ export function draw(s: State, from: 'stock' | 'discard'): State {
     }
     deck = shuffle(Math.random, discard.slice(0, -1));
     discard = discard.slice(-1);
-    reshuffled = true;
+    reshuffles = (reshuffles ?? 0) + 1;
   }
   const card = from === 'stock' ? deck.pop() : discard.pop();
   if (!card) return s;
   const hands: Pair<Card[]> = [[...s.hands[0]], [...s.hands[1]]];
   hands[s.turn].push(card);
-  return {...s, deck, discard, hands, started: true, phase: 'action', drawnDiscardId: from === 'discard' ? card.id : null, drawnId: card.id, reshuffled,
+  return {...s, deck, discard, hands, started: true, phase: 'action', drawnDiscardId: from === 'discard' ? card.id : null, drawnId: card.id, reshuffles,
     ...tell(s, `You ${from === 'stock' ? 'drew' : 'took'} the ${spoken(card)}.`, from === 'stock' ? 'drew from the stock' : `took the ${spoken(card)}`)};
 }
 
@@ -160,8 +160,9 @@ export function knockOdds(s: State): number {
   return 1 - ways[count].reduce((sum, n) => sum + n, 0) / hands;
 }
 /** A lost knock costs twice what a won one gains, so the odds must be better than two in three.
- * After a reshuffle, a low hand knocks anyway: two low hands could otherwise wait for each other forever. */
-const shouldKnock = (s: State) => total(s.hands[s.turn]) <= 5 && (!!s.reshuffled || knockOdds(s) > 2 / 3);
+ * After a reshuffle, a low hand knocks anyway, and after three, any hand does. Two players who only wait
+ * for each other could otherwise go on forever. */
+const shouldKnock = (s: State) => (s.reshuffles ?? 0) >= 3 || total(s.hands[s.turn]) <= 5 && (!!s.reshuffles || knockOdds(s) > 2 / 3);
 
 /** One step for the player to move, from its own hand and public cards only. */
 export function autoStep(s: State): State {
