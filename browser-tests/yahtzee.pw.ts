@@ -29,7 +29,7 @@ test('yahtzee: open, scoring, zero and used categories differ in text and name',
   await expect(row(page,'Large straight')).toBeDisabled();
   await expect(page.locator('.yh-bonus')).toHaveText('Upper bonus33/63');
   await row(page,'Yahtzee').click();
-  await expect(message(page)).toHaveText('Yahtzee: 0. 3 rolls left.');
+  await expect(message(page)).toHaveText('Scored 0. 3 rolls left.');
   await expect(row(page,'Threes')).toHaveAccessibleName('Threes, open');
 });
 test('yahtzee: refresh keeps dice, holds and rolls left',async({page})=>{
@@ -83,8 +83,8 @@ for(const [width,height] of [[320,640],[360,640],[390,844],[768,1024],[1024,768]
   await page.setViewportSize({width,height});
   await open(page,mid);
   const fits=async()=>{
-    // Fonts differ by device, so allow for slightly wider text.
-    await page.addStyleTag({content:'.yahtzee-game *{letter-spacing:.02em!important}'});
+    // Fonts differ by device, so measure with a wide one.
+    await page.addStyleTag({content:'.yahtzee-game *{font-family:"DejaVu Sans",Verdana,sans-serif!important;letter-spacing:.02em!important}'});
     for(const part of await page.locator('.yahtzee-game :is(.yh-scores,.arc-message,.round-next)').all())
       expect(await part.evaluate(el=>el.getBoundingClientRect().bottom+scrollY)).toBeLessThanOrEqual(height);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -92,6 +92,10 @@ for(const [width,height] of [[320,640],[360,640],[390,844],[768,1024],[1024,768]
     expect(small).toBe(0);
     expect((await new AxeBuilder({page}).include('.yahtzee-game').analyze()).violations).toEqual([]);
   };
+  await fits();
+  await page.evaluate(([k,s])=>localStorage.setItem(k as string,JSON.stringify(s)),[key,{...mid,rolls:0,last:'Three of a kind'}]);
+  await page.reload();
+  await expect(message(page)).toHaveText(/^(Rolled.*)?Scored 22\. 3 rolls left\.$/);
   await fits();
   await page.evaluate(([k,s])=>localStorage.setItem(k as string,JSON.stringify(s)),[key,{...fresh(),finished:true,last:'Chance',scores:{...full,Chance:21}}]);
   await page.reload();

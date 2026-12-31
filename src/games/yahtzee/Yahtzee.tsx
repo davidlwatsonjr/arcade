@@ -36,8 +36,8 @@ export function Yahtzee({onBack:_}:{onBack:()=>void}){
 
   const status=finished?'Final score: '+total(game)
     :rolls===3?'Last roll. Choose a score.'
-    :rolls?rollsLeft(3-rolls)+' Hold dice or score.'
-    :(last&&scores[last]!==undefined?`${last}: ${scores[last]}. `:'')+rollsLeft(3);
+    :rolls?rollsLeft(3-rolls)+' Hold or score.'
+    :(last&&scores[last]!==undefined?`Scored ${scores[last]}. `:'')+rollsLeft(3);
 
   function category(c:Category){
     const taken=scores[c],open=taken===undefined,preview=open&&rolls>0&&!finished?score(c,dice):null;
