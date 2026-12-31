@@ -26,10 +26,8 @@
 .game-content .snake-actions .play {min-height:44px}
 .game-content .utt-board {width:min(100%,690px,max(330px,calc(100svh - var(--arcade-header-height,65px) - 145px)));margin:8px auto}
 .game-content .memory-board {width:min(100%,max(280px,calc(100svh - var(--arcade-header-height,65px) - 225px)));margin-inline:auto}
-.game-content .memory-heading {margin-bottom:8px;gap:5px}
 .game-content .memory-score {padding:8px;gap:4px}
 .game-content .memory-progress {margin:6px 0 10px}
-.game-content .memory-difficulty button {min-height:44px}
 .game-content .word-grid {max-width:min(310px,max(210px,calc((100svh - var(--arcade-header-height,65px) - 305px) * 5 / 6)));margin:6px auto;gap:4px}
 .game-content .word-row {gap:4px}
 .game-content .word-keyboard > div {margin:3px 0}
@@ -62,9 +60,7 @@
   .game-content .sum-grid{width:min(100%,max(280px,calc(100svh - var(--arcade-header-height,57px) - 210px)))}
   .game-content .sum-side{display:flex;flex-direction:column}
   .game-content .sum-side .sum-play-actions{order:-1}
-  .game-content .memory-heading h2{font-size:1.05rem;margin:2px 0}
 }
-@media(max-width:380px){.game-content .memory-heading{flex-wrap:nowrap}.game-content .memory-difficulty button{min-width:40px}}
 /* Compact card tables: counts convey private hands; retain decorative backs,
    face dimensions and usable hit targets. */
 .game-content :is(.tonk-game,.gin-game,.uno-game){max-width:820px}
