@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {test, expect, type Browser, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {change, newMatch, rematchId, view} from '../server/src/pilot/matches.mjs';
+import {longestAnswerTask} from './fixtures/blocked';
 
 const key = 'arcade:reversi:v1';
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -59,14 +60,11 @@ test('reversi: an older save opens unchanged on Medium, and Hard keeps the page 
   await page.locator('#game-options summary', {hasText: 'Difficulty: Medium'}).click();
   await page.locator('#game-options').getByRole('radio', {name: 'Hard'}).check();
   await page.keyboard.press('Escape');
-  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: 4});
-  await page.evaluate(() => {
-    const blocked: number[] = (window as any).blocked = [];
-    new PerformanceObserver(list => blocked.push(...list.getEntries().map(entry => entry.duration))).observe({type: 'longtask'});
-  });
-  await open(page).first().click();
-  await expect(message(page)).toHaveText(/Computer played/, {timeout: 15000});
-  expect(Math.max(0, ...await page.evaluate(() => (window as any).blocked))).toBeLessThan(200);
+  const worker = page.waitForEvent('worker');
+  const longest = await longestAnswerTask(page, () => open(page).first().click(),
+    () => expect(message(page)).toHaveText(/Computer played/, {timeout: 15000}));
+  await worker;
+  expect(longest).toBeLessThan(200);
 });
 
 test('reversi: the counts match the board after every move of a full game', async ({page}) => {
