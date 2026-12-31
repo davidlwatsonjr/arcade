@@ -20,7 +20,7 @@ it('Tonk counts played rounds, not completed rounds or cumulative points',()=>{
   const next=newRound(done);
   expect(hasGameInProgress('tonk',next)).toBe(false);
   // Legacy saves do not have the started flag.
-  const {started,...legacy}=deal;
+  const {started,...rest}=deal,legacy={...rest,message:'Draw from the deck or discard pile.'};
   expect(hasGameInProgress('tonk',legacy)).toBe(false);
   expect(hasGameInProgress('tonk',{...legacy,message:'Computer discarded 3♠.'})).toBe(true);
   expect(hasGameInProgress('tonk',{...legacy,started:true})).toBe(true);
