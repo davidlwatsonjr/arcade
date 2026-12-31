@@ -1,0 +1,24 @@
+.fk-points{display:flex;flex-wrap:wrap;gap:6px;max-width:23rem;margin:0 auto 8px}
+.fk-points>div{flex:1 1 0;min-width:min-content;box-sizing:border-box;display:flex;flex-direction:column;padding:4px;border:1px solid #6d6487;border-radius:10px;background:#22233b;color:#d7cfe8;font-size:1rem;line-height:1.2;white-space:nowrap}
+.fk-points>div:first-child{flex-grow:1.5}
+.fk-points b{font-size:1.3rem;color:#fff;font-variant-numeric:tabular-nums}
+.fk-points .lost{border-color:#ffb09c;box-shadow:inset 0 0 0 1px #ffb09c;color:#ffd3c7}
+.fk-points .lost b{text-decoration:line-through}
+.game-content .farkle-game .dice-tray{margin-block:8px;padding:12px}
+.farkle-game .dice-tray button:disabled{opacity:1}
+.farkle-game .dice-tray span.kept{border-style:solid;border-color:#4a5a70;color:#a9bccd;background:none;font-size:15px}
+/* A losing die is solid like any rolled die, with the same cross as a selected die that does not score. */
+.farkle-game .dice-tray span.lost{border:2px solid #ffb09c;background:#3d2433;color:#ffd3c7;font-size:clamp(2rem,12vw,4rem)}
+.farkle-game .dice-tray button.bad{border:2px dashed #ffb09c}
+.farkle-game .dice-tray button.waits{border-style:dashed}
+.game-content .farkle-game .dice-tray small{font-size:min(.9rem,16px)}
+.farkle-game .dice-tray .bad small,.farkle-game .dice-tray .lost small{color:#ffb09c}
+.game-content .farkle-game .ex-actions{display:grid;grid-template-columns:2fr 1.3fr 1.3fr;max-width:28rem}
+.game-content .farkle-game .ex-actions [aria-disabled]{opacity:.5;cursor:default}
+.game-content .farkle-game .ex-actions [aria-disabled]:hover{filter:none}
+.game-content .farkle-game .ex-actions button:nth-child(n){padding-block:10px}
+.game-content .farkle-game .arc-message{min-height:calc(2lh + 6px);margin-block:0;padding:3px 0;display:grid;align-content:center;text-wrap:balance}
+.game-content .farkle-game .round-next{margin-top:8px}
+@media(max-width:340px){.fk-points>div{padding-inline:2px;font-size:.9rem}}
+@media(max-width:480px){.game-content .farkle-game .ex-actions{grid-template-columns:1fr 1fr}.farkle-game .ex-actions button:first-child{grid-column:1/-1}}
+@media(forced-colors:active){.game-content .farkle-game .ex-actions .play:enabled{border:1px solid ButtonText}.game-content .farkle-game .ex-actions [aria-disabled]{color:GrayText;border-color:GrayText;opacity:1}}
