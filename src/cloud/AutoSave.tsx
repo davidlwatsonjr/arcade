@@ -1,3 +1,4 @@
+import {isTypedPlay} from '../games/typedPlay';
 import { pollMs, staleMs, type LiveStatus } from './live';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
@@ -295,7 +296,7 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
     // stale tap against a board that may have changed underneath it.
     const guard = (event: Event) => {
       if (!activeSlug || !current() || !visible() || !(event.target instanceof Element)) return;
-      if (!event.target.closest('[data-solo-game], #game-options .solo-options, #game-options .game-setup-options') && !(event.type === 'keydown' && event.target === document.body)) return;
+      if (!event.target.closest('[data-solo-game], #game-options .solo-options, #game-options .game-setup-options') && !(event.type === 'keydown' && event.target === document.body) && !isTypedPlay(activeSlug, event)) return;
       if (event.target.closest('dialog') || (event instanceof KeyboardEvent && ['Tab','Escape'].includes(event.key))) return;
       if (locked || (Date.now() - lastCheck > staleMs && !automatic() && !failedOpen)) {
         event.preventDefault();

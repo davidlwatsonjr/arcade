@@ -53,7 +53,7 @@ const plans:Plan[]=[
   actions:[button(/^Keep [1-9]\d* points$/),button(/^Bank [1-9]/),button(/^Roll \d dice$/),
    solo+'[aria-pressed=false]:is([aria-label$="value 1"],[aria-label$="value 5"]):enabled',solo+'.dice-tray [aria-pressed=false]:enabled']},
  {id:'I26',slug:'hangman',key:'arcade:hangman:v1',moves:3,finish:26,board:'[aria-label="Letters"] button',
-  actions:[solo+'[aria-label="Letters"] button:enabled']},
+  actions:[solo+'[aria-label="Letters"] button:not([aria-disabled])']},
  {id:'I25',slug:'yahtzee',key:'arcade:yahtzee:v1',moves:6,finish:40,board:'.yh-scores button',
   actions:[button(/^Roll dice$/),solo+'.yh-scores button:enabled']},
 ];

@@ -25,7 +25,7 @@ test('D4 multiplayer Hangman keeps the board stable and handles phrases for both
     await expect(waiting.getByText(/waiting.*choose/i)).toBeVisible();
     const waitingKeys = guest.getByRole('group', { name: 'Letters' });
     await expect(waitingKeys).toBeVisible();
-    await expect(waitingKeys.locator('button:disabled')).toHaveCount(26);
+    await expect(waitingKeys.locator('button[aria-disabled]')).toHaveCount(26);
     const scene = (await guest.locator('.match-pilot .hm-scene').boundingBox())!;
     await guest.screenshot({ path: test.info().outputPath('waiting.png') });
     const entry = host.getByRole('textbox', { name: 'Secret word or phrase' });
@@ -59,8 +59,8 @@ test('D4 multiplayer Hangman keeps the board stable and handles phrases for both
     await host.screenshot({ path: test.info().outputPath('setter-progress.png') });
     await guest.screenshot({ path: test.info().outputPath('guesser-progress.png') });
     for (const letter of ['C', 'T', 'N', 'P']) await guest.getByRole('button', { name: letter, exact: true }).click();
-    await expect(guest.getByText('You won', { exact: true })).toBeVisible();
-    await expect(host.getByText('You lost', { exact: true })).toBeVisible();
+    await expect(guest.getByText('You won. You set the word in the rematch.')).toBeVisible();
+    await expect(host.getByText('You lost. You guess in the rematch.')).toBeVisible();
     await guest.screenshot({ path: test.info().outputPath('solved.png') });
   } finally {
     await Promise.all(contexts.map(context => context.close()));
@@ -80,10 +80,12 @@ test('D4 long phrases remain legible and fit phone, tablet and desktop boards', 
     const bounds = (await page.locator('.match-pilot .hm-panel').boundingBox())!;
     for (const tile of await tiles.all()) {
       const box = (await tile.boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(18);
+      expect(box.width).toBeGreaterThanOrEqual(16);
       expect(box.x).toBeGreaterThanOrEqual(bounds.x);
       expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
     }
+    // Every word stays on one line.
+    expect(await page.locator('.match-pilot .hm-token').evaluateAll(words => words.map(word => new Set([...word.children].map(tile => (tile as HTMLElement).offsetTop)).size))).toEqual([1, 1, 1, 1]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: test.info().outputPath('hangman-' + width + '.png') });
   }

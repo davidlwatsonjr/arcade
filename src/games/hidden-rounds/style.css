@@ -30,6 +30,8 @@
   padding: .25rem 5%;
   font-weight: 600;
 }
+.hm-meter { flex-wrap: wrap; justify-content: space-around }
+@media (min-width: 340px) { .hm-meter { justify-content: space-between } }
 .hm-meter b { color: #ffa0bb; font-size: clamp(1rem, 4vw, 1.35rem); margin: 0 .06em }
 .hm-word {
   display: flex;
@@ -37,15 +39,16 @@
   justify-content: center;
   align-items: center;
   gap: .45rem .85rem;
-  padding: .65rem 4% .85rem;
+  padding: .65rem 2% .85rem;
   min-height: 3.75rem;
   container-type: inline-size;
 }
 .hm-token {
+  --gap: clamp(2px, .65vw, 5px);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(2px, .65vw, 5px);
+  gap: var(--gap);
   max-width: 100%;
   min-width: 0;
 }
@@ -53,7 +56,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: clamp(1.15rem, 5.8cqw, 2.35rem);
+  /* Shrink before splitting a word, but stay readable. */
+  width: max(.85rem, min(clamp(1.15rem, 5.8cqw, 2.35rem), (100cqw - (var(--longest) - 1) * var(--gap)) / var(--longest)));
   min-height: 1.85rem;
   border-radius: 5px;
   border-bottom: 2px solid #aa96d1;
@@ -124,11 +128,17 @@
 .hm-keys {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: clamp(4px, 1.4vw, 8px);
+  gap: clamp(4px, 1.1vw, 8px);
   margin-top: .9rem;
 }
 .hm-keys button:nth-child(22) { grid-column: 2 }
+@media (max-width: 359px) {
+  .hm-keys { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .hm-keys button:nth-child(22) { grid-column: auto }
+  .hm-keys button:nth-child(25) { grid-column: 3 }
+}
 .hm-board .hm-keys button {
+  position: relative;
   margin: 0;
   min-height: 44px;
   padding: .65rem 0;
@@ -139,11 +149,13 @@
   font-weight: 700;
   box-shadow: 0 2px #100e21;
 }
-.hm-keys button:disabled { cursor: default; box-shadow: none }
-.hm-board .hm-keys button:disabled:not(.hit,.miss) { background: #302c43; color: #c2bad6; border-color: #6b6481 }
+.hm-keys button[aria-disabled] { cursor: not-allowed; box-shadow: none }
+.hm-board .hm-keys button[aria-disabled]:not(.hit,.miss) { background: #302c43; color: #c2bad6; border-color: #6b6481 }
 .hm-board .hm-keys .hit { background: #21443f; color: #aff6cf; border-color: #77c9a5; text-decoration: underline }
 .hm-board .hm-keys .miss { background: #342034; color: #ffb3cb; border-color: #985874; text-decoration: line-through }
-.hm-board .hm-keys button:enabled:is(:hover,:active) { background: #c2a5ff; color: #171027 }
+.hm-keys :is(.hit,.miss)::after { position: absolute; top: 2px; right: 4px; font-size: .7rem; line-height: 1; content: '✓' / ''; }
+.hm-keys .miss::after { content: '✕' / ''; }
+.hm-board .hm-keys button:not([aria-disabled]):is(:hover,:active) { background: #c2a5ff; color: #171027 }
 
 .rps-game, .duel, .hidden-round-choices {
   width: min(100%, 33rem);
@@ -185,3 +197,5 @@
   color: #f6f1ff;
 }
 .hidden-round-choices button:enabled:is(:hover,:focus-visible) { border-color: #decaff; background: #443663 }
+/* Leave room for a long phrase and every letter on a short screen. */
+.match-pilot .hm-scene { max-height: clamp(5rem, 100svh - 585px, 14rem) }

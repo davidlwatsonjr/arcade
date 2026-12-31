@@ -38,8 +38,11 @@ export function matchStatus(match: Match) {
   return needsMove(match) ? 'Your turn' : 'Waiting for opponent';
 }
 
-/** Players swap seats for a rematch, and the first seat starts. */
-export const rematchStarter = (match: Match) => (match.seat === 2 ? 'You start' : 'Your opponent starts') + ' the rematch.';
+/** What a rematch changes. Players swap seats: the first seat starts, or sets the word in Hangman. */
+export function rematchNote({game, seat}: Match) {
+  if (game === 'tic-tac-toe') return (seat === 2 ? 'You start' : 'Your opponent starts') + ' the rematch.';
+  if (game === 'hangman') return (seat === 2 ? 'You set the word' : 'You guess') + ' in the rematch.';
+}
 
 export function groupMatches(matches: readonly Match[]) {
   const groups: Record<'Your turn' | 'Waiting' | 'Finished', Match[]> = {

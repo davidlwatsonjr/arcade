@@ -1,3 +1,4 @@
+import {isTypedPlay} from '../games/typedPlay';
 import { useEffect, useRef } from 'react';
 import './screensaver.css';
 import {matchNotificationUrl, notificationWake} from '../multiplayer/pushNotification';
@@ -155,7 +156,7 @@ export function ArcadeScreensaver({ game }: { game?: string }) {
         const key = event instanceof KeyboardEvent ? event.key : '';
         const played = Boolean(onBoard && (event.type === 'pointerdown' || event.type === 'click' ||
           (key && !['Tab','Shift','Escape','Alt','Control','Meta'].includes(key)))) ||
-          (game === 'wordle' && /^(?:[a-z]|Backspace|Enter)$/i.test(key) && !target?.closest('[role=dialog]'));
+          isTypedPlay(game, event);
         reset(played);
       }
     }

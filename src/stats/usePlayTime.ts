@@ -1,4 +1,5 @@
 import {useEffect} from 'react';
+import {isTypedPlay} from '../games/typedPlay';
 import {writeProfileSetting} from '../cloud/profile';
 import {checkpointMs,elapsedPlay,idleMs,playTimeKey} from './playTime';
 
@@ -38,7 +39,7 @@ export function usePlayTime(slug:string|undefined,account:string|null,enabled:bo
       if(force||!wasActive||now-savedAt>=checkpointMs){flush();savedAt=now;}
     }
     function input(event:Event){
-      if(!(event.target instanceof Element)||!event.target.closest('.game-content [data-solo-game]:not([hidden]), .game-content .match-pilot'))return;
+      if(!(event.target instanceof Element)||!isTypedPlay(gameSlug,event)&&!event.target.closest('.game-content [data-solo-game]:not([hidden]), .game-content .match-pilot'))return;
       if(event.target.closest('[aria-modal=true], dialog, #game-options'))return;
       sample();
       lastInput=performance.now();

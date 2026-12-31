@@ -225,6 +225,7 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/hangman-multiplayer.pw.ts",
+        "browser-tests/hangman.pw.ts",
         "server/test/hidden-rounds.test.js",
         "browser-tests/matches.pw.ts",
         "acceptance/backend.integration.mjs",
@@ -964,6 +965,7 @@
       "id": "I26",
       "coverage": "covered",
       "evidence": [
+        "browser-tests/hangman.pw.ts",
         "browser-tests/game-layout.pw.ts",
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
