@@ -314,7 +314,8 @@ for(const plan of games){
    await menu(second,'My matches');
    await second.getByRole('dialog',{name:'My matches'}).getByRole('button',{name:/Guest/}).first().click();
    await expect.poll(()=>new URL(second.url()).hash).toBe(new URL(board(link)).hash);
-   const shown=(page:Page)=>page.locator('.match-pilot').locator(plan.board).evaluateAll(all=>all.map(node=>(node.getAttribute('aria-label')??'')+node.textContent));
+   // The last-disc mark stays with the device that saw the move; everything else must match.
+   const shown=(page:Page)=>page.locator('.match-pilot').locator(plan.board).evaluateAll(all=>all.map(node=>(node.getAttribute('aria-label')??'').replace(', last disc','')+node.textContent));
    await expect.poll(async()=>(await shown(second)).length).toBeGreaterThan(0);
    await expect.poll(()=>shown(second)).toEqual(await shown(a));
    await guest.reload();
