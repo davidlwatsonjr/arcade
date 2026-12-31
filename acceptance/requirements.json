@@ -965,6 +965,7 @@
       "id": "I26",
       "coverage": "covered",
       "evidence": [
+        "browser-tests/hangman.pw.ts",
         "browser-tests/game-layout.pw.ts",
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",

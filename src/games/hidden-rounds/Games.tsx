@@ -68,14 +68,34 @@ function NightScene({ misses }: { misses: number }) {
   </svg>;
 }
 
-/** `round` changes when another word starts. The focus of a replay button then moves to the round. */
-export function GuessBoard({ word, guesses, round, over = false, disabled, guess, setter = false, empty, showKeyboard = true }: {
-  word: string; guesses: string[]; round: string; over?: boolean; disabled?: boolean; guess: (letter: string) => void;
+/** While a guess is `busy`, more letters wait their turn.
+ * `round` changes when another word starts. The focus of a replay button then moves to the round. */
+export function GuessBoard({ word, guesses, round, over = false, busy = false, disabled, guess, setter = false, empty, showKeyboard = true }: {
+  word: string; guesses: string[]; round: string; over?: boolean; busy?: boolean; disabled?: boolean; guess: (letter: string) => void;
   setter?: boolean; empty?: ReactNode; showKeyboard?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const keys = useBoardFocus(0);
   const canGuess = (letter: string) => !disabled && !!word && !guesses.includes(letter);
+
+  const waiting = useRef<string[]>([]);
+  const sent = useRef('');
+  function send(letter: string) {
+    if (!canGuess(letter)) return;
+    if (busy) {
+      if (letter !== sent.current && !waiting.current.includes(letter)) waiting.current.push(letter);
+      return;
+    }
+    sent.current = letter;
+    guess(letter);
+  }
+  useEffect(() => {
+    if (busy) return;
+    // Drop the rest if the last guess did not arrive.
+    const letter = guesses.includes(sent.current) ? waiting.current.shift() : undefined;
+    if (letter) send(letter);
+    else waiting.current = [];
+  }, [busy]);
 
   const shown = useRef(round);
   useEffect(() => {
@@ -85,21 +105,21 @@ export function GuessBoard({ word, guesses, round, over = false, disabled, guess
     else if (document.activeElement === document.body) panel.current?.querySelector('input')?.focus({preventScroll: true});
   }, [round]);
   // The entry form is gone once the word is set.
-  const waiting = useRef(!word);
+  const wasEmpty = useRef(!word);
   useEffect(() => {
-    if (setter && word && waiting.current && document.activeElement === document.body) panel.current?.focus({preventScroll: true});
-    waiting.current = !word;
+    if (setter && word && wasEmpty.current && document.activeElement === document.body) panel.current?.focus({preventScroll: true});
+    wasEmpty.current = !word;
   }, [!word]);
 
   const type = useRef<(event: KeyboardEvent) => void>(() => {});
   type.current = event => {
-    const letter = event.key.toUpperCase();
-    if (!/^[A-Z]$/.test(letter) || event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey
+    const letter = event.key?.toUpperCase();
+    if (!/^[A-Z]$/.test(letter ?? '') || event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey
       || !canGuess(letter) || panel.current?.closest('[hidden], [inert]')
       || (event.target as Element).closest?.('input, textarea, select, [contenteditable=true], [role=listbox], [role=combobox]')
       || document.querySelector('#game-menu[aria-expanded=true], dialog[open], [aria-modal=true]')) return;
     keys.setActive(letters.indexOf(letter));
-    guess(letter);
+    send(letter);
   };
   useEffect(() => {
     if (!showKeyboard) return;
@@ -144,7 +164,7 @@ export function GuessBoard({ word, guesses, round, over = false, disabled, guess
         const hit = word.includes(letter);
         return <button key={letter} type="button" {...keys.square(i)} aria-disabled={!canGuess(letter) || undefined}
           className={used ? hit ? 'hit' : 'miss' : ''}
-          onClick={() => {if (canGuess(letter)) guess(letter);}}>{letter}{used && <span className="sr-only"> {hit ? 'correct' : 'missed'}</span>}</button>;
+          onClick={() => send(letter)}>{letter}{used && <span className="sr-only"> {hit ? 'correct' : 'missed'}</span>}</button>;
       })}
     </div>}
   </div>;

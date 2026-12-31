@@ -30,6 +30,8 @@
   padding: .25rem 5%;
   font-weight: 600;
 }
+.hm-meter { flex-wrap: wrap; justify-content: space-around }
+@media (min-width: 340px) { .hm-meter { justify-content: space-between } }
 .hm-meter b { color: #ffa0bb; font-size: clamp(1rem, 4vw, 1.35rem); margin: 0 .06em }
 .hm-word {
   display: flex;
@@ -196,4 +198,4 @@
 }
 .hidden-round-choices button:enabled:is(:hover,:focus-visible) { border-color: #decaff; background: #443663 }
 /* Leave room for a long phrase and every letter on a short screen. */
-.match-pilot .hm-scene { max-height: clamp(5rem, 100svh - 545px, 14rem) }
+.match-pilot .hm-scene { max-height: clamp(5rem, 100svh - 585px, 14rem) }

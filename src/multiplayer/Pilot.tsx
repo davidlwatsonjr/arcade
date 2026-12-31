@@ -336,8 +336,8 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {m.game === 'word-tiles' && m.wordTiles ? <Suspense fallback={<p role="status">Opening board…</p>}><WordTilesBoard key={m.id} state={{...m.wordTiles,outcome:m.outcome==='cancelled'?'draw':m.outcome}} seat={m.seat} names={m.names}
         draft={pendingTileDraft??cachedTileDraft??m.wordTiles.draft??[]} onDraftChange={changeTileDraft}
         disabled={!online||busy||pending||m.outcome!==null||m.turn!==m.seat} submit={action=>void act('move',action)} next={rematchAction} status={m.outcome===null&&!online?'Offline':m.outcome===null&&busy?'Sending…':matchStatus(m)} /></Suspense> : m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
-        round={m.id} over={m.outcome !== null} setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}
-        disabled={!online || busy || Boolean(m.replacementPending) || m.outcome !== null || m.turn !== m.seat}
+        round={m.id} busy={busy} over={m.outcome !== null} setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}
+        disabled={!online || Boolean(m.replacementPending) || m.outcome !== null || m.turn !== m.seat}
         guess={letter => void act('move', letter)}
         empty={m.outcome !== null ? <p>Round ended before a word was set.</p>
           : pending ? <p>Waiting for your friend to join.</p>
@@ -353,7 +353,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
             <div id="hm-entry-limit" className="hm-entry-limit">
               <span>3+ letters · Letters and spaces</span><span>{wordEntry.length}/{maxPhraseLength}</span>
             </div>
-            <button className="play arc-action" type="submit" disabled={!online || busy || !canSetPhrase(wordEntry)}>Set word or phrase</button>
+            <button className="play arc-action" type="submit" disabled={!online || !canSetPhrase(wordEntry)} aria-disabled={busy || undefined}>Set word or phrase</button>
           </form> : <p role="status">You guess. Waiting for {opponent} to choose a word or phrase.</p>} /> : m.game === 'rock-paper-scissors' ? <>
           <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
           {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
