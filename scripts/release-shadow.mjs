@@ -72,7 +72,8 @@ async function observe(){
     const commits=git('rev-list','--first-parent',oldest+'..'+candidate).split('\n').filter(Boolean);
     // Shadow conservatively includes all observed pushes, even docs-only; production
     // must limit timestamps to affected pending pushes and reconcile durable attempts.
-    const times=pendingTimes(commits,[...frontendRuns,...apiRuns],now);
+    // Docs-only pushes run neither deploy workflow; this workflow sees every main push.
+    const times=pendingTimes(commits,[...frontendRuns,...apiRuns,...runs('release-shadow.yml')],now);
     assert.equal(await readApiBuild(apiUrl),apiBuild,'Live API changed during observation');
     console.log('Shadow evidence: frontend run '+frontend.run+', API run '+backend.run+'; exact live API build '+apiBuild+'.');
     return {...blocked,unresolved:false,now,...times,components:{frontend,api:backend},rules};
