@@ -22,10 +22,10 @@
 #email-confirm a {color:#d6baff}
 #email-confirm a.play {color:#160d2a}
 .game-content :is(.arc-score,.scoreboard,.hearts-scores,.sp-scoreline) {font-variant-numeric:tabular-nums;line-height:1.45}
-.game-content button[data-last=true] {outline:3px solid #ffdc8b;outline-offset:-4px;box-shadow:inset 0 0 0 5px #312339}
+.game-content :is(button,.connect-cell)[data-last=true] {outline:3px solid #ffdc8b;outline-offset:-4px;box-shadow:inset 0 0 0 5px #312339}
 .game-content button[data-last=true]:focus-visible {outline-offset:2px}
 @media (prefers-reduced-motion:no-preference) {
-  html:not(.reduce-motion) .game-content button[data-last=true] {animation:place-piece .26s ease-out}
+  html:not(.reduce-motion) .game-content :is(button,.connect-cell)[data-last=true] {animation:place-piece .26s ease-out}
   html:not(.reduce-motion) .game-content .turn-pulse {animation:turn-start .22s ease-out}
   html:not(.reduce-motion) .match-list-card {transition:border-color .18s,background-color .18s}
   @keyframes place-piece {from{scale:.9;filter:brightness(1.5)}}

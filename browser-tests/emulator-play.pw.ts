@@ -114,7 +114,7 @@ test('G18/D9/E3/E4: a signed-in host replaces a lost guest and the board continu
   await expect(cells(lost).first()).toBeVisible();
   await visit(a,board(link));
   await cells(a).nth(3).click();
-  await expect(cells(lost).nth(38)).toHaveAttribute('aria-label',/first player disc/);
+  await expect(cells(lost).nth(3)).toHaveAttribute('aria-label',/Row 6: first player disc/);
   // E3: a used link explains itself and admits nobody.
   await join(guest,link,'Someone else');
   await expect(guest.getByRole('dialog',{name:'Join match'}).getByRole('alert')).toBeVisible();
@@ -146,10 +146,10 @@ test('G18/D9/E3/E4: a signed-in host replaces a lost guest and the board continu
   await expect(dialog.getByRole('button',{name:'Join match'})).toBeDisabled();
   await contexts[2].setOffline(false);
   await dialog.getByRole('button',{name:'Join match'}).click();
-  await expect(cells(guest).nth(38)).toHaveAttribute('aria-label',/first player disc/);
+  await expect(cells(guest).nth(3)).toHaveAttribute('aria-label',/Row 6: first player disc/);
   await cells(guest).nth(3).click();
   await visit(a,board(link));
-  await expect(cells(a).nth(31)).toHaveAttribute('aria-label',/second player disc/);
+  await expect(cells(a).nth(3)).toHaveAttribute('aria-label',/Row 5: second player disc/);
   await expect(a.locator('.match-players')).toContainText('New guest');
  });
 });
@@ -273,7 +273,7 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
   first:a=>cells(a).nth(0).click(),
   finish:async(a,b)=>{for(const [page,column,row] of [[b,1,5],[a,0,4],[b,1,4],[a,0,3],[b,1,3],[a,0,2]] as const){
    await cells(page).nth(column).click();
-   await expect(cells(page).nth(row*7+column)).not.toHaveAttribute('aria-label',/empty/);
+   await expect(cells(page).nth(column)).toHaveAttribute('aria-label',new RegExp(`Row ${row+1}: `));
   }}},
  {id:'D3/D8',game:'reversi',title:'Reversi',board:'.match-board button',
   first:a=>a.locator('.match-board button:enabled').first().click(),

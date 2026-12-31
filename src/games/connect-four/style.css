@@ -1,0 +1,8 @@
+.game-content .connect-grid .connect-column{display:grid;gap:inherit;margin:0;padding:0;border:0;border-radius:999px;background:none;min-width:0;min-height:0;aspect-ratio:auto;font-size:inherit}
+.connect-grid .connect-column[aria-disabled]{cursor:not-allowed}
+.connect-cell{position:relative}
+/* Rings show the landing place and the winning four without color. */
+.connect-column:not([aria-disabled]):is(:hover,:focus-visible,:active) .landing{background:#6656ae}
+.connect-column:not([aria-disabled]):is(:hover,:focus-visible,:active) .landing>span{box-shadow:none;border:3px dashed #fff}
+.game-content .connect-cell.won{background:#fff;outline:3px solid #ffdc8b;outline-offset:0;box-shadow:none}
+.game-content .connect-grid .connect-column:focus-visible{outline:3px solid #fff!important;outline-offset:2px!important;z-index:1}

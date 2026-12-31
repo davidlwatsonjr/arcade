@@ -14,7 +14,7 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
   const [board,setBoard]=usePersistentState<Board>('arcade.tictactoe.board.v1',()=>Array(9).fill(null));
   const [difficulty]=useProfileState<Difficulty>('arcade.tictactoe.difficulty.v1','medium');
   const [scores,setScores]=useProfileState('arcade.tictactoe.scores.v1',{wins:0,losses:0,draws:0});
-  const lastPlacement=useLastPlacement(board);
+  const lastPlacement=useLastPlacement(board,'tic-tac-toe');
   const focus=useBoardFocus(0);
   const result=outcome(board);
   const computerTurn=!result&&board.filter(c=>c==='X').length>board.filter(c=>c==='O').length;

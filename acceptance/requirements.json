@@ -708,6 +708,7 @@
       "id": "I06",
       "coverage": "covered",
       "evidence": [
+        "browser-tests/connect-four.pw.ts",
         "browser-tests/game-layout.pw.ts",
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",

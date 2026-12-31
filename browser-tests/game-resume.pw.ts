@@ -6,7 +6,7 @@ async function open(page:Page,slug:string){
  await expect(page.locator('#account-trigger')).toBeEnabled();
 }
 for(const [slug,key,selector,occupied,initial] of [
- ['connect-four','arcade:connectfour:board','.connect-grid button:enabled','.connect-grid button.p1, .connect-grid button.p2',0],
+ ['connect-four','arcade:connectfour:board','.connect-grid button:not([aria-disabled])','.connect-cell.p1, .connect-cell.p2',0],
  ['reversi','arcade:reversi:v1','.ex-reversi button:enabled','.ex-reversi button span',4],
 ] as const){
  test(slug+' settles a natural move and restores its exact board after reload',async({page})=>{
