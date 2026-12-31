@@ -19,7 +19,8 @@ async function load(page: Page, save?: State) {
   await expect(page.locator('#account-trigger')).toBeEnabled();
 }
 /** Makes every die show 2, so a roll of one or two dice loses the turn. */
-const twos = (page: Page) => page.evaluate(() => {Math.random = () => .2;});
+const showTwos = () => {Math.random = () => .2;};
+const twos = (page: Page) => page.evaluate(showTwos);
 
 test('farkle: an older save resumes, and the selection is previewed before keeping', async ({page}) => {
   await load(page, saved);
@@ -53,8 +54,9 @@ test('farkle: an older save resumes, and the selection is previewed before keepi
 
 for (const motion of ['no-preference', 'reduce'] as const) test(`farkle: a losing roll stays in view, also after refresh (motion ${motion})`, async ({page}) => {
   await page.emulateMedia({reducedMotion: motion});
+  // The computer may roll as soon as the page opens.
+  await page.addInitScript(showTwos);
   await load(page, turn({turn: 1, kept: 4, unbanked: 400}));
-  await twos(page);
   const losing = async () => {
     await expect(message(page)).toContainText('Computer farkled and lost 400 points. Your turn.');
     await expect(points(page)).toHaveText(['Computer banked 4100', 'Lost 400', 'Selected 0']);

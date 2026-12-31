@@ -42,7 +42,7 @@ const plans:Plan[]=[
  {id:'I14',slug:'euchre',key:'arcade:euchre:v1',moves:3,finish:20,board:'button.ex-face',
   actions:[button(/^Order /),button(/^[♠♥♦♣]$/),solo+'button.ex-face:enabled']},
  {id:'I16',slug:'gin-rummy',key:'arcade:gin-rummy:v1',moves:7,finish:90,board:'.ex-select-card',
-  actions:[button(/^Knock$/),button(/^Discard selected$/),solo+'button.ex-back-card:enabled',solo+'.ex-select-card:enabled']},
+  actions:[button(/^Knock$/),button(/^Discard selected$/),solo+'button.ex-back-card:not([aria-disabled])',solo+'.ex-select-card:not([aria-disabled],[data-taken])']},
  {id:'I17',slug:'go-fish',key:'arcade:go-fish:v1',moves:4,finish:200,board:'.fish-rank',
   actions:[solo+'.fish-rank:enabled']},
  {id:'I18',slug:'hearts',key:'arcade:hearts:v1',moves:7,finish:30,board:'.hearts-card',
