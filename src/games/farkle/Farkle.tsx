@@ -1,6 +1,7 @@
 import {useEffect} from 'react';
 import {computerDelay} from '../../accessibility/preferences';
 import {GameAction, Thinking} from '../../components/GameFeedback';
+import {useBoardFocus} from '../../hooks/useBoardFocus';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {LearningTip} from '../../learning/Learning';
 import {bank, best, computer, describe, diceCount, keep, lostRoll, resultDetail, roll, selectedPoints, start, toggle, unscored, type State} from './engine';
@@ -19,6 +20,8 @@ function tip(s: State) {
 
 export function Farkle({onBack}: {onBack: () => void}) {
   const [s, set] = usePersistentState<State>('arcade:farkle:v1', start);
+  // A new match starts on the Roll button, the second action.
+  const focus = useBoardFocus(1);
   const over = s.winner !== null, thinking = s.turn === 1 && !over, human = s.turn === 0 && !over;
   const lost = lostRoll(s), choosing = s.phase === 'choose', earned = selectedPoints(s), problem = unscored(s);
   useEffect(() => {
@@ -41,18 +44,18 @@ export function Farkle({onBack}: {onBack: () => void}) {
     </div>
     <div className="ex-dice dice-tray" role="group" aria-label={lost ? 'Losing roll' : 'Dice'}>
       {dice.map((n, i) => {
-        const chosen = s.selected.includes(i), bad = problem?.dice.includes(i);
+        const chosen = s.selected.includes(i), bad = problem?.dice.includes(i), waits = bad && problem?.fixable;
         const name = `Die ${i + 1}, value ${n}`;
         return lost ? <span key={i} role="img" className="lost" aria-label={name}>{pips[n]}<small>✕</small></span>
-          : <button type="button" key={i} aria-label={name + (bad ? ', does not score' : '')} aria-pressed={chosen} className={bad ? 'chosen bad' : chosen ? 'chosen' : ''}
-            disabled={!human} onClick={() => set(x => toggle(x, i))}>{pips[n]}{chosen && <small aria-hidden="true">{bad ? '✕' : '✓'}</small>}</button>;
+          : <button type="button" key={i} aria-label={name + (waits ? ', needs more dice' : bad ? ', does not score' : '')} aria-pressed={chosen} className={waits ? 'chosen waits' : bad ? 'chosen bad' : chosen ? 'chosen' : ''}
+            disabled={!human} onClick={() => set(x => toggle(x, i))}>{pips[n]}{chosen && <small aria-hidden="true">{waits ? '+' : bad ? '✕' : '✓'}</small>}</button>;
       })}
       {Array.from({length: 6 - dice.length}, (_, i) => {
         const kept = dice.length + i >= free;
         return <span aria-hidden="true" key={dice.length + i} className={kept ? 'kept' : undefined}>{kept ? lost ? '' : 'Kept' : '?'}</span>;
       })}
     </div>
-    {!over && <div className="ex-actions">
+    {!over && <div ref={focus.board} className="ex-actions">
       {action(human && earned ? `Keep ${earned} points` : 'Keep dice', human && earned > 0, keep, true)}
       {action(`Roll ${diceCount(human ? 6 - s.kept : 6)}`, human && !choosing, x => roll(x), !s.unbanked)}
       {action(human && s.unbanked ? `Bank ${s.unbanked}` : 'Bank', human && !choosing && s.unbanked > 0, bank, false)}
@@ -61,7 +64,7 @@ export function Farkle({onBack}: {onBack: () => void}) {
       {dice.length > 0 && <span className="sr-only">Rolled {dice.join(', ')}. </span>}
       {over ? `${title}${s.winner ? '.' : ''} ${resultDetail(s)}` : describe(s)}</div>
     <GameAction result={over && title} victory={s.winner === 0} detail={over ? resultDetail(s) : undefined}
-      inProgress={!over && (s.round > 1 || s.unbanked > 0 || s.dice.length > 0)} className="arc-secondary" onClick={() => set(start())}>New match</GameAction>
+      inProgress={!over && (s.round > 1 || s.unbanked > 0 || s.dice.length > 0)} className="arc-secondary" onClick={() => {set(start()); focus.restart();}}>New match</GameAction>
     <div className="arc-score game-record">You {s.score[0]} · Computer {s.score[1]}</div>
   </main>;
 }

@@ -35,7 +35,11 @@ suite('Farkle', () => {
     expect(describe(toggle(s, 0))).toBe('Die 1 needs more dice to score.');
     expect(describe(toggle(toggle(s, 2), 0))).toBe('Dice 1 and 3 need more dice to score.');
     expect(describe({...s, selected: [0, 1, 2]})).toBe('Selected dice score 300 points.');
-    expect(describe({...s, selected: [0, 3]})).toBe('Dice 1 and 4 do not score. Unselect them.');
+    // Two 3s can still become three, so only the 2 is in the way.
+    expect(unscored({...s, selected: [0, 1, 3]})).toEqual({dice: [3], fixable: false});
+    expect(describe({...s, selected: [0, 3]})).toBe('Die 4 does not score. Unselect it.');
+    const pairs = choose([2, 2, 3, 3, 4, 4]);
+    expect(describe({...pairs, selected: [0, 1, 2, 3]})).toBe('Dice 1, 2, 3 and 4 need more dice to score.');
   });
 
   it('offers all six dice again after hot dice', () => {
@@ -63,6 +67,7 @@ suite('Farkle', () => {
     // An older version copies `lost` unchanged into every later turn.
     expect(lostRoll({...s, turn: 0, round: s.round + 1})).toBeNull();
     expect(lostRoll({...s, unbanked: 100, kept: 1})).toBeNull();
+    expect(lostRoll({...s, lost: {round: s.round} as State['lost']})).toBeNull();
     expect(lostRoll({...s, dice: [1, 2], phase: 'choose'})).toBeNull();
   });
 

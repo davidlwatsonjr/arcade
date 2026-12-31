@@ -80,6 +80,17 @@ test('farkle: your own losing roll is readable before the computer rolls', async
   expect(Date.now() - seen).toBeGreaterThan(1300);
 });
 
+test('farkle: a die that waits for more dice is marked apart from one that cannot score', async ({page}) => {
+  await load(page, turn({dice: [3, 3, 3, 2, 6, 1], phase: 'choose'}));
+  await die(page, 1).click();
+  await expect(message(page)).toContainText('Die 1 needs more dice to score.');
+  await expect(die(page, 1)).toHaveAccessibleName('Die 1, value 3, needs more dice');
+  await die(page, 4).click();
+  await expect(message(page)).toContainText('Die 4 does not score. Unselect it.');
+  await expect(die(page, 4)).toHaveAccessibleName('Die 4, value 2, does not score');
+  await expect(page.locator('.dice-tray .bad')).toHaveCount(1);
+});
+
 test('farkle: hot dice offers all six dice again', async ({page}) => {
   await load(page, turn({dice: [1, 5], kept: 4, unbanked: 300, phase: 'choose'}));
   await die(page, 1).click();
@@ -103,8 +114,12 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   };
   await sound();
   expect(await bottom('.arc-message')).toBeLessThanOrEqual(height);
+  const label = () => points(page).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  const normal = await label();
+  expect(normal).toBeGreaterThanOrEqual(14);
   const enlarge = await page.addStyleTag({content: 'html{font-size:200%!important}'});
   await sound();
+  expect(await label()).toBe(normal * 2);
   await enlarge.evaluate(el => (el as Element).remove());
   const place = await button(page, /^Roll/).boundingBox();
   await die(page, 2).click();
@@ -117,6 +132,7 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   await expect(message(page)).toHaveText('You win! ' + detail);
   expect(await bottom('.round-next')).toBeLessThanOrEqual(height);
   await sound();
-  await page.locator('.round-next').click();
+  await page.locator('.round-next').press('Enter');
+  await expect(button(page, 'Roll 6 dice')).toBeFocused();
   await expect(message(page)).toHaveText('First to 10000 wins. Roll six dice to start.');
 });

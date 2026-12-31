@@ -13,7 +13,7 @@ type Plan={
  moves:number;finish?:number;
  board:string;
 };
-const button=(text:RegExp):Action=>({find:solo+'button:enabled:not([aria-disabled])',text});
+const button=(text:RegExp):Action=>({find:solo+'button:enabled:not([aria-disabled=true])',text});
 const plans:Plan[]=[
  {id:'I01',slug:'backgammon',key:'arcade:backgammon:v1',moves:6,board:'.bg-point',
   actions:[button(/^Roll dice$/),button(/^Pass turn$/),button(/→/),button(/^Enter from bar/),solo+'.bg-point.legal:enabled']},

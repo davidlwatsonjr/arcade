@@ -41,13 +41,13 @@ export function best(dice: number[]): number[] {
   for (const choice of choices(dice)) if (worth(dice, choice) > worth(dice, found)) found = choice;
   return found;
 }
-/** Selected dice that stop the selection from scoring, and whether adding dice would fix it. */
+/** Why the selection does not score. Fixable: these dice need others from the roll. Otherwise: the fewest dice to unselect. */
 export function unscored({dice, selected}: State): {dice: number[]; fixable: boolean} | null {
   if (!selected.length || worth(dice, selected)) return null;
-  return {
-    dice: selected.filter(i => ![1, 5].includes(dice[i]) && selected.filter(j => dice[j] === dice[i]).length < 3).sort(),
-    fixable: choices(dice).some(choice => selected.every(i => choice.includes(i)) && worth(dice, choice)),
-  };
+  const scoring = choices(dice).filter(choice => worth(dice, choice));
+  const extra = scoring.map(choice => selected.filter(i => !choice.includes(i))).sort((a, b) => a.length - b.length)[0] ?? selected;
+  if (extra.length) return {dice: [...extra].sort(), fixable: false};
+  return {dice: selected.filter(i => ![1, 5].includes(dice[i]) && selected.filter(j => dice[j] === dice[i]).length < 3).sort(), fixable: true};
 }
 export const selectedPoints = (s: State) => worth(s.dice, s.selected);
 
@@ -61,7 +61,7 @@ export function roll(s: State, random = Math.random): State {
       : 'Farkle! No dice score, so you ' + (points ? `lose ${count(points)}.` : 'score nothing this turn.')};
 }
 /** The losing roll, until the next turn starts. An older version can leave one behind, so it must match the turn. */
-export const lostRoll = (s: State) => s.lost && s.lost.round === s.round && !s.dice.length && !s.unbanked ? s.lost : null;
+export const lostRoll = (s: State) => s.lost?.round === s.round && Array.isArray(s.lost.dice) && !s.dice.length && !s.unbanked ? s.lost : null;
 
 export function toggle(s: State, i: number): State {
   if (s.phase !== 'choose' || i < 0 || i >= s.dice.length) return s;
