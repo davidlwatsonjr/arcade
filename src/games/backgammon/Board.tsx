@@ -5,9 +5,10 @@ import {diceShown, lastTurn, moveText, options, pipCount, type Move, type State}
 const points = [...Array.from({length: 12}, (_, i) => 12 + i), ...Array.from({length: 12}, (_, i) => 11 - i)];
 const pips = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
+/** The count is drawn by the style sheet because the point's name already says it. */
 function Discs({count}: {count: number}) {
   const side = count > 0 ? 'human' : 'bot', total = Math.abs(count), shown = Math.min(total, 5);
-  return <>{Array.from({length: shown}, (_, i) => <span key={i} className={'bg-disc ' + side} style={{zIndex: i}}>{i === shown - 1 && total > 1 ? total : ''}</span>)}</>;
+  return <>{Array.from({length: shown}, (_, i) => <span key={i} className={'bg-disc ' + side} style={{zIndex: i}} data-count={i === shown - 1 && total > 1 ? total : undefined} />)}</>;
 }
 function Tray({name, counts}: {name: string; counts: [number, number]}) {
   return <div className="bg-tray" role="group" aria-label={`${name}: you ${counts[0]}, computer ${counts[1]}`}><span aria-hidden="true">{name}</span>

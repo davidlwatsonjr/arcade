@@ -60,7 +60,7 @@ test('backgammon: plays by keyboard from one tab stop, naming each destination a
   await expect(page.getByRole('img', {name: 'Dice: 6 used, 3'})).toBeVisible();
   await expect(page.getByRole('group', {name: 'Bar: you 0, computer 1'})).toBeVisible();
   // A point that cannot move does nothing.
-  await point(page, 2).click();
+  await point(page, 2).click({force: true});
   await expect(message(page)).toContainText('You moved 13 to 7');
 });
 
