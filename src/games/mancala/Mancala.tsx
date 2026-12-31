@@ -56,7 +56,7 @@ export function Mancala({onBack}: {onBack: () => void}) {
       legal={s.turn === 0 && !sowing ? options(s) : []} play={pit => set(move(s, pit))} />
     <div className="arc-message" aria-live={s.winner !== null ? 'off' : 'polite'}>
       {sowing ? <span aria-hidden="true">Sowing…</span> : over ? `${s.winner === 0 ? title : title + '.'} ${resultDetail(s)}` : describe(s)}</div>
-    <GameAction inProgress={s.pits.some((seeds, pit) => seeds !== start().pits[pit])} result={over && title} detail={over ? resultDetail(s) : undefined}
+    <GameAction inProgress={s.winner === null && s.pits.some((seeds, pit) => seeds !== start().pits[pit])} result={over && title} detail={over ? resultDetail(s) : undefined}
       victory={s.winner === 0} className="play arc-action" onClick={() => {set(start(s.record)); focus.restart();}}>New game</GameAction>
     <div className="arc-score">Wins {s.record[0]} · Losses {s.record[1]}</div>
   </main>;

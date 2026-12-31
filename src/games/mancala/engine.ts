@@ -64,7 +64,7 @@ export function move(s: State, from: number): State {
 /** The last move, if it led to this board. */
 export function lastMove(s: State) {
   const {last} = s;
-  if (!last || last.after.some((seeds, pit) => seeds !== s.pits[pit])) return null;
+  if (!last?.after || last.after.some((seeds, pit) => seeds !== s.pits[pit])) return null;
   const end = path(last.from, last.seeds)[last.seeds - 1];
   return {...last, end, emptied: last.captured ? [end, opposite(end)] : []};
 }
@@ -74,21 +74,25 @@ const count = (seeds: number) => seeds + (seeds === 1 ? ' seed' : ' seeds');
 const pitNumber = (pit: number) => owner(pit) ? 13 - pit : pit + 1;
 export const pitName = (pit: number) => (owner(pit) ? 'Computer pit ' : 'Your pit ') + pitNumber(pit);
 
+/** Such as "You sowed 4 seeds from pit 1 and captured 2 seeds". */
+function sowed({from, seeds, captured, end}: NonNullable<ReturnType<typeof lastMove>>) {
+  const theirs = owner(from) === 1;
+  return `${theirs ? 'Computer' : 'You'} sowed ${count(seeds)} from ${theirs ? 'its ' : ''}pit ${pitNumber(from)}`
+    + (end === stores[owner(from)] ? ` and ended in ${theirs ? 'its' : 'your'} store` : captured ? ` and captured ${count(captured)}` : '');
+}
 /** Says what the last move did and who plays next. */
 export function describe(s: State): string {
   const last = lastMove(s), next = s.turn === 0 ? 'Your turn.' : 'Computer’s turn.';
   if (!last) return s.pits.every((seeds, pit) => seeds === start().pits[pit]) ? 'You start. Choose one of your pits in the bottom row.' : next;
   const me = owner(last.from);
-  const moved = `${me ? 'Computer' : 'You'} sowed ${count(last.seeds)} from ${me ? 'its ' : ''}pit ${pitNumber(last.from)}`;
-  if (last.end === stores[me]) return moved + (me ? ' and ended in its store. It plays again.' : ' and ended in your store. Play again.');
-  return moved + (last.captured ? ` and captured ${count(last.captured)}. ` : '. ') + next;
+  return `${sowed(last)}. ` + (last.end !== stores[me] ? next : me ? 'It plays again.' : 'Play again.');
 }
 
 export const result = (s: State) => s.winner === null ? null : s.winner === 2 ? 'Draw' : s.winner ? 'Computer wins' : 'You win!';
-/** The final count, and where the seeds left in the pits went. */
+/** The last move, the final count, and where the seeds left in the pits went. */
 export function resultDetail(s: State) {
-  const swept = lastMove(s)?.swept;
-  return `You have ${s.pits[6]} seeds and the computer has ${s.pits[13]}.`
+  const last = lastMove(s), swept = last?.swept;
+  return (last ? `${sowed(last)}. ` : '') + `You have ${s.pits[6]} seeds and the computer has ${s.pits[13]}.`
     + (swept?.[1] ? ` Your pits were empty, so the computer kept its last ${count(swept[1])}.`
       : swept?.[0] ? ` The computer’s pits were empty, so you kept your last ${count(swept[0])}.` : '');
 }

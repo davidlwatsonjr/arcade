@@ -11,8 +11,8 @@
 .ex-stores .bot{color:#ffccad}
 .ex-stores strong{font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
 /* The arrows show the sowing order: right along your row, left along the computer's. */
-.ex-sowing{order:0;width:48px;flex:none;fill:none;stroke:#dfbfff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ex-stores>:first-child{order:-1}.ex-stores>:nth-child(2){order:1}
+.ex-sowing{width:48px;flex:none;fill:none;stroke:#dfbfff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ex-stores>:nth-child(2){order:1}
 /* Solid: the last seed. Dashed: the pit it came from. A cross: captured. */
 .game-content .ex-mancala [data-from]{border-style:dashed;border-color:#ffe278}
 .game-content .ex-mancala [data-last]{border-style:solid;border-color:#ffe278;box-shadow:0 0 0 2px #ffe278}
@@ -21,3 +21,4 @@
 .game-content .ex-mancala~.arc-message{box-sizing:border-box;min-height:calc(3lh + 4px);display:grid;place-items:center;margin-block:0;padding:2px 0;text-wrap:balance}
 @media(min-width:600px){.game-content .ex-mancala~.arc-message{min-height:calc(2lh + 4px)}}
 @media(max-width:700px){.game-content .ex-mancala{border-width:5px;padding:12px 10px;border-radius:40px}.game-content .ex-mancala .ex-mancala-line{gap:5px}.game-content .ex-stores{font-size:13px}}
+@media(forced-colors:active){.game-content .ex-mancala button[aria-disabled]{color:GrayText;border-color:GrayText}.ex-mancala-line button:not([aria-disabled])::after{forced-color-adjust:none;background:ButtonText}.ex-stores>div{border-color:Canvas}.game-content .ex-mancala [data-last],.game-content .ex-mancala [data-from]{border-color:Highlight!important}.ex-sowing{stroke:CanvasText}}

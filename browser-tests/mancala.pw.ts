@@ -86,6 +86,29 @@ test('mancala: reduced motion shows the final board at once, with the same captu
   await expect(message(page)).toHaveText(/^Computer sowed/);
 });
 
+test('mancala: New game asks nothing once the game is won, even while the last seed falls', async ({page}) => {
+  // Seven seeds take a second to fall, and leave your side empty.
+  await load(page, {[key]: position([0, 0, 0, 0, 0, 7, 24, 0, 0, 0, 0, 0, 0, 17])});
+  await pit(page, 'Your', 6).click();
+  await page.getByRole('button', {name: 'Game menu'}).click();
+  await page.locator('#game-options').getByRole('button', {name: 'New game'}).click();
+  await page.waitForTimeout(300);
+  await expect(page.getByText('Current progress will be lost')).toHaveCount(0);
+});
+
+test('mancala: high-contrast mode keeps the marks', async ({page}) => {
+  await page.emulateMedia({forcedColors: 'active', reducedMotion: 'reduce'});
+  await load(page);
+  await pit(page, 'Your', 3).click();
+  const looks = await page.evaluate(() => {
+    const color = (selector: string, name: 'borderTopColor' | 'backgroundColor', pseudo?: string) => getComputedStyle(document.querySelector(selector)!, pseudo)[name];
+    return {dot: color('.ex-mancala button:not([aria-disabled])', 'backgroundColor', '::after'), pit: color('.ex-mancala button:not([aria-disabled])', 'backgroundColor'),
+      last: color('.ex-stores [data-last]', 'borderTopColor'), store: color('.ex-stores .bot', 'borderTopColor')};
+  });
+  expect(looks.dot).not.toBe(looks.pit);
+  expect(looks.last).not.toBe(looks.store);
+});
+
 for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) test(`mancala: ${width}×${height} shows the board, result and replay together`, async ({page}) => {
   await page.setViewportSize({width, height});
   await load(page, {[key]: ending});
@@ -105,7 +128,7 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   await sound();
   await enlarge.evaluate(el => (el as Element).remove());
   await pit(page, 'Your', 6).click();
-  const detail = 'You have 25 seeds and the computer has 23. Your pits were empty, so the computer kept its last 7 seeds.';
+  const detail = 'You sowed 1 seed from pit 6 and ended in your store. You have 25 seeds and the computer has 23. Your pits were empty, so the computer kept its last 7 seeds.';
   await expect(page.getByRole('dialog')).toContainText('You win!');
   await expect(page.getByRole('dialog')).toHaveAccessibleDescription(detail);
   await page.getByRole('button', {name: 'View game'}).click();

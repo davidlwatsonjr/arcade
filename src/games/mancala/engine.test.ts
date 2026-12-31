@@ -63,11 +63,17 @@ describe('Mancala', () => {
     const mine = move(board([0, 0, 0, 0, 0, 1], 20, [0, 0, 3, 0, 4, 0], 20), 5);
     expect(mine).toMatchObject({winner: 1, record: [0, 1], pits: [...none, 21, ...none, 27]});
     expect(result(mine)).toBe('Computer wins');
-    expect(resultDetail(mine)).toBe('You have 21 seeds and the computer has 27. Your pits were empty, so the computer kept its last 7 seeds.');
+    expect(resultDetail(mine)).toBe('You sowed 1 seed from pit 6 and ended in your store. You have 21 seeds and the computer has 27. Your pits were empty, so the computer kept its last 7 seeds.');
     expect(options(mine)).toEqual([]);
     const theirs = move(board([1, 0, 0, 0, 0, 0], 26, [0, 0, 0, 0, 0, 1], 20, 1), 12);
     expect(theirs).toMatchObject({winner: 0, record: [1, 0], pits: [...none, 27, ...none, 21]});
-    expect(resultDetail(theirs)).toBe('You have 27 seeds and the computer has 21. The computer’s pits were empty, so you kept your last 1 seed.');
+    expect(resultDetail(theirs)).toBe('Computer sowed 1 seed from its pit 1 and ended in its store. You have 27 seeds and the computer has 21. The computer’s pits were empty, so you kept your last 1 seed.');
+  });
+
+  it('says that the last move of the game captured', () => {
+    const s = move(board([1, 0, 0, 0, 0, 0], 24, [0, 0, 0, 0, 5, 0], 18), 0);
+    expect(s).toMatchObject({winner: 0, pits: [...none, 30, ...none, 18]});
+    expect(resultDetail(s)).toBe('You sowed 1 seed from pit 1 and captured 5 seeds. You have 30 seeds and the computer has 18.');
   });
 
   it('ties at 24 to 24 without a win for either', () => {
@@ -99,6 +105,7 @@ describe('Mancala', () => {
     expect(say(saved)).toBe('Your turn.');
     const s = move(saved, options(saved)[0]);
     expect(lastMove(s)).not.toBeNull();
+    expect(lastMove({...s, last: {} as State['last']})).toBeNull();
     // An older version moves on and copies the field unchanged.
     expect(lastMove({...move(start(), 0), last: s.last})).toBeNull();
   });
