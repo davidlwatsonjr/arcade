@@ -261,7 +261,8 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
   const pending = Boolean(m&&isPendingInvitation(m));
   useEffect(()=>{
     const params=new URLSearchParams(location.hash.slice(1));
-    if(m&&params.get('share')==='1'){
+    // The address can already name a match that this page is about to load.
+    if(m&&params.get('match')===m.id&&params.get('share')==='1'){
       params.delete('share');
       replaceModalRoute(null,'',location.pathname+'#'+params.toString());
     }
