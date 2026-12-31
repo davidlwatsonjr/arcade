@@ -10,7 +10,7 @@
 .game-content .uno-game .ex-uno-hand{gap:9px 4px;padding-top:9px}
 .game-content .uno-game .ex-uno-hand button{position:relative;border-color:transparent}
 .game-content .uno-game .ex-uno-hand .open{border-color:#d9c8ff;transform:translateY(-5px)}
-.uno-game .ex-uno-hand .open::after{content:'✓';position:absolute;right:-3px;top:-6px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#181520;font:800 12px/1 sans-serif;border:1px solid #181520}
+.uno-game .ex-uno-hand .open::after{content:'✓';content:'✓' / '';position:absolute;right:-3px;top:-6px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#181520;font:800 12px/1 sans-serif;border:1px solid #181520}
 .uno-game .ex-uno-hand .closed{cursor:default}
 .uno-game .ex-uno-hand .closed .ex-uno-card{filter:saturate(.55) brightness(.8);box-shadow:none}
 .game-content .uno-game .ex-uno-hand button:focus-visible{outline:3px solid #fff!important;outline-offset:1px!important;z-index:1}

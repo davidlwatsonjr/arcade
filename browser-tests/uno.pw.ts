@@ -27,9 +27,9 @@ const mixed=['red 5','blue 2','green 7','yellow skip','wild','wild4'];
 test('uno: playable cards are marked by shape and name, and others say why not',async({page})=>{
   await open(page,table(mixed));
   await expect(inHand(page,/can be played/)).toHaveCount(3);
-  await expect(inHand(page,'Blue 2, can be played')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Blue 2, can be played',exact:true})).toBeVisible();
   const tick=(name:string)=>inHand(page,name).evaluate(el=>getComputedStyle(el,'::after').content);
-  expect(await tick('Blue 2, can be played')).toBe('"✓"');
+  expect(await tick('Blue 2, can be played')).toContain('✓');
   expect(await tick('Red 5, cannot be played')).toBe('none');
   await inHand(page,/^Red 5/).click({force:true});
   await expect(message(page)).toHaveText('Red 5 does not match blue or 7.');
@@ -143,7 +143,7 @@ test('uno: Hard is kept, thinks in a worker, and never plays into a new game',as
 });
 
 const twenty=[...mixed,...['1','2','3','4','5','6','8','9'].map(n=>'green '+n),...['1','2','3','4','5','6'].map(n=>'yellow '+n)];
-for(const [width,height] of [[320,640],[360,640],[1366,768]])test(`uno: ${width}×${height} keeps the table, hand and controls together, and 20 cards readable`,async({page})=>{
+for(const [width,height] of [[320,640],[360,640],[768,1024],[1366,768]])test(`uno: ${width}×${height} keeps the table, hand and controls together, and 20 cards readable`,async({page})=>{
   test.setTimeout(60000);
   await page.setViewportSize({width,height});
   // CI and some phones use wider letters than this machine.
