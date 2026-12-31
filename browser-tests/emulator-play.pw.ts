@@ -1,0 +1,266 @@
+import {test,expect,type BrowserContext,type Page} from '@playwright/test';
+import {randomUUID} from 'node:crypto';
+import {answerConfirm} from './fixtures/confirm';
+import {emailedCode,routeAuth,signIn} from './fixtures/emulator';
+
+test.beforeEach(()=>{
+ test.skip(process.env.ARCADE_EMULATOR_BROWSER!=='1','Run only in the isolated emulator browser job');
+ test.setTimeout(120000);
+});
+const email=()=>randomUUID()+'@example.test';
+const cells=(page:Page)=>page.locator('.match-board button');
+const synced=(page:Page)=>expect(page.locator('.live-save')).toHaveText('Synced',{timeout:20000});
+async function menu(page:Page,item:string){
+ await page.getByRole('button',{name:'Game menu'}).click();
+ await page.locator('#game-options').getByRole('button',{name:item,exact:true}).click();
+}
+async function host(page:Page,game:string){
+ await page.goto('/games/'+game+'/');
+ await menu(page,'Play a friend');
+ await page.getByRole('button',{name:'Create match'}).click();
+ const invite=page.getByRole('dialog',{name:'Invite a friend'}).getByLabel('Invite link');
+ await expect(invite).toHaveValue(/&invite=/);
+ return invite.inputValue();
+}
+async function join(page:Page,link:string,nickname?:string){
+ await page.goto('/');await page.goto(link);
+ const dialog=page.getByRole('dialog',{name:'Join match'});
+ if(nickname)await dialog.getByLabel('Nickname').fill(nickname);
+ await dialog.getByRole('button',{name:'Join match'}).click();
+}
+const board=(link:string)=>link.replace(/&invite=.*/,'');
+const visit=async(page:Page,url:string)=>{await page.goto('/');await page.goto(url);};
+async function withContexts(browser:import('@playwright/test').Browser,baseURL:string|undefined,count:number,run:(contexts:BrowserContext[])=>Promise<void>){
+ const contexts=await Promise.all(Array.from({length:count},()=>browser.newContext({baseURL,serviceWorkers:'block'})));
+ try{await run(contexts);}finally{await Promise.all(contexts.map(c=>c.close()));}
+}
+
+test('D1/D2/D3/D6/D7/D8/E2: signed-in players run two matches, recover, finish and rematch',async({browser,baseURL,request})=>{
+ await withContexts(browser,baseURL,4,async contexts=>{
+  const alice=email();
+  const [a,b,stranger]=[await signIn(contexts[0],request,alice),await signIn(contexts[1],request,email()),await signIn(contexts[2],request,email())];
+  const first=await host(a,'tic-tac-toe');
+  await join(b,first);
+  await expect(cells(b).first()).toBeVisible();
+  const second=await host(a,'tic-tac-toe');
+  expect(board(second)).not.toBe(board(first));
+  await join(b,second);
+  await expect(cells(b).first()).toBeVisible();
+  // Each match keeps its own board and turn.
+  await visit(a,board(first));
+  await cells(a).nth(0).click();
+  await expect(cells(a).nth(0)).toHaveText('X');
+  await expect(cells(b).nth(0)).toHaveText('·');
+  await visit(a,board(second));
+  await cells(a).nth(8).click();
+  await expect(cells(b).nth(8)).toHaveText('X');
+  await expect(cells(b).nth(0)).toHaveText('·');
+  await visit(b,board(first));
+  await expect(cells(b).nth(0)).toHaveText('X');
+  await expect(cells(b).nth(8)).toHaveText('·');
+
+  // D6: a player who loses their connection keeps the board and catches up.
+  await visit(a,board(first));
+  await contexts[1].setOffline(true);
+  await expect(b.getByText('Offline. Reconnect to play your turn.')).toBeVisible();
+  await expect(cells(b).nth(3)).toBeDisabled();
+  await expect(cells(b).nth(0)).toHaveText('X');
+  await contexts[1].setOffline(false);
+  await cells(b).nth(3).click();
+  await expect(cells(a).nth(3)).toHaveText('O');
+  await contexts[1].setOffline(true);
+  await cells(a).nth(1).click();
+  await expect(cells(a).nth(1)).toHaveText('X');
+  await contexts[1].setOffline(false);
+  await expect(cells(b).nth(1)).toHaveText('X',{timeout:10000});
+
+  // D7: someone else's account sees neither the board nor the list entry.
+  await visit(stranger,board(first));
+  await expect(stranger.getByText('Match unavailable. Ask the host for a new invitation.',{exact:true})).toBeVisible();
+  await expect(cells(stranger)).toHaveCount(0);
+
+  // D3: a second signed-in device finds the match without the link.
+  const device=await signIn(contexts[3],request,alice);
+  await device.goto('/games/tic-tac-toe/');
+  await menu(device,'My matches');
+  await expect(device.getByRole('dialog',{name:'My matches'}).getByText('No matches yet.')).toHaveCount(0);
+  await visit(device,board(first));
+  await expect(cells(device).nth(1)).toHaveText('X');
+  await cells(b).nth(4).click();
+  await expect(cells(device).nth(4)).toHaveText('O');
+  await cells(device).nth(2).click();
+  for(const page of [a,device])await expect(page.getByRole('dialog',{name:'You won!'})).toBeVisible();
+  await expect(b.locator('dialog.round-finish[open]')).toBeVisible();
+
+  await b.locator('dialog.round-finish[open]').getByRole('button',{name:'Rematch'}).click();
+  await expect.poll(()=>b.url()).not.toContain(board(first).split('match=')[1]);
+  await expect.poll(()=>new URL(a.url()).hash,{timeout:10000}).toBe(new URL(b.url()).hash);
+  // The other player starts the rematch.
+  await cells(b).nth(4).click();
+  await expect(cells(a).nth(4)).toHaveText('X');
+  // The second match was untouched by all of this.
+  await visit(b,board(second));
+  await expect(cells(b).nth(8)).toHaveText('X');
+  await expect(cells(b).nth(0)).toBeEnabled();
+ });
+});
+
+test('G18/D9/E3/E4: a signed-in host replaces a lost guest and the board continues',async({browser,baseURL,request})=>{
+ await withContexts(browser,baseURL,3,async contexts=>{
+  const a=await signIn(contexts[0],request,email());
+  const [lost,guest]=[await contexts[1].newPage(),await contexts[2].newPage()];
+  const link=await host(a,'connect-four');
+  await join(lost,link,'Lost guest');
+  await expect(cells(lost).first()).toBeVisible();
+  await visit(a,board(link));
+  await cells(a).nth(3).click();
+  await expect(cells(lost).nth(38)).toHaveAttribute('aria-label',/first player disc/);
+  // E3: a used link explains itself and admits nobody.
+  await join(guest,link,'Someone else');
+  await expect(guest.getByRole('dialog',{name:'Join match'}).getByRole('alert')).toBeVisible();
+  await expect(cells(guest)).toHaveCount(0);
+
+  await a.getByRole('button',{name:'Game menu'}).click();
+  const reinvite=a.locator('#game-options').getByRole('button',{name:'Re-invite guest',exact:true});
+  await contexts[0].setOffline(true);
+  await expect(reinvite).toBeDisabled();
+  await contexts[0].setOffline(false);
+  await expect(reinvite).toBeEnabled();
+  await reinvite.click();
+  await answerConfirm(a,true);
+  const field=a.getByRole('dialog',{name:'Re-invite guest'}).getByLabel('Invite link');
+  await expect(field).toHaveValue(/&invite=[a-f0-9]{48}&rejoin=1$/);
+  const fresh=await field.inputValue();
+  await expect(lost.getByText('Match unavailable. Ask the host for a new invitation.',{exact:true})).toBeVisible();
+  // The old browser cannot return with its identity or the original link.
+  await visit(lost,board(link));
+  await expect(cells(lost)).toHaveCount(0);
+  await join(lost,link);
+  await expect(lost.getByRole('dialog',{name:'Join match'}).getByRole('alert')).toBeVisible();
+
+  // E4: losing the connection on the join form keeps the invitation usable.
+  await visit(guest,fresh);
+  const dialog=guest.getByRole('dialog',{name:'Join match'});
+  await dialog.getByLabel('Nickname').fill('New guest');
+  await contexts[2].setOffline(true);
+  await expect(dialog.getByRole('button',{name:'Join match'})).toBeDisabled();
+  await contexts[2].setOffline(false);
+  await dialog.getByRole('button',{name:'Join match'}).click();
+  await expect(cells(guest).nth(38)).toHaveAttribute('aria-label',/first player disc/);
+  await cells(guest).nth(3).click();
+  await visit(a,board(link));
+  await expect(cells(a).nth(31)).toHaveAttribute('aria-label',/second player disc/);
+  await expect(a.locator('.match-players')).toContainText('New guest');
+ });
+});
+
+test('A2/A3/A4/A8: offline play, a timed puzzle and a paused game continue on another device',async({browser,baseURL,request})=>{
+ await withContexts(browser,baseURL,2,async contexts=>{
+  const address=email();
+  const [first,second]=[await signIn(contexts[0],request,address),await signIn(contexts[1],request,address)];
+  const state=(page:Page,key:string)=>page.evaluate(k=>{
+   // Signed-in saves are kept under an account-specific form of the same key.
+   const stored=Object.keys(localStorage).filter(name=>name!==k&&name.endsWith(k));
+   if(stored.length!==1)return null;
+   return JSON.parse(localStorage.getItem(stored[0])!);
+  },key);
+
+  // A8/A2: moves made offline upload after reconnecting, even to a device that slept.
+  for(const page of [first,second]){await page.goto('/games/connect-four/');await synced(page);}
+  await contexts[1].setOffline(true);
+  await contexts[0].setOffline(true);
+  await expect(first.locator('.live-save')).toHaveAttribute('data-sync','offline');
+  const key='arcade:connectfour:board';
+  await first.getByRole('button',{name:/column 4/i}).first().click();
+  await expect(first.locator('.connect-grid [aria-label*="computer" i]')).toHaveCount(1);
+  const offline=JSON.stringify(await state(first,key));
+  expect(offline).toContain('2');
+  await contexts[0].setOffline(false);
+  await synced(first);
+  await contexts[1].setOffline(false);
+  await expect.poll(async()=>JSON.stringify(await state(second,key)),{timeout:20000}).toBe(offline);
+  await synced(second);
+
+  // A3: elapsed time and entries travel together; time away is not counted.
+  await first.goto('/games/sudoku/');
+  await synced(first);
+  await first.waitForTimeout(3000);
+  await first.getByRole('group',{name:'Sudoku board'}).getByRole('button',{name:/empty|blank/i}).first().click();
+  await first.keyboard.press('5');
+  await expect.poll(async()=>(await state(first,'arcade:sudoku:v1'))?.board.filter(Boolean).length).toBeGreaterThan(0);
+  await synced(first);
+  await first.goto('/');
+  const sudoku=await state(first,'arcade:sudoku:v1');
+  expect(sudoku.seconds).toBeGreaterThanOrEqual(2);
+  await second.waitForTimeout(3000);
+  await second.goto('/games/sudoku/');
+  await expect.poll(async()=>JSON.stringify((await state(second,'arcade:sudoku:v1'))?.board),{timeout:20000}).toBe(JSON.stringify(sudoku.board));
+  expect((await state(second,'arcade:sudoku:v1')).seconds-sudoku.seconds).toBeLessThan(5);
+
+  // A4: a paused Snake reopens paused and does not move by itself.
+  await first.goto('/games/snake/');
+  await synced(first);
+  await first.getByRole('button',{name:'Start',exact:true}).click();
+  await first.waitForTimeout(500);
+  await first.getByRole('button',{name:'Pause',exact:true}).click();
+  await expect.poll(async()=>(await state(first,'arcade:snake:checkpoint:v1'))?.status).toBe('paused');
+  await synced(first);
+  const paused=await state(first,'arcade:snake:checkpoint:v1');
+  await second.goto('/games/snake/');
+  await expect.poll(()=>state(second,'arcade:snake:checkpoint:v1'),{timeout:20000}).toEqual(paused);
+  await expect(second.getByRole('button',{name:'Resume',exact:true})).toBeVisible();
+  await second.waitForTimeout(1000);
+  expect(await state(second,'arcade:snake:checkpoint:v1')).toEqual(paused);
+ });
+});
+
+test('E6/E7/E8: keyboard email sign-in returns to the game, on another device and after a bad attempt',async({browser,baseURL,request})=>{
+ await withContexts(browser,baseURL,2,async contexts=>{
+  const address=email();
+  for(const context of contexts)await routeAuth(context,request);
+  const page=await contexts[0].newPage();
+  await page.goto('/games/reversi/');
+  await page.getByRole('button',{name:'Sign In',exact:true}).click();
+  const field=page.getByLabel('Email address');
+  await field.fill('not-an-address');
+  await field.press('Enter');
+  await expect(page.getByText('Check your email for the link.')).toHaveCount(0);
+  expect(await emailedCode(request,address)).toBeUndefined();
+  const sent=page.waitForRequest(/accounts:sendOobCode/);
+  await field.fill(address);
+  await field.press('Enter');
+  await expect(page.getByText('Check your email for the link.')).toBeVisible();
+  const next=new URL((await sent).postDataJSON().continueUrl);
+  const link=async()=>{
+   const url=new URL(next);
+   url.searchParams.set('mode','signIn');url.searchParams.set('apiKey','local-test');
+   url.searchParams.set('oobCode',(await emailedCode(request,address))!);
+   return url.href;
+  };
+  // E7: open it on a device that never requested it. E8: correct a wrong address there.
+  const other=await contexts[1].newPage();
+  await other.goto(await link());
+  const confirm=other.getByLabel('Email address');
+  await confirm.fill('someone-else@example.test');
+  await confirm.press('Enter');
+  await expect(other.getByRole('alert')).toBeVisible();
+  await confirm.fill(address);
+  await confirm.press('Enter');
+  await expect(other.getByText('You’re signed in.')).toBeVisible();
+  await other.getByRole('link',{name:'Return to game'}).click();
+  await expect(other).toHaveURL(/\/games\/reversi\/$/);
+  await expect(other.getByRole('button',{name:'Profile',exact:true})).toBeVisible();
+  // The used link is refused, and a new one works.
+  await page.goto(await link());
+  await page.getByRole('button',{name:'Continue'}).click();
+  await expect(page.getByRole('alert')).toContainText('expired or was already used');
+  await page.goto('/games/reversi/');
+  await page.getByRole('button',{name:'Sign In',exact:true}).click();
+  await page.getByLabel('Email address').fill(address);
+  await page.getByLabel('Email address').press('Enter');
+  await expect(page.getByText('Check your email for the link.')).toBeVisible();
+  await page.goto(await link());
+  await page.getByRole('button',{name:'Continue'}).click();
+  await expect(page.getByText('You’re signed in.')).toBeVisible();
+ });
+});

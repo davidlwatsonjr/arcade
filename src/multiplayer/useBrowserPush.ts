@@ -5,7 +5,8 @@ import { isAppleMobile, isInstalledApp } from '../platform';
 
 const publicKey = import.meta.env.VITE_ARCADE_PUSH_PUBLIC_KEY;
 const key = 'arcade:push-device';
-type Binding = { owner: string | null; token: string; checked: number };
+// pending: the server was asked to enable this device but has not confirmed it.
+type Binding = { owner: string | null; token: string; checked: number; pending?: true };
 const recheck = 24 * 60 * 60 * 1000;
 
 function readBinding(): Binding | null {
@@ -63,16 +64,18 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
   const [binding, setBinding] = useState(readBinding);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [ownerChanges, setOwnerChanges] = useState(0);
   const available = Boolean(publicKey && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window);
   // iOS and iPadOS only offer push to Home Screen web apps.
   const needsInstall = Boolean(publicKey) && !available && isAppleMobile() && !isInstalledApp();
-  const enabled = available && binding?.owner === owner && Notification.permission === 'granted';
+  const enabled = available && binding?.owner === owner && !binding.pending && Notification.permission === 'granted';
 
   async function update(turnOn: boolean, explicit: boolean) {
     if (operation.current || !online || checking) return;
     operation.current = true;
     setBusy(true);
     if (explicit) setMessage('');
+    let requested: Binding | undefined;
     try {
       const previous = readBinding();
       if (!turnOn) {
@@ -95,13 +98,15 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
         }
       }
       const token = await getRegistration();
-      if (previous && previous.token !== token) await configurePush(user, 'disable', previous.token);
+      const sameDevice = previous?.token === token && previous.owner === owner;
+      if (previous && !sameDevice) await configurePush(user, 'disable', previous.token);
+      const next: Binding = { owner, token, checked: Date.now() };
+      // The server can enable this device without the reply arriving. Record it
+      // first, so signing in or out still turns the device off.
+      requested = { ...next, pending: true };
+      if (!sameDevice) localStorage.setItem(key, JSON.stringify(requested));
       await configurePush(user, 'enable', token);
-      if (currentOwner.current !== owner) {
-        await configurePush(user, 'disable', token);
-        return;
-      }
-      const next = { owner, token, checked: Date.now() };
+      if (currentOwner.current !== owner) return;
       localStorage.setItem(key, JSON.stringify(next));
       setBinding(next);
     } catch {
@@ -109,6 +114,12 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
     } finally {
       operation.current = false;
       setBusy(false);
+      // Reconciliation was skipped if the owner changed during this operation.
+      if (currentOwner.current !== owner) {
+        // Another tab may have turned this device off before the server enabled it.
+        if (requested) localStorage.setItem(key, JSON.stringify(requested));
+        setOwnerChanges(count => count + 1);
+      }
     }
   }
 
@@ -119,6 +130,7 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
       setBinding(previous);
       if (!previous) return;
       if (previous.owner !== owner || Notification.permission !== 'granted') void update(false, false);
+      else if (previous.pending) return;
       else if (Date.now() - previous.checked >= recheck) void update(true, false);
       else if (!workerChecked.current) {
         // The push worker has its own scope; normal Arcade page navigations
@@ -142,7 +154,7 @@ export function useBrowserPush(user: User | null, online: boolean, checking: boo
       window.removeEventListener('focus', reconcile);
       window.removeEventListener('storage', reconcile);
     };
-  }, [available, owner, online, checking]);
+  }, [available, owner, online, checking, ownerChanges]);
 
   return { available, needsInstall, enabled, busy, message, toggle: () => void update(!enabled, true) };
 }

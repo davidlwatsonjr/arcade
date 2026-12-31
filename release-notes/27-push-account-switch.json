@@ -1,0 +1,1 @@
+{"type":"fix","summary":"Signing out now reliably turns off match notifications for that account on this device, even after a dropped connection."}
