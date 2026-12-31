@@ -90,7 +90,7 @@ test('Uno wild choice locks scrolling, cancels without playing and chooses only 
   }
   await page.addInitScript(s=>localStorage.setItem('arcade:uno:v2',JSON.stringify(s)),state);
   await page.goto('/games/uno/');
-  const wild=page.getByRole('button',{name:'Wild wild',exact:true}).first();
+  const wild=page.getByRole('button',{name:'Wild, can be played',exact:true}).first();
   const initial=await page.locator('.ex-uno-hand button').count();
   await wild.click();
   const dialog=page.getByRole('dialog',{name:'Choose the new color'});

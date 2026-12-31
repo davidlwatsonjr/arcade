@@ -1,0 +1,152 @@
+import {test,expect,type Page} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import {deck,start,type State} from '../src/games/uno/engine';
+
+const key='arcade:uno:v2';
+const cards=deck();
+const find=(name:string)=>{const [color,kind]=name.includes(' ')?name.split(' '):[null,name];return cards.find(c=>c.color===color&&c.kind===kind)!;};
+/** A whole deck with these cards in your hand and one on the pile. Computers hold 4, 1 and 9 cards. */
+function table(names:string[],top='blue 7',extra:Partial<State>={}):State{
+  const hand=names.map(find),pile=find(top),used=new Set([pile,...hand].map(c=>c.id));
+  const rest=cards.filter(c=>!used.has(c.id)).sort((a,b)=>a.id-b.id);
+  const hands=[hand,rest.splice(0,4),rest.splice(0,1),rest.splice(0,9)] as State['hands'];
+  return {...start([3,1,0,2]),hands,discard:[rest.pop()!,pile],stock:rest,color:pile.color??'blue',message:'East played '+top+'.',...extra};
+}
+const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as State,key);
+const message=(page:Page)=>page.locator('.uno-game .arc-message');
+const inHand=(page:Page,name:string|RegExp)=>page.locator('.ex-uno-hand').getByRole('button',{name});
+const button=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'});
+async function open(page:Page,state?:State){
+  await page.addInitScript(([k,s])=>{if(s&&!localStorage.getItem(k))localStorage.setItem(k,s);},[key,state?JSON.stringify(state):'']);
+  await page.goto('/games/uno/');
+  await expect(page.locator('#account-trigger')).toBeEnabled();
+}
+const mixed=['red 5','blue 2','green 7','yellow skip','wild','wild4'];
+
+test('uno: playable cards are marked by shape and name, and others say why not',async({page})=>{
+  await open(page,table(mixed));
+  await expect(inHand(page,/can be played/)).toHaveCount(3);
+  await expect(inHand(page,'Blue 2, can be played')).toBeVisible();
+  const tick=(name:string)=>inHand(page,name).evaluate(el=>getComputedStyle(el,'::after').content);
+  expect(await tick('Blue 2, can be played')).toBe('"✓"');
+  expect(await tick('Red 5, cannot be played')).toBe('none');
+  await inHand(page,/^Red 5/).click({force:true});
+  await expect(message(page)).toHaveText('Red 5 does not match blue or 7.');
+  await inHand(page,/^Wild draw four/).click({force:true});
+  await expect(message(page)).toHaveText('You can play a wild draw four only without a blue card.');
+  expect((await saved(page)).hands[0]).toHaveLength(6);
+  await inHand(page,/^Blue 2/).click();
+  await expect(message(page)).toHaveText('You played blue 2.');
+});
+
+test('uno: drawing, playing the drawn card and passing are separate steps',async({page})=>{
+  const state=table(['red 5','yellow 1']);
+  const nine=find('blue 9');
+  state.stock=[...state.stock.filter(c=>c.id!==nine.id),nine];
+  if(!state.stock.some(c=>c.id===nine.id)||state.hands.flat().some(c=>c.id===nine.id))throw Error('blue 9 must be in the stock');
+  await open(page,state);
+  await button(page,'Draw one').click();
+  await expect(message(page)).toHaveText('You drew blue 9. Play it or pass.');
+  await expect(button(page,'Pass')).toBeFocused();
+  await inHand(page,/^Red 5/).click({force:true});
+  await expect(message(page)).toHaveText('Only the card you just drew can be played.');
+  await page.reload();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
+  await expect(inHand(page,'Blue 9, just drawn, can be played')).toBeVisible();
+  await button(page,'Play blue 9').click();
+  await expect(message(page)).toHaveText('You played blue 9.');
+});
+
+test('uno: turn, direction, color, counts and the last card are written out',async({page})=>{
+  await open(page,table(mixed,'blue 7',{direction:-1}));
+  await expect(page.locator('.uno-turn')).toHaveText('Your turn · Counterclockwise ↺');
+  await expect(page.locator('.uno-arrow')).toHaveText(['←','←']);
+  await expect(page.locator('.ex-uno-center')).toContainText('Current color: BLUE');
+  await expect(page.locator('.uno-seat').nth(0)).toContainText('4 cards');
+  await expect(page.locator('.uno-seat').nth(1)).toContainText('1 card');
+  await expect(page.locator('.uno-seat').nth(1)).toContainText('UNO!');
+  await expect(page.locator('.uno-seat').nth(2)).not.toContainText('UNO!');
+});
+
+test('uno: the hand is one tab stop, and the keyboard focus stays in it after a play',async({page})=>{
+  await open(page,table(mixed));
+  await expect(page.locator('.ex-uno-hand button[tabindex="0"]')).toHaveCount(1);
+  await inHand(page,/^Red 5/).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(inHand(page,/^Blue 2/)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(message(page)).toHaveText('You played blue 2.');
+  await expect(inHand(page,/^Green 7/)).toBeFocused();
+});
+
+test('uno: a game from the previous build resumes with the same cards, color, direction and turn',async({page})=>{
+  const old=JSON.parse(readFileSync('browser-tests/fixtures/uno-save.json','utf8')) as State;
+  await open(page,old);
+  await expect(page.locator('.uno-turn')).toHaveText('Your turn · Counterclockwise ↺');
+  await expect(page.locator('.ex-uno-hand button')).toHaveCount(6);
+  expect(await saved(page)).toEqual(old);
+});
+
+test('uno: Hard is kept, thinks in a worker, and never plays into a new game',async({page})=>{
+  await open(page,table(mixed));
+  await button(page,/game menu/i).click();
+  await page.getByText('Difficulty: Medium').click();
+  await page.getByRole('radio',{name:'Hard'}).check();
+  await page.reload();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
+  const worker=page.waitForEvent('worker');
+  await inHand(page,/^Blue 2/).click();
+  await worker;
+  await button(page,/game menu/i).click();
+  await expect(page.getByText('Difficulty: Hard')).toBeVisible();
+  await page.locator('.end-match,.uno-game ~ * .end-match').first().click();
+  await page.locator('.confirm-accept').click();
+  await expect(page.locator('.uno-turn')).toContainText('Your turn');
+  const fresh=await saved(page);
+  await page.waitForTimeout(2500);
+  expect(await saved(page)).toEqual(fresh);
+  // And it does answer when left alone.
+  await button(page,'Draw one').click();
+  if(await button(page,'Pass').count())await button(page,'Pass').click();
+  await expect(page.locator('.uno-turn')).toContainText('Your turn',{timeout:20000});
+});
+
+const twenty=[...mixed,...['1','2','3','4','5','6','8','9'].map(n=>'green '+n),...['1','2','3','4','5','6'].map(n=>'yellow '+n)];
+for(const [width,height] of [[320,640],[360,640],[1366,768]])test(`uno: ${width}×${height} keeps the table, hand and controls together, and 20 cards readable`,async({page})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width,height});
+  // CI and some phones use wider letters than this machine.
+  const wide=()=>page.addStyleTag({content:'*{font-family:"DejaVu Sans"!important;letter-spacing:.02em}'});
+  const bottom=(selector:string)=>page.locator(selector).filter({visible:true}).last().evaluate(el=>el.getBoundingClientRect().bottom+scrollY);
+  const sound=async()=>{
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+    expect((await new AxeBuilder({page}).include('.uno-game').analyze()).violations).toEqual([]);
+  };
+  const load=async(state:State)=>{
+    await page.evaluate(([k,s])=>localStorage.setItem(k,s),[key,JSON.stringify(state)]);
+    await page.reload();
+    await expect(page.locator('#account-trigger')).toBeEnabled();
+    await wide();
+  };
+  await open(page,table([...mixed,'red 9']));
+  await wide();
+  expect(await bottom('.ex-actions')).toBeLessThanOrEqual(height);
+  await sound();
+  await load(table(twenty));
+  await expect(page.locator('.ex-uno-hand button')).toHaveCount(20);
+  for(const card of await page.locator('.ex-uno-hand button').all()){
+    const box=(await card.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(43.9);
+    expect(box.height).toBeGreaterThanOrEqual(43.9);
+  }
+  // No card covers another.
+  const overlap=await page.locator('.ex-uno-hand button').evaluateAll(all=>{const r=all.map(el=>el.getBoundingClientRect());
+    return r.some((a,i)=>r.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1));});
+  expect(overlap).toBe(false);
+  await sound();
+  await load({...table(['red 5']),winner:0,wins:[4,1,0,2],message:'You win!'});
+  await button(page,'View game').click();
+  expect(await bottom('.uno-game .round-next')).toBeLessThanOrEqual(height);
+  await sound();
+});

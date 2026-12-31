@@ -44,7 +44,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Backgammon** — human vs. computer, standard starting setup and movement, hitting, bar re-entry, doubles, mandatory maximum dice usage, bearing off, and match wins. No doubling cube or gammon scoring in the initial version.
 - **Chinese Checkers** — two-player full 121-hole star board, adjacent moves and chained jumps over either color, race to fill the opposite triangle. AI uses a greedy distance heuristic.
 
-- **Uno** — four-player color-and-number shedding game against three computer opponents with skips, direction reversals, draw twos and wilds; no challenge or call-out penalties yet.
+- **Uno** — four-player color-and-number shedding game against three computer opponents with skips, direction reversals, draw twos and wilds, at Easy, Medium or Hard; no challenge or call-out penalties yet.
 - **Reversi** — 8×8 flipping game with positional computer opponent.
 - **Mancala** — Kalah sowing, captures, and extra turns.
 - **Battleship** — place your own five-ship fleet or randomize it, then find and sink the concealed computer fleet.
