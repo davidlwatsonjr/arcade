@@ -87,6 +87,8 @@ test('reversi: the counts match the board after every move of a full game', asyn
       discs: ['human', 'bot'].map(side => document.querySelectorAll('.ex-reversi .' + side).length),
     }));
     expect(now.counts).toEqual(now.discs);
+    // The page draws a move just before it saves it.
+    await expect.poll(async () => {const {board} = await state(page); return [1, -1].map(side => board.filter((disc: number) => disc === side).length);}).toEqual(now.discs);
     const {winner, board} = await state(page);
     if (winner !== null) {
       const high = Math.max(...now.counts), low = Math.min(...now.counts);
