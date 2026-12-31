@@ -85,7 +85,7 @@ function finish(me:number){
   return -1;
 }
 
-/** Swaps out cards of a color that a player has just shown they do not hold. */
+/** Swaps out cards of a color that a player probably does not hold, because they drew when it was in play. */
 function respect(state:State,me:number,hidden:number[]){
   let from=0;
   state.hands.forEach((hand,seat)=>{
@@ -120,7 +120,7 @@ function drawFirst(me:number){
 
 export type Move={card:Card;color?:Color}|'draw'|'pass';
 /** The move that wins most often. It knows its own hand, the discards, how many cards each player holds,
- * and which color a player last had to draw for. */
+ * and which color was in play when a player last drew. */
 export function bestMove(state:State,playouts:number,source:()=>number=Math.random):Move{
   random=source;
   const me=state.turn,wait:Move=state.drawnId===null?'draw':'pass',seen=new Set<number>();

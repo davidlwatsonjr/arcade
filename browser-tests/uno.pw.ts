@@ -80,6 +80,36 @@ test('uno: the hand is one tab stop, and the keyboard focus stays in it after a 
   await expect(inHand(page,/^Green 7/)).toBeFocused();
 });
 
+test('uno: a wild played from the end of the hand leaves the hand reachable by keyboard',async({page})=>{
+  await open(page,table(['red 5','green 1','wild']));
+  await inHand(page,/^Wild/).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog').getByRole('button',{name:'red'}).click();
+  await expect(page.locator('.ex-uno-hand button')).toHaveCount(2);
+  await expect(page.locator('.ex-uno-hand button[tabindex="0"]')).toHaveCount(1);
+});
+
+test('uno: playing the drawn card from its button keeps the keyboard focus in the game',async({page})=>{
+  const nine=find('blue 9'),state=table(['red 5','yellow 1','blue 9'],'blue 7',{drawnId:nine.id});
+  await open(page,state);
+  await button(page,'Play blue 9').focus();
+  await page.keyboard.press('Enter');
+  await expect(message(page)).toHaveText('You played blue 9.');
+  await expect(inHand(page,/^Yellow 1/)).toBeFocused();
+});
+
+test('uno: a finished game keeps its result, and your turn is announced after the discards are recycled',async({page})=>{
+  await open(page,table(['red 5'],'blue 7',{winner:2,message:'North wins!'}));
+  await button(page,'View game').click();
+  await inHand(page,/^Red 5/).click({force:true});
+  await expect(message(page)).toHaveText('North wins!');
+  const recycled=table(['red 5']);
+  recycled.stock.push(...recycled.discard.splice(0,1));
+  await page.evaluate(([k,s])=>localStorage.setItem(k,s),[key,JSON.stringify({...recycled,message:'East drew a card and passed.'})]);
+  await page.reload();
+  await expect(message(page)).toHaveText('East drew a card and passed. Your turn.');
+});
+
 test('uno: a game from the previous build resumes with the same cards, color, direction and turn',async({page})=>{
   const old=JSON.parse(readFileSync('browser-tests/fixtures/uno-save.json','utf8')) as State;
   await open(page,old);

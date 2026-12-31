@@ -77,7 +77,7 @@ describe('Uno cards',()=>{
     const next=play(table([card(1,'draw2','blue')],top),1);
     expect([next.winner,next.wins,next.hands[1].length,next.message]).toEqual([0,[1,0,0,0],3,'You win!']);
   });
-  it('notes the color a player had to draw for until they draw unseen cards',()=>{
+  it('notes the color a player drew for until they draw unseen cards',()=>{
     let s=draw(table([card(1,'3','red')],top,{stock:[card(5,'9','green'),card(6,'9','green')]}));
     expect(s.lacks).toEqual(['blue',null,null,null]);
     s={...s,turn:3,hands:[s.hands[0],s.hands[1],s.hands[2],[card(8,'draw2','blue'),card(9,'1','red')]]};

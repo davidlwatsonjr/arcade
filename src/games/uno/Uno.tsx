@@ -8,7 +8,7 @@ import {useBoardFocus} from '../../hooks/useBoardFocus';
 import {useCardDrag} from '../../hooks/useCardDrag';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {useProfileState} from '../../hooks/useProfileState';
-import {canPlay,cardName,colors,draw,label,names,pass,play,start,whyNot,type Card,type Color,type State} from './engine';
+import {canPlay,cardName,colors,draw,label,names,opening,pass,play,start,whyNot,type Card,type Color,type State} from './engine';
 import {act,computer,type Level,type Move} from './computer';
 import type {Question} from './computer.worker';
 import './style.css';
@@ -34,8 +34,8 @@ export function Uno({onBack:_}:{onBack:()=>void}){
   const [wild,setWild]=useState<number|null>(null);
   const [note,setNote]=useState('');
   const table=useRef<HTMLDivElement>(null),wildTrigger=useRef<HTMLElement|null>(null);
-  const focus=useBoardFocus(0);
   const {hands,turn,winner,drawnId,direction,color}=game,hand=hands[0];
+  const focus=useBoardFocus(0,hand.length);
   const over=winner!==null,yours=turn===0&&!over;
   const drawn=yours?hand.find(card=>card.id===drawnId):undefined;
 
@@ -73,6 +73,7 @@ export function Uno({onBack:_}:{onBack:()=>void}){
   useEffect(()=>{if(wild!==null&&!choosing)closeWild(true);},[wild,choosing]);
 
   function choose(card:Card){
+    if(over)return;
     const reason=yours?whyNot(game,card):'Wait for your turn.';
     if(reason){setNote(reason);return;}
     if(card.color===null){
@@ -82,7 +83,7 @@ export function Uno({onBack:_}:{onBack:()=>void}){
     }
     // The played card leaves the hand, so its neighbor takes the focus.
     const place=Math.max(0,Math.min(hand.indexOf(card),hand.length-2));
-    const focused=focus.board.current?.contains(document.activeElement);
+    const focused=!!document.activeElement?.closest('.ex-uno-hand,.uno-play-drawn');
     setGame(old=>old===game?play(old,card.id):old);
     focus.setActive(place);
     if(focused)requestAnimationFrame(()=>focus.focus(place));
@@ -126,7 +127,7 @@ export function Uno({onBack:_}:{onBack:()=>void}){
       {hand.map((card,i)=>{
         const open=yours&&canPlay(game,card),justDrawn=card===drawn;
         return <button type="button" key={card.id} data-uno-card={card.id} {...drag.source(card,open&&wild===null)}
-          {...focus.square(Math.min(i,hand.length-1))} aria-disabled={!open||undefined}
+          {...focus.square(i)} aria-disabled={!open||undefined}
           className={!yours?undefined:open?'open':'closed'}
           onClick={()=>{focus.setActive(i);choose(card);}}><Face card={card}/>
           <span className="sr-only">{upper(cardName(card))+(justDrawn?', just drawn':'')+(yours?open?', can be played':', cannot be played':'')}</span></button>;
@@ -144,7 +145,7 @@ export function Uno({onBack:_}:{onBack:()=>void}){
       {/* One button in both steps, so it never drops the keyboard focus. */}
       <button type="button" aria-disabled={!yours||undefined} onClick={()=>{if(yours)step(drawn?pass:draw);}}>{drawn?'Pass':'Draw one'}</button>
     </div>}
-    <div className="arc-message" aria-live={over?'off':'polite'}>{note||game.message+(yours&&!drawn&&game.discard.length>1?' Your turn.':'')}</div>
+    <div className="arc-message" aria-live={over?'off':'polite'}>{note||game.message+(yours&&!drawn&&game.message!==opening?' Your turn.':'')}</div>
     <GameAction result={over?winner===0?'You win!':names[winner]+' wins':null} victory={winner===0} detail={game.message} className="arc-secondary"
       onClick={async()=>{if(over||await ask('Start a new Uno game?','New game')){setGame(old=>start(old.wins));setWild(null);focus.restart();}}}>New game</GameAction>
     <div className="arc-score game-record">{game.wins.map((wins,i)=>names[i]+' '+wins+(wins===1?' win':' wins')).join(' · ')}</div>

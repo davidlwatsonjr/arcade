@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from 'react';
 
 /** Makes a board of buttons one tab stop. useBoardKeyboard moves between them with the arrow keys.
- * Squares count from the top left. */
-export function useBoardFocus(start:number){
-  const [active,setActive]=useState(start);
+ * Squares count from the top left. Give `count` when squares can disappear, such as cards in a hand. */
+export function useBoardFocus(start:number,count=Infinity){
+  const [chosen,setActive]=useState(start);
+  const active=Math.min(chosen,count-1);
   const [restarts,setRestarts]=useState(0);
   const board=useRef<HTMLDivElement>(null);
   const focus=(at:number)=>board.current?.querySelectorAll<HTMLElement>('button')[at]?.focus({preventScroll:true});
