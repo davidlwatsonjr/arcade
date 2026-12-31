@@ -71,7 +71,7 @@ test('touch rows activate native controls and keyboard focus can leave the menu'
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
     await menu.press('Enter');
-    await page.getByRole('button',{name:'Cell 1 empty'}).focus();
+    await page.getByRole('button',{name:'Row 1, column 1: empty'}).focus();
     await expect(menu).toHaveAttribute('aria-expanded','false');
   }finally{await page.close()}
 });

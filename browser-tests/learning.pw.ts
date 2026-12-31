@@ -30,7 +30,7 @@ test('every game has opt-in guidance, with no panel by default',async({page})=>{
 
 test('toggle mid-game, persist separately and practice without writing gameplay',async({page})=>{
   await page.goto('/games/tic-tac-toe/');
-  await page.getByRole('button',{name:'Cell 1 empty'}).click();
+  await page.getByRole('button',{name:'Row 1, column 1: empty'}).click();
   await expect(page.locator('.board button.computer')).toHaveCount(1);
   const getSave=()=>page.evaluate(()=>localStorage.getItem('arcade.tictactoe.board.v1'));
   const before=await getSave();

@@ -11,13 +11,14 @@ import type { User } from 'firebase/auth';
 import './pilot.css';
 const WordTilesBoard=lazy(()=>import('../games/word-tiles/WordTiles').then(m=>({default:m.WordTilesBoard})));
 import type { Action as TileAction, Placement } from '../../server/src/word-tiles/engine.mjs';
+import { MatchBoard } from '../games/tic-tac-toe/Board';
 import { legal } from '../games/reversi/engine';
 
 import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titles, unavailable, type Match } from './client';
 
 import type {Game} from '../lobby/organize';
 import { MatchList } from './MatchList';
-import { matchStatus, isInvitationExpired, needsMove, rematchId } from './matchPresentation';
+import { matchStatus, isInvitationExpired, needsMove, rematchId, rematchStarter } from './matchPresentation';
 import {InvitationActions,isPendingInvitation} from './Invitation';
 import { useReadNotifications } from './MatchNotifications';
 import {MatchDisplayName,useMatchDisplayName} from './MatchDisplayName';
@@ -260,7 +261,8 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
   const pending = Boolean(m&&isPendingInvitation(m));
   useEffect(()=>{
     const params=new URLSearchParams(location.hash.slice(1));
-    if(m&&params.get('share')==='1'){
+    // The address can already name a match that this page is about to load.
+    if(m&&params.get('match')===m.id&&params.get('share')==='1'){
       params.delete('share');
       replaceModalRoute(null,'',location.pathname+'#'+params.toString());
     }
@@ -280,10 +282,11 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     if (successor?.previous === id) open(successor.match.id);
     else void act('rematch');
   };
+  const starterNote = m?.game === 'tic-tac-toe' && canRematch && successor?.previous !== id ? '. ' + rematchStarter(m) : '';
   const rematchAction = canRematch && (
     <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
       victory={m.outcome === m.seat} disabled={!online || busy}
-      detail={m.game === 'hangman' ? m.word : m.names.join(' vs ')}
+      detail={m.game === 'hangman' ? m.word : m.names.join(' vs ') + starterNote}
       onClick={continueMatch}>
       {rematchLabel}
     </GameAction>
@@ -353,12 +356,13 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
           {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
             choose={choice => void act('move', choice)} />}
-        </> : <div className={reversi ? "match-board reversi-match-grid" : m.width===7?"match-board connect-grid":"match-board"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
-        {m.board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={reversi ? "reversi-match-cell p"+cell : m.width===7?"connect-cell p"+cell:undefined} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+((reversi ? ['empty','lavender disc','gold disc'] : m.width===7?['empty','first player disc','second player disc']:['empty','X','O'])[cell])}
-          disabled={!online||busy||Boolean(m.replacementPending)||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
-          onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
+        </> : m.game === 'tic-tac-toe' ? <MatchBoard id={m.id} cells={m.board} last={lastPlacement}
+          canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} /> : <div className={reversi ? "match-board reversi-match-grid" : "match-board connect-grid"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
+        {m.board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={(reversi ? "reversi-match-cell p" : "connect-cell p")+cell} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+(['empty',...(reversi?['lavender disc','gold disc']:['first player disc','second player disc'])][cell])}
+          disabled={!online||busy||Boolean(m.replacementPending)||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : !!m.board[i%m.width])}
+          onClick={()=>void act('move',reversi?i:i%m.width)}><span/></button>)}
       </div>}
-      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status">{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'Opponent is guessing' : 'Guess a letter' : matchStatus(m)}</div>}
+      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'Opponent is guessing' : 'Guess a letter' : matchStatus(m) + starterNote}</div>}
       {m.game !== 'word-tiles' && rematchAction}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}

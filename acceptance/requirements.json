@@ -763,6 +763,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/tic-tac-toe/logic.test.ts",
+        "browser-tests/tic-tac-toe.pw.ts",
         "browser-tests/game-feedback.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],

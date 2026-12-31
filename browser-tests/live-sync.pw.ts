@@ -71,7 +71,7 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
     await pages[1].evaluate(()=>window.dispatchEvent(new Event('focus')));
     await expect(pages[1].locator('.learning-tip')).toHaveCount(0,{timeout:10000});
     for(const [a,b] of [[pages[0],pages[1]],[pages[1],pages[0]]]){
-      await a.locator('.cell:enabled').first().click();
+      await a.locator('.cell:not([aria-disabled])').first().click();
       await expect(a.locator('.cell.computer')).toHaveCount(a===pages[0]?1:2);
       await expect(b.locator('.cell.computer')).toHaveCount(a===pages[0]?1:2,{timeout:10000});
       expect(await b.locator('.cell').allTextContents()).toEqual(await a.locator('.cell').allTextContents());
@@ -79,7 +79,7 @@ test('two signed-in browsers exchange settled turns without refreshing or overwr
     const syncedSize=await pages[0].locator('.live-save').boundingBox();
     const old=saves.get(key)!;
     expect(old.revision).toBe(2);
-    await pages[0].locator('.cell:enabled').first().click();
+    await pages[0].locator('.cell:not([aria-disabled])').first().click();
     saves.set(key,{revision:3,value:{...old.value,json:JSON.stringify(Array(9).fill(null))}});
     await expect(pages[0].locator('.live-save')).toContainText('open Profile',{timeout:10000});
     expect(saves.get(key)?.revision).toBe(3);

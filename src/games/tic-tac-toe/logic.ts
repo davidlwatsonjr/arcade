@@ -2,8 +2,14 @@ export type Cell = 'X' | 'O' | null;
 export type Board = Cell[];
 export type Difficulty = 'easy' | 'medium' | 'hard';
 const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+/** Every completed line. One move can complete two. */
+export function winningLines(board: Board) {
+  return lines.filter(([a,b,c]) => board[a] && board[a] === board[b] && board[a] === board[c]);
+}
+export const cellName = (cell: number, mark: Cell) => `Row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}: ${mark ?? 'empty'}`;
 export function outcome(board: Board): 'X'|'O'|'draw'|null {
-  for (const [a,b,c] of lines) if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+  const [line] = winningLines(board);
+  if (line) return board[line[0]];
   return board.every(Boolean) ? 'draw' : null;
 }
 export function available(board: Board): number[] { return board.flatMap((v,i)=>v===null?[i]:[]); }

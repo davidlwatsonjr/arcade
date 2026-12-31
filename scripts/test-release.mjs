@@ -136,7 +136,7 @@ try {
   assert.equal(missingResponse.status(), 404, 'Active service worker preserves the 404 status');
   await controlledError.getByRole('heading', {name:'Page not found'}).waitFor();
   await controlledError.close();
-  await page.locator('.board .cell:enabled').first().click();
+  await page.locator('.board .cell:not([aria-disabled])').first().click();
   await page.locator('.board .computer').waitFor({state:'visible'});
   const savedBoard=await page.locator('.board .cell').allTextContents();
   await page.evaluate(() => localStorage.setItem('release-test-sentinel', 'preserved'));
@@ -223,7 +223,7 @@ try {
   assert.equal(await footer().getAttribute('data-build'), builds[1]);
   await page.locator('.board .cell').nth(8).waitFor({state:'visible'});
   assert.deepEqual(await page.locator('.board .cell').allTextContents(),savedBoard);
-  await page.locator('.board .cell:enabled').first().click();
+  await page.locator('.board .cell:not([aria-disabled])').first().click();
   await page.locator('.board .computer').nth(1).waitFor({state:'visible'});
   await context.close();
   console.log('Release checks passed: running identity, live notification, explicit update, preserved storage, offline reload and dismissal.');

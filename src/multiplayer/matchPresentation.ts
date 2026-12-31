@@ -38,6 +38,9 @@ export function matchStatus(match: Match) {
   return needsMove(match) ? 'Your turn' : 'Waiting for opponent';
 }
 
+/** Players swap seats for a rematch, and the first seat starts. */
+export const rematchStarter = (match: Match) => (match.seat === 2 ? 'You start' : 'Your opponent starts') + ' the rematch.';
+
 export function groupMatches(matches: readonly Match[]) {
   const groups: Record<'Your turn' | 'Waiting' | 'Finished', Match[]> = {
     'Your turn': [], Waiting: [], Finished: [],

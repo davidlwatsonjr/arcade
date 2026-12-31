@@ -43,12 +43,16 @@ export function GameAction({ result, detail, victory, inProgress, ...button }: A
     : <Finish title={result} detail={detail} victory={victory} button={button} />)}</>;
 }
 
+const dialogOpen = () => !!document.querySelector('dialog[open], [aria-modal="true"]');
+
 function Finish({ title, detail, victory, button }: {
   title: string; detail?: string; victory?: boolean; button: ButtonHTMLAttributes<HTMLButtonElement>;
 }) {
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState(false);
+  const [missed, setMissed] = useState(false);
+  const [spoken, setSpoken] = useState(false);
   const reviewButton = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   function viewGame() {
@@ -69,7 +73,9 @@ function Finish({ title, detail, victory, button }: {
     // Leave the last move visible briefly. A hidden solo board must never
     // interrupt an online match or an open settings dialog.
     const timer = window.setTimeout(() => {
-      if (dialog.closest('[hidden]') || document.querySelector('dialog[open], [aria-modal="true"]')) {
+      const covered = dialogOpen();
+      if (dialog.closest('[hidden]') || covered) {
+        setMissed(covered);
         setReview(true);
         return;
       }
@@ -81,7 +87,14 @@ function Finish({ title, detail, victory, button }: {
     };
   }, []);
 
-  if (review) return <button data-reviewed="" ref={reviewButton} {...button} className={`round-next ${button.className ?? ''}`} />;
+  // Nothing outside an open dialog is announced, so say a missed result once it closes.
+  useEffect(() => {
+    if (!missed || spoken) return;
+    const timer = window.setInterval(() => {if (!dialogOpen()) setSpoken(true);}, 250);
+    return () => clearInterval(timer);
+  }, [missed, spoken]);
+
+  if (review) return <>{missed && <span className="sr-only" role="status">{spoken && [title, detail].filter(Boolean).join(' ')}</span>}<button data-reviewed="" ref={reviewButton} {...button} className={`round-next ${button.className ?? ''}`} /></>;
   return <dialog ref={ref} className="round-finish" aria-labelledby={id}
     aria-describedby={detail ? id + '-detail' : undefined}
     onCancel={event => {event.preventDefault();viewGame();}} onKeyDown={e => e.stopPropagation()} {...backdrop}>
