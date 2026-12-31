@@ -81,12 +81,8 @@ export function Uno({onBack:_}:{onBack:()=>void}){
       setWild(card.id);
       return;
     }
-    // The played card leaves the hand, so its neighbor takes the focus.
-    const place=Math.max(0,Math.min(hand.indexOf(card),hand.length-2));
-    const focused=!!document.activeElement?.closest('.ex-uno-hand,.uno-play-drawn');
     setGame(old=>old===game?play(old,card.id):old);
-    focus.setActive(place);
-    if(focused)requestAnimationFrame(()=>focus.focus(place));
+    focus.leave(hand.indexOf(card),'.ex-uno-hand,.uno-play-drawn');
   }
   const drag=useCardDrag<Card>((card,target)=>{if(target==='discard')choose(card);});
   function step(change:(state:State)=>State){setGame(old=>old===game?change(old):old);}

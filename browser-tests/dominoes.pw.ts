@@ -60,14 +60,35 @@ test('dominoes: a tile that fits both ends asks which one, by keyboard too',asyn
   await expect(page.locator('.dom-hand button[tabindex="0"]')).toHaveCount(1);
 });
 
-test('dominoes: a tile can be dragged to the end of your choice',async({page})=>{
-  await open(page,table([t(2,5),t(0,1)]));
-  const from=(await tile(page,/^2–5/).boundingBox())!,to=(await page.locator('.dom-end').last().boundingBox())!;
+async function drag(page:Page,name:RegExp,target:string){
+  const from=(await tile(page,name).boundingBox())!,to=(await page.locator(target).last().boundingBox())!;
   await page.mouse.move(from.x+20,from.y+30);
   await page.mouse.down();
   await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:6});
   await page.mouse.up();
+}
+test('dominoes: a tile can be dragged to the end of your choice, also while choosing',async({page})=>{
+  const state=table([t(2,5),t(1,2),t(0,1)]);
+  await open(page,state);
+  await tile(page,/^2–5/).click();
+  await drag(page,/^1–2/,'.dom-ends button');
+  await expect(message(page)).toHaveText('1–2 does not match the right end, 5.');
+  expect((await saved(page)).chain).toHaveLength(2);
+  await drag(page,/^2–5/,'.dom-chain');
+  await expect(button(page,/Place right: 5/)).toBeVisible();
+  await drag(page,/^2–5/,'.dom-ends button');
   await expect(page.getByRole('img',{name:'Chain of 3 tiles: 2–4, 4–5, 5–2'})).toBeVisible();
+});
+
+test('dominoes: holding Enter does not choose an end',async({page})=>{
+  await open(page,table([t(2,5),t(0,1)]));
+  await tile(page,/^2–5/).focus();
+  await page.keyboard.down('Enter');
+  await expect(button(page,/Place left: 2/)).toBeFocused();
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await page.waitForTimeout(150);
+  expect((await saved(page)).chain).toHaveLength(2);
 });
 
 test('dominoes: Pass appears only when nothing fits, and passes are counted for each seat',async({page})=>{
@@ -86,7 +107,7 @@ test('dominoes: a blocked tie is a draw with the pips shown, and the scores carr
   await button(page,/^Pass$/).click();
   await expect(page.getByRole('dialog',{name:'Round drawn'})).toContainText('You and North tie on 3 pips, so nobody scores.');
   await button(page,'View game').click();
-  await expect(page.locator('.dom-players>div')).toContainText(['3 pips','12 pips','3 pips','9 pips']);
+  await expect(page.locator('.dom-players>div')).toContainText(['3 pips1 pass','12 pips','3 pips','9 pips']);
   await button(page,'Next round').first().click();
   await expect(page.locator('.dom-game .arc-score')).toHaveText('Round 2 · You 24 · West 112 · North 0 · East 37');
 });
@@ -136,7 +157,10 @@ for(const [width,height] of [[320,640],[360,640],[768,1024],[1366,768]])test(`do
   expect(await bottom('.dom-game .round-next')).toBeLessThanOrEqual(height);
   await sound();
   // At 200% text the ends still show.
-  await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+  await page.evaluate(()=>{
+    const all=[...document.querySelectorAll<HTMLElement>('main *')].map(el=>[el,parseFloat(getComputedStyle(el).fontSize)*2] as const);
+    for(const [el,size] of all)el.style.fontSize=size+'px';
+  });
   await expect(page.locator('.dom-end')).toHaveText([/Left end: 3/,/Right end: \d/]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
 });

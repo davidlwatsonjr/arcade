@@ -5,10 +5,9 @@ import {computerDelay} from '../../accessibility/preferences';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
 import {useCardDrag} from '../../hooks/useCardDrag';
 import {usePersistentState} from '../../hooks/usePersistentState';
-import {computerPlay,deal,drawn,names,options,pass,pips,put,tileName,whyNot,type DominoState,type Tile} from './engine';
+import {computerPlay,deal,drawn,names,options,pass,pips,put,tileName,whyNot,type DominoState,type End,type Tile} from './engine';
 import './style.css';
 
-type End='left'|'right';
 const count=(n:number,word:string)=>n+' '+word+(n===1?'':word==='pass'?'es':'s');
 // Where the dots of each number sit in a 3 by 3 grid.
 const dots=[[],[4],[2,6],[2,4,6],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
@@ -43,23 +42,20 @@ export function Dominoes({onBack:_}:{onBack:()=>void}){
   useEffect(()=>{if(choosing)leftEnd.current?.focus({preventScroll:true});},[choosing]);
 
   function place(tile:Tile,end:End){
-    const at=Math.max(0,Math.min(hand.indexOf(tile),hand.length-2));
-    const focused=!!document.activeElement?.closest('.dom-hand,.dom-ends');
     setState(old=>old===state?put(old,tile.id,end):old);
-    focus.setActive(at);
-    if(focused)requestAnimationFrame(()=>focus.focus(at));
+    focus.leave(hand.indexOf(tile),'.dom-hand,.dom-ends');
   }
-  function choose(tile:Tile){
+  function choose(tile:Tile,toggle=true){
     if(over)return;
     const reason=yours?whyNot(state,tile):'Wait for your turn.';
     if(reason){setSelected(null);setNote(reason);return;}
     const ends=moves.filter(move=>move.tile.id===tile.id);
     if(ends.length===1)place(tile,ends[0].side);
-    else{setNote('');setSelected(selected===tile.id?null:tile.id);}
+    else{setNote('');setSelected(toggle&&selected===tile.id?null:tile.id);}
   }
   const drag=useCardDrag<Tile>((tile,target)=>{
     if(!yours)return;
-    if(target==='chain'){choose(tile);return;}
+    if(target==='chain'){choose(tile,false);return;}
     if(moves.some(move=>move.tile.id===tile.id&&move.side===target))place(tile,target as End);
     else setNote(`${tileName(tile)} does not match the ${target} end, ${target==='left'?left:right}.`);
   });
@@ -82,7 +78,8 @@ export function Dominoes({onBack:_}:{onBack:()=>void}){
     if(value===null)return null;
     const text=<>{side==='left'&&arrow} {choosing?'Place':''} {choosing?side:side==='left'?'Left end':'Right end'}: <b>{value}</b> {side==='right'&&arrow}</>;
     return choosing
-      ?<button type="button" ref={side==='left'?leftEnd:undefined} onClick={()=>place(choosing,side)}>{text}</button>
+      ?<button type="button" ref={side==='left'?leftEnd:undefined} {...drag.target(side)}
+        onKeyDown={event=>{if(event.repeat&&event.key!=='Tab')event.preventDefault();}} onClick={()=>place(choosing,side)}>{text}</button>
       :<span className="dom-end" {...drag.target(side,yours)}>{text}</span>;
   };
   const message=note
@@ -96,8 +93,8 @@ export function Dominoes({onBack:_}:{onBack:()=>void}){
       const active=turn===seat&&!over,passes=state.passed?.[seat]??0;
       return <div key={name} className={active?'active':''}>
         <strong>{active&&<><span aria-hidden="true">▸ </span><span className="sr-only">To play: </span></>}{name}</strong>
-        <span>{count(state.hands[seat].length,'tile')}</span>
-        <span>{over?count(pips(state.hands[seat]),'pip'):passes?count(passes,'pass'):'\u00a0'}</span>
+        <span>{over?count(pips(state.hands[seat]),'pip'):count(state.hands[seat].length,'tile')}</span>
+        <span>{passes?count(passes,'pass'):'\u00a0'}</span>
       </div>;
     })}</div>
     <div className="dom-table" {...drag.target('chain',yours)}>
@@ -124,8 +121,8 @@ export function Dominoes({onBack:_}:{onBack:()=>void}){
       })}
     </div>
     <div className="arc-message" aria-live={over?'off':'polite'}>{message}</div>
-    <GameAction result={over?finished===drawn?'Round drawn':finished===0?'You win!':names[finished]+' wins':null} victory={finished===0}
-      detail={state.history} onClick={()=>{setState(old=>({...deal(),round:old.round+1,scores:old.scores}));focus.restart();}}>Next round</GameAction>
+    {over&&<GameAction result={finished===drawn?'Round drawn':finished===0?'You win!':names[finished]+' wins'} victory={finished===0}
+      detail={state.history} onClick={()=>{setState(old=>({...deal(),round:old.round+1,scores:old.scores}));focus.restart();}}>Next round</GameAction>}
     <div className="arc-score">Round {state.round} · {names.map((name,seat)=>`${name} ${state.scores[seat]}`).join(' · ')}</div>
     <GameAction inProgress className="arc-secondary" onClick={()=>{setState(deal());focus.restart();}}>Reset match</GameAction>
   </main>;
