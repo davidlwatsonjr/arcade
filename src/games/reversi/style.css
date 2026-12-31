@@ -1,0 +1,21 @@
+.reversi-counts{display:flex;justify-content:center;gap:8px 24px;max-width:520px;margin:4px auto;font-weight:700;font-variant-numeric:tabular-nums}
+.reversi-counts>span{display:flex;align-items:center;gap:6px;min-width:0}
+.reversi-player{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reversi-counts .reversi-disc{flex:none;display:grid;place-items:center;width:1.3em;height:1.3em;border-radius:50%;font-size:.95em;font-weight:900;color:#191523}
+.reversi-counts .human{background:#c7a4ff}
+.reversi-counts .bot{background:#f2b884}
+.reversi-counts .human::after{content:'●' / ''}
+.reversi-counts .bot::after{content:'×' / ''}
+.accessible-colors .reversi-counts .human{background:var(--access-blue);color:var(--access-ink)}
+.accessible-colors .reversi-counts .bot{background:var(--access-orange);color:var(--access-ink)}
+.game-content .ex-reversi button{cursor:pointer;min-height:0;border-radius:0}
+.game-content .ex-reversi button[aria-disabled]{cursor:default}
+/* A dashed ring marks a disc the last move flipped; the last disc has the shared solid mark. */
+.ex-reversi [data-flipped] .reversi-disc{outline:2px dashed currentColor;outline-offset:-4px}
+.game-content .ex-reversi button:focus-visible{outline:3px solid #fff!important;outline-offset:-3px!important}
+.game-content .arc-game .ex-reversi,.game-content .ex-reversi.match-board{border-width:3px;margin-block:4px}
+.game-content .ex-reversi.match-board{max-width:458px}
+.game-content .ex-reversi .reversi-disc{display:grid;place-items:center;font-size:clamp(14px,4.4vw,24px);line-height:1}
+/* Room for two lines on a phone, so the page does not move between turns. */
+.game-content .ex-reversi.ex-reversi~.arc-message{box-sizing:border-box;min-height:calc(2lh + 4px);display:grid;place-items:center;margin-block:0;padding:2px 0}
+@media(min-width:600px){.game-content .ex-reversi.ex-reversi~.arc-message{min-height:calc(1lh + 10px)}}

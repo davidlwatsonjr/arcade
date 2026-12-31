@@ -215,6 +215,7 @@
       "evidence": [
         "browser-tests/invitations.pw.ts",
         "server/test/reversi.test.js",
+        "browser-tests/reversi.pw.ts",
         "acceptance/backend.integration.mjs",
         "browser-tests/emulator-play.pw.ts"
       ],
@@ -748,6 +749,7 @@
       "id": "I09",
       "coverage": "covered",
       "evidence": [
+        "browser-tests/reversi.pw.ts",
         "browser-tests/game-layout.pw.ts",
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",

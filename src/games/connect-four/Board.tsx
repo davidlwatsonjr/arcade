@@ -1,5 +1,4 @@
-import {useEffect, useRef} from 'react';
-import {useBoardFocus} from '../../hooks/useBoardFocus';
+import {useMatchFocus, type useBoardFocus} from '../../hooks/useBoardFocus';
 import {landingRow, winningCells, type Grid} from './engine';
 import './style.css';
 
@@ -37,16 +36,11 @@ export function Board({board, last, focus, canPlay, play, full, names, className
   </div>;
 }
 
-/** A match's board. It stays in place when a rematch opens, and takes over the focus of the button that opened it. */
+/** A match's board. */
 export function MatchBoard({id, cells, ...board}: {
   id: string; cells: readonly number[]; last: number; canPlay: boolean; play: (column: number) => void; full: (column: number) => void;
 }) {
-  const focus = useBoardFocus(3);
-  const shown = useRef(id);
-  useEffect(() => {
-    if (shown.current !== id) focus.restart();
-    shown.current = id;
-  }, [id]);
+  const focus = useMatchFocus(id, 3);
   const rows = Array.from({length: 6}, (_, r) => cells.slice(r * 7, r * 7 + 7)) as Grid;
   return <Board {...board} board={rows} focus={focus} names={['first player disc', 'second player disc']} className="match-board" />;
 }

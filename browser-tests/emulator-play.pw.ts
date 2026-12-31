@@ -276,10 +276,10 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(cells(page).nth(column)).toHaveAttribute('aria-label',new RegExp(`Row ${row+1}: `));
   }}},
  {id:'D3/D8',game:'reversi',title:'Reversi',board:'.match-board button',
-  first:a=>a.locator('.match-board button:enabled').first().click(),
+  first:a=>a.locator('.match-board button:not([aria-disabled])').first().click(),
   finish:async(a,b)=>{
-   for(const page of [b,a,b])await page.locator('.match-board button:enabled').first().click();
-   await expect(a.locator('.match-board button:enabled').first()).toBeVisible();
+   for(const page of [b,a,b])await page.locator('.match-board button:not([aria-disabled])').first().click();
+   await expect(a.locator('.match-board button:not([aria-disabled])').first()).toBeVisible();
    await menu(b,'Resign');await answerConfirm(b,false);
    await expect(a.locator('dialog.round-finish[open]')).toHaveCount(0);
    await menu(b,'Resign');await answerConfirm(b,true);
@@ -314,8 +314,8 @@ for(const plan of games){
    await menu(second,'My matches');
    await second.getByRole('dialog',{name:'My matches'}).getByRole('button',{name:/Guest/}).first().click();
    await expect.poll(()=>new URL(second.url()).hash).toBe(new URL(board(link)).hash);
-   // The last-disc mark stays with the device that saw the move; everything else must match.
-   const shown=(page:Page)=>page.locator('.match-pilot').locator(plan.board).evaluateAll(all=>all.map(node=>(node.getAttribute('aria-label')??'').replace(', last disc','')+node.textContent));
+   // Marks for the last move stay with the device that saw the move; everything else must match.
+   const shown=(page:Page)=>page.locator('.match-pilot').locator(plan.board).evaluateAll(all=>all.map(node=>(node.getAttribute('aria-label')??'').replace(/, (last disc|last move|just flipped)/,'')+node.textContent));
    await expect.poll(async()=>(await shown(second)).length).toBeGreaterThan(0);
    await expect.poll(()=>shown(second)).toEqual(await shown(a));
    await guest.reload();

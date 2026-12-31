@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { change, newMatch } from '../src/pilot/matches.mjs';
 import { captures, playReversi } from '../src/pilot/reversi.mjs';
 
@@ -26,4 +27,21 @@ test('Reversi skips a player without a move and finishes when both are blocked',
   assert.ok(playReversi(match, 5, 1));
   assert.equal(match.outcome, 1);
   assert.equal(match.finishReason, 'played');
+});
+
+// The solo game's tests run the same cases, so solo and match rules cannot drift apart.
+const cases = JSON.parse(readFileSync(new URL('./reversi-cases.json', import.meta.url), 'utf8'));
+const seat = mark => mark === 'X' ? 1 : mark === 'O' ? 2 : 0;
+for (const { name, board, turn, legal, moves } of cases) test('Reversi: ' + name, () => {
+  const match = { board: [...board.join('')].map(seat), turn: seat(turn), outcome: null };
+  assert.deepEqual(match.board.flatMap((_, at) => captures(match.board, at, match.turn).length ? [at] : []), legal);
+  for (const move of moves) {
+    const mover = match.turn, before = [...match.board];
+    assert.deepEqual(captures(before, move.at, mover).sort((a, b) => a - b), move.flips);
+    assert.ok(playReversi(match, move.at, mover));
+    assert.deepEqual(match.board, before.map((disc, at) => at === move.at || move.flips.includes(at) ? mover : disc));
+    assert.equal(match.outcome, move.result ? move.result === 'draw' ? 'draw' : seat(move.result) : null);
+    if (move.turn) assert.equal(match.turn, seat(move.turn));
+    if (move.passed) assert.equal(match.turn, 3 - seat(move.passed));
+  }
 });
