@@ -1,11 +1,53 @@
-import { LearningTip } from '../../learning/Learning';
-import { GameAction, Thinking } from '../../components/GameFeedback';
-import { useProfileState } from '../../hooks/useProfileState';
-import {useEffect,useState} from 'react';import {usePersistentState} from '../../hooks/usePersistentState';import {computerDelay} from '../../accessibility/preferences';import {fresh,play,legalMoves,legalBoards,computerMove,type State} from './engine';import './style.css';
-export function UltimateTicTacToe({onBack}:{onBack:()=>void}){const [s,set]=usePersistentState<State>('arcade:ultimate-ttt:v1',fresh);const [level]=useProfileState<'easy'|'medium'|'hard'>('arcade:ultimate-ttt:level','medium');const [record,setRecord]=useProfileState('arcade:ultimate-ttt:record',{wins:0,losses:0,draws:0});const [last,setLast]=useState<number|null>(null);
-const legal=legalMoves(s),available=legalBoards(s);const computer=s.turn==='O'&&!s.winner;
-useEffect(()=>{if(!computer)return;const timer=setTimeout(()=>{const i=computerMove(s,level);if(i<0)return;const next=play(s,i);set(next);setLast(i);if(next.winner)setRecord(r=>({...r,[next.winner==='O'?'losses':'draws']:r[next.winner==='O'?'losses':'draws']+1}));},computerDelay(430));return()=>clearTimeout(timer)},[computer,s,level,set,setRecord]);
-function choose(index:number){if(s.turn!=='X'||s.winner||!legal.includes(index))return;const next=play(s,index);set(next);setLast(index);if(next.winner)setRecord(r=>({...r,[next.winner==='X'?'wins':'draws']:r[next.winner==='X'?'wins':'draws']+1}))}
-function restart(){set(fresh());setLast(null)}
-const status=s.winner==='X'?'You win!':s.winner==='O'?'Computer wins':s.winner==='draw'?'Draw — all boards settled':computer?'Computer is thinking…':s.target===null?'Your turn — choose any open board':'Your turn — play in mini-board '+(s.target+1);
-return <main className="arc-game ultimate-game"><LearningTip tip={()=>s.winner?'Start again to practice sending your opponent to unfavorable boards.':computer?null:(()=>{const i=legal.find(i=>play(s,i).winner==='X')??legal.find(i=>play(s,i).boards[Math.floor(i/9)]==='X')??legal.find(i=>i%9===4)??legal[0];return i===undefined?'No legal moves.':'Try mini-board '+(Math.floor(i/9)+1)+', row '+(Math.floor((i%9)/3)+1)+', column '+(i%3+1)+'. Your cell determines which mini-board your opponent may play next.'})()}/>{computer && <Thinking />}<div className="utt-board" role="group" aria-label="Ultimate Tic Tac Toe, nine mini boards">{Array.from({length:9},(_,b)=><div key={b} className={'utt-mini '+(available.includes(b)?'legal ':'')+(s.boards[b]?'closed ':'')} role="group" aria-label={'Mini-board '+(b+1)+(s.boards[b]?', '+(s.boards[b]==='draw'?'draw':'won by '+s.boards[b]):available.includes(b)?', available':', not available')}><div className="utt-cells">{Array.from({length:9},(_,i)=>{const index=b*9+i,mark=s.cells[index],can=s.turn==='X'&&legal.includes(index);return <button type="button" key={index} disabled={!can} className={'utt-cell '+(mark==='X'?'human':mark==='O'?'computer':'')+(index===last?' last':'')} aria-label={'Mini-board '+(b+1)+', row '+(Math.floor(i/3)+1)+', column '+(i%3+1)+', '+(mark||'empty')+(can?', legal move':'')} onClick={()=>choose(index)}>{mark}</button>})}</div>{s.boards[b]&&<div className={'utt-overlay '+(s.boards[b]==='draw'?'draw':'')} aria-hidden="true">{s.boards[b]==='draw'?'—':s.boards[b]}</div>}</div>)}</div><div className="arc-message" role="status" aria-live="polite">{status}</div><GameAction inProgress={s.moves > 0} result={s.winner ? status : null} victory={s.winner==='X'} className="play arc-action" onClick={restart}>New game</GameAction><div className="arc-score">{level.charAt(0).toUpperCase()+level.slice(1)} · Wins {record.wins} · Draws {record.draws} · Losses {record.losses} · Moves {s.moves}</div></main>}
+import {useEffect, useState} from 'react';
+import {computerDelay} from '../../accessibility/preferences';
+import {GameAction, Thinking} from '../../components/GameFeedback';
+import {useBoardFocus} from '../../hooks/useBoardFocus';
+import {usePersistentState} from '../../hooks/usePersistentState';
+import {useProfileState} from '../../hooks/useProfileState';
+import {LearningTip} from '../../learning/Learning';
+import {Board} from './Board';
+import {cellLabel, computerMove, describe, fresh, legalMoves, play, refuse, type Level, type State} from './engine';
+
+function tip(s: State) {
+  if (s.winner) return 'Start again to practice sending your opponent to unfavorable boards.';
+  if (s.turn !== 'X') return null;
+  const legal = legalMoves(s);
+  const move = legal.find(i => play(s, i).winner === 'X') ?? legal.find(i => play(s, i).boards[Math.floor(i / 9)] === 'X') ?? legal.find(i => i % 9 === 4) ?? legal[0];
+  return move === undefined ? 'No legal moves.' : `Try this cell: ${cellLabel(move)}. Your cell determines which board your opponent may play next.`;
+}
+
+export function UltimateTicTacToe({onBack}: {onBack: () => void}) {
+  const [s, set] = usePersistentState<State>('arcade:ultimate-ttt:v1', fresh);
+  const [level] = useProfileState<Level>('arcade:ultimate-ttt:level', 'medium');
+  const [record, setRecord] = useProfileState('arcade:ultimate-ttt:record', {wins: 0, losses: 0, draws: 0});
+  const [refused, setRefused] = useState({text: '', times: 0});
+  const focus = useBoardFocus(40);
+  const thinking = s.turn === 'O' && !s.winner;
+
+  function move(index: number) {
+    const next = play(s, index);
+    if (next === s) return;
+    set(next);
+    if (!next.winner) return;
+    const kind = next.winner === 'X' ? 'wins' : next.winner === 'O' ? 'losses' : 'draws';
+    setRecord(old => ({...old, [kind]: old[kind] + 1}));
+  }
+  useEffect(() => {
+    if (!thinking) return;
+    const timer = setTimeout(() => move(computerMove(s, level)), computerDelay(430));
+    return () => clearTimeout(timer);
+  }, [thinking, s, level]);
+  useEffect(() => setRefused({text: '', times: 0}), [s]);
+
+  const status = describe(s);
+  return <main className="arc-game ultimate-game"><LearningTip tip={() => tip(s)} />
+    {thinking && <span aria-hidden="true"><Thinking /></span>}
+    <Board s={s} focus={focus} canPlay={!s.winner && !thinking} play={move}
+      refuse={cell => {if (!s.winner && !thinking) setRefused(old => ({text: refuse(s, cell), times: old.times + 1}));}} />
+    {/* A new element each time, so the same refusal is announced again. */}
+    <div className="arc-message" aria-live={s.winner ? 'off' : 'polite'}>{refused.text ? <span key={refused.times}>{refused.text}</span> : status}</div>
+    <GameAction inProgress={s.moves > 0} result={s.winner ? status : null} victory={s.winner === 'X'} className="play arc-action"
+      onClick={() => {set(fresh()); focus.restart();}}>New game</GameAction>
+    <div className="arc-score">{level[0].toUpperCase() + level.slice(1)} · Wins {record.wins} · Draws {record.draws} · Losses {record.losses} · Moves {s.moves}</div>
+  </main>;
+}
