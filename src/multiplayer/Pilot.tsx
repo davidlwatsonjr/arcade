@@ -280,6 +280,14 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     if (successor?.previous === id) open(successor.match.id);
     else void act('rematch');
   };
+  const rematchAction = canRematch && (
+    <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
+      victory={m.outcome === m.seat} disabled={!online || busy}
+      detail={m.game === 'hangman' ? m.word : m.names.join(' vs ')}
+      onClick={continueMatch}>
+      {rematchLabel}
+    </GameAction>
+  );
   const inviting = Boolean(invite || askName || (sharing && pending));
   const dialogError = invite || (sharing && pending) ? error : createError;
   return <section className="match-pilot" aria-label="Multiplayer"
@@ -321,9 +329,9 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {m.lastSeatTransfer&&!m.replacementPending&&<p className="invitation-note">Guest seat {m.lastSeatTransfer.seat} rejoined.</p>}
       {pending&&<InvitationActions key={m.id+':'+(m.replacementPending?'replacement':'original')} match={m} user={user} online={online} busy={busy} onRenewed={invitationRenewed} onRemoved={invitationRemoved} inline/>}
       {reversi && <p>You play {m.seat === 1 ? 'lavender' : 'gold'}.</p>}
-      {m.game === 'word-tiles' && m.wordTiles ? <Suspense fallback={<p role="status">Opening board…</p>}><WordTilesBoard key={m.id+':'+m.revision} state={{...m.wordTiles,outcome:m.outcome==='cancelled'?'draw':m.outcome}} seat={m.seat} names={m.names}
+      {m.game === 'word-tiles' && m.wordTiles ? <Suspense fallback={<p role="status">Opening board…</p>}><WordTilesBoard key={m.id} state={{...m.wordTiles,outcome:m.outcome==='cancelled'?'draw':m.outcome}} seat={m.seat} names={m.names}
         draft={pendingTileDraft??cachedTileDraft??m.wordTiles.draft??[]} onDraftChange={changeTileDraft}
-        disabled={!online||busy||pending||m.outcome!==null||m.turn!==m.seat} submit={action=>void act('move',action)} /></Suspense> : m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
+        disabled={!online||busy||pending||m.outcome!==null||m.turn!==m.seat} submit={action=>void act('move',action)} next={rematchAction} status={matchStatus(m)} /></Suspense> : m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
         setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}
         disabled={!online || busy || Boolean(m.replacementPending) || m.outcome !== null || m.turn !== m.seat}
         guess={letter => void act('move', letter)}
@@ -350,15 +358,8 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           disabled={!online||busy||Boolean(m.replacementPending)||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : m.width===3?!!cell:!!m.board[i%m.width])}
           onClick={()=>void act('move',m.width===7?i%m.width:i)}>{reversi || m.width===7?<span/>:['·','X','O'][cell]}</button>)}
       </div>}
-      {!pending&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status">{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'Opponent is guessing' : 'Guess a letter' : matchStatus(m)}</div>}
-      {canRematch && (
-        <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
-          victory={m.outcome === m.seat} disabled={!online || busy}
-          detail={m.game === 'hangman' ? m.word : m.names.join(' vs ')}
-          onClick={continueMatch}>
-          {rematchLabel}
-        </GameAction>
-      )}
+      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status">{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'Opponent is guessing' : 'Guess a letter' : matchStatus(m)}</div>}
+      {m.game !== 'word-tiles' && rematchAction}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
     {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" dismissDisabled={busy} footerLabel="Close" onClose={close}

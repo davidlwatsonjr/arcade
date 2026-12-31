@@ -108,3 +108,55 @@ test('seven tiles receive the original 40-point bonus and empty rack transfers p
  assert.equal(result.error,null);assert.ok(result.score>=40);
  const n=play(s,action);assert.equal(n.outcome,1);assert.equal(n.scores[0],result.score+11);assert.equal(n.scores[1],-11);
 });
+test('each blocked placement has one stable reason, shared by the preview and the server',()=>{
+ const opening=setup(),s={...play(setup(),placing('CAT')),turn:1};
+ s.racks=[['S','O','N','E','?','R','L'],s.racks[1]];
+ const at=(...tiles)=>tiles.map(([cell,slot,letter])=>({cell,slot,letter}));
+ for(const [state,placements,reason] of [
+  [opening,[],'Place one or more tiles.'],
+  [opening,at([0,0,'C'],[1,1,'A']),'Cover the center star on the first turn.'],
+  [opening,at([60,0,'C']),'Make a word of at least two letters.'],
+  [s,at([60,0,'S']),'Choose unused tiles and empty squares.'],
+  [s,at([63,4,'?']),'Choose a letter for each blank.'],
+  [s,at([63,0,'S'],[73,1,'O']),'Place tiles in a single row or column.'],
+  [s,at([63,0,'S'],[65,1,'O']),'Fill the gaps in your word.'],
+  [s,at([0,0,'S'],[1,1,'O']),'Connect to a tile already on the board.'],
+  [s,at([63,2,'N']),'CATN is not in the dictionary.'],
+ ]){
+  assert.equal(evaluate(state.board,state.racks[0],placements).error,reason);
+  assert.equal(play(state,{kind:'place',placements}),null,reason);
+ }
+});
+test('previewed cross-word and bonus totals equal the score the match records',()=>{
+ // CATS extends CAT over a double letter: C3+A1+T1+S(1x2)=7. SO crosses it: S(1x2)+O1=3.
+ const m=newMatch('word-tiles','host','Host','token'),s={...play(setup(),placing('CAT')),turn:1};
+ s.racks=[['S','O','N','E','?','R','L'],s.racks[1]];m.tileState=JSON.stringify(s);
+ change(m,'guest',{type:'join',invite:'token',name:'Guest'});
+ const placements=[{cell:63,slot:0,letter:'S'},{cell:74,slot:1,letter:'O'}],mine=view(m,'host').wordTiles;
+ const preview=evaluate(mine.board,mine.rack,placements);
+ assert.deepEqual([preview.score,preview.words.toSorted()],[10,['CATS','SO']]);
+ change(m,'host',{type:'move',revision:m.revision,actionId:randomUUID(),target:{kind:'place',placements}});
+ for(const seat of ['host','guest']){const seen=view(m,seat).wordTiles;assert.equal(seen.scores[0],10+10);assert.equal(seen.last.score,10);}
+});
+test('no response shows the other rack or the bag, from create to the finished match',()=>{
+ // Letters that can only come from one hidden place.
+ const m=newMatch('word-tiles','host','Host','token');
+ m.tileState=JSON.stringify({...setup(),racks:[['C','A','T','S','?','E','R'],['J','J','J','J','J','J','J']],bag:Array(40).fill('X')});
+ const check=(value,hidden)=>{
+  if(Array.isArray(value))for(const item of value){assert.ok(!hidden.includes(item),'hidden letter '+item);check(item,hidden);}
+  else if(value&&typeof value==='object')for(const [key,item] of Object.entries(value)){
+   assert.ok(!['racks','bag','tileState','tileDrafts'].includes(key),key);
+   assert.ok(!(typeof item==='string'&&hidden.includes(item)),key);check(item,hidden);
+  }
+ };
+ const both=()=>{
+  for(const response of [view(m,'host'),listMatches([m],'host')])check(response,['J','X']);
+  if(m.names.length>1)for(const response of [view(m,'guest'),listMatches([m],'guest')])check(response,['C','S','X']);
+ };
+ both();change(m,'guest',{type:'join',invite:'token',name:'Guest'});both();
+ change(m,'host',{type:'draft',revision:m.revision,placements:[{cell:CENTER,slot:0,letter:'C'}]});check(view(m,'guest'),['C','S','X']);both();
+ for(const seat of ['host','guest','host','guest','host','guest']){change(m,seat,{type:'move',revision:m.revision,actionId:randomUUID(),target:{kind:'pass'}});both();}
+ assert.notEqual(m.outcome,null);
+ for(const attempt of [()=>change(m,'host',{type:'move',revision:m.revision,actionId:randomUUID(),target:{kind:'pass'}}),()=>change(m,'stranger',{type:'move',revision:m.revision})])
+  assert.throws(attempt,error=>{assert.doesNotMatch(JSON.stringify({...error,message:error.message}),/J","J|X","X|racks|bag/);return true;});
+});

@@ -501,7 +501,8 @@
       "evidence": [
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/game-layout.pw.ts",
-        "browser-tests/visual-evidence.pw.ts"
+        "browser-tests/visual-evidence.pw.ts",
+        "browser-tests/word-tiles.pw.ts"
       ],
       "remaining": "Native viewport"
     },
@@ -529,7 +530,8 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/result-actions.pw.ts",
-        "browser-tests/matches.pw.ts"
+        "browser-tests/matches.pw.ts",
+        "browser-tests/word-tiles.pw.ts"
       ],
       "remaining": ""
     },
@@ -1068,7 +1070,8 @@
         "src/stats/playTime.test.ts",
         "src/cloud/profile.test.ts",
         "server/test/invitations.test.js",
-        "server/test/hidden-rounds.test.js"
+        "server/test/hidden-rounds.test.js",
+        "server/test/word-tiles.test.js"
       ],
       "remaining": ""
     },

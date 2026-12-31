@@ -10,7 +10,7 @@ export const recentLimit = 6;
 // Curate only new games and material player-facing changes (not routine fixes).
 // Dates are UTC release dates; update a game's entry alongside its release note.
 export const gameHighlights: Readonly<Record<string,Highlight>> = {
-  'word-tiles': {kind:'Improved', date:'2026-12-27'},
+  'word-tiles': {kind:'Improved', date:'2026-12-31'},
   hangman: {kind:'Improved', date:'2026-12-25'},
   'spider-solitaire': {kind:'Improved', date:'2026-12-25'},
   wordle: {kind:'Improved', date:'2026-12-19'},
