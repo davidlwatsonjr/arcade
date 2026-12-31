@@ -7,7 +7,7 @@ import {SaveBlocked} from '../cloud/local';
 import {DisclosureChevron} from '../components/DisclosureChevron';
 
 const choices=[{value:'easy',label:'Easy'},{value:'medium',label:'Medium'},{value:'hard',label:'Hard'}];
-const names:Record<string,string>={'tic-tac-toe':'arcade.tictactoe.difficulty.v1','ultimate-tic-tac-toe':'arcade:ultimate-ttt:level','snake':'arcade:snake:speed','sudoku':'arcade:sudoku:check','sum-logic':'arcade:sum-logic:auto','sum-logic-challenge':'arcade:sum-logic:challenge'};
+const names:Record<string,string>={'tic-tac-toe':'arcade.tictactoe.difficulty.v1','ultimate-tic-tac-toe':'arcade:ultimate-ttt:level','checkers':'arcade:checkers:level','snake':'arcade:snake:speed','sudoku':'arcade:sudoku:check','sum-logic':'arcade:sum-logic:auto','sum-logic-challenge':'arcade:sum-logic:challenge'};
 export type GameOverrides=Record<string,{learning?:boolean}>;
 function saved<T>(key:string,fallback:T):T{try{const raw=readProfileSetting(key);return raw===null?fallback:JSON.parse(raw) as T}catch{return fallback}}
 function updateSaved(key:string,value:unknown){writeProfileSetting(key,value,undefined)}
@@ -40,7 +40,7 @@ export function GameSettings({slug,host,disabled,learning,setLearning}:{slug:str
   <legend>Settings {disabled&&<span className="account-spinner" aria-hidden="true"/>}</legend>
   <Check label="Learning Mode" checked={learning} onChange={setLearning}/>
   <div ref={host} className="game-setup-options"/>
-  {(slug==='tic-tac-toe'||slug==='ultimate-tic-tac-toe')&&<SettingChoice label="Difficulty" value={saved(names[slug],'medium')} onChange={v=>updateSaved(names[slug],v)} options={choices}/>}
+  {['tic-tac-toe','ultimate-tic-tac-toe','checkers'].includes(slug)&&<SettingChoice label="Difficulty" value={saved(names[slug],'medium')} onChange={v=>updateSaved(names[slug],v)} options={choices}/>}
   {slug==='snake'&&<SettingChoice label="Speed" value={saved(names[slug],'normal')} onChange={v=>updateSaved(names[slug],v)}
     options={[{value:'slow',label:'Slow'},{value:'normal',label:'Normal'},{value:'fast',label:'Fast'}]}/>}
   {slug==='sudoku'&&check(names[slug],'Show mistakes',true)}

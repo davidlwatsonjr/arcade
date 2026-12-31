@@ -24,6 +24,13 @@ export function GameHelp({ games, activeGame, solo = true, pending=false }: { ga
         </div>
         <LessonPanel key={game.slug} slug={game.slug} solo={solo} pending={pending} />
         {game.slug === 'word-tiles' && <section className="help-rules"><h4>Rules &amp; scoring</h4><p>Use seven rack tiles to form words horizontally or vertically. The first word covers the center star; later words connect to tiles already on the board. Every new crossing word must be valid.</p><p>DL and TL multiply new letter values; DW and TW multiply the entire word. A blank represents any letter but scores zero. Use all seven tiles in one turn for 40 bonus points. Exchanges and passes use a turn. The game ends when a player empties their rack after the bag is depleted or after six consecutive scoreless turns. Remaining tile values are deducted; a player who empties their rack receives the opponent’s deduction.</p><p><a href="/word-tiles-dictionary-license.txt">English dictionary license</a></p></section>}
+        {game.slug === 'checkers' && <section className="help-rules">
+          <h4>Rules</h4>
+          <p>If you can capture, you must. You may choose which capture to make. Keep jumping with the same piece while it can capture again.</p>
+          <p>A piece that reaches the far row becomes a king, which also moves and captures backward. Crowning ends the turn, even if the new king could jump.</p>
+          <p>You lose when you have no pieces left or no legal move.</p>
+          <p>The game is a draw when the same position comes up three times with the same player to move, or when each side makes 40 moves in a row with no capture and no uncrowned piece moved.</p>
+        </section>}
         {game.slug === 'spades' && <section className="help-rules"><SpadesRules /></section>}
         {game.slug === 'solitaire' && <section className="help-rules">
           <h4>Rules &amp; scoring</h4>

@@ -165,9 +165,9 @@ test('recent games use compact single rows and independent All Games controls',a
  await expect(library.locator('.lobby-group')).toHaveCount(4);
  expect(await library.locator('.lobby-group').evaluateAll(sections=>sections.map(s=>s.getAttribute('aria-label')))).toEqual(['In Progress','New & Improved','Pinned','All Games']);
  const recentTitles=await recent.locator('h3').allTextContents();
- expect(recentTitles).toEqual(['Word Tiles','Hangman','Spider Solitaire','Wordle','Memory']);
+ expect(recentTitles).toEqual(['Checkers','Word Tiles','Hangman','Spider Solitaire','Wordle','Memory']);
  await expect(recent.getByText('New',{exact:true})).toHaveCount(1);
- await expect(recent.getByText('Improved',{exact:true})).toHaveCount(4);
+ await expect(recent.getByText('Improved',{exact:true})).toHaveCount(5);
  await expect(catalog.getByRole('group',{name:'Sort All Games'})).toBeVisible();
  await expect(library.locator('.lobby-toolbar .game-sort-controls')).toHaveCount(0);
  for(const width of [320,360,390,768,1366]){
@@ -183,7 +183,7 @@ test('recent games use compact single rows and independent All Games controls',a
    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
    if(width===360||width===390){
      const rail=recent.locator('.lobby-rail');
-     await recent.getByRole('link',{name:'Play Word Tiles'}).focus();
+     await recent.getByRole('link',{name:'Play Checkers'}).focus();
      await rail.evaluate(el=>el.scrollLeft=0);
      // Two whole cards, with part of the third showing that the row scrolls.
      const third=await rail.evaluate(el=>{
@@ -201,7 +201,7 @@ test('recent games use compact single rows and independent All Games controls',a
  await search.fill('chess');
  await expect(catalog.getByRole('heading',{name:'Chess',exact:true})).toBeVisible();
  expect((await search.boundingBox())!.width).toBe(initialWidth);
- await expect(recent.locator('h3')).toHaveCount(5);
+ await expect(recent.locator('h3')).toHaveCount(6);
  await catalog.getByRole('button',{name:'Clear search'}).click();
  await expect(search).toBeFocused();
  await expect(search).toHaveValue('');
