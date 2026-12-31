@@ -11,6 +11,13 @@
 .memory-board[data-missed] .memory-tile[data-face=back]{filter:brightness(.6)}
 /* The finished board needs no targets, so it leaves room for the result. */
 .game-content .memory-board[data-complete]{width:min(100%,max(280px,calc(100svh - var(--arcade-header-height,65px) - 300px)))}
+.game-content .memory-board[data-size="24"][data-complete]{width:min(100%,calc((100svh - var(--arcade-header-height,65px) - 270px)/1.5))}
+/* Wide screens lay 24 tiles out in four rows, at the size they have in six. */
+@media(min-width:800px) and (orientation:landscape){
+.memory-game[data-size="24"]{max-width:874px}
+.game-content .memory-board[data-size="24"]{grid-template-columns:repeat(6,minmax(0,1fr));width:min(100%,max(424px,calc((100svh - var(--arcade-header-height,65px) - 225px)*1.5 + 4px)))}
+.game-content .memory-board[data-size="24"][data-complete]{width:min(100%,max(424px,calc((100svh - var(--arcade-header-height,65px) - 300px)*1.5)))}
+}
 .memory-tick{position:absolute;right:5px;top:3px;font-size:12px}
 .memory-status{font-size:.9rem;min-height:2.5em;margin:14px 0 6px;color:#ded1f3;text-align:center}.memory-best{display:grid;gap:5px;border:1px solid #5b4d78;background:#1c1b30;border-radius:12px;padding:12px;text-align:center;color:#c5b7dd;font-size:.8rem}.memory-best strong{font-size:.92rem;color:#f1e9ff}
 @media(max-width:380px){.memory-tile{border-radius:8px}.memory-board[data-size="36"]{gap:4px}}

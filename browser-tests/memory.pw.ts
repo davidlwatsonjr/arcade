@@ -57,9 +57,9 @@ test('memory: plays by keyboard, and nothing turns while a mismatch is shown', a
     }));
   });
   expect(during).toEqual({names: ['Tile 1, Sun, not a match', 'Tile 5, Star, not a match', 'Tile 9, face down'], marks: 2, ready: 0, open: 2});
-  await expect(status(page)).toHaveText('Choose a face-down tile.');
-  await expect(tile(page, 5)).toBeFocused();
   await expect(tile(page, 5)).toHaveAccessibleName('Tile 5, face down');
+  await expect(status(page)).toHaveText('Sun and Star do not match.');
+  await expect(tile(page, 5)).toBeFocused();
   expect((await state(page)).moves).toBe(1);
 });
 
@@ -76,7 +76,7 @@ for (const size of [12, 24, 36] as const) test(`memory: hidden tiles never revea
   for (const word of [...names, ...symbols]) expect(hidden[0]).not.toContain(word);
 });
 
-for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) for (const size of [12, 36] as const) test(`memory: ${width}×${height} keeps ${size} tiles, status and result in view`, async ({page}) => {
+for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) for (const size of [12, 24, 36] as const) test(`memory: ${width}×${height} keeps ${size} tiles, status and result in view`, async ({page}) => {
   await page.setViewportSize({width, height});
   await load(page, board(size, {matched: Array.from({length: size - 2}, (_, i) => i), moves: size, seconds: 80}));
   // CI and some phones use wider letters than this machine.
@@ -89,7 +89,8 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   const box = await tile(page, 1).boundingBox();
   expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(40);
   await sound();
-  expect(await bottom('.memory-status')).toBeLessThanOrEqual(height);
+  // In portrait, 24 tiles keep their size, so the last row can need a short scroll.
+  if (size !== 24 || width > height) expect(await bottom('.memory-status')).toBeLessThanOrEqual(height);
   const enlarge = await page.addStyleTag({content: 'html{font-size:200%!important}'});
   await sound();
   await enlarge.evaluate(el => (el as Element).remove());
