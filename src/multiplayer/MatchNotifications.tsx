@@ -43,12 +43,13 @@ export function MatchNotifications({ games, matches, online=true, onOpen, onRead
     setResult(failures
       ? { text: failures === targets.length ? 'Couldn’t mark as read. Try again.' : 'Some updates couldn’t be marked as read. Try again.', failed: true }
       : { text: 'Marked as read.', failed: false });
-    // The pressed button leaves with its entry; keep keyboard focus inside the dialog.
-    requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return;
-      (root.current?.querySelector('summary') ?? root.current?.closest('[role=dialog]')?.querySelector('h2'))?.focus();
-    });
   }
+  // The pressed button leaves with its entry; keep keyboard focus inside the dialog.
+  // This runs once the entry is gone, however long that render takes.
+  useEffect(() => {
+    if (!result || document.activeElement !== document.body) return;
+    (root.current?.querySelector('summary') ?? root.current?.closest('[role=dialog]')?.querySelector('h2'))?.focus();
+  }, [result]);
 
   return <div ref={root} className="match-notifications">
     {updates.length > 0 && <details open>

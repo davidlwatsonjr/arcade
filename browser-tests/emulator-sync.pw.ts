@@ -1,33 +1,6 @@
-import {test,expect,type BrowserContext,type APIRequestContext} from '@playwright/test';
+import {test,expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
-const auth='http://127.0.0.1:9099';
-const project='demo-arcade-acceptance';
-async function signIn(context:BrowserContext,request:APIRequestContext,email:string){
- // Route real Firebase SDK Auth requests to the local emulator. Never send to Google.
- await context.route('https://identitytoolkit.googleapis.com/**',async route=>{
-  const req=route.request(),url=new URL(req.url());
-  const result=await request.fetch(auth+'/identitytoolkit.googleapis.com'+url.pathname+url.search,{method:req.method(),data:req.postData()??undefined,headers:{'content-type':'application/json'}});
-  await route.fulfill({response:result});
- });
- await context.route('https://securetoken.googleapis.com/**',async route=>{
-  const req=route.request(),url=new URL(req.url());
-  const result=await request.fetch(auth+'/securetoken.googleapis.com'+url.pathname+url.search,{method:req.method(),data:req.postData()??undefined,headers:{'content-type':'application/x-www-form-urlencoded'}});
-  await route.fulfill({response:result});
- });
- const send=await request.post(auth+'/identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=local-test',{data:{requestType:'EMAIL_SIGNIN',email,continueUrl:'http://127.0.0.1:4173/auth/email-link/',canHandleCodeInApp:true}});
- expect(send.ok()).toBe(true);
- const list=await request.get(auth+'/emulator/v1/projects/'+project+'/oobCodes');
- expect(list.ok()).toBe(true);
- const codes=(await list.json()).oobCodes.filter((code:{email:string})=>code.email===email);
- const code=codes.at(-1)?.oobCode;
- expect(code).toBeTruthy();
- const page=await context.newPage();
- await page.goto('/auth/email-link/?mode=signIn&oobCode='+encodeURIComponent(code)+'&apiKey=local-test');
- await page.getByLabel('Email address').fill(email);
- await page.getByRole('button',{name:'Continue'}).click();
- await expect(page.getByText('You’re signed in.')).toBeVisible();
- return page;
-}
+import {signIn} from './fixtures/emulator';
 test('A1/A5/A6/A7: real emulator devices sync, resolve offline divergence and isolate accounts',async({browser,baseURL,request})=>{
  test.skip(process.env.ARCADE_EMULATOR_BROWSER!=='1','Run only in the isolated emulator browser job');
  test.setTimeout(120000);
