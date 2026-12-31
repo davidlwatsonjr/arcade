@@ -1,5 +1,7 @@
 import {expect,test} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import catalogGames from '../src/game-catalog.json' with {type:'json'};
+import {recentGames} from '../src/lobby/recent';
 
 test('empty personal sections are hidden and populated disclosures persist across reload and disappearance',async({page})=>{
  const match={id:'pending',game:'tic-tac-toe',names:['Host'],width:3,seat:1,turn:1,revision:0,updated:Date.now(),outcome:null,board:Array(9).fill(0)};
@@ -165,9 +167,12 @@ test('recent games use compact single rows and independent All Games controls',a
  await expect(library.locator('.lobby-group')).toHaveCount(4);
  expect(await library.locator('.lobby-group').evaluateAll(sections=>sections.map(s=>s.getAttribute('aria-label')))).toEqual(['In Progress','New & Improved','Pinned','All Games']);
  const recentTitles=await recent.locator('h3').allTextContents();
- expect(recentTitles).toEqual(['Checkers','Word Tiles','Hangman','Spider Solitaire','Wordle','Memory']);
- await expect(recent.getByText('New',{exact:true})).toHaveCount(1);
- await expect(recent.getByText('Improved',{exact:true})).toHaveCount(5);
+ // The curated list changes with each release; the unit tests cover its order.
+ const highlights=recentGames(catalogGames,Date.parse('2026-12-31T12:00:00Z'));
+ expect(recentTitles).toEqual(highlights.map(({game})=>game.name));
+ const [firstRecent,lastRecent]=[recentTitles[0],recentTitles.at(-1)!];
+ await expect(recent.getByText('New',{exact:true})).toHaveCount(highlights.filter(({kind})=>kind==='New').length);
+ await expect(recent.getByText('Improved',{exact:true})).toHaveCount(highlights.filter(({kind})=>kind==='Improved').length);
  await expect(catalog.getByRole('group',{name:'Sort All Games'})).toBeVisible();
  await expect(library.locator('.lobby-toolbar .game-sort-controls')).toHaveCount(0);
  for(const width of [320,360,390,768,1366]){
@@ -183,7 +188,7 @@ test('recent games use compact single rows and independent All Games controls',a
    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
    if(width===360||width===390){
      const rail=recent.locator('.lobby-rail');
-     await recent.getByRole('link',{name:'Play Checkers'}).focus();
+     await recent.getByRole('link',{name:'Play '+firstRecent}).focus();
      await rail.evaluate(el=>el.scrollLeft=0);
      // Two whole cards, with part of the third showing that the row scrolls.
      const third=await rail.evaluate(el=>{
@@ -191,7 +196,7 @@ test('recent games use compact single rows and independent All Games controls',a
        return {twoFit:cards[1].right<=edge+1,thirdPeeks:cards[2].left<edge&&cards[2].right>edge};
      });
      expect(third).toEqual({twoFit:true,thirdPeeks:true});
-     await recent.getByRole('link',{name:'Play Memory'}).focus();
+     await recent.getByRole('link',{name:'Play '+lastRecent}).focus();
      await expect.poll(()=>rail.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
    }
  }
@@ -201,7 +206,7 @@ test('recent games use compact single rows and independent All Games controls',a
  await search.fill('chess');
  await expect(catalog.getByRole('heading',{name:'Chess',exact:true})).toBeVisible();
  expect((await search.boundingBox())!.width).toBe(initialWidth);
- await expect(recent.locator('h3')).toHaveCount(6);
+ await expect(recent.locator('h3')).toHaveCount(recentTitles.length);
  await catalog.getByRole('button',{name:'Clear search'}).click();
  await expect(search).toBeFocused();
  await expect(search).toHaveValue('');

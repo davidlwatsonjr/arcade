@@ -1,0 +1,29 @@
+.yahtzee-game .yh-dice button small{font-size:12px}
+/* A held die is raised, with a heavy edge and its own label. */
+.yahtzee-game .yh-dice button.held{box-shadow:inset 0 0 0 3px #ffdf8a,0 4px 0 #ffdf8a;transform:translateY(-3px)}
+.yahtzee-game .yh-dice button.held small{color:#fff;font-weight:800}
+.game-content .yahtzee-game :is(.yh-roll,.round-next){margin:0 auto}
+.game-content .yahtzee-game .arc-message{min-height:calc(1lh + 6px);padding:3px 0}
+/* Upper section and its bonus on the left, lower section on the right. */
+.game-content .yahtzee-game .yh-scores{grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 5px;margin:4px auto 0}
+.yahtzee-game .yh-scores>*{box-sizing:border-box;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;border:1px solid #6d6487;border-radius:9px;background:#22233b;color:#f1eaff;text-align:left;font-size:14px;line-height:1.2;position:relative}
+.yahtzee-game .yh-scores b{white-space:nowrap}
+/* Marks are drawn here because the button's name already says them in words. */
+.yahtzee-game .yh-scores b:empty::before{content:'—'}
+.yahtzee-game .yh-scores .used b::before{content:'✓ '}
+.yahtzee-game .yh-scores .zero b::before{content:'✕ '}
+.yahtzee-game .yh-scores button:disabled{opacity:1}
+.yahtzee-game .yh-scores .ready{border:2px solid #c6a3ff;background:#392c5e}
+.yahtzee-game .yh-scores .ready b{color:#fff;font-size:17px}
+.yahtzee-game .yh-scores .scratch{border:2px dashed #8f86a8}
+.yahtzee-game .yh-scores .scratch b{color:#d7cfe8;font-weight:600}
+.yahtzee-game .yh-scores :is(.used,.zero){background:#161728;border-color:#39364d;color:#c0b9d2}
+.yahtzee-game .yh-scores .used b{color:#a7e8c2}
+.yahtzee-game .yh-scores .zero b{color:#c0b9d2}
+.yahtzee-game .yh-scores .last{border:2px solid #ffdf8a}
+.yahtzee-game .yh-scores .used.last b::before{content:'Last ✓ '}
+.yahtzee-game .yh-scores .zero.last b::before{content:'Last ✕ '}
+.yahtzee-game .yh-bonus{border-style:dotted;overflow:hidden}
+.yahtzee-game .yh-bonus i{position:absolute;left:0;bottom:0;height:4px;background:#c6a3ff}
+.yahtzee-game .yh-bonus.reached b{color:#a7e8c2}
+@media(max-width:480px){.yahtzee-game .yh-scores>*{font-size:13px;min-height:44px;padding:4px 7px;gap:5px}}
