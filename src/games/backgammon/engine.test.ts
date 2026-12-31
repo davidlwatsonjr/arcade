@@ -61,6 +61,9 @@ suite('Backgammon', () => {
     expect(s).toMatchObject({dice: [], turn: 0, rolled: true});
     expect(s.board[19]).toBe(2);
     expect(describe(s)).toBe('You moved 22 to 20. End your turn or undo.');
+    // Equal moves still read differently, so each one is announced.
+    expect(describe(undo(s))).toBe('Took back 22 to 20. 1 die left. Choose a checker.');
+    expect(describe(undo(undo(s)))).toBe('Took back 22 to 20. 2 dice left. Choose a checker.');
   });
 
   it('enters from the bar first, and passes when entry is blocked', () => {
@@ -77,7 +80,7 @@ suite('Backgammon', () => {
     const s = go(place({7: 1, 6: -1, 20: 1}, {dice: [1, 3]}), 7, 6);
     expect(s.bar).toEqual([0, 1]);
     expect(s.board[5]).toBe(1);
-    expect(describe(s)).toBe('You moved 7 to 6, hitting the computer’s checker. Choose a checker.');
+    expect(describe(s)).toBe('You moved 7 to 6, hitting the computer’s checker. 1 die left. Choose a checker.');
   });
 
   it('bears off exactly, and from the highest point with a larger die', () => {
@@ -110,6 +113,7 @@ suite('Backgammon', () => {
     const later = {...s, board: s.board.map((n, i) => i === 23 ? 0 : i === 18 ? 1 : n), dice: []};
     expect(lastTurn(later)).toBeNull();
     expect(canUndo(later)).toBe(false);
+    expect(lastTurn({...s, trail: {after: s.trail!.after} as State['trail']})).toBeNull();
     // The same board one turn later is not this turn either.
     expect(canUndo({...s, turns: s.turns + 1})).toBe(false);
   });
@@ -136,6 +140,9 @@ suite('Backgammon', () => {
     expect(saved.trail).toBeUndefined();
     expect(saved).toMatchObject({turn: 0, rolled: true});
     expect(options(saved).length).toBeGreaterThan(0);
+    // It cannot know what was rolled, only what is left.
+    expect(describe(saved)).toBe('Dice left: 3. Choose a checker.');
+    expect(describe({...saved, dice: [3, 3, 3]})).toBe('Dice left: 3, 3 and 3. Choose a checker.');
     const next = play(saved, options(saved)[0]);
     expect(layout(undo(next))).toEqual(layout(saved));
   });

@@ -60,7 +60,7 @@ export function options(s:State):Move[]{
  return result;
 }
 /** The moves of the last turn that moved or passed, which can be the current one. */
-export const lastTurn=(s:State):Trail|null=>s.trail?.after===boardKey(s)?s.trail:null;
+export const lastTurn=(s:State):Trail|null=>s.trail?.after===boardKey(s)&&Array.isArray(s.trail.moves)&&s.trail.from?s.trail:null;
 const currentTurn=(s:State):Trail|null=>{const t=lastTurn(s);return s.rolled&&t?.side===s.turn&&t.turns===s.turns?t:null};
 const startTrail=(s:State):Trail=>({side:s.turn,turns:s.turns,from:position(s),moves:[],after:boardKey(s)});
 /** The dice as rolled, with the played ones marked. */
@@ -88,12 +88,14 @@ export function play(s:State,m:Move):State{
  if(next.winner!==null)return {...next,message:(next.winner===0?'You win!':'Computer wins!')};
  return s.turn===1?endTurn(next):next;
 }
+const tookBack='Took back ';
 export const canUndo=(s:State)=>s.winner===null&&!!currentTurn(s)?.moves.length;
 /** Takes back the last move of this turn. The dice are never rolled again. */
 export function undo(s:State):State{
  const trail=currentTurn(s);
  if(!canUndo(s)||!trail)return s;
- return trail.moves.slice(0,-1).reduce(step,{...s,...trail.from,trail:undefined,message:'Move undone.'});
+ const back=trail.moves.slice(0,-1).reduce(step,{...s,...trail.from,trail:undefined});
+ return {...back,message:tookBack+moveText(trail.moves.at(-1)!)+'.'};
 }
 export function computerStep(s:State,random=Math.random):State{
  if(s.turn!==1||s.winner!==null)return s;
@@ -134,8 +136,12 @@ export function describe(s:State):string{
  const last=lastTurn(s),now=currentTurn(s);
  if(s.turn===1)return s.rolled?`Computer rolled ${rolled(now?.from.dice??s.dice)}.`:'Computer’s turn.';
  if(!s.rolled)return last?.side===1?describeTurn(last)+' Roll your dice.':(s.turns===1?'You start. ':'Your turn. ')+'Roll your dice.';
- const done=now?.moves.length?describeTurn(now,now.moves.length-1):`You rolled ${rolled(s.dice)}${s.dice.length>2?', so you have four moves':''}.`;
- const limit=rule(s);
+ const limit=rule(s),{length}=s.dice,doubles=length===4;
+ // An older version saves only the dice that are left.
+ const whole=doubles||length===2&&s.dice[0]!==s.dice[1];
+ const left=length&&limit!=='none'?` ${length} ${length===1?'die':'dice'} left.`:'';
+ const done=s.message.startsWith(tookBack)?s.message+left:now?.moves.length?describeTurn(now,now.moves.length-1)+left
+  :whole?`You rolled ${rolled(s.dice)}${doubles?', so you have four moves':''}.`:`Dice left: ${list(s.dice.map(String))}.`;
  return done+' '+(!s.dice.length?'End your turn or undo.':limit==='none'?`No legal move with ${list([...new Set(s.dice)].map(String))}. End your turn${canUndo(s)?' or undo':''}.`
   :limit==='bar'?'Enter your checker from the bar first.':limit==='high'?`Only one die can be played, so you must use the ${options(s)[0].die}.`
   :limit==='most'?'You must use as many dice as you can, so some moves are closed.':'Choose a checker.');

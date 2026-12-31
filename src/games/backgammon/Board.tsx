@@ -1,5 +1,5 @@
 import type {useBoardFocus} from '../../hooks/useBoardFocus';
-import {diceShown, lastTurn, moveText, options, pipCount, type Move, type State} from './engine';
+import {diceShown, lastTurn, moveText, pipCount, type Move, type State} from './engine';
 
 /** Points run away from you along the top and toward your home along the bottom. */
 const points = [...Array.from({length: 12}, (_, i) => 12 + i), ...Array.from({length: 12}, (_, i) => 11 - i)];
@@ -15,10 +15,9 @@ function Tray({name, counts}: {name: string; counts: [number, number]}) {
     <span aria-hidden="true" className="bg-counts"><span className="bg-disc human">{counts[0]}</span><span className="bg-disc bot">{counts[1]}</span></span></div>;
 }
 
-export function Board({s, selected, select, move, focus}: {
-  s: State; selected: number | 'bar' | null; select: (from: number | null) => void; move: (m: Move) => void; focus: ReturnType<typeof useBoardFocus>;
+export function Board({s, legal, selected, select, move, focus}: {
+  s: State; legal: Move[]; selected: number | 'bar' | null; select: (from: number | null) => void; move: (m: Move) => void; focus: ReturnType<typeof useBoardFocus>;
 }) {
-  const legal = s.turn === 0 && s.winner === null ? options(s) : [];
   const targets = legal.filter(m => m.from === selected), last = lastTurn(s)?.moves ?? [];
   // Column 7 is the bar between the halves.
   return <div className="bg-board" role="group" aria-label="Backgammon board">
@@ -44,10 +43,8 @@ export function Board({s, selected, select, move, focus}: {
   </div>;
 }
 
-/** The ways to take a checker off from the selected point. */
-export const bearOffs = (s: State, selected: number | 'bar' | null) => s.turn === 0 ? options(s).filter(m => m.to === 'off' && m.from === selected) : [];
 /** Says where the selected checker can go, and with which die. */
-export function choices(s: State, selected: number): string {
-  const moves = options(s).filter(m => m.from === selected);
+export function choices(legal: Move[], selected: number): string {
+  const moves = legal.filter(m => m.from === selected);
   return `Point ${selected + 1} selected: ` + moves.map(m => `${moveText(m).replace(/^\d+ /, '')} with the ${m.die}`).join(', or ') + '.';
 }

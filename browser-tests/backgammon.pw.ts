@@ -54,7 +54,7 @@ test('backgammon: plays by keyboard from one tab stop, naming each destination a
   await expect(point(page, 12)).toBeFocused();
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await expect(message(page)).toHaveText('You moved 13 to 7, hitting the computer’s checker. Choose a checker.');
+  await expect(message(page)).toHaveText('You moved 13 to 7, hitting the computer’s checker. 1 die left. Choose a checker.');
   await expect(point(page, 7)).toBeFocused();
   await expect(point(page, 7)).toHaveAccessibleName('Point 7, 1 of your checkers, last move, can move');
   await expect(page.getByRole('img', {name: 'Dice: 6 used, 3'})).toBeVisible();
@@ -85,9 +85,29 @@ test('backgammon: offers each die that can bear off', async ({page}) => {
   await point(page, 5).click();
   await expect(button(page, 'Bear off with 6')).toBeVisible();
   await button(page, 'Bear off with 5').click();
-  await expect(message(page)).toHaveText('You moved 5 off. Choose a checker.');
+  await expect(message(page)).toHaveText('You moved 5 off. 1 die left. Choose a checker.');
   await expect(page.getByRole('img', {name: 'Dice: 6, 5 used'})).toBeVisible();
-  await expect(button(page, 'End turn')).toBeFocused();
+  await expect(button(page, 'Roll dice')).toBeFocused();
+});
+
+test('backgammon: a second tap on Bear off or Roll never ends the turn', async ({page}) => {
+  await load(page, place({5: 2, 1: 1, 24: -2}, {off: [12, 13], dice: [5]}));
+  await point(page, 5).click();
+  await button(page, 'Bear off with 5').dblclick();
+  await expect(message(page)).toHaveText('You moved 5 off. End your turn or undo.');
+  expect((await state(page)).turn).toBe(0);
+  await button(page, 'Undo').click();
+  await expect(message(page)).toHaveText('Took back 5 off. 1 die left. Choose a checker.');
+});
+
+test('backgammon: the color-vision setting keeps the computer’s checkers as rings', async ({page}) => {
+  await load(page);
+  await page.evaluate(() => document.documentElement.classList.add('accessible-colors'));
+  const look = (selector: string) => page.locator(selector).first().evaluate(el => {const {backgroundColor, borderTopColor} = getComputedStyle(el); return {backgroundColor, borderTopColor};});
+  const mine = await look('.bg-disc.human'), theirs = await look('.bg-disc.bot');
+  expect(mine.backgroundColor).toBe('rgb(86, 180, 233)');
+  expect(theirs.borderTopColor).toBe('rgb(230, 159, 0)');
+  expect(theirs.backgroundColor).not.toBe(theirs.borderTopColor);
 });
 
 for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) test(`backgammon: ${width}×${height} keeps the board, actions, message and result in view`, async ({page}) => {

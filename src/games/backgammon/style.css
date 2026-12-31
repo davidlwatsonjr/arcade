@@ -24,15 +24,17 @@
 .bg-point.bottom b{bottom:auto;top:0}
 .bg-point[data-to] small{background:#ffdf8a;color:#241d08;border-radius:4px;padding-inline:3px;font-weight:800}
 .bg-point[data-from]:not([data-to]) small{outline:1px dashed #ffdf8a;outline-offset:-1px;padding-inline:3px}
-.bg-middle{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:42px}
-.bg-tray{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#e6d8fb}
+.bg-middle{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;min-height:42px}
+.bg-tray{display:flex;align-items:center;gap:6px;font-size:.875rem;font-weight:700;color:#e6d8fb}
 .bg-counts{display:flex;gap:3px}
 .bg-tray .bg-disc{--disc:26px;margin:0;font-size:13px;border-width:2px}
 .bg-dice{display:flex;gap:4px;font-size:34px;line-height:1;color:#fff}
 .bg-dice .used{opacity:.4;text-decoration:line-through}
 .bg-dice .waiting{width:26px;height:26px;border:2px dashed #7e9faf;border-radius:6px;font-size:16px;display:grid;place-items:center;color:#b9cfe0}
-.game-content .backgammon-game .ex-actions{margin:6px auto;max-width:28rem;flex-wrap:nowrap}
-.game-content .backgammon-game .ex-actions button{flex:1 1 0}
+.game-content .backgammon-game .ex-actions{margin:6px auto;max-width:28rem;display:grid;grid-template-columns:2fr 1fr 1fr}
+.backgammon-game .ex-actions>div{display:flex;gap:6px}
+.game-content .backgammon-game .ex-actions button{padding-inline:4px;line-height:1.15}
+.backgammon-game .ex-actions>div button{flex:1 1 0;min-width:0}
 .game-content .backgammon-game .ex-actions [aria-disabled]{opacity:.5;cursor:default}
 .game-content .backgammon-game .ex-actions [aria-disabled]:hover{filter:none}
 .game-content .backgammon-game .arc-message{min-height:2lh;margin:4px auto 0;padding:0;display:grid;align-content:center;text-wrap:balance}
