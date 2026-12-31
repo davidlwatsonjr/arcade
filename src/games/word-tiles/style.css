@@ -48,15 +48,15 @@
 /* Keep the board large and rack/actions visible together on wide, short screens. */
 @media(min-width:800px){
  .arc-game.wt-solo,.match-pilot:has(.wt-game){max-width:850px}
- .wt-game{width:min(100%,780px);grid-template-columns:minmax(0,1fr) minmax(0,340px);grid-template-rows:auto auto auto auto auto auto 1fr auto;gap:8px 18px;align-items:start}
+ .wt-game{width:min(100%,780px);grid-template-columns:minmax(0,1fr) minmax(0,330px);grid-template-rows:auto auto auto auto auto auto 1fr auto;gap:8px 18px;align-items:start}
  .wt-scorebar{grid-column:1/-1}
  .wt-frame{grid-column:1;grid-row:2/8;width:100%;max-width:490px;justify-self:center}
  .wt-legend{grid-column:1;grid-row:8;align-self:start}
- .wt-rack{grid-column:2;grid-row:2;gap:3px;padding:4px}
+ .wt-rack{grid-column:2;grid-row:2;gap:3px;padding:4px 2px}
  .wt-rack button{min-height:44px}
  .wt-rack .wt-tile b{font-size:20px}
  .wt-controls{grid-column:2;grid-row:5;grid-template-columns:repeat(2,1fr)}
- .wt-blank-picker{grid-column:2;grid-row:3}
+ .wt-blank-picker{grid-column:2;grid-row:3;gap:3px}
  .wt-feedback{grid-column:2;grid-row:4;min-height:2.7em;text-align:left}
  .wt-last{grid-column:2;grid-row:6;text-align:left}
 }
