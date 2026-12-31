@@ -50,4 +50,9 @@ Run `ARCADE_VISUAL_DIR=visual-report npx playwright test browser-tests/visual-ev
 - Pending before rollout: real Google/email-link provider linking in both orders, revocation and reauthentication on disposable accounts; actual mobile/desktop owner acceptance. Existing v1 gates remain unchanged.
 
 AR-022.2 (#60): HTTP Match name contract in `server/test/match-display-name.test.js`, real Auth/Firestore tests in `acceptance/backend.integration.mjs`, and signed-in create/join preview in `browser-tests/emulator-sync.pw.ts`. Preserve existing guest, invitation and rematch acceptance IDs.
-AR-022.3 (#61, private foundation): `server/test/friend-relationship.test.js` and `acceptance/friends.integration.mjs` cover pair transitions, opaque sender receipts, consent, concurrency, rate limits and blocking against isolated Firestore. No HTTP discovery or UI exposure; privacy metadata/timing tests and device acceptance remain mandatory for later delivery.
+AR-022.3–.6 (#61–#64):
+- Relationship rules and storage: `server/test/friend-*.test.js` and `acceptance/friends.integration.mjs`.
+- HTTP API against real Auth and Firestore emulators: `acceptance/friends-api.integration.mjs`. Test names carry the lettered acceptance criteria from the issues, including identical responses and the measured timing difference for eligible and unknown addresses, crash recovery, invitation races, every supported Game, notification payloads and data deletion.
+- Built app with a mocked API (`browser-tests/friends.pw.ts`): WCAG audit and overflow at five sizes, 44px targets, keyboard and focus, first use, retry, offline, signed-out, account-switch and switched-off states. Set `ARCADE_FRIENDS_VISUAL_DIR` to save screenshots.
+- Real browsers and accounts (`browser-tests/emulator-friends.pw.ts`): request, accept, invite, play, rematch and remove between three accounts, notification count, and account switching.
+- Manual: owner checks with two real accounts and one real notification device.

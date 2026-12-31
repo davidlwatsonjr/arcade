@@ -16,7 +16,7 @@ import {GameGlyph} from './GameGlyph';
 import {UnreadDot} from './UnreadDot';
 import {DisclosureChevron} from './DisclosureChevron';
 
-export type Panel='help'|'settings'|'account'|'navigation'|'statistics'|'matches';
+export type Panel='help'|'settings'|'account'|'navigation'|'statistics'|'matches'|'friends';
 export function SyncIndicator({online,state}:{online:boolean;state:LiveStatus}){
  const status=!online?'Saved locally':{checking:'Checking progress…',saving:'Saving…',current:'Synced',conflict:'Save conflict — open Profile to choose which save to keep',retrying:'Saved locally · retrying'}[state];
  const kind=!online?'offline':state;
@@ -36,6 +36,8 @@ const icons:Record<string,string>={
  pin:'M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6zM12 15v6',
  clock:'M12 7v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
  players:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-3a6 6 0 0 1 12 0v3M17 3a4 4 0 0 1 0 8M17 14a6 6 0 0 1 5 6',
+ friends:'M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2 20v-1.5a6.5 6.5 0 0 1 9-6M17 20.5l-4.2-4a2.6 2.6 0 0 1 3.7-3.7l.5.5.5-.5a2.6 2.6 0 0 1 3.7 3.7z',
+ link:'M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2',
  stats:'M4 20V10h4v10M10 20V4h4v16M16 20v-6h4v6M2 20h20',
  help:'M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 4M12 18h.01',
  settings:'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2h4l.6 3a8 8 0 0 1 2 .9l2.7-1.5 2 3.5-2.2 2.1a8 8 0 0 1 0 4l2.2 2.1-2 3.5-2.7-1.5a8 8 0 0 1-2 .9l-.6 3h-4l-.6-3a8 8 0 0 1-2-.9l-2.7 1.5-2-3.5 2.2-2.1a8 8 0 0 1 0-4L2.7 7.9l2-3.5 2.7 1.5a8 8 0 0 1 2-.9z',
@@ -110,8 +112,8 @@ function ProgressLinks({entries,catalog,go,online,onShare,loading,error}:{entrie
  </>;
 }
 
-export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,directory,checkingSession,profilePending,onShare}:{
- onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean;catalog:LobbyCatalog;showMatches:boolean;
+export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,catalog,showMatches,directory,checkingSession,profilePending,onShare,showFriends,friendActions}:{
+ showFriends:boolean;friendActions:number;onClose:()=>void;onPanel:(panel:Panel)=>void;online:boolean;catalog:LobbyCatalog;showMatches:boolean;
  directory:MatchDirectory;checkingSession:boolean;profilePending:boolean;onShare:(match:Match,trigger:HTMLElement)=>void;
 }&ProfileAppearance){
  const [expanded,setExpanded]=useState<string[]>([]);
@@ -174,6 +176,10 @@ export function Navigation({onClose,onPanel,online,signedIn,photo,onPhotoError,c
          title={!online?"Offline — reconnect to see matches":checkingSession?"Checking sign-in status…":undefined}
          aria-description={!checkingSession&&unread?unread+" unread match updates":undefined}
          onClick={()=>onPanel('matches')}><NavIcon name="players" unread={!checkingSession&&unread>0}/><span className="nav-section-label">My matches</span>{!checkingSession&&unread>0&&<span className="nav-unread" aria-hidden="true">{unread} unread</span>}</button>}
+       {showFriends&&<button type="button" className="nav-friends" aria-haspopup="dialog" disabled={!online||checkingSession}
+         title={!online?"Offline — reconnect to see friends":checkingSession?"Checking sign-in status…":undefined}
+         aria-description={friendActions?friendActions+" waiting for your answer":undefined}
+         onClick={()=>onPanel('friends')}><NavIcon name="friends" unread={friendActions>0}/><span className="nav-section-label">Friends</span>{friendActions>0&&<span className="nav-unread" aria-hidden="true">{friendActions} waiting</span>}</button>}
      </div>
      <div className="nav-items nav-secondary">
        <button type="button" onClick={()=>onPanel('statistics')}><NavIcon name="stats"/>Statistics</button>

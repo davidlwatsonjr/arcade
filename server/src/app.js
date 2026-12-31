@@ -28,7 +28,7 @@ async function readJson(req, limit) {
 /**
  * @param {{ verifyToken:(token:string)=>Promise<{uid:string}>, store:{get:(uid:string,key:string)=>Promise<unknown>, list:(uid:string)=>Promise<unknown>, put:(uid:string,key:string,request:object)=>Promise<unknown>, delete:(uid:string,key:string,revision:number)=>Promise<unknown>}, allowedOrigins?:string[], maxSaveBytes?:number, buildSha?:string }} dependencies
  */
-export function createApp({verifyToken, verifyProfileToken=verifyToken, store, socialProfileStore, pilot, allowedOrigins=['https://arcade.davidlwatsonjr.com'], maxSaveBytes=MAX_SAVE_BYTES, buildSha}) {
+export function createApp({verifyToken, verifyProfileToken=verifyToken, store, socialProfileStore, friends, pilot, allowedOrigins=['https://arcade.davidlwatsonjr.com'], maxSaveBytes=MAX_SAVE_BYTES, buildSha}) {
   const origins = new Set(allowedOrigins.map(x=>x.trim()).filter(Boolean));
   const server = createServer(async (req,res)=>{
     if (pilot && req.url?.startsWith('/v1/pilot/')) return pilot(req,res);
@@ -37,7 +37,7 @@ export function createApp({verifyToken, verifyProfileToken=verifyToken, store, s
     if (requestOrigin && allowed) {
       res.setHeader('access-control-allow-origin',requestOrigin);
       res.setHeader('vary','Origin');
-      res.setHeader('access-control-allow-methods','GET,PUT,DELETE,OPTIONS');
+      res.setHeader('access-control-allow-methods','GET,PUT,POST,DELETE,OPTIONS');
       res.setHeader('access-control-allow-headers','Authorization,Content-Type');
       res.setHeader('access-control-max-age','600');
     }
@@ -55,10 +55,12 @@ export function createApp({verifyToken, verifyProfileToken=verifyToken, store, s
         return send(res,200,{build:buildSha});
       }
       const displayNameRoute=path==='/v1/profile/display-name'&&Boolean(socialProfileStore);
-      if (!displayNameRoute && !(path==='/v1/saves' || /^\/v1\/saves\/[^/]+$/.test(path)))
+      const friendsRoute=(path==='/v1/friends'||path.startsWith('/v1/friends/'))&&Boolean(friends);
+      if (!displayNameRoute && !friendsRoute && !(path==='/v1/saves' || /^\/v1\/saves\/[^/]+$/.test(path)))
         throw new HttpError(404,'not_found','Endpoint not found');
       const bearer=req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_.-]+)$/);
       if (!bearer) throw new HttpError(401,'unauthorized','A Firebase ID token is required');
+      if(friendsRoute)return send(res,200,await friends.handle({method:req.method,path,token:bearer[1],body:()=>readJson(req,2048)}));
       let identity;
       try { identity=await (displayNameRoute?verifyProfileToken:verifyToken)(bearer[1]); }
       catch (error) {

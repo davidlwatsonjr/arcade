@@ -62,3 +62,28 @@ The Cloud Run runtime service account needs `firebaseauth.users.get` in the Fire
 Deploy the API before its client; older clients and bulk preference saves are unaffected. The change is additive with lazy creation and no migration. Roll back the client first if needed, then the API; retain the separate records for recovery or delete them only through an authorized account-data request. Include this collection in the existing verified privacy/deletion process. No production rollout until the gates in #59 and #39 pass.
 
 New signed-in Match seats (create, join, guest-seat replacement) and new Rematches resolve the current Arcade display name from the verified account UID; the legacy client name field is ignored for accounts. Guest Nicknames and historical Match snapshots remain unchanged. New Rematches refresh both account names, with existing idempotent successor IDs.
+
+## Friends (AR-022.3–.6)
+
+`FRIENDS_ENABLED=true` turns on the routes below. Every call re-verifies the token with the revocation check and requires a current verified email; there is no guest access, no body carries a UID, and no response carries a UID or email. The only address accepted is the one typed in a request. The design and its privacy reasons are in [docs/FRIENDS-FOUNDATION.md](../docs/FRIENDS-FOUNDATION.md).
+
+| Route | Body | Result |
+| --- | --- | --- |
+| `GET /v1/friends` | | Everything the Friends view shows |
+| `PUT /v1/friends/preference` | `{discoverable,baseRevision}` | Saved choice; 409 when stale |
+| `POST /v1/friends/requests` | `{id,email}` | Generic receipt after a fixed 1.5 s delay |
+| `POST /v1/friends/requests/:id/cancel` | | `{ok:true}` for any id |
+| `POST /v1/friends/actions` | `{type,id}`: accept, decline, remove, block, unblock | `{ok:true}` for any id |
+| `POST /v1/friends/invitations` | `{id,friend,game}` | `{ok:true}`; 404 unless a current Friend |
+| `POST /v1/friends/invitations/:id` | `{type}`: accept, decline, cancel | Accept returns `{matchId,game}` |
+
+It uses the existing `ARCADE_INVITE_KEY` with a separate derived key, needs no composite index, and reuses the runtime account's `firebaseauth.users.get` permission. Logs contain only `{event:"friends",action}` counts, plus an error code when background work fails.
+
+**Turn off or roll back.** Deploy with `FRIENDS_ENABLED` set to anything but `true` (edit `.github/workflows/deploy-api.yml`, or update the service's environment variable when it is urgent). Every Friends route then returns 404 and the client shows Friends as unavailable. Saves, link Invitations and Matches, including those started from a Direct match invitation, keep working. Reverting to an older API has the same effect. Stored records can stay; the feature resumes from them.
+
+**Delete one account's Friends data.** Only for a verified request from the account owner:
+
+1. Confirm the requester controls the account and find its UID in Firebase Authentication.
+2. Run `FIREBASE_PROJECT_ID=<project> node server/scripts/delete-social-data.mjs <uid> --confirm` with authorized application-default credentials.
+3. It removes the display name, discovery choice, requests, Friends, blocks and invitations, prints the counts, and leaves a marker holding only the UID and a timestamp. It is safe to run again. The account can no longer use Friends, and it disappears from other players' lists immediately.
+4. Matches, saves and the sign-in account are separate. Handle them under the rest of the request. Never remove the marker.

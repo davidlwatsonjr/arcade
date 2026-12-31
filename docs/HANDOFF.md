@@ -406,25 +406,14 @@ For the #59 retry report, the client now uses AbortController directly so browse
 ### AR-022.2 candidate — authoritative Match names
 [#60](https://github.com/davidlwatsonjr/arcade/issues/60) uses server-resolved account names on new seats and both seats in new Rematches. Existing names remain snapshots; guest Nicknames and invitation/ownership semantics are unchanged. The client preview is advisory and a missing preview does not prevent link play. Verify real HTTP/emulator and browser evidence before release; #19–#21 and #27 remain independent gates.
 
-### AR-022.3 candidate — private identity, consent and generic receipt reads
+### AR-022.3–.6 — Friends, Direct match invitations, notifications and release gate
 
-[#61](https://github.com/davidlwatsonjr/arcade/issues/61): build on the merged private relationship foundation with revocation-checked/current verified Auth identity and exact verified-email resolution, revisioned default-off consent, and authenticated self-scoped consent/receipt methods. Separate the server-generated recipient/contact handle from the sender's idempotency receipt; bounded sent pages reveal no target, delivery, decline or block status. No API routes, UI, production configuration/indexes or data changes. See [FRIENDS-FOUNDATION.md](FRIENDS-FOUNDATION.md) for the technical contract, index plan and remaining timing/rate, retention/deletion, participant-scoped actions and UI gates. #19–#21 and #59 are closed; #60 and #27 remain open; no social release authorization. Real emulator, CI and release evidence remain separate.
+[#61](https://github.com/davidlwatsonjr/arcade/issues/61)–[#64](https://github.com/davidlwatsonjr/arcade/issues/64) expose the private foundations merged in PRs #67 and #78–#80 through one authenticated API (`server/src/friends/http.js`) and the Friends view (`src/friends/`). [FRIENDS-FOUNDATION.md](FRIENDS-FOUNDATION.md) is the contract; [server/README.md](../server/README.md) has the API, kill switch, rollback and deletion procedure.
 
-### AR-022.3 candidate — authorized participant management
-
-PR #78 merged at `08e3698fd03f62191a4323ae17e0a4cfee9cabf4`; both [API deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/52402716618) and [frontend deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/52402716644) passed, including live v0.31.5 identity, exact build, API health and anonymous-save denial. Private participant increment adds bounded received/Friends/own-block projections and handle actions with transactional rechecks, current verified counterpart at acceptance, live normalized names and no UID/email/block leakage. Unit and Auth/Firestore emulator tests cover participant isolation, accept, removal/block/unblock, pagination and expiry. No public routes or indexes; retention, timing resistance and UI remain separate.
-
-### AR-022.3 candidate — bounded retention
-
-Private, unscheduled per-owner cleanup adapter retains accepted contacts and explicit blocks, expires generic receipts after the uniform grace and ledgers after rolling-month inactivity, and transactionally rechecks purge hints before deletion. No production job, TTL, index or account-deletion operation is authorized or enabled. Account deletion tombstone, cross-service race handling, privacy approval and abuse remediation remain release gates. See FRIENDS-FOUNDATION.md for exact policy and index requirements.
-
-### AR-022.3 candidate — rate-first submission
-
-Reserve the sender-only capacity and generic receipt transactionally before any external exact-email lookup; duplicate/capped submissions cannot invoke another lookup. Recheck cancellation, confirmation, expiry and recipient eligibility in the delivery transaction. Private only: interruption recovery, uniform response/timing verification and account deletion remain blocking release gates. No routes, UI, data migration, job or index changes.
-
-### AR-022.3 candidate — private deactivation and bounded deletion
-
-Durable UID tombstone, atomic Profile/consent removal, private read/write and in-flight delivery/acceptance fencing, and bounded retryable owner cleanup. The existing Display name write transaction also checks the fence; no new public route or behavior for active accounts. No job, production deletion, TTL or index change. Auth lifecycle, actual owner deletion workflow, recovery/timing evidence and owner privacy approval remain gates.
+- Merging deploys the API with `FRIENDS_ENABLED=true`, so the merge is the launch. The API and frontend deploy separately; until both finish, the client shows Friends as unavailable and everything else works.
+- There is no migration, composite index, scheduled job, TTL policy, new secret or new permission.
+- Guest play, link Invitations, re-invitation, Rematch and existing Matches are unchanged. A Direct match invitation creates an ordinary Match when it is accepted.
+- Owner acceptance still needed: two real accounts (one Google, one email-link) on two devices complete request, accept, invite, play, rematch and remove; one background and one foreground Friends notification on a real device; an existing link Invitation still works.
 
 ## December 30 — Notifications and email sign-in in the installed iPhone/iPad app (#96)
 

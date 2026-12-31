@@ -16,6 +16,14 @@ describe('background match notifications',()=>{
     }
     expect(pushBadge).toBe('/notification-badge.png');
   });
+  it('opens Friends without identifying anyone, and nothing else there',()=>{
+    const url=origin+'/#friends';
+    expect(matchNotification(url,origin)).toEqual({
+      body:'You have something new in Friends.',icon:'/icon-192.png',badge:pushBadge,tag:'arcade-friends',data:url,
+    });
+    for(const other of ['/#friends=1','/?name=Ana#friends','/privacy/#friends','/#sign-in','https://elsewhere.example/#friends'])
+      expect(matchNotification(other,origin)).toBeNull();
+  });
   it('requires a visible notification for every push only on WebKit',()=>{
     expect(mustShowEveryPush('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')).toBe(true);
     expect(mustShowEveryPush('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36')).toBe(false);

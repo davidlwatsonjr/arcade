@@ -1,0 +1,27 @@
+#friends-panel{max-width:560px}
+.friend-lists>section{display:grid;gap:8px;min-width:0;margin-block-end:20px}
+.friends-body :is(h3,h4,p){margin:0}
+.friends-body h4{font-size:.9rem}
+.friend-status{outline-offset:4px;color:#e9ddff;line-height:1.45;overflow-wrap:anywhere}
+.friend-status:not(:empty){margin-block-end:14px}
+.friend-note,.friends-body small{font-size:.82rem;line-height:1.45;color:#d0c2e6;font-weight:400}
+.friend-error{color:#ffcf9e}
+.friends-body a{color:#d9c6ff}
+.friend-rows>li{flex-wrap:wrap;gap:10px;padding:10px 12px}
+.friend-rows .match-game-icon{width:30px;height:30px;border-radius:8px;font-size:17px;margin:0;flex:none}
+.friend-rows .match-list-text{flex:1 1 9rem;overflow-wrap:anywhere}
+.friend-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.friends-body button{min-height:44px;margin:0;padding:8px 14px;font-size:.88rem;font-weight:650}
+.friends-body button:not(.play){border:1px solid #77658e;border-radius:9px;background:transparent;color:#e3d5ff}
+.friends-body button:not(.play):hover:not(:disabled){background:#42345e;border-color:#8c76b0}
+.friends-body button:disabled{opacity:.6;cursor:not-allowed}
+.friend-setup,.friend-add{display:grid;gap:14px;justify-items:start}
+.friend-add{gap:10px}
+.friend-field{display:grid;gap:5px;width:100%;font-weight:650;font-size:.9rem}
+.friend-field input{min-height:44px;width:100%;min-width:0;border:1px solid #a18ac7;border-radius:8px;background:#201c32;color:#f5edff;padding:8px 12px;font:inherit}
+.friends-body .friend-discovery{display:grid;gap:4px;width:100%;min-width:0;margin:0;padding:8px 12px 10px;border:1px solid #5c4c78;border-radius:12px}
+.friend-discovery legend{font-weight:650;font-size:.9rem;padding:0 4px}
+.friends-body .friend-discovery label{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:10px;min-height:44px;padding:6px 0;cursor:pointer}
+.friend-discovery input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#cfb4ff}
+.friend-discovery label span{display:grid;gap:2px;min-width:0}
+.create-match-form .friend-picker .nav-icon{width:34px;height:34px}
