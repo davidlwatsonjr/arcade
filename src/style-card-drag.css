@@ -2,7 +2,7 @@
 [data-card-drag]:active{cursor:grabbing}
 .card-drag-active{cursor:grabbing}
 .card-dragging{opacity:.38!important}
-.card-drag-ghost{position:fixed!important;inset:auto!important;left:0!important;top:0!important;margin:0!important;z-index:99999!important;pointer-events:none!important;opacity:.95!important;transform-origin:center;box-shadow:0 8px 24px #0008!important;transition:none!important;display:flex;align-items:center;justify-content:center}
+.card-drag-ghost{position:fixed!important;inset:auto!important;left:0!important;top:0!important;margin:0!important;z-index:99999!important;pointer-events:none!important;opacity:.95!important;transform-origin:center;box-shadow:0 8px 24px #0008!important;transition:none!important}
 .card-drag-active [data-card-drop]{outline:2px dashed #ae91ff;outline-offset:2px}
 .card-drag-active .card-drop-hover{outline:3px solid #b4f0cc!important;outline-offset:2px;background-color:#31483d!important}
 .card-drop-hint{font-size:12px;color:#c2acd9;margin:8px 0}
