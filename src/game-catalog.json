@@ -180,7 +180,7 @@
     "slug": "battleship",
     "icon": "⚓",
     "subtitle": "Find and sink the fleet",
-    "description": "Target a concealed ten-by-ten grid and sink five computer ships before your own randomly placed fleet is destroyed.",
+    "description": "Place your fleet, target a concealed ten-by-ten grid and sink five computer ships before your own are destroyed.",
     "category": "Board"
   },
   {

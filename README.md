@@ -47,7 +47,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Uno** — four-player color-and-number shedding game against three computer opponents with skips, direction reversals, draw twos and wilds; no challenge or call-out penalties yet.
 - **Reversi** — 8×8 flipping game with positional computer opponent.
 - **Mancala** — Kalah sowing, captures, and extra turns.
-- **Battleship** — concealed five-ship fleets, targeting, and computer hunting.
+- **Battleship** — place your own five-ship fleet or randomize it, then find and sink the concealed computer fleet.
 - **Farkle** — push-your-luck six-dice scoring and banking against the computer.
 - **Gin Rummy** — two-player sets/runs, deadwood evaluation, Gin, knocks and undercuts. Opponent layoff is not yet implemented.
 - **Euchre** — four-player partnerships, two-round trump bidding, right/left bowers and 10-point matches.

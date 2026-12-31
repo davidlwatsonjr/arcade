@@ -16,6 +16,13 @@ async function open(page:Page,state?:unknown){
   await expect(page.locator('#account-trigger')).toBeEnabled();
 }
 
+/** Replaces the save of a loaded game. While a page is still loading, the game would write its own state over it. */
+async function load(page:Page,state:State){
+  await page.evaluate(([k,s])=>localStorage.setItem(k as string,JSON.stringify(s)),[key,state] as const);
+  await page.reload();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
+}
+
 test('yahtzee: open, scoring, zero and used categories differ in text and name',async({page})=>{
   await open(page,mid);
   await expect(row(page,'Threes')).toHaveAccessibleName('Threes 9 points');
@@ -93,12 +100,10 @@ for(const [width,height] of [[320,640],[360,640],[390,844],[768,1024],[1024,768]
     expect((await new AxeBuilder({page}).include('.yahtzee-game').analyze()).violations).toEqual([]);
   };
   await fits();
-  await page.evaluate(([k,s])=>localStorage.setItem(k as string,JSON.stringify(s)),[key,{...mid,rolls:0,last:'Three of a kind'}]);
-  await page.reload();
+  await load(page,{...mid,rolls:0,last:'Three of a kind'});
   await expect(message(page)).toHaveText(/^(Rolled.*)?Scored 22\. 3 rolls left\.$/);
   await fits();
-  await page.evaluate(([k,s])=>localStorage.setItem(k as string,JSON.stringify(s)),[key,{...fresh(),finished:true,last:'Chance',scores:{...full,Chance:21}}]);
-  await page.reload();
+  await load(page,{...fresh(),finished:true,last:'Chance',scores:{...full,Chance:21}});
   await page.getByRole('button',{name:'View game'}).click();
   await expect(page.locator('.yh-bonus')).toHaveText('Upper bonus✓ 35');
   await fits();

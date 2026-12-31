@@ -43,6 +43,11 @@ for(const viewport of viewports){
       await expect(page.locator('#account-trigger')).toBeEnabled();
       if(slug==='memory'){await page.getByRole('button',{name:'Game menu'}).click();await page.locator('#game-options summary').filter({hasText:'Board size:'}).click();await page.getByRole('radio',{name:'36 tiles'}).check();await page.keyboard.press('Escape');await page.keyboard.press('Escape');}
       await fits(page,selectors);
+      if(slug==='battleship'){
+        await page.getByRole('button',{name:'Randomize'}).click();
+        await page.getByRole('button',{name:'Ready'}).click();
+        await fits(page,selectors);
+      }
       if(slug==='battleship'&&viewport.width<=700){
         await expect(page.getByRole('group',{name:'Enemy waters'})).toBeVisible();
         await expect(page.getByRole('group',{name:'Your fleet'})).toBeHidden();
