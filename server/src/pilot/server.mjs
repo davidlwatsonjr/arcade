@@ -80,6 +80,8 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
         const id=route[1], current=view(await store.get(id),uid);
         const since=req.headers['if-none-match'];
         if(since!==String(current.revision) || !store.watch) return send(200,current);
+        // They may have left while the match loaded, before anything here could notice.
+        if(res.destroyed)return;
         void push?.watching(uid,id);
         // A bounded wait closes on change, disconnect, or timeout. Revalidate seat on every response.
         let stop=()=>{}, timer;
