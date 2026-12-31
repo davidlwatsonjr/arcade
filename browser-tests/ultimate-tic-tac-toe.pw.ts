@@ -45,7 +45,7 @@ test('ultimate: one tab stop, and arrows cross board edges without skipping cell
 test('ultimate: shows the playable board, previews the next one, and keeps the last move after a refresh', async ({page}) => {
   await load(page);
   await expect(page.locator('[data-legal]')).toHaveCount(9);
-  await expect(message(page)).toHaveText('Your turn. Play in any open board.');
+  await expect(message(page)).toHaveText('You start. Play in any board.');
   await cell(page, 4, 2).focus();
   await expect(cell(page, 4, 2)).toHaveAccessibleName('Center board, row 1, column 3, empty, legal move, sends the computer to the top-right board');
   await expect(page.locator('.utt-mini').nth(2)).toHaveAttribute('data-next', 'true');
@@ -66,6 +66,19 @@ test('ultimate: shows the playable board, previews the next one, and keeps the l
   await marks();
   await page.reload();
   await marks();
+});
+
+test('ultimate: the preview leaves with the finger and does not appear after a replay', async ({browser, baseURL}) => {
+  const context = await browser.newContext({baseURL, hasTouch: true, viewport: {width: 390, height: 844}});
+  const page = await context.newPage();
+  try {
+    // The computer has one cell left, which sends the player to the center board. Tap there while it thinks.
+    await load(page, {[key]: position([none, none, none, none, none, none, none, none, 'XOXX.OOXO'], {target: 8, turn: 'O'})});
+    await cell(page, 4, 1).tap({force: true});
+    await expect(message(page)).toHaveText(/Play in the center board\.$/);
+    await expect(cell(page, 4, 1)).toBeFocused();
+    await expect(page.locator('[data-next]')).toHaveCount(0);
+  } finally {await context.close();}
 });
 
 test('ultimate: a move outside the allowed board says where to play and changes nothing', async ({page}) => {
@@ -118,6 +131,7 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   expect(box!.width).toBeGreaterThanOrEqual(29);
   expect(Math.abs(box!.width - box!.height)).toBeLessThan(1);
   await sound();
+  expect(await bottom('.arc-message')).toBeLessThanOrEqual(height);
   const enlarge = await page.addStyleTag({content: 'html{font-size:200%!important}'});
   await sound();
   await enlarge.evaluate(el => (el as Element).remove());
@@ -128,6 +142,9 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   await expect(page.locator('.utt-mini').nth(8)).toHaveAccessibleName('bottom-right board, won by X, winning line');
   expect(await bottom('.round-next')).toBeLessThanOrEqual(height);
   await sound();
-  await page.locator('.round-next').press('Enter');
+  await page.locator('.round-next').click();
   await expect(cell(page, 4, 4)).toBeFocused();
+  await expect(page.locator('[data-next]')).toHaveCount(0);
+  await page.evaluate(() => scrollTo(0, 0));
+  expect(await bottom('.arc-message')).toBeLessThanOrEqual(height);
 });

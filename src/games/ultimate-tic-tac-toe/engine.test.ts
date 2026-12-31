@@ -13,6 +13,7 @@ const wonX = 'XXX.O.O..', wonO = 'OOO.X.X..', drawn = 'XOXXOOOXX';
 
 describe('Ultimate Tic-Tac-Toe rules', () => {
   it('starts with 81 legal moves', () => expect(legalMoves(fresh())).toHaveLength(81));
+  it('says who starts', () => expect(say(fresh())).toBe('You start. Play in any board.'));
 
   it('sends the next player to the board that matches the cell', () => {
     const s = play(fresh(), 5);
@@ -37,7 +38,7 @@ describe('Ultimate Tic-Tac-Toe rules', () => {
     expect(legalBoards(s)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(sendsTo(before, 36)).toEqual(legalBoards(s));
     expect(say(s)).toBe('Computer played row 1, column 1 of the center board. The top-left board is finished, so play in any open board.');
-    expect(refuse(s, 5)).toBe('That board is finished. Play in any open board.');
+    expect(refuse(s, 5)).toBe('That board is finished. The top-left board is finished, so play in any open board.');
   });
 
   it('settles a mini-board won or drawn by the last cell', () => {

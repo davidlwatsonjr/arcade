@@ -25,17 +25,23 @@ export const sendsTo=(s:State,index:number)=>legalBoards(play(s,index));
 /** Names the boards a player may use. */
 export const where=(boards:number[])=>boards.length===1?'the '+boardName(boards[0]):'any open board';
 
+/** Why the player may choose, when the last move led to a finished board. */
+const freeChoice=(s:State)=>s.last!==undefined&&s.boards[s.last%9]?`The ${boardName(s.last%9)} is finished, so `:'';
 /** Says what the last move did and where the next one goes. */
 export function describe(s:State){
   if(s.winner)return s.winner==='draw'?'Draw. Every board is finished.':s.winner==='X'?'You win!':'Computer wins';
   const mine=s.turn==='X',next=where(legalBoards(s));
+  if(!s.moves)return 'You start. Play in any board.';
   if(s.last===undefined)return mine?`Your turn. Play in ${next}.`:`Computer plays in ${next}.`;
-  const board=Math.floor(s.last/9),sent=s.last%9,result=s.boards[board];
+  const board=Math.floor(s.last/9),result=s.boards[board];
   const ended=result==='draw'?'drew':'won';
   const move=mine?`Computer played ${cellName(s.last)} of the ${boardName(board)}${result?` and ${ended} it`:''}. `
     :result?`You ${ended} the ${boardName(board)}. `:'';
-  const why=s.boards[sent]?`The ${boardName(sent)} is finished, so `:'';
+  const why=freeChoice(s);
   return move+why+(mine?why?`play in ${next}.`:`Play in ${next}.`:`${why?'the computer':'Computer'} plays in ${next}.`);
 }
 /** Says why a cell cannot be played now. */
-export const refuse=(s:State,index:number)=>(s.boards[Math.floor(index/9)]?'That board is finished. ':s.cells[index]?'That cell is taken. ':'')+`Play in ${where(legalBoards(s))}.`;
+export function refuse(s:State,index:number){
+  const why=freeChoice(s);
+  return (s.boards[Math.floor(index/9)]?'That board is finished. ':s.cells[index]?'That cell is taken. ':'')+why+`${why?'play':'Play'} in ${where(legalBoards(s))}.`;
+}

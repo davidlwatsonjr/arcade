@@ -21,4 +21,4 @@
 .game-content .ultimate-game .arc-message{box-sizing:border-box;min-height:calc(3lh + 4px);display:grid;place-items:center;margin-block:0;padding:2px 0;text-wrap:balance}
 @media(min-width:600px){.game-content .ultimate-game .arc-message{min-height:calc(2lh + 4px)}}
 .game-content .ultimate-game .arc-message[aria-live=off]{min-height:calc(1lh + 8px)}
-@media(forced-colors:active){.utt-mini[data-legal]{outline:3px solid Highlight}.utt-mini[data-next]{outline:3px dashed CanvasText}.utt-overlay{forced-color-adjust:auto}}
+@media(forced-colors:active){.utt-mini[data-legal]{outline:3px solid Highlight}.utt-mini[data-next]{outline:3px dashed CanvasText}.utt-overlay{forced-color-adjust:auto}.utt-cell i{forced-color-adjust:none;background:CanvasText}.utt-strike line{stroke:Highlight}}

@@ -11,7 +11,10 @@ export function Board({s, focus, canPlay, play, refuse}: {
   play: (cell: number) => void;
   refuse: (cell: number) => void;
 }) {
-  const [aim, setAim] = useState<number | null>(null);
+  // A tap also focuses a cell, after the finger has left; only keyboard focus previews.
+  const [pointed, setPointed] = useState<number | null>(null);
+  const [focused, setFocused] = useState<number | null>(null);
+  const aim = pointed ?? focused;
   const legal = new Set(canPlay ? legalMoves(s) : []);
   const next = aim !== null && legal.has(aim) ? sendsTo(s, aim) : [];
   const lines = winningLines(s.boards);
@@ -29,8 +32,8 @@ export function Board({s, focus, canPlay, play, refuse}: {
             className={'utt-cell' + (mark === 'X' ? ' human' : mark === 'O' ? ' computer' : '')} aria-disabled={!can || undefined}
             aria-label={cellLabel(cell) + ', ' + (mark ?? 'empty') + (s.last === cell ? ', last move' : '')
               + (can ? ', legal move' + (sends.length ? ', sends the computer to ' + where(sends) : '') : '')}
-            onFocus={() => {square.onFocus(); setAim(cell);}} onBlur={() => setAim(null)}
-            onPointerEnter={() => setAim(cell)} onPointerLeave={() => setAim(null)}
+            onFocus={event => {square.onFocus(); setFocused(event.currentTarget.matches(':focus-visible') ? cell : null);}} onBlur={() => setFocused(null)}
+            onPointerEnter={() => setPointed(cell)} onPointerLeave={() => setPointed(null)}
             onClick={() => (can ? play : refuse)(cell)}>{mark ?? (can ? <i /> : null)}</button>;
         })}</div>
         {result && <div className="utt-overlay" aria-hidden="true">{result === 'draw' ? '=' : result}</div>}
