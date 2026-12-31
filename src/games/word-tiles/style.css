@@ -5,7 +5,7 @@
 .wt-player span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wt-player strong,.wt-bag strong{font-size:1.45rem;font-variant-numeric:tabular-nums}.wt-player small,.wt-bag small{grid-column:1/-1;font-size:.7rem}.wt-bag{grid-template-columns:1fr;text-align:center;line-height:1}
 .wt-frame{min-width:0;border-radius:9px;overflow:hidden;aspect-ratio:1}
 .wt-board{position:relative;box-sizing:border-box;width:100%;height:100%;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:repeat(11,minmax(0,1fr));gap:2px;background:var(--wt-line);border:3px solid var(--wt-line)}
-.wt-game :is(.wt-board,.wt-rack,.wt-controls,.wt-blank-picker) button:not(.round-next){margin:0}
+.wt-game :is(.wt-board,.wt-rack,.wt-controls,.wt-blank-picker)>button:not(.round-next){margin:0}
 .wt-board .wt-cell{position:relative;display:grid;place-items:center;padding:0;min-width:0;min-height:0;border:0;border-radius:3px;background:var(--wt-base);color:var(--wt-ink);font-size:clamp(9px,2.7vw,12px);font-weight:800;line-height:1}
 .wt-board .wt-cell[aria-disabled=true]{cursor:default}.wt-board .wt-cell:focus-visible{outline:3px solid #fff;outline-offset:-3px;z-index:1}
 /* Shape, not only color: a draft has a dashed edge, the last play a corner dot, older tiles neither. */
@@ -48,7 +48,7 @@
 /* Keep the board large and rack/actions visible together on wide, short screens. */
 @media(min-width:800px){
  .arc-game.wt-solo,.match-pilot:has(.wt-game){max-width:850px}
- .wt-game{width:min(100%,780px);grid-template-columns:minmax(0,1fr) minmax(0,330px);grid-template-rows:auto auto auto auto auto auto 1fr auto;gap:8px 18px;align-items:start}
+ .wt-game{width:min(100%,780px);grid-template-columns:minmax(0,1fr) minmax(0,340px);grid-template-rows:auto auto auto auto auto auto 1fr auto;gap:8px 18px;align-items:start}
  .wt-scorebar{grid-column:1/-1}
  .wt-frame{grid-column:1;grid-row:2/8;width:100%;max-width:490px;justify-self:center}
  .wt-legend{grid-column:1;grid-row:8;align-self:start}
@@ -80,7 +80,7 @@
  .wt-scorebar :is(.wt-player,.wt-bag) small{font-size:min(.7rem,4vw)}
  .wt-controls>button:not(.play),.wt-blank-picker button{font-size:min(.8rem,3.6vw)}
  .wt-controls{grid-template-columns:1fr 1fr 1.25fr 1fr 44px}
- .wt-controls>.wt-zoom{display:grid;place-items:center;align-self:center;height:44px;padding:0}
+ .wt-controls>.wt-zoom{display:grid;place-items:center;align-self:center;height:44px}
  .wt-controls>.wt-zoom[aria-pressed=true]{border:2px solid #68dbc3}
  .game-content .wt-controls>button.round-next{grid-column:1/-2}
  /* The enlarged board pans inside its frame, so the page never scrolls sideways. */
@@ -93,7 +93,7 @@
  .choosing-blank :is(.wt-rack,.wt-controls){display:none}
 }
 /* Seven 44px targets need the page gutter on the narrowest phones. */
-@media(max-width:345px){
+@media(max-width:359px){
  .wt-rack{gap:0;padding-inline:0;margin-inline:-6px}
  .wt-blank-picker{grid-template-columns:repeat(6,minmax(0,1fr))}
 }

@@ -280,7 +280,13 @@ for(const [width,height] of [[360,640],[1366,768]])test('word tiles: board and c
    await expect(page.locator('.wt-controls').getByRole('button',{name:'Pass'})).toHaveCount(0);
   }else await expect(page.locator('.wt-rack button').first()).toBeEnabled();
   await page.evaluate(()=>scrollTo(0,0));
-  for(const part of ['.wt-frame','.wt-rack','.wt-feedback','.wt-controls']){const b=await box(page,part);expect(b.y+b.height,part).toBeLessThanOrEqual(height+.5);}
+  const fits=async()=>{for(const part of ['.wt-frame','.wt-rack','.wt-feedback','.wt-controls']){const b=await box(page,part);expect(b.y+b.height,part).toBeLessThanOrEqual(height+.5);}};
+  await fits();
+  if((state as State).outcome!==null)continue;
+  await page.getByRole('button',{name:'Exchange',exact:true}).click();
+  await page.locator('.wt-rack button').first().click();
+  await expect(page.getByRole('button',{name:'Exchange 1'})).toBeEnabled();
+  await page.evaluate(()=>scrollTo(0,0));await fits();
  }
 });
 test('word tiles: each reason that blocks Play is shown beside it',async({page})=>{
@@ -352,6 +358,17 @@ test('word tiles: the blank picker shows every letter with the board on a short 
  expect(picker.y+picker.height).toBeLessThanOrEqual(640);expect(frame.y).toBeGreaterThan(56);
  const sizes=await page.locator('.wt-blank-picker button').evaluateAll(all=>all.map(el=>{const r=el.getBoundingClientRect();return Math.min(r.width,r.height);}));
  expect(sizes).toHaveLength(27);expect(Math.min(...sizes)).toBeGreaterThanOrEqual(43.99);
+ for(const width of [320,350,360,480,800,1366]){
+  await page.setViewportSize({width,height:768});
+  for(const part of ['.wt-blank-picker','.wt-rack']){
+   if(part==='.wt-rack')await page.keyboard.press('Escape');
+   // Cancelling keeps the blank selected, so the square alone reopens the letters.
+   else if(!await page.locator(part).isVisible())await page.locator('[data-cell="60"]').click();
+   const buttons=await page.locator(part+' button').evaluateAll(all=>all.map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,size:Math.min(r.width,r.height)};}));
+   expect(Math.min(...buttons.map(b=>b.size)),part+' at '+width).toBeGreaterThanOrEqual(43.99);
+   for(const [i,b] of buttons.entries())if(i&&b.top===buttons[i-1].top)expect(b.left,part+' overlap at '+width).toBeGreaterThanOrEqual(buttons[i-1].right-.01);
+  }
+ }
 });
 test('word tiles: a save made before this release loads unchanged',async({page})=>{
  await saved(v1Save)(page);await page.goto('/games/word-tiles/');
@@ -385,10 +402,10 @@ test('word tiles: two matches in one browser keep separate drafts, racks and res
  expect(await board.locator('.wt-rack button').evaluateAll(all=>all.length)).toBe(7);
  expect(await board.locator('.wt-game').innerHTML()).not.toMatch(/Tile \d: [DG] /);
 });
-test('word tiles: a match keeps full-size squares, controls and result on a short phone for both seats',async({browser,baseURL})=>{
+for(const [width,height] of [[360,640],[1366,768]])test('word tiles: a match keeps full-size squares, controls and result at '+width+'×'+height+' for both seats',async({browser,baseURL})=>{
  const match=newMatch('word-tiles','host','Host','invite');match.tileState=JSON.stringify(fixture());
  change(match,'guest',{type:'join',invite:'invite',name:'Guest'});
- const contexts=await Promise.all([1,2].map(()=>browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:360,height:640}})));
+ const contexts=await Promise.all([1,2].map(()=>browser.newContext({baseURL,serviceWorkers:'block',viewport:{width,height}})));
  try{
   const pages=await Promise.all(contexts.map(async(context,i)=>{
    const identity=i?'guest':'host';
@@ -397,7 +414,7 @@ test('word tiles: a match keeps full-size squares, controls and result on a shor
   }));
   const fits=async(page:Page)=>{
    await page.evaluate(()=>scrollTo(0,0));
-   for(const part of ['.wt-frame','.wt-controls']){const b=await box(page,'.match-pilot '+part);expect(b.y+b.height,part).toBeLessThanOrEqual(640.5);}
+   for(const part of ['.wt-frame','.wt-controls']){const b=await box(page,'.match-pilot '+part);expect(b.y+b.height,part).toBeLessThanOrEqual(height+.5);}
    expect((await box(page,'.match-pilot [data-cell="0"]')).width).toBeGreaterThanOrEqual(24);
   };
   const [host,guest]=pages.map(page=>page.locator('.match-pilot .wt-feedback'));
@@ -413,4 +430,37 @@ test('word tiles: a match keeps full-size squares, controls and result on a shor
    await fits(page);
   }
  }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+for(const width of [360,1366])test('word tiles: a resignation while choosing a blank still shows the result at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:width===360?640:768});
+ const match=newMatch('word-tiles','host','Host','invite');match.tileState=JSON.stringify({...fixture(),racks:[fixture().racks[0],Array(7).fill('J')],bag:Array(40).fill('X')});
+ change(match,'guest',{type:'join',invite:'invite',name:'Guest'});
+ await page.context().route('**/v1/pilot/matches**',route=>{
+  const id=new URL(route.request().url()).pathname.split('/matches/')[1];
+  return id&&id!==match.id?route.fulfill({status:404,json:{error:'Match not found'}}):route.fulfill({json:id?view(match,'host'):[view(match,'host')]});
+ });
+ await page.goto('/games/word-tiles/#match='+match.id);
+ await expect(page.locator('.match-pilot .wt-rack button').first()).toBeEnabled();
+ // Letters held only by the opponent (J) or the bag (X) never reach the page.
+ expect(await page.locator('.match-pilot .wt-game').innerHTML()).not.toMatch(/[JX]/);
+ await place(page,4,60);
+ await expect(page.getByRole('group',{name:'Choose blank letter'})).toBeVisible();
+ change(match,'guest',{type:'resign',revision:match.revision,actionId:crypto.randomUUID()});
+ const result=page.getByRole('dialog',{name:/You won by resignation/});
+ await expect(result).toBeVisible({timeout:15000});
+ await expect(page.getByRole('group',{name:'Choose blank letter'})).toHaveCount(0);
+ const [lobby,review]=await Promise.all([result.getByRole('link',{name:'Back to Lobby'}),result.getByRole('button',{name:'View game'})].map(x=>x.boundingBox()));
+ expect(review!.y-lobby!.y-lobby!.height).toBeGreaterThanOrEqual(4);
+ await result.getByRole('button',{name:'View game'}).click();
+ const rematch=page.locator('.wt-controls').getByRole('button',{name:'Rematch',exact:true});
+ await expect(rematch).toBeFocused();
+ const [sent]=await Promise.all([page.waitForRequest(r=>r.method()==='POST'&&r.postDataJSON()?.type==='rematch'),rematch.press('Enter')]);
+ expect(sent.url()).toContain(match.id);
+});
+test('word tiles: a turn change does not take focus back after the player leaves the board',async({page})=>{
+ await saved({...opened(),turn:2})(page);await page.goto('/games/word-tiles/');
+ await page.locator('[data-cell="60"]').click({force:true});
+ await page.locator('.wt-last').click();
+ await expect(page.locator('.wt-rack button').first()).toBeEnabled({timeout:15000});
+ await expect(page.locator('.wt-game :focus')).toHaveCount(0);
 });

@@ -76,21 +76,22 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
   if(sourceCell!==null){put(sourceCell,slot);return;}
   select(selected===slot?null:slot);setSourceCell(null);
  };
- // Selections belong to one turn. Keep the board itself mounted so focus and zoom survive the turn change.
- const dealt=state.rack.join(''),[turn,setTurn]=useState({moves:state.moves,dealt});
- if(turn.moves!==state.moves||turn.dealt!==dealt){
-  setTurn({moves:state.moves,dealt});setLocalDraft([]);select(null);setSourceCell(null);setBlank(null);setSwaps([]);setExchange(false);
+ // Selections belong to one turn, and a resignation can end the game without one. Keep the board itself mounted so focus and zoom survive the turn change.
+ const dealt=state.rack.join(''),[turn,setTurn]=useState({moves:state.moves,outcome:state.outcome,dealt});
+ if(turn.moves!==state.moves||turn.outcome!==state.outcome||turn.dealt!==dealt){
+  setTurn({moves:state.moves,outcome:state.outcome,dealt});setLocalDraft([]);select(null);setSourceCell(null);setBlank(null);setSwaps([]);setExchange(false);
   if(turn.dealt!==dealt)setOrder(state.rack.map((_,i)=>i));
  }
  const last=state.last,over=state.outcome!==null,feedback=useId();
  const game=useRef<HTMLDivElement>(null),frame=useRef<HTMLDivElement>(null),picker=useRef<HTMLDivElement>(null);
  const cellAt=(i:number)=>frame.current?.querySelector<HTMLElement>('[data-cell="'+i+'"]');
  // A control that disables or removes itself drops keyboard focus; return it to the board.
- const inside=useRef(false);
+ // Leaving a control that still works is the player's choice and is left alone.
+ const held=useRef<Element|null>(null);
  useEffect(()=>{
-  if(!inside.current||game.current?.closest('[inert],[hidden]'))return;
+  if(!held.current||game.current?.closest('[inert],[hidden]'))return;
   const active=document.activeElement;
-  if(!active||active===document.body||active.matches(':disabled'))(exchange?game.current?.querySelector<HTMLElement>('.wt-rack button'):cellAt(focus))?.focus({preventScroll:true});
+  if((!active||active===document.body||active===held.current)&&(!held.current.isConnected||held.current.matches(':disabled')))(exchange?game.current?.querySelector<HTMLElement>('.wt-rack button'):cellAt(focus))?.focus({preventScroll:true});
  });
  useEffect(()=>{
   if(!blank)return;
@@ -101,13 +102,13 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
  // Narrow phones can enlarge the board inside its own frame; start at the tiles in play.
  const [zoom,setZoom]=useState(false);
  useLayoutEffect(()=>{
-  const box=frame.current,cell=cellAt(sourceCell??draft.at(-1)?.cell??last?.cells[0]??focus);
+  const box=frame.current,focused=box?.querySelector<HTMLElement>('.wt-cell:focus-visible'),cell=focused??cellAt(sourceCell??draft.at(-1)?.cell??last?.cells[0]??focus);
   if(!zoom||!box||!cell)return;
   box.scrollLeft=cell.offsetLeft+cell.offsetWidth/2-box.clientWidth/2;
   box.scrollTop=cell.offsetTop+cell.offsetHeight/2-box.clientHeight/2;
  },[zoom,state.moves]);
  return <div ref={game} className={'wt-game'+(blank?' choosing-blank':'')+(over?' over':'')}
-  onFocus={()=>{inside.current=true;}} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))inside.current=false;}}>
+  onFocus={e=>{held.current=e.target;}} onBlur={e=>{if(e.relatedTarget||(e.target.isConnected&&!e.target.matches(':disabled')))held.current=null;}}>
   <div className="wt-scorebar">{[1,2].map(s=><div key={s} className={'wt-player'+(state.turn===s&&state.outcome===null?' current':'')}>
    <span>{s===seat?'You':names[s-1]??'Friend'}</span><strong>{state.scores[s-1]}</strong><small>{[!over&&state.turn===s&&'● Turn',s!==seat&&state.opponentCount+(state.opponentCount===1?' tile':' tiles')].filter(Boolean).join(' · ')||'Score'}</small>
   </div>)}<div className="wt-bag"><span>Bag</span><strong>{state.remaining}</strong><small>tiles left</small></div></div>
@@ -127,7 +128,8 @@ export function WordTilesBoard({state,seat,names,disabled,submit,draft:providedD
   <div className="wt-rack" role="group" aria-label="Your tiles" onDragOver={e=>{if(!disabled&&!exchange)e.preventDefault();}} onDrop={e=>{e.preventDefault();const raw=e.dataTransfer.getData('text/word-tile');if(!raw.startsWith('board:')||disabled||exchange)return;const cell=Number(raw.slice(6));if(!Number.isInteger(cell))return;returnToRack(cell);}}>{order.map(i=><button key={i} disabled={disabled||(used.has(i)&&(!selectedDraft||exchange))} aria-pressed={exchange?swaps.includes(i):selected===i} aria-label={used.has(i)?'Empty rack slot '+(i+1)+(selectedDraft&&!disabled&&!exchange?', return selected tile':''):'Tile '+(i+1)+': '+(state.rack[i]==='?'?'★ 0 points, blank':state.rack[i]+' '+values[state.rack[i]]+' points')} draggable={!disabled&&!used.has(i)&&!exchange} onDragStart={e=>e.dataTransfer.setData('text/word-tile','rack:'+i)}
    onClick={()=>chooseRack(i)}>{used.has(i)?<span className="wt-placeholder"/>:<Tile letter={state.rack[i]}/>}</button>)}</div>
   {blank!==null&&<div ref={picker} className="wt-blank-picker" role="group" aria-label="Choose blank letter" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setBlank(null);}}}>{'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(letter=><button key={letter} disabled={disabled} onClick={()=>put(blank.cell,blank.slot,letter)}>{letter}</button>)}<button onClick={()=>setBlank(null)}>Cancel</button></div>}
-  <div id={feedback} className="wt-feedback" aria-live="polite">{over?status??'Game complete':blank?'Choose a letter for the blank tile.':exchange?'Select up to '+state.remaining+' tiles. An exchange uses your turn.':disabled?status??'Waiting for the next turn':draft.length?preview.error??preview.words.join(' + ')+' · '+preview.score+' points':selected!==null?'Choose a square to place or replace a tile':sourceCell!==null?(draft.some(p=>p.cell===sourceCell)?'Move to a square, or swap with a rack tile.':'Choose a rack tile to place here'):state.moves===0?'Start a word across the center star.':'Your turn. Build a connected word.'}</div>
+  {/* The result dialog announces the outcome, so this line stays quiet then. */}
+  <div id={feedback} className="wt-feedback" aria-live={over?'off':'polite'}>{over?status??'Game complete':blank?'Choose a letter for the blank tile.':exchange?'Select up to '+state.remaining+' tiles. An exchange uses your turn.':disabled?status??'Waiting for the next turn':draft.length?preview.error??preview.words.join(' + ')+' · '+preview.score+' points':selected!==null?'Choose a square to place or replace a tile':sourceCell!==null?(draft.some(p=>p.cell===sourceCell)?'Move to a square, or swap with a rack tile.':'Choose a rack tile to place here'):state.moves===0?'Start a word across the center star.':'Your turn. Build a connected word.'}</div>
   <div className="wt-controls">
    {next}{!over&&<>
    <button className="play" aria-describedby={feedback} disabled={disabled||(exchange?!swaps.length||swaps.length>state.remaining:!!preview.error)} onClick={()=>submit(exchange?{kind:'exchange',slots:swaps}:{kind:'place',placements:draft})}>{exchange?'Exchange '+swaps.length:'Play'+(preview.error?'':' · '+preview.score+' pts')}</button>
