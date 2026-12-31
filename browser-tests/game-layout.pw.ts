@@ -96,7 +96,7 @@ test('solo game flows put boards and hands before actions, feedback and records'
     'reversi':['.ex-reversi','.arc-message','.arc-score'],
     'mancala':['.ex-mancala','.arc-message','.arc-score'],
     'backgammon':['.bg-board','.bg-dice','.arc-message','.arc-score'],
-    'battleship':['.ex-fleets','.arc-message','.arc-score'],
+    'battleship':['.ex-fleet-grid','.fleet-ships','.fleet-tools','.arc-message','.arc-score'],
     'hearts':['.hearts-table','.hearts-hand','.arc-info','.arc-message','.arc-score'],
     'euchre':['.ex-card-table','.euchre-hand','.arc-message','.game-record'],
     'cribbage':['.ex-card-row','.card-drop-zone','.arc-message','.arc-score'],

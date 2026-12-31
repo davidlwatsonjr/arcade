@@ -18,7 +18,7 @@ const plans:Plan[]=[
  {id:'I01',slug:'backgammon',key:'arcade:backgammon:v1',moves:6,board:'.bg-point',
   actions:[button(/^Roll dice$/),button(/^Pass turn$/),button(/→/),button(/^Enter from bar/),solo+'.bg-point.legal:enabled']},
  {id:'I02',slug:'battleship',key:'arcade:battleship:v1',moves:5,finish:100,board:'.ex-fleet-grid button',
-  actions:[solo+'[aria-label="Enemy waters"] button:enabled']},
+  actions:[button(/^Ready$/),button(/^Randomize$/),solo+'[aria-label^="Enemy waters."] button:not([aria-disabled])']},
  {id:'I03',slug:'checkers',key:'arcade:checkers:v1',moves:6,finish:400,board:'.check-cell',
   actions:[solo+'.check-cell.target:enabled',solo+'.check-cell[aria-label*="your"]:enabled']},
  {id:'I04',slug:'chess',key:'arcade:chess:v1',moves:8,board:'.chess-cell',

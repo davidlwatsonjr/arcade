@@ -1,0 +1,42 @@
+.battleship-game .ex-fleet-grid{container-type:inline-size;--ship:#8f84bd;--picked:#ffe28f;--sunk:#2a1220}
+.battleship-game .ex-fleet-grid button{font-size:5.4cqw;position:relative;padding:0;display:grid;place-items:center;line-height:1}
+.battleship-game .ex-fleet-grid button[aria-disabled=true]{cursor:default}
+.battleship-game .ex-fleet-grid button:focus-visible{outline:3px solid #fff!important;outline-offset:-3px!important;box-shadow:inset 0 0 0 5px #14101f!important;z-index:2}
+.battleship-game .ex-fleet-grid button[aria-disabled=true]:hover:not(:focus-visible){outline:0}
+/* A ship is one shape: rounded at its ends, joined across the gaps between its squares. */
+.battleship-game .ex-fleet-grid .ship,.battleship-game .ex-fleet-grid .sunk{border-radius:42%;background:var(--ship)}
+.battleship-game .ex-fleet-grid .left{border-top-left-radius:0;border-bottom-left-radius:0}
+.battleship-game .ex-fleet-grid .right{border-top-right-radius:0;border-bottom-right-radius:0;box-shadow:2px 0 0 var(--ship)}
+.battleship-game .ex-fleet-grid .up{border-top-left-radius:0;border-top-right-radius:0}
+.battleship-game .ex-fleet-grid .down{border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:0 2px 0 var(--ship)}
+.battleship-game .ex-fleet-grid .picked{background:var(--picked)}
+.battleship-game .ex-fleet-grid .picked.right{box-shadow:2px 0 0 var(--picked)}
+.battleship-game .ex-fleet-grid .picked.down{box-shadow:0 2px 0 var(--picked)}
+.battleship-game .ex-fleet-grid .hit{background:#a83c61;color:#fff}
+.battleship-game .ex-fleet-grid .miss{background:#435970;color:#fff}
+.battleship-game .ex-fleet-grid .sunk{background:var(--sunk);color:#ffc4d3}
+.battleship-game .ex-fleet-grid .sunk.right{box-shadow:2px 0 0 var(--sunk)}
+.battleship-game .ex-fleet-grid .sunk.down{box-shadow:0 2px 0 var(--sunk)}
+.battleship-game .last::after,.fleet-key i{content:'';border:2px solid #ffe28f;border-radius:4px;pointer-events:none}
+.battleship-game .last::after{position:absolute;inset:1px}
+.game-content .battleship-game .arc-message{min-height:24px;margin-block:6px;padding:0}
+.game-content .battleship-game .fleet-key{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 14px;margin:6px 0;font-size:13px;line-height:1.4;color:#d8cfea}
+.fleet-key i{display:inline-block;width:9px;height:9px;vertical-align:-2px}
+/* Phones give the heading's space to the board; the message already says what to place. */
+@media(max-width:700px){.fleet-placement{--used:247px}.fleet-placement h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.fleet-placement h2{font-size:15px;margin:4px 0}
+.game-content .fleet-placement .ex-fleet-grid{width:min(100%,510px,max(270px,100svh - var(--arcade-header-height,57px) - var(--used,285px)));margin:0 auto}
+.fleet-ships,.fleet-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-width:510px;margin:7px auto 0}
+.fleet-tools{grid-template-columns:repeat(4,auto)}
+.fleet-ships button{min-height:44px;padding:4px 2px;display:grid;place-content:center;justify-items:center;gap:4px;border:1px solid #8a7cab;border-radius:8px;background:#28243d;color:#f4eeff;font-size:13px;line-height:1}
+.fleet-ships button[aria-pressed=true]{outline:2px solid #ffe28f;outline-offset:-2px;background:#3a2d5c}
+.fleet-ships .hull{display:flex;gap:1px}
+.fleet-ships .hull i{width:8px;height:8px;background:#b9add2}
+.fleet-ships .hull i:first-child{border-radius:4px 0 0 4px}
+.fleet-ships .hull i:last-child{border-radius:0 4px 4px 0}
+.fleet-ships button[aria-pressed=true] .hull i{background:#ffe28f}
+.game-content .fleet-tools .arc-secondary{min-height:44px;margin:0;padding:4px 6px;font-size:14px}
+@media(max-width:350px){.game-content .fleet-tools .arc-secondary{font-size:12px;padding:4px 2px}}
+.fleet-tools [aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.game-content .fleet-placement .arc-action{display:block;margin:7px auto 0}
+@media(forced-colors:active){.battleship-game .last::after{forced-color-adjust:none}}
