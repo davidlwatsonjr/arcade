@@ -69,6 +69,8 @@ export function GinRummy({onBack}: {onBack: () => void}) {
   const drag = useCardDrag<DragValue>((value, target) => {
     if (!yours) return;
     if (value.kind !== 'card') {if (target === 'hand') take(value.kind);}
+    // An illegal knock selects the card instead, so the message says why.
+    else if (target === 'knock' && deadwoodAfter(s, value.id) > 10) setSelectedId(value.id);
     else if (target === 'discard' || target === 'knock') give(value.id, target === 'knock');
   });
 
@@ -82,7 +84,7 @@ export function GinRummy({onBack}: {onBack: () => void}) {
     </button>;
   };
   const action = (label: string, ready: boolean, knock: boolean) =>
-    <button type="button" className={ready ? 'play' : undefined} aria-disabled={!ready || undefined} onClick={() => {if (ready) give(selected!.id, knock);}}>{label}</button>;
+    <button type="button" aria-disabled={!ready || undefined} onClick={() => {if (ready) give(selected!.id, knock);}}>{label}</button>;
 
   return <main className="arc-game arc-wide gin-game"><LearningTip tip={() => tip(s)} />
     <GameSetupChoice label="Hand order" value={order} options={[{value: 'melds', label: 'Melds together'}, {value: 'rank', label: 'By rank'}]} onChange={setOrder} />
@@ -101,8 +103,8 @@ export function GinRummy({onBack}: {onBack: () => void}) {
       </div>
       <div className="ex-actions gin-actions">{action('Discard selected', mayDiscard, false)}<span {...drag.target('knock', choosing)}>{action('Knock', mayKnock, true)}</span></div></>}
     <div className="arc-message" aria-live={over ? 'off' : 'polite'}>{statusText(s, selected?.id)}</div>
-    <GameAction result={over ? s.winner === 0 ? 'You win!' : s.winner === 1 ? 'Computer wins' : 'No points' : null} victory={s.winner === 0} detail={s.message}
-      className="play arc-action" onClick={() => {set(s => start(s.scores, s.round + 1)); table.restart();}}>Next round</GameAction>
+    {over && <GameAction result={s.winner === 0 ? 'You win!' : s.winner === 1 ? 'Computer wins' : 'No points'} victory={s.winner === 0} detail={s.message}
+      className="play arc-action" onClick={() => {set(s => start(s.scores, s.round + 1)); table.restart();}}>Next round</GameAction>}
     <div className="arc-score">Round {s.round} · Your score {s.scores[0]} · Computer {s.scores[1]}</div>
     <GameAction className="arc-secondary" onClick={async () => {if (await ask('Reset Gin Rummy match?', 'Reset match')) set(start());}}>Reset match</GameAction>
   </main>;

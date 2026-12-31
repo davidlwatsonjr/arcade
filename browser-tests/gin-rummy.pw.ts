@@ -58,6 +58,21 @@ test('gin rummy: the card just taken is refused with a reason, and a knock shows
   await expect(button(page, 'Queen of clubs, just taken')).toBeVisible();
 });
 
+test('gin rummy: the menu cannot skip a round, and dropping a card on an illegal knock says why', async ({page}) => {
+  await load(page, round(`${mine} 12c`, theirs, {phase: 'discard', drawnId: '♣12'}));
+  await page.getByRole('button', {name: 'Game menu'}).click();
+  await expect(page.locator('#game-options').getByRole('button', {name: 'Reset match'})).toBeVisible();
+  await expect(page.locator('#game-options').getByRole('button', {name: 'Next round'})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const from = (await button(page, '6 of spades').boundingBox())!, to = (await button(page, 'Knock').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {steps: 8});
+  await page.mouse.up();
+  await expect(message(page)).toHaveText('Discarding the 6 of spades leaves 26 deadwood. You need 10 or fewer to knock.');
+  await expect(hand(page)).toHaveCount(11);
+});
+
 test('gin rummy: hand order groups melds or follows rank', async ({page}) => {
   await load(page, round(mine, theirs));
   await expect(page.locator('.gin-meld')).toHaveCount(3);
