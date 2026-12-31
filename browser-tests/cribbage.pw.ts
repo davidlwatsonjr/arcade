@@ -162,11 +162,14 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   // The hand keeps its place through a whole round of pegging.
   const tops = new Set<number>();
   await expect(async () => {
-    if (!await page.locator('.crib-hand').count()) return;
-    tops.add(await top());
-    const go = button(page, 'Say Go'), card = hand(page).and(page.locator(':not([aria-disabled])')).first();
-    if (await go.isEnabled()) await go.click(); else if (await card.count()) await card.click({timeout: 500});
-    expect(await page.locator('.crib-hand').count()).toBe(0);
+    // The hand can finish at any moment, so read it in one step.
+    const now = await page.evaluate(() => {
+      const hand = document.querySelector('.crib-hand'), next = document.querySelector<HTMLElement>('.crib-action button:not([aria-disabled]), .crib-hand button:not([aria-disabled])');
+      next?.click();
+      return hand && hand.getBoundingClientRect().top + scrollY;
+    });
+    if (now !== null) tops.add(now);
+    expect(now).toBeNull();
   }).toPass({timeout: 40000, intervals: [100]});
   expect([...tops]).toEqual([before]);
   await page.getByRole('button', {name: 'View game'}).click();
