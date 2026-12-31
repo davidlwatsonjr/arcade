@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useState, type ReactNode} from 'react';
 import {computerDelay} from '../../accessibility/preferences';
 import {GameAction, Thinking} from '../../components/GameFeedback';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
@@ -15,7 +15,7 @@ export function ConnectFour({onBack}: {onBack: () => void}) {
   const [board, setBoard] = usePersistentState<Grid>('arcade:connectfour:board', initial);
   const [record, setRecord] = useProfileState('arcade:connectfour:record', {wins: 0, losses: 0, draws: 0});
   const [level] = useProfileState<Level>('arcade:connectfour:level', 'medium');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState<ReactNode>(null);
   const last = useLastPlacement(board.flat(), 'connect-four');
   const focus = useBoardFocus(3);
   const result = winner(board);
@@ -32,7 +32,7 @@ export function ConnectFour({onBack}: {onBack: () => void}) {
     setRecord(old => ({...old, [kind]: old[kind] + 1}));
   }
 
-  useEffect(() => setNote(''), [board]);
+  useEffect(() => setNote(null), [board]);
   useEffect(() => {
     if (!thinking) return;
     // The computer thinks in a worker during the pause. A new round ends this effect, so a late answer is never played.

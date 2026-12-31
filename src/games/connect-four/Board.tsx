@@ -3,7 +3,9 @@ import {useBoardFocus} from '../../hooks/useBoardFocus';
 import {landingRow, winningCells, type Grid} from './engine';
 import './style.css';
 
-export const fullColumn = (column: number) => `Column ${column + 1} is full. Choose another.`;
+let presses = 0;
+/** A new element each time, so screen readers also announce a second press on the same column. */
+export const fullColumn = (column: number) => <span key={++presses}>Column {column + 1} is full. Choose another.</span>;
 
 /** The board of a solo round or a match. Each column is one button, so a single tap anywhere in it drops a disc. */
 export function Board({board, last, focus, canPlay, play, full, names, className = ''}: {

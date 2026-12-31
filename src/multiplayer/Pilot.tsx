@@ -6,7 +6,7 @@ import { Modal } from '../components/Modal';
 import { GameAction } from '../components/GameFeedback';
 import { ChoiceButtons, GuessBoard, Duel } from '../games/hidden-rounds/Games';
 import { cleanPhraseEntry, maxPhraseLength, canSetPhrase } from '../games/hidden-rounds/phrase';
-import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import './pilot.css';
 const WordTilesBoard=lazy(()=>import('../games/word-tiles/WordTiles').then(m=>({default:m.WordTilesBoard})));
@@ -258,7 +258,7 @@ export default function Pilot({games,user,game,onMatch,menuHost,onInviteFriend}:
   const reversi = m?.game === 'reversi';
   const discBoard = reversi && m ? m.board.map(cell => cell === 2 ? -1 : cell) : [];
   const legalCells = reversi && m ? new Set(legal(discBoard, m.turn === 1 ? 1 : -1)) : new Set<number>();
-const [fullNote, setFullNote] = useState<{at: string; text: string}>();
+const [fullNote, setFullNote] = useState<{at: string; note: ReactNode}>();
 const lastPlacement = useLastPlacement(m?.board ?? [], id);
   const pending = Boolean(m&&isPendingInvitation(m));
   useEffect(()=>{
@@ -363,12 +363,12 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
         </> : m.game === 'tic-tac-toe' ? <MatchBoard id={m.id} cells={m.board} last={lastPlacement}
           canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} /> : m.game === 'connect-four' ? <FourMatchBoard id={m.id} cells={m.board} last={lastPlacement}
           canPlay={online && !busy && needsMove(m)} play={column => void act('move', column)}
-          full={column => setFullNote({at: m.id + m.revision, text: fullColumn(column)})} /> : <div className="match-board reversi-match-grid" style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
+          full={column => setFullNote({at: m.id + m.revision, note: fullColumn(column)})} /> : <div className="match-board reversi-match-grid" style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
         {m.board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={"reversi-match-cell p"+cell} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+['empty','lavender disc','gold disc'][cell]}
           disabled={!online||busy||Boolean(m.replacementPending)||!!m.outcome||m.names.length<2||m.seat!==m.turn||!legalCells.has(i)}
           onClick={()=>void act('move',i)}><span/></button>)}
       </div>}
-      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : fullNote?.at === m.id + m.revision ? fullNote.text : [matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
+      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : fullNote?.at === m.id + m.revision ? fullNote.note : [matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
       {m.game !== 'word-tiles' && rematchAction}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
