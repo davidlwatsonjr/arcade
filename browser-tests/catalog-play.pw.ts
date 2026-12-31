@@ -48,7 +48,7 @@ const plans:Plan[]=[
  {id:'I18',slug:'hearts',key:'arcade:hearts:v1',moves:7,finish:30,board:'.hearts-card',
   actions:[button(/^Pass three cards$/),solo+'.hearts-card:not(.selected):enabled']},
  {id:'I23',slug:'uno',key:'arcade:uno:v2',moves:4,finish:250,board:'[data-uno-card]',
-  actions:['.uno-color-option',solo+'[data-uno-card]:enabled',button(/^(Draw one|Pass after draw)$/)]},
+  actions:['.uno-color-option',solo+'[data-uno-card]:not([aria-disabled])',button(/^(Draw one|Pass)$/)]},
  {id:'I24',slug:'farkle',key:'arcade:farkle:v1',moves:9,board:'.dice-tray > *, .game-record, .arc-score',
   actions:[button(/^Keep [1-9]\d* points$/),button(/^Bank [1-9]/),button(/^Roll \d dice$/),
    solo+'[aria-pressed=false]:is([aria-label$="value 1"],[aria-label$="value 5"]):enabled',solo+'.dice-tray [aria-pressed=false]:enabled']},

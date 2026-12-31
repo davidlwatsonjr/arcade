@@ -921,10 +921,12 @@
       "id": "I23",
       "coverage": "covered",
       "evidence": [
+        "browser-tests/uno.pw.ts",
         "browser-tests/game-layout.pw.ts",
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/uno/engine.test.ts",
+        "src/games/uno/levels.test.ts",
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],

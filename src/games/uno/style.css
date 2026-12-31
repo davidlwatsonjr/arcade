@@ -1,1 +1,19 @@
-.uno-opponents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.uno-seat{display:flex;flex-direction:column;gap:7px;align-items:center;min-width:0;padding:8px 4px;border:1px solid #75628d;border-radius:10px}.uno-seat.active{outline:2px solid #bba0ff}.uno-seat small{font-size:11px}.uno-seat .ex-uno-backs{gap:2px}.uno-seat .ex-uno-backs i{min-width:15px;min-height:27px;font-size:11px}.uno-seat b{color:#ffda8b}.uno-seat strong{font-size:14px}
+.uno-opponents{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:6px}.uno-seat{display:flex;flex-direction:column;gap:7px;align-items:center;min-width:0;padding:8px 4px;border:1px solid #75628d;border-radius:10px}.uno-seat.active{outline:2px solid #bba0ff}.uno-seat small{font-size:11px}.uno-seat .ex-uno-backs{gap:2px}.uno-seat .ex-uno-backs i{min-width:15px;min-height:27px;font-size:11px}.uno-seat b{color:#ffda8b}.uno-seat strong{font-size:14px}
+.uno-seat em{font-style:normal;font-weight:700;font-size:12px;color:#d9c8ff}
+.uno-arrow{align-self:center}
+.game-content .uno-seat{min-height:86px;box-sizing:border-box;justify-content:flex-start}
+.uno-arrow{font-size:20px;font-weight:800;color:#d9c8ff}
+.uno-now{display:inline-block;padding:1px 8px;border-radius:6px;color:#fff;border:2px solid #fff3dc}
+.uno-now.red{background:#b02f50}.uno-now.blue{background:#2a629c}.uno-now.green{background:#176c4b}.uno-now.yellow{background:#e6bc48;color:#241b0e}
+.accessible-colors .uno-now.red{background:#b34a24}.accessible-colors .uno-now.blue{background:#0058a8}.accessible-colors .uno-now.green{background:#007b83}.accessible-colors .uno-now.yellow{background:#f0e442;color:#181520}
+/* On your turn a playable card stands up and carries a tick; the others lie low. */
+.game-content .uno-game .ex-uno-hand{gap:9px 4px;padding-top:9px}
+.game-content .uno-game .ex-uno-hand button{position:relative;border-color:transparent}
+.game-content .uno-game .ex-uno-hand .open{border-color:#d9c8ff;transform:translateY(-5px)}
+.uno-game .ex-uno-hand .open::after{content:'✓';content:'✓' / '';position:absolute;right:-3px;top:-6px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#181520;font:800 12px/1 sans-serif;border:1px solid #181520}
+.uno-game .ex-uno-hand .closed{cursor:default}
+.uno-game .ex-uno-hand .closed .ex-uno-card{filter:saturate(.55) brightness(.8);box-shadow:none}
+.game-content .uno-game .ex-uno-hand button:focus-visible{outline:3px solid #fff!important;outline-offset:1px!important;z-index:1}
+.game-content .uno-game .ex-actions{min-height:44px;display:flex;justify-content:center;gap:8px}
+.uno-game .ex-actions [aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.game-content .uno-game .arc-message{min-height:2lh;display:grid;place-items:center;margin-block:4px;padding:0}
