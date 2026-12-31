@@ -7,8 +7,8 @@
 .ex-uno-card small{font-weight:800;letter-spacing:.2px}.card-drop-hover{outline-style:double!important}
 .accessible-colors{--access-blue:#56b4e9;--access-orange:#e69f00;--access-ink:#151521;--access-light:#f7f6ff}
 .accessible-colors button:focus-visible,.accessible-colors a:focus-visible{outline:3px solid #f0e442!important;outline-offset:3px}
-.accessible-colors .connect-cell.p1 span,.accessible-colors .checker.purple,.accessible-colors .ex-reversi .human,.accessible-colors .bg-stones.human{background:var(--access-blue)!important;color:var(--access-ink)!important}
-.accessible-colors .connect-cell.p2 span,.accessible-colors .checker.red,.accessible-colors .ex-reversi .bot,.accessible-colors .bg-stones.bot{background:var(--access-orange)!important;color:var(--access-ink)!important}
+.accessible-colors .connect-cell.p1 span,.accessible-colors .checker.purple,.accessible-colors .ex-reversi .human,.accessible-colors .bg-disc.human{background:var(--access-blue)!important;color:var(--access-ink)!important}
+.accessible-colors .connect-cell.p2 span,.accessible-colors .checker.red,.accessible-colors .ex-reversi .bot,.accessible-colors .bg-disc.bot{background:var(--access-orange)!important;color:var(--access-ink)!important}
 .accessible-colors .ex-uno-card.red{background:#b34a24;color:white}.accessible-colors .ex-uno-card.green{background:#007b83;color:white}.accessible-colors .ex-uno-card.blue{background:#0058a8;color:white}.accessible-colors .ex-uno-card.yellow{background:#f0e442;color:#181520;text-shadow:none}
 .accessible-colors .sum-target.met,.accessible-colors .ex-fleet-grid button.hit{background:#176c90!important;color:white}.accessible-colors .sum-target.over{background:#a85812;color:white}
 .accessible-colors .sudoku-cell.wrong{color:#ffd166}.accessible-colors .sudoku-cell.selected{background:#225a83}.accessible-colors .sudoku-cell.matching{background:#4c4863}

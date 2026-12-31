@@ -16,7 +16,7 @@ type Plan={
 const button=(text:RegExp):Action=>({find:solo+'button:enabled:not([aria-disabled=true])',text});
 const plans:Plan[]=[
  {id:'I01',slug:'backgammon',key:'arcade:backgammon:v1',moves:6,board:'.bg-point',
-  actions:[button(/^Roll dice$/),button(/^Pass turn$/),button(/→/),button(/^Enter from bar/),solo+'.bg-point.legal:enabled']},
+  actions:[button(/^Roll dice$/),button(/^End turn$/),solo+'.bg-point.target',button(/^Bear off/),solo+'.bg-point.legal']},
  {id:'I02',slug:'battleship',key:'arcade:battleship:v1',moves:5,finish:100,board:'.ex-fleet-grid button',
   actions:[button(/^Ready$/),button(/^Randomize$/),solo+'[aria-label^="Enemy waters."] button:not([aria-disabled])']},
  {id:'I03',slug:'checkers',key:'arcade:checkers:v1',moves:6,finish:400,board:'.check-cell',
@@ -114,7 +114,7 @@ for(const plan of plans){
   expect(state).not.toBe(fresh);
   // A selected piece is not a move, so its highlighted destinations may reset.
   const board=()=>page.locator(solo+plan.board).evaluateAll(nodes=>nodes.map(node=>
-   (node.getAttribute('aria-label')??'').replace(', legal destination','')+'|'+node.textContent));
+   (node.getAttribute('aria-label')??'').replace(/, (legal destination|selected)[^,]*/,'')+'|'+node.textContent));
   const before=await board();
   expect(before.length).toBeGreaterThan(0);
   await page.reload();
