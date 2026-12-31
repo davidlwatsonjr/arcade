@@ -1,40 +1,235 @@
-export type Suit='S'|'H'|'D'|'C';export type Card={id:string,rank:number,suit:Suit};export type Side=0|1;export type Phase='discard'|'peg'|'round-end'|'match-end';
-export type State={hands:[Card[],Card[]],original:[Card[],Card[]],crib:Card[],deck:Card[],starter:Card|null,dealer:Side,turn:Side,phase:Phase,scores:[number,number],wins:[number,number],round:number,count:number,sequence:Card[],passed:[boolean,boolean],last:Side|null,played:Card[],message:string,winner:Side|null};
-export const label=(n:number)=>n===1?'A':n===11?'J':n===12?'Q':n===13?'K':String(n);
-export const symbol:Record<Suit,string>={S:'♠',H:'♥',D:'♦',C:'♣'};export const pip=(c:Card)=>Math.min(c.rank,10);
-export function deck(random=Math.random):Card[]{const suits:Suit[]=['S','H','D','C'];const d=suits.flatMap(suit=>Array.from({length:13},(_,i)=>({id:suit+(i+1),rank:i+1,suit})));for(let i=d.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
-export function start(scores:[number,number]=[0,0],dealer:Side=1,round=1,wins:[number,number]=[0,0]):State{const d=deck(),hands:[Card[],Card[]]=[d.splice(-6),d.splice(-6)];return {hands,original:[[],[]],crib:[],deck:d,starter:null,dealer,turn:0,phase:'discard',scores,wins,round,count:0,sequence:[],passed:[false,false],last:null,played:[],message:'Choose two cards to send to the crib.',winner:null}}
-function combos<T>(list:T[],n:number):T[][]{if(n===0)return [[]];if(list.length<n)return [];return [...combos(list.slice(1),n-1).map(c=>[list[0],...c]),...combos(list.slice(1),n)]}
-export function scoreHand(hand:Card[],starter:Card,crib=false):number{const five=[...hand,starter],values=five.map(pip);let score=0;
- for(let size=2;size<=5;size++)for(const selection of combos(values,size))if(selection.reduce((a,b)=>a+b,0)===15)score+=2;
- for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)if(five[i].rank===five[j].rank)score+=2;
- for(let length=5;length>=3;length--){let count=0;for(const cards of combos(five,length)){const ranks=cards.map(c=>c.rank).sort((a,b)=>a-b);if(new Set(ranks).size===length&&ranks[length-1]-ranks[0]===length-1)count++}if(count){score+=count*length;break}}
- if(hand.every(c=>c.suit===hand[0].suit)){if(starter.suit===hand[0].suit)score+=5;else if(!crib)score+=4}
- if(hand.some(c=>c.rank===11&&c.suit===starter.suit))score++;
- return score}
-function scoringPeg(sequence:Card[],count:number):number{const len=sequence.length;let score=count===15||count===31?2:0;if(len>=2){let equal=1;for(let i=len-2;i>=0&&sequence[i].rank===sequence[len-1].rank;i--)equal++;score+=equal===2?2:equal===3?6:equal>=4?12:0}
- for(let n=Math.min(len,7);n>=3;n--){const group=sequence.slice(-n).map(c=>c.rank);if(new Set(group).size===n&&Math.max(...group)-Math.min(...group)===n-1){score+=n;break}}return score}
-export function discard(s:State,ids:string[]):State{if(s.phase!=='discard'||new Set(ids).size!==2)return s;const picked=s.hands[0].filter(c=>ids.includes(c.id));if(picked.length!==2)return s;
- const human=s.hands[0].filter(c=>!ids.includes(c.id));let best:Card[]=[];let high=-Infinity;
- for(const cards of combos(s.hands[1],4)){const estimate=cards.reduce((n,c)=>n+(c.rank===5?3:0),0)+cards.reduce((n,c)=>n+cards.filter(d=>d!==c&&d.rank===c.rank).length,0)+cards.reduce((n,c)=>n+cards.filter(d=>d!==c&&d.suit===c.suit&&Math.abs(d.rank-c.rank)<=2).length,0);if(estimate>high){high=estimate;best=cards}}
- const computer=s.hands[1].filter(c=>!best.some(x=>x.id===c.id));const d=s.deck.slice(),starter=d.pop()!;const scores:[number,number]=[...s.scores];if(starter.rank===11)scores[s.dealer]+=2;
- const hands:[Card[],Card[]]=[human,best],crib=[...picked,...computer],winner:Side|null=scores[s.dealer]>=121?s.dealer:null;const wins:[number,number]=[...s.wins];if(winner!==null)wins[winner]++;
- return {...s,hands,original:[human.slice(),best.slice()],crib,deck:d,starter,turn:(1-s.dealer) as Side,phase:winner!==null?'match-end':'peg',scores,wins,winner,message:starter.rank===11?'Starter Jack: dealer scores two for heels.':'Starter revealed — peg up to 31.'}}
-export const allowed=(s:State,seat:Side):Card[]=>s.phase==='peg'&&s.turn===seat?s.hands[seat].filter(c=>pip(c)+s.count<=31):[];
-function finishRound(s:State):State{const scores:[number,number]=[...s.scores],wins:[number,number]=[...s.wins];let winner:Side|null=null;
- for(const who of [(1-s.dealer) as Side,s.dealer]){if(winner!==null)break;scores[who]+=scoreHand(s.original[who],s.starter!);if(scores[who]>=121)winner=who}
- if(winner===null){scores[s.dealer]+=scoreHand(s.crib,s.starter!,true);if(scores[s.dealer]>=121)winner=s.dealer}
- if(winner!==null)wins[winner]++;
- return {...s,scores,wins,winner,phase:winner===null?'round-end':'match-end',message:winner!==null?(winner===0?'You win the match!':'Computer wins the match!'):'Round scored. Your score '+scores[0]+'; computer '+scores[1]+'.'}}
-function endSequence(s:State,awarded=true):State{const scores:[number,number]=[...s.scores];if(awarded&&s.last!==null)scores[s.last]++;return {...s,scores,count:0,sequence:[],passed:[false,false],turn:s.last!==null?s.last:s.turn,last:null,message:'New count — peg again.'}}
-export function peg(s:State,id:string):State{if(s.phase!=='peg')return s;const card=allowed(s,s.turn).find(c=>c.id===id);if(!card)return s;
- const hands:[Card[],Card[]]=[s.hands[0].slice(),s.hands[1].slice()];hands[s.turn]=hands[s.turn].filter(c=>c.id!==id);
- const count=s.count+pip(card),sequence=[...s.sequence,card],scored=scoringPeg(sequence,count),scores:[number,number]=[...s.scores];scores[s.turn]+=scored;
- let next:State={...s,hands,count,sequence,scores,passed:[false,false],last:s.turn,turn:(1-s.turn) as Side,played:[...s.played,card],message:'Count '+count+'. '+(scored?'Scored '+scored+'!':'')};
- if(scores[s.turn]>=121){const wins:[number,number]=[...s.wins];wins[s.turn]++;return {...next,winner:s.turn,phase:'match-end',wins,message:s.turn===0?'You win!':'Computer wins!'}}
- if(count===31)next={...next,count:0,sequence:[],passed:[false,false],last:null,message:'31! Two points.'};
- if(next.hands.every(h=>h.length===0)){if(count!==31&&next.last!==null){next.scores=[...next.scores];next.scores[next.last]++;if(next.scores[next.last]>=121){const wins:[number,number]=[...next.wins];wins[next.last]++;return {...next,phase:'match-end',winner:next.last,wins,message:next.last===0?'You win!':'Computer wins!'}}}return finishRound(next)}
- return next}
-export function go(s:State):State{if(s.phase!=='peg'||allowed(s,s.turn).length)return s;const other=(1-s.turn) as Side;if(s.passed[other]||!s.hands[other].some(c=>pip(c)+s.count<=31)){const next=endSequence(s,s.count!==0);if(next.hands.every(h=>h.length===0))return finishRound(next);return next}
- const passed:[boolean,boolean]=[...s.passed];passed[s.turn]=true;return {...s,passed,turn:other,message:'Go! The other player continues.'}}
-export function computer(s:State):State{if(s.phase!=='peg'||s.turn!==1)return s;const cards=allowed(s,1);if(!cards.length)return go(s);const ranked=cards.map(c=>{const count=s.count+pip(c);return {c,v:scoringPeg([...s.sequence,c],count)*10+(count===31?10:0)-Math.abs(15-count)*.1+Math.random()*.05}}).sort((a,b)=>b.v-a.v);return peg(s,ranked[0].c.id)}
+import {spokenCard} from '../../accessibility/cardSpeech';
+
+export type Suit = 'S' | 'H' | 'D' | 'C';
+export type Card = {id: string; rank: number; suit: Suit};
+export type Side = 0 | 1;
+export type Phase = 'discard' | 'peg' | 'round-end' | 'match-end';
+export type Kind = 'fifteen' | 'thirty-one' | 'alike' | 'run' | 'flush' | 'nobs' | 'heels' | 'go' | 'last';
+/** One thing that scores, and the cards that make it. */
+export type Item = {kind: Kind; points: number; cards: Card[]};
+export type State = {
+  hands: [Card[], Card[]];
+  /** The four cards each player kept, for counting after pegging. */
+  original: [Card[], Card[]];
+  crib: Card[]; deck: Card[]; starter: Card | null; dealer: Side; turn: Side; phase: Phase;
+  scores: [number, number]; wins: [number, number]; round: number;
+  count: number; sequence: Card[]; passed: [boolean, boolean]; last: Side | null; played: Card[];
+  message: string; winner: Side | null;
+  /** His heels and everything pegged this hand. */
+  events?: (Item & {side: Side})[];
+  /** The cards of the count that just ended, until the next card is played. */
+  shown?: Card[];
+  /** How many of the three hands were counted: the non-dealer's, the dealer's, then the crib. Older saves do not say. */
+  counted?: number;
+};
+
+export const label = (rank: number) => rank === 1 ? 'A' : rank === 11 ? 'J' : rank === 12 ? 'Q' : rank === 13 ? 'K' : String(rank);
+export const symbol: Record<Suit, string> = {S: '♠', H: '♥', D: '♦', C: '♣'};
+export const pip = (card: Card) => Math.min(card.rank, 10);
+export const nameCard = (card: Card) => spokenCard(card.rank, card.suit);
+const other = (side: Side) => (1 - side) as Side;
+const total = (cards: Card[]) => cards.reduce((sum, card) => sum + pip(card), 0);
+const points = (items: Item[]) => items.reduce((sum, item) => sum + item.points, 0);
+
+export function deck(random = Math.random): Card[] {
+  const suits: Suit[] = ['S', 'H', 'D', 'C'];
+  const cards = suits.flatMap(suit => Array.from({length: 13}, (_, i) => ({id: suit + (i + 1), rank: i + 1, suit})));
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
+}
+
+export function start(scores: [number, number] = [0, 0], dealer: Side = 1, round = 1, wins: [number, number] = [0, 0]): State {
+  const cards = deck(), hands: State['hands'] = [cards.splice(-6), cards.splice(-6)];
+  return {hands, original: [[], []], crib: [], deck: cards, starter: null, dealer, turn: 0, phase: 'discard', scores, wins, round,
+    count: 0, sequence: [], passed: [false, false], last: null, played: [], message: 'Choose two cards to send to the crib.', winner: null};
+}
+
+function combos<T>(list: T[], size: number): T[][] {
+  if (!size) return [[]];
+  if (list.length < size) return [];
+  return [...combos(list.slice(1), size - 1).map(rest => [list[0], ...rest]), ...combos(list.slice(1), size)];
+}
+function isRun(cards: Card[]) {
+  const ranks = cards.map(card => card.rank);
+  return new Set(ranks).size === ranks.length && Math.max(...ranks) - Math.min(...ranks) === ranks.length - 1;
+}
+const alike = (cards: Card[]): Item => ({kind: 'alike', points: cards.length * (cards.length - 1), cards});
+
+/** Everything a hand or crib scores with the starter. */
+export function handItems(hand: Card[], starter: Card, crib = false): Item[] {
+  const five = [...hand, starter], items: Item[] = [];
+  for (let size = 2; size <= 5; size++) for (const cards of combos(five, size)) if (total(cards) === 15) items.push({kind: 'fifteen', points: 2, cards});
+  for (const rank of new Set(five.map(card => card.rank))) {
+    const same = five.filter(card => card.rank === rank);
+    if (same.length > 1) items.push(alike(same));
+  }
+  for (let length = 5; length >= 3; length--) {
+    const runs = combos(five, length).filter(isRun);
+    for (const cards of runs) items.push({kind: 'run', points: length, cards});
+    if (runs.length) break;
+  }
+  if (hand.length && hand.every(card => card.suit === hand[0].suit)) {
+    if (starter.suit === hand[0].suit) items.push({kind: 'flush', points: 5, cards: five});
+    else if (!crib) items.push({kind: 'flush', points: 4, cards: hand});
+  }
+  const nobs = hand.find(card => card.rank === 11 && card.suit === starter.suit);
+  if (nobs) items.push({kind: 'nobs', points: 1, cards: [nobs]});
+  return items;
+}
+export const scoreHand = (hand: Card[], starter: Card, crib = false) => points(handItems(hand, starter, crib));
+
+/** What the last card of a pegging count scores. */
+export function pegItems(sequence: Card[]): Item[] {
+  const items: Item[] = [], count = total(sequence), last = sequence.at(-1)!;
+  if (count === 15) items.push({kind: 'fifteen', points: 2, cards: sequence});
+  if (count === 31) items.push({kind: 'thirty-one', points: 2, cards: sequence});
+  let same = 1;
+  while (same < sequence.length && sequence[sequence.length - 1 - same].rank === last.rank) same++;
+  if (same > 1) items.push(alike(sequence.slice(-same)));
+  for (let length = sequence.length; length >= 3; length--) if (isRun(sequence.slice(-length))) {
+    items.push({kind: 'run', points: length, cards: sequence.slice(-length)});
+    break;
+  }
+  return items;
+}
+
+const sameNames = ['Pair', 'Three of a kind', 'Four of a kind'];
+const names: Record<Exclude<Kind, 'alike' | 'run' | 'flush'>, string> =
+  {fifteen: 'Fifteen', 'thirty-one': 'Thirty-one', nobs: 'His nobs', heels: 'His heels', go: 'Go', last: 'Last card'};
+export function itemText({kind, points, cards}: Item): string {
+  const name = kind === 'alike' ? sameNames[cards.length - 2] : kind === 'run' ? `Run of ${cards.length}` : kind === 'flush' ? `Flush of ${cards.length}` : names[kind];
+  return `${name} for ${points}`;
+}
+
+/** Adds the points, and ends the match at once at 121. */
+function award(s: State, side: Side, items: Item[], message = ''): State {
+  const scores: State['scores'] = [...s.scores];
+  scores[side] += points(items);
+  const next = {...s, scores, message: s.message + message};
+  if (scores[side] < 121) return next;
+  const wins: State['wins'] = [...s.wins];
+  wins[side]++;
+  return {...next, wins, winner: side, phase: 'match-end', message: `${next.message} ${side ? 'The computer wins' : 'You win'}, ${scores[side]} to ${scores[other(side)]}.`};
+}
+/** Awards points for pegging or his heels, and lists them. */
+const pegPoints = (s: State, side: Side, items: Item[], message = items.map(item => ` ${itemText(item)}.`).join('')) =>
+  items.length ? award({...s, events: [...(s.events ?? []), ...items.map(item => ({...item, side}))]}, side, items, message) : s;
+
+/** The two cards the computer sends to the crib. */
+function computerDiscard(hand: Card[]): Card[] {
+  let keep: Card[] = [], high = -Infinity;
+  for (const cards of combos(hand, 4)) {
+    let value = 0;
+    for (const card of cards) {
+      if (card.rank === 5) value += 3;
+      for (const mate of cards) if (mate !== card) value += Number(mate.rank === card.rank) + Number(mate.suit === card.suit && Math.abs(mate.rank - card.rank) <= 2);
+    }
+    if (value > high) {high = value; keep = cards;}
+  }
+  return hand.filter(card => !keep.includes(card));
+}
+
+export function discard(s: State, ids: string[]): State {
+  if (s.phase !== 'discard' || new Set(ids).size !== 2) return s;
+  const yours = s.hands[0].filter(card => ids.includes(card.id));
+  if (yours.length !== 2) return s;
+  const theirs = computerDiscard(s.hands[1]), cards = s.deck.slice(), starter = cards.pop()!;
+  const hands: State['hands'] = [s.hands[0].filter(card => !yours.includes(card)), s.hands[1].filter(card => !theirs.includes(card))];
+  const next: State = {...s, hands, original: [hands[0].slice(), hands[1].slice()], crib: [...yours, ...theirs], deck: cards, starter,
+    counted: 0, turn: other(s.dealer), phase: 'peg', message: `The starter is the ${nameCard(starter)}.`};
+  return starter.rank === 11 ? pegPoints(next, s.dealer, [{kind: 'heels', points: 2, cards: [starter]}], ` His heels for 2: ${s.dealer ? 'the computer deals' : 'you deal'}.`) : next;
+}
+
+const playable = (s: State, side: Side) => s.hands[side].filter(card => pip(card) + s.count <= 31);
+export const allowed = (s: State, side: Side): Card[] => s.phase === 'peg' && s.turn === side ? playable(s, side) : [];
+
+/** Starts a new count. The player who did not play the last card leads. */
+const newCount = (s: State, last: Side): State =>
+  ({...s, count: 0, sequence: [], shown: s.sequence, passed: [false, false], last: null, turn: other(last), message: s.message + ' A new count starts.'});
+
+/** Finds who acts next. A player with no cards is passed over, and one who said Go is not asked again. */
+function nextTurn(s: State): State {
+  const waits = (side: Side) => s.passed[side] || !s.hands[side].length;
+  if (!waits(s.turn)) return s;
+  return !waits(other(s.turn)) && playable(s, other(s.turn)).length ? {...s, turn: other(s.turn)} : endCount(s);
+}
+/** Neither player can play: the last to play gets a point for Go. */
+function endCount(s: State, saidGo = false): State {
+  const last = s.last ?? other(s.turn);
+  const scored = s.count ? pegPoints(s, last, [{kind: 'go', points: 1, cards: s.sequence.slice(-1)}], saidGo ? ` ${last ? 'The computer gets' : 'You get'} Go for 1.` : undefined) : s;
+  return scored.phase === 'peg' ? nextTurn(newCount(scored, last)) : scored;
+}
+
+/** Counts the non-dealer's hand, the dealer's hand, then the crib. Stops at 121. */
+function countHands(s: State): State {
+  const dealer = s.dealer ? 'computer’s' : 'your';
+  const hands: [Side, Card[], string][] = [
+    [other(s.dealer), s.original[other(s.dealer)], s.dealer ? 'Your hand scores' : 'The computer’s hand scores'],
+    [s.dealer, s.original[s.dealer], s.dealer ? 'the computer’s hand' : 'your hand'],
+    [s.dealer, s.crib, s.dealer ? 'its crib' : 'your crib'],
+  ];
+  let next = s, counted = 0;
+  const said: string[] = [];
+  const listed = () => ` ${said.length < 2 ? said.join('') : `${said.slice(0, -1).join(', ')} and ${said.at(-1)}`}.`;
+  for (const [side, cards, name] of hands) {
+    const items = handItems(cards, s.starter!, counted === 2);
+    said.push(`${name} ${points(items)}`);
+    counted++;
+    // The message is complete only once the counting stops.
+    const scored = award({...next, message: s.message + listed()}, side, items);
+    next = {...scored, counted};
+    if (next.phase === 'match-end') return next;
+  }
+  return {...next, phase: 'round-end'};
+}
+
+export function peg(s: State, id: string): State {
+  const {turn} = s, card = allowed(s, turn).find(card => card.id === id);
+  if (!card) return s;
+  const hands: State['hands'] = [s.hands[0].slice(), s.hands[1].slice()];
+  hands[turn] = hands[turn].filter(card => card.id !== id);
+  const sequence = [...s.sequence, card], count = total(sequence), items = pegItems(sequence);
+  const next = pegPoints({...s, hands, sequence, count, shown: undefined, last: turn, played: [...s.played, card],
+    message: `${turn ? 'The computer' : 'You'} played the ${nameCard(card)}. Count ${count}.`}, turn, items);
+  if (next.phase !== 'peg') return next;
+  if (hands.every(hand => !hand.length)) {
+    const done = count === 31 ? next : pegPoints(next, turn, [{kind: 'last', points: 1, cards: [card]}]);
+    return done.phase === 'peg' ? countHands(done) : done;
+  }
+  if (count === 31) return nextTurn(newCount(next, turn));
+  // Alone after a Go: play on while a card fits.
+  if (next.passed[other(turn)] || !hands[other(turn)].length) return playable(next, turn).length ? next : endCount(next);
+  return nextTurn({...next, turn: other(turn)});
+}
+
+export function go(s: State): State {
+  if (s.phase !== 'peg' || playable(s, s.turn).length) return s;
+  const {turn} = s, passed: State['passed'] = [...s.passed];
+  passed[turn] = true;
+  const next = {...s, passed, message: turn ? 'The computer said Go.' : 'You said Go.'};
+  return !s.passed[other(turn)] && playable(s, other(turn)).length ? {...next, turn: other(turn)} : endCount(next, true);
+}
+
+export function computer(s: State): State {
+  if (s.phase !== 'peg' || s.turn !== 1) return s;
+  const cards = allowed(s, 1);
+  if (!cards.length) return go(s);
+  const [best] = cards.map(card => {
+    const sequence = [...s.sequence, card], count = total(sequence);
+    return {card, value: points(pegItems(sequence)) * 10 + (count === 31 ? 10 : 0) - Math.abs(15 - count) * .1 + Math.random() * .05};
+  }).sort((a, b) => b.value - a.value);
+  return peg(s, best.card.id);
+}
+
+/** What just happened and what to do next. `refused` is a card you tried that does not fit. */
+export function statusText(s: State, refused?: string): string {
+  if (s.phase === 'discard') return `Choose two cards for ${s.dealer ? 'the computer’s' : 'your'} crib.`;
+  const message = s.message.trim();
+  if (s.phase !== 'peg' || s.turn) return message;
+  const card = s.hands[0].find(card => card.id === refused);
+  if (card && pip(card) + s.count > 31) return `The ${nameCard(card)} would make ${pip(card) + s.count}, over 31.`;
+  return `${message} ${allowed(s, 0).length ? 'Your turn.' : 'None of your cards fit under 31. Say Go.'}`;
+}

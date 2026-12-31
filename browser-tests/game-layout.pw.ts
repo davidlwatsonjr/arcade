@@ -99,7 +99,7 @@ test('solo game flows put boards and hands before actions, feedback and records'
     'battleship':['.ex-fleet-grid','.fleet-ships','.fleet-tools','.arc-message','.arc-score'],
     'hearts':['.hearts-table','.hearts-hand','.arc-info','.arc-message','.arc-score'],
     'euchre':['.ex-card-table','.euchre-hand','.arc-message','.game-record'],
-    'cribbage':['.ex-card-row','.card-drop-zone','.arc-message','.arc-score'],
+    'cribbage':['.crib-top','.crib-hand','.arc-message','.arc-score'],
     'tonk':['.tonk-table','.tonk-hand','.arc-message','.arc-score'],
     'gin-rummy':['.ex-card-table','.arc-subtitle','.arc-message','.arc-score'],
     'go-fish':['.fish-table','.arc-message','.arc-score'],
