@@ -29,7 +29,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Tic-Tac-Toe** — choose Easy, Medium, or Hard AI, or play a private match. Board, difficulty, and scores are kept in localStorage.
 - **Spades** — four-player partnership game: you (South) and your computer partner (North) versus West and East. Bid Nil or 1–13, follow suit, break spades, score contracts and bags, and play to 500 points. In-progress matches automatically resume from localStorage. Blind Nil and jokers are intentionally excluded for now.
 
-- **Connect Four** — seven-column board, tactical computer search, score tracking.
+- **Connect Four** — seven-column board with a landing preview; Easy, Medium and Hard computer, private matches, score tracking.
 - **Checkers** — mandatory captures, multi-jumps, kings, draws, and a computer opponent with Easy, Medium and Hard levels.
 - **Dominoes** — four-player double-six block game, with a choice of end, draws for tied blocks and cumulative round scores.
 - **Solitaire** — draw-one or draw-three Klondike, stock recycling, seven tableau columns, freely placed suited foundations, double-tap to foundation, elapsed time, scoring, undo, opt-in hints, manual auto-complete, and per-mode statistics.

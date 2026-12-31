@@ -1,13 +1,64 @@
-import { LearningTip } from '../../learning/Learning';
-import { connectFourTip } from '../../learning/hints';
-import {useLastPlacement} from '../../hooks/useLastPlacement';
-import { GameAction, Thinking } from '../../components/GameFeedback';
-import { useProfileState } from '../../hooks/useProfileState';
+import {useEffect, useState, type ReactNode} from 'react';
 import {computerDelay} from '../../accessibility/preferences';
-import {useEffect} from 'react';import {usePersistentState} from '../../hooks/usePersistentState';import {aiColumn,drop,initial,validColumns,winner,type Grid} from './engine';
-export function ConnectFour({onBack}:{onBack:()=>void}){const[board,setBoard]=usePersistentState<Grid>('arcade:connectfour:board',initial);const[record,setRecord]=useProfileState('arcade:connectfour:record',{wins:0,losses:0,draws:0});const w=winner(board);const thinking=!w && board.flat().filter(c=>c===1).length>board.flat().filter(c=>c===2).length;
-const lastPlacement = useLastPlacement(board.flat());
-function reset(){setBoard(initial())}
-function move(c:number){if(thinking||w||!validColumns(board).includes(c))return;const next=drop(board,c,1)!;setBoard(next);const result=winner(next);if(result)setRecord(s=>({...s,[result===1?'wins':'draws']:s[result===1?'wins':'draws']+1}));}
-useEffect(()=>{if(!thinking)return;const timer=setTimeout(()=>{if(winner(board))return;const c=aiColumn(board);if(c<0)return;const next=drop(board,c,2)!;setBoard(next);const result=winner(next);if(result)setRecord(s=>({...s,[result===2?'losses':'draws']:s[result===2?'losses':'draws']+1}))},computerDelay(330));return()=>clearTimeout(timer)},[thinking,board,setBoard,setRecord]);
-return <main className="arc-game"><LearningTip tip={()=>connectFourTip(board,thinking)}/>{thinking && <Thinking />}<div className="connect-grid" role="group" aria-label="Connect Four board">{board.map((row,r)=>row.map((cell,c)=><button data-last={lastPlacement===r*7+c || undefined} key={r+'-'+c} disabled={!!w||thinking||!validColumns(board).includes(c)} onClick={()=>move(c)} aria-label={'Column '+(c+1)+' row '+(r+1)+', '+(cell===1?'your disc':cell===2?'computer disc':'empty')} className={'connect-cell p'+cell}><span/></button>))}</div><div className="arc-message" aria-live="polite">{w===1?'You win!':w===2?'Computer wins':w===3?'Draw':thinking?'Computer is thinking…':'Your turn'}</div><GameAction inProgress={board.flat().some(Boolean)} result={w ? w===1?'You win!':w===2?'Computer wins':'Draw' : null} victory={w===1} className="play arc-action" onClick={reset}>New round</GameAction><div className="arc-score">Wins {record.wins} · Draws {record.draws} · Losses {record.losses}</div></main>}
+import {GameAction, Thinking} from '../../components/GameFeedback';
+import {useBoardFocus} from '../../hooks/useBoardFocus';
+import {useLastPlacement} from '../../hooks/useLastPlacement';
+import {usePersistentState} from '../../hooks/usePersistentState';
+import {useProfileState} from '../../hooks/useProfileState';
+import {connectFourTip} from '../../learning/hints';
+import {LearningTip} from '../../learning/Learning';
+import {Board, fullColumn} from './Board';
+import type {Question} from './computer.worker';
+import {aiColumn, drop, initial, winner, type Grid, type Level} from './engine';
+
+export function ConnectFour({onBack}: {onBack: () => void}) {
+  const [board, setBoard] = usePersistentState<Grid>('arcade:connectfour:board', initial);
+  const [record, setRecord] = useProfileState('arcade:connectfour:record', {wins: 0, losses: 0, draws: 0});
+  const [level] = useProfileState<Level>('arcade:connectfour:level', 'medium');
+  const [note, setNote] = useState<ReactNode>(null);
+  const last = useLastPlacement(board.flat(), 'connect-four');
+  const focus = useBoardFocus(3);
+  const result = winner(board);
+  const discs = (player: number) => board.flat().filter(cell => cell === player).length;
+  const thinking = !result && discs(1) > discs(2);
+
+  function play(from: Grid, column: number, player: 1 | 2) {
+    const next = drop(from, column, player);
+    if (!next) return;
+    setBoard(next);
+    const end = winner(next);
+    if (!end) return;
+    const kind = end === 1 ? 'wins' : end === 2 ? 'losses' : 'draws';
+    setRecord(old => ({...old, [kind]: old[kind] + 1}));
+  }
+
+  useEffect(() => setNote(null), [board]);
+  useEffect(() => {
+    if (!thinking) return;
+    // The computer thinks in a worker during the pause. A new round ends this effect, so a late answer is never played.
+    let worker: Worker | undefined, answer: number | undefined, ready = false;
+    const go = () => {if (ready && answer !== undefined) play(board, answer, 2);};
+    // Medium is quick enough to stand in when the worker cannot run.
+    const local = () => {worker = undefined; answer = aiColumn(board, level === 'hard' ? 'medium' : level); go();};
+    const timer = setTimeout(() => {ready = true; go();}, computerDelay(330));
+    try {
+      worker = new Worker(new URL('./computer.worker.ts', import.meta.url), {type: 'module'});
+      worker.onmessage = event => {answer = event.data; go();};
+      worker.onerror = local;
+      worker.postMessage({board, level} satisfies Question);
+    } catch {local();}
+    return () => {clearTimeout(timer); worker?.terminate();};
+  }, [thinking, board, level]);
+
+  const title = result === 1 ? 'You win!' : result === 2 ? 'Computer wins' : 'Draw';
+  return <main className="arc-game"><LearningTip tip={() => connectFourTip(board, thinking)}/>
+    {thinking && <span aria-hidden="true"><Thinking /></span>}
+    <Board board={board} last={last} focus={focus} canPlay={!result && !thinking} names={['your disc', 'computer disc']}
+      play={column => play(board, column, 1)} full={column => setNote(fullColumn(column))} />
+    <div className="arc-message" aria-live={result ? 'off' : 'polite'}>{result ? title : note || (thinking ? 'Computer is thinking…'
+      : last >= 0 && board.flat()[last] === 2 ? `Computer played column ${last % 7 + 1}. Your turn.` : 'Your turn')}</div>
+    <GameAction inProgress={board.flat().some(Boolean)} result={result ? title : null} victory={result === 1} className="play arc-action"
+      onClick={() => {setBoard(initial()); focus.restart();}}>New round</GameAction>
+    <div className="arc-score">Wins {record.wins} · Draws {record.draws} · Losses {record.losses}</div>
+  </main>;
+}
