@@ -1,1 +1,24 @@
-.ultimate-game{max-width:950px;margin:auto}.utt-board{width:min(100%,690px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#9583bd;border:5px solid #9583bd;border-radius:14px;margin:20px auto}.utt-mini{position:relative;background:#25253f;padding:5px;border-radius:5px;aspect-ratio:1;min-width:0}.utt-mini.legal{background:#354c51;box-shadow:inset 0 0 0 2px #9de1d0}.utt-mini.closed{background:#25263a}.utt-cells{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);height:100%;gap:3px}.utt-cell{min-width:0;padding:0;background:#171a2b;color:#a6b6e7;border:1px solid #56546e;border-radius:3px;font-size:clamp(14px,3.9vw,38px);font-weight:900}.utt-cell.human{color:#eec8ff}.utt-cell.computer{color:#9bdaff}.utt-cell:not(:disabled):hover{background:#4a4e66}.utt-cell.last{outline:2px solid #ffe278;outline-offset:-2px}.utt-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#111427d8;color:#eec8ff;font-size:clamp(34px,9vw,100px);font-weight:900;pointer-events:none}.utt-overlay.draw{color:#d3d0e3}.utt-mini:focus-within{outline:3px solid #ffe278;outline-offset:1px}@media(max-width:500px){.utt-board{gap:4px;padding:0;border-width:3px}.utt-mini{padding:2px}.utt-cells{gap:1px}.utt-cell{border-radius:1px;font-size:clamp(12px,5vw,24px)}}@media(forced-colors:active){.utt-mini.legal{outline:3px solid Highlight}.utt-overlay{forced-color-adjust:auto}}
+.ultimate-game{max-width:950px;margin:auto}.utt-board{width:min(100%,690px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#9583bd;border:5px solid #9583bd;border-radius:14px;margin:20px auto}.utt-mini{position:relative;background:#25253f;padding:5px;border-radius:5px;aspect-ratio:1;min-width:0}.utt-cells{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);height:100%;gap:3px}.utt-cell{min-width:0;padding:0;background:#171a2b;color:#a6b6e7;border:1px solid #56546e;border-radius:3px;font-size:clamp(14px,3.9vw,38px);font-weight:900}.utt-cell.human{color:#eec8ff}.utt-cell.computer{color:#9bdaff}@media(max-width:500px){.utt-board{gap:4px;padding:0;border-width:3px}.utt-mini{padding:2px}.utt-cells{gap:1px}.utt-cell{border-radius:1px;font-size:clamp(12px,5vw,24px)}}
+/* A playable board has a solid frame and dots. The board the aimed move leads to has a dashed frame. */
+.utt-mini[data-legal]{background:#354c51;box-shadow:0 0 0 3px #9de1d0}
+.utt-mini[data-next]{outline:3px dashed #fff;outline-offset:-1px;z-index:1}
+.game-content .utt-cell{cursor:pointer;min-height:0}
+.game-content .utt-cell[aria-disabled]{cursor:default}
+.utt-cell:not([aria-disabled]):hover{background:#4a4e66}
+.utt-cell i{display:block;width:20%;min-width:6px;aspect-ratio:1;margin:auto;border-radius:50%;background:#9de1d0}
+.utt-cell[data-last]{outline:2px solid #ffe278;outline-offset:-2px}
+.game-content .utt-cell:focus-visible{outline:3px solid #fff!important;outline-offset:-3px!important}
+/* The large mark names the winner; the small marks stay readable around it. */
+.utt-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#111427a6;color:#eec8ff;font-size:clamp(34px,min(16vw,14svh),110px);line-height:1;font-weight:900;pointer-events:none;text-shadow:0 0 6px #111427,0 0 6px #111427}
+.utt-mini[data-result=O] .utt-overlay{color:#9bdaff}
+.utt-mini[data-result=draw] .utt-overlay{color:#d3d0e3}
+.utt-mini[data-result] .utt-cell[data-last],.utt-mini[data-result] .utt-cell:focus-visible{position:relative;z-index:1;background:none}
+.utt-mini[data-won]{background:#6656ae}
+.utt-strike{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.utt-strike line{stroke:#ffdc8b;stroke-width:.05;stroke-linecap:round}
+.game-content .arc-game .utt-board{position:relative;margin-block:4px}
+/* Room for the usual message, so the page does not move between turns. */
+.game-content .ultimate-game .arc-message{box-sizing:border-box;min-height:calc(3lh + 4px);display:grid;place-items:center;margin-block:0;padding:2px 0;text-wrap:balance}
+@media(min-width:600px){.game-content .ultimate-game .arc-message{min-height:calc(2lh + 4px)}}
+.game-content .ultimate-game .arc-message[aria-live=off]{min-height:calc(1lh + 8px)}
+@media(forced-colors:active){.utt-mini[data-legal]{outline:3px solid Highlight}.utt-mini[data-next]{outline:3px dashed CanvasText}.utt-overlay{forced-color-adjust:auto}.utt-cell i{forced-color-adjust:none;background:CanvasText}.utt-strike line{stroke:Highlight}}

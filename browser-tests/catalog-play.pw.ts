@@ -34,7 +34,7 @@ const plans:Plan[]=[
  {id:'I09',slug:'reversi',key:'arcade:reversi:v1',moves:5,finish:40,board:'.ex-reversi button',
   actions:[solo+'.ex-reversi button:not([aria-disabled])']},
  {id:'I11',slug:'ultimate-tic-tac-toe',key:'arcade:ultimate-ttt:v1',moves:4,finish:45,board:'.utt-cell',
-  actions:[solo+'.utt-cell:enabled']},
+  actions:[solo+'.utt-cell:not([aria-disabled])']},
  {id:'I12',slug:'blackjack',key:'arcade:blackjack:v1',moves:1,finish:12,board:'.bj-card',
   actions:[button(/^Bet \$10$/),button(/^Stand$/)]},
  {id:'I13',slug:'cribbage',key:'arcade:cribbage:v1',moves:4,finish:20,board:'.ex-select-card',
