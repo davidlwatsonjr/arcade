@@ -19,6 +19,10 @@ describe('Match results', () => {
   it('says who sets the word in a Hangman rematch', () => {
     expect(rematchNote(match({game: 'hangman', seat: 1}))).toBe('You guess in the rematch.');
     expect(rematchNote(match({game: 'hangman', seat: 2}))).toBe('You set the word in the rematch.');
-    expect(rematchNote(match({game: 'reversi'}))).toBeUndefined();
+    expect(rematchNote(match({game: 'rock-paper-scissors'}))).toBeUndefined();
+  });
+  it('says who starts a Reversi rematch', () => {
+    expect(rematchNote(match({game: 'reversi', seat: 1}))).toBe('Your opponent starts the rematch.');
+    expect(rematchNote(match({game: 'reversi', seat: 2}))).toBe('You start the rematch.');
   });
 });
