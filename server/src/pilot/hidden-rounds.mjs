@@ -7,7 +7,8 @@ export function hiddenView(match, seat) {
     return { word: word || '', guesses };
   }
   if (match.game === 'rock-paper-scissors') {
-    return { choice: choices[seat] ?? null, revealedChoices: match.finishReason === 'played' ? choices : null };
+    return { choice: choices[seat] ?? null, revealedChoices: match.finishReason === 'played' ? choices : null,
+      opponentChosen: choices[3 - seat] !== undefined };
   }
   return {};
 }

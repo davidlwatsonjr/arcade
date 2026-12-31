@@ -25,6 +25,34 @@ test('Rock, Paper, Scissors hides the opponent choice and accepts simultaneous l
   assert.equal(match.outcome, 1);
 });
 
+test('Rock, Paper, Scissors gives the right result for all nine pairs, whoever chooses first', () => {
+  const winners = [['draw', 2, 1], [1, 'draw', 2], [2, 1, 'draw']];
+  for (const order of [['host', 'guest'], ['guest', 'host']]) for (let host = 0; host < 3; host++) for (let guest = 0; guest < 3; guest++) {
+    const match = joined('rock-paper-scissors');
+    for (const player of order) move(match, player, player === 'host' ? host : guest);
+    assert.equal(match.outcome, winners[host][guest], `${host} against ${guest}`);
+    for (const player of order) assert.deepEqual(view(match, player).revealedChoices, { 1: host, 2: guest });
+  }
+});
+
+test('Rock, Paper, Scissors tells the other player only that a choice was made', () => {
+  const seen = [0, 1, 2].map(choice => {
+    const match = joined('rock-paper-scissors');
+    assert.equal(view(match, 'guest').opponentChosen, false);
+    move(match, 'host', choice);
+    // A second or changed choice is refused, and the first stands.
+    for (const again of [0, 1, 2]) assert.throws(() => move(match, 'host', again), { status: 409 });
+    assert.equal(view(match, 'host').choice, choice);
+    assert.equal(view(match, 'host').opponentChosen, false);
+    const { id, updated, created, invitationExpires, notifications, ...rest } = view(match, 'guest');
+    assert.equal(rest.opponentChosen, true);
+    return { ...rest, notifications: notifications.map(({ type, revision }) => ({ type, revision })) };
+  });
+  // The response is the same whatever was chosen.
+  assert.deepEqual(seen[0], seen[1]);
+  assert.deepEqual(seen[0], seen[2]);
+});
+
 test('Hangman keeps the answer private until solved and leaves guessing to the guest', () => {
   const match = joined('hangman');
   assert.throws(() => move(match, 'guest', 'CAT'), { status: 409 });

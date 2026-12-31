@@ -73,3 +73,10 @@ it('keeps unfinished multi-hand matches resumable between hands, but not their f
   expect(hasGameInProgress('spades',{handNumber:2,stage:'hand-end'})).toBe(true);
   expect(hasGameInProgress('spades',{handNumber:2,stage:'game-over'})).toBe(false);
 });
+
+it('Rock, Paper, Scissors counts a locked choice until the reveal',()=>{
+  const score={wins:1,losses:0,draws:2};
+  expect(hasGameInProgress('rock-paper-scissors',{score})).toBe(false);
+  expect(hasGameInProgress('rock-paper-scissors',{score,pending:{player:0,computer:2}})).toBe(true);
+  expect(hasGameInProgress('rock-paper-scissors',{score,round:{player:0,computer:2}})).toBe(false);
+});

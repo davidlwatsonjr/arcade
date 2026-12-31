@@ -170,18 +170,23 @@
 }
 .duel {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  font-size: min(1rem, 7vw);
-  padding: 1.4rem 0;
+  font-size: min(1rem, 5.6vw);
+  padding: .9rem 0;
+  align-items: start;
   background: radial-gradient(ellipse at top, #403364, #191932 85%);
   border: 1px solid #685494;
   border-radius: 18px;
   font-weight: 700;
 }
-.duel > span { color: #dbcaff; letter-spacing: .15em; font-size: .8rem }
+.duel > span { align-self: center; color: #dbcaff; letter-spacing: .15em; font-size: .8rem }
 .duel b, .move-art { display: block; width: 3rem; height: 3rem; margin: 0 auto .5rem }
 .hidden-round-choices .move-art { width: min(3rem, 100%); height: auto; aspect-ratio: 1 }
-.duel > * { min-width: 0; overflow-wrap: break-word }
-.duel :is(b,svg) { box-sizing: border-box; width: min(5rem, 100%); height: auto; aspect-ratio: 1; margin: .75rem auto }
+.duel > * { min-width: 0; overflow-wrap: anywhere }
+.duel > div { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 6px; justify-items: center; align-content: start }
+.duel > .won { outline: 2px solid #ffda8b; outline-offset: 0; border-radius: 12px }
+/* Room for the state, so the choices do not move when it changes. */
+.duel small { min-height: 1.5em; font-size: min(.8125rem, 4.8vw); line-height: 1.5; color: #ffda8b }
+.duel :is(b,svg) { box-sizing: border-box; width: min(5rem, 100%); height: auto; aspect-ratio: 1; margin: .5rem auto }
 .duel b { border: 2px dashed #9987bd; border-radius: 50%; line-height: 76px; font-size: 2rem; color: #d8caff }
 .move-0 { color: #c6a6ff }
 .move-1 { color: #87dcff }
@@ -196,6 +201,9 @@
   background: linear-gradient(#353052, #222139);
   color: #f6f1ff;
 }
-.hidden-round-choices button:enabled:is(:hover,:focus-visible) { border-color: #decaff; background: #443663 }
+.hidden-round-choices button:not([aria-disabled]):is(:hover,:focus-visible) { border-color: #decaff; background: #443663 }
+.game-content .hidden-round-choices [aria-disabled] { opacity: .5; cursor: not-allowed }
+.game-content .hidden-round-choices [aria-pressed=true] { opacity: 1; border: 2px solid #ffda8b; background: #614477 }
+@media(forced-colors:active) { .game-content .hidden-round-choices [aria-disabled]:not([aria-pressed=true]) { color: GrayText; border-color: GrayText; opacity: 1 } }
 /* Leave room for a long phrase and every letter on a short screen. */
 .match-pilot .hm-scene { max-height: clamp(5rem, 100svh - 585px, 14rem) }

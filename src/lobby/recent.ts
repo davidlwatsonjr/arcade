@@ -30,6 +30,7 @@ export const gameHighlights: Readonly<Record<string,Highlight>> = {
   memory: {kind:'Improved', date:'2026-12-31'},
   'gin-rummy': {kind:'Improved', date:'2026-12-31'},
   cribbage: {kind:'Improved', date:'2026-12-31'},
+  'rock-paper-scissors': {kind:'Improved', date:'2026-12-31'},
 };
 
 export function recentGames(games:readonly Game[], now:number, highlights=gameHighlights) {
