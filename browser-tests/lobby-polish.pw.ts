@@ -151,7 +151,7 @@ test('signed-in section order syncs without disturbing local lobby disclosures',
 });
 
 test('recent games use compact single rows and independent All Games controls',async({page})=>{
- await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+ await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
  await page.addInitScript(()=>{
    localStorage.setItem('arcade:lobby:pins',JSON.stringify(['chess','uno','memory','snake','wordle']));
    localStorage.setItem('arcade:ultimate-ttt:v1',JSON.stringify({moves:3,winner:null}));
@@ -255,7 +255,7 @@ test('release history uses the Arcade palette and programmatic destinations do n
 });
 
 test('customizes the lobby and drawer section order, retains focus and disclosures, and resets',async({page})=>{
- await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+ await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
  await page.addInitScript(()=>{
    localStorage.setItem('arcade:lobby:pins',JSON.stringify(['chess']));
    localStorage.setItem('arcade:ultimate-ttt:v1',JSON.stringify({moves:3,winner:null}));
@@ -318,7 +318,7 @@ test('customizes the lobby and drawer section order, retains focus and disclosur
  await expect(titles).toHaveText(defaultOrder);
  await expect(dialog.getByRole('button',{name:'Reset to Default'})).toBeDisabled();
  await page.keyboard.press('Escape');
- await page.clock.setFixedTime(new Date('2026-12-27T12:00:00Z'));
+ await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await expect.poll(sectionOrder).toEqual(defaultOrder);
  await page.reload();
