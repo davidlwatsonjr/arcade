@@ -406,14 +406,14 @@ For the #59 retry report, the client now uses AbortController directly so browse
 ### AR-022.2 candidate — authoritative Match names
 [#60](https://github.com/davidlwatsonjr/arcade/issues/60) uses server-resolved account names on new seats and both seats in new Rematches. Existing names remain snapshots; guest Nicknames and invitation/ownership semantics are unchanged. The client preview is advisory and a missing preview does not prevent link play. Verify real HTTP/emulator and browser evidence before release; #19–#21 and #27 remain independent gates.
 
-### AR-022.3–.6 — Friends, Direct match invitations, notifications and release gate
+### AR-022.3–.6 — Friends, Direct match invitations and notifications (v1.1.0)
 
 [#61](https://github.com/davidlwatsonjr/arcade/issues/61)–[#64](https://github.com/davidlwatsonjr/arcade/issues/64) expose the private foundations merged in PRs #67 and #78–#80 through one authenticated API (`server/src/friends/http.js`) and the Friends view (`src/friends/`). [FRIENDS-FOUNDATION.md](FRIENDS-FOUNDATION.md) is the contract; [server/README.md](../server/README.md) has the API, kill switch, rollback and deletion procedure.
 
-- Merging deploys the API with `FRIENDS_ENABLED=true`, so the merge is the launch. The API and frontend deploy separately; until both finish, the client shows Friends as unavailable and everything else works.
+- Released 2026-12-31 in [PR #164](https://github.com/davidlwatsonjr/arcade/pull/164) (`c30ffe1`) with `FRIENDS_ENABLED=true`. Both deployments and the production smoke check passed.
 - There is no migration, composite index, scheduled job, TTL policy, new secret or new permission.
 - Guest play, link Invitations, re-invitation, Rematch and existing Matches are unchanged. A Direct match invitation creates an ordinary Match when it is accepted.
-- Owner acceptance still needed: two real accounts (one Google, one email-link) on two devices complete request, accept, invite, play, rematch and remove; one background and one foreground Friends notification on a real device; an existing link Invitation still works.
+- Owner acceptance passed on 2026-12-31 in production: the two-account, two-device flow, a real-device Friends notification and a link Invitation. #39 and #61–#64 are closed.
 
 ## December 30 — Notifications and email sign-in in the installed iPhone/iPad app (#96)
 
