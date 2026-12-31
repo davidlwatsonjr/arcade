@@ -1,0 +1,24 @@
+/* The board clips its edges, so the focus ring sits inside the square, apart from the selected fill. */
+.checkers-game .check-cell:focus-visible{outline:3px solid #fff!important;outline-offset:-3px!important;box-shadow:inset 0 0 0 5px #1b1230}
+.checkers-game .check-cell.chosen{background:#ffe28f}
+.checkers-game .chosen .checker{outline:3px solid #1b1230;outline-offset:0}
+.checkers-game .check-cell[aria-disabled=true]{cursor:default}
+.checkers-game .checker{line-height:1;pointer-events:none}
+/* Kings carry a crown and a double ring as well as their side's symbol. */
+.checkers-game .checker.king{grid-template-rows:auto auto;align-content:center;font-size:clamp(13px,3.6vw,18px);outline:2px solid #ffe28f;outline-offset:-5px}
+.checkers-game .checker.king b{font-size:1.25em;line-height:.9;color:#ffe28f}
+/* These pieces are recolored light, so the crown and ring turn dark. */
+.accessible-colors .checkers-game .checker.king{outline-color:var(--access-ink)}
+.accessible-colors .checkers-game .checker.king b{color:var(--access-ink)}
+/* Last move: corner brackets on each square of the path. */
+.checkers-game .moved::before{content:'';position:absolute;inset:2px;pointer-events:none;--b:#fff 0 0;
+  background:linear-gradient(var(--b)) 0 0/9px 2px,linear-gradient(var(--b)) 0 0/2px 9px,linear-gradient(var(--b)) 100% 100%/9px 2px,linear-gradient(var(--b)) 100% 100%/2px 9px;background-repeat:no-repeat}
+/* A dashed ghost shows where a piece was taken. */
+.checkers-game .taken::before{content:'';position:absolute;inset:18%;border:2px dashed #fff;border-radius:50%;pointer-events:none}
+.checkers-game .must::after{content:'▲';position:absolute;right:1px;top:1px;width:16px;height:16px;display:grid;place-items:center;border-radius:50%;background:#ffe28f;color:#2a1b45;font-size:9px;line-height:1;pointer-events:none}
+.checkers-game .check-cell.target::after{content:'';width:30%;height:30%;border-radius:50%;background:#fff;border:2px solid #1b1230;pointer-events:none}
+.game-content .checkers-game .checkers-grid{margin:7px auto}
+/* Room for a two-line message on phones, so the controls below never shift. */
+.game-content .checkers-game .arc-message{box-sizing:border-box;min-height:calc(2lh + 10px);display:grid;place-items:center}
+@media(min-width:600px){.game-content .checkers-game .arc-message{min-height:calc(1lh + 10px)}}
+@media(forced-colors:active){.checkers-game .checker{border-color:CanvasText}.checkers-game .must::after,.checkers-game .check-cell.target::after{forced-color-adjust:none}}

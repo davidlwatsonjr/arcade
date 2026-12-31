@@ -16,7 +16,7 @@ export const lastMultiplayerGameKey = 'arcade:lobby:last-multiplayer-game';
 const bestKey = 'arcade:snake:best';
 const preferenceKeys = [
   dailyProgressKey, accessibilityKey, overridesKey, pinsKey, lobbySectionsKey, lobbySectionOrderKey, lastMultiplayerGameKey, 'arcade:lobby:layout', 'arcade:lobby:order',
-  'arcade.tictactoe.difficulty.v1', 'arcade:ultimate-ttt:level', 'arcade:snake:speed',
+  'arcade.tictactoe.difficulty.v1', 'arcade:ultimate-ttt:level', 'arcade:checkers:level', 'arcade:snake:speed',
   'arcade:sudoku:check', 'arcade:sum-logic:auto', 'arcade:sum-logic:challenge', earlySpadeLeadsKey, solitaireHintsKey,
 ];
 const countKeys = [
