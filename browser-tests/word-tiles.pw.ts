@@ -279,10 +279,13 @@ for(const [width,height] of [[360,640],[1366,768]])test('word tiles: board and c
    await expect(page.locator('.wt-controls').getByRole('button',{name:'New game'})).toBeFocused();
    await expect(page.locator('.wt-controls').getByRole('button',{name:'Pass'})).toHaveCount(0);
   }else await expect(page.locator('.wt-rack button').first()).toBeEnabled();
+  // Fonts differ by device: slightly wider text must not wrap a hint and push the controls down.
+  await page.addStyleTag({content:'.wt-game *{letter-spacing:.03em!important}'});
   await page.evaluate(()=>scrollTo(0,0));
   const fits=async()=>{for(const part of ['.wt-frame','.wt-rack','.wt-feedback','.wt-controls']){const b=await box(page,part);expect(b.y+b.height,part).toBeLessThanOrEqual(height+.5);}};
   await fits();
   if((state as State).outcome!==null)continue;
+  await page.locator('.wt-rack button').first().click();await fits();
   await page.getByRole('button',{name:'Exchange',exact:true}).click();
   await page.locator('.wt-rack button').first().click();
   await expect(page.getByRole('button',{name:'Exchange 1'})).toBeEnabled();
