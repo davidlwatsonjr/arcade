@@ -65,7 +65,7 @@ New signed-in Match seats (create, join, guest-seat replacement) and new Rematch
 
 ## Friends (AR-022.3–.6)
 
-`FRIENDS_ENABLED=true` turns on the routes below. Every call re-verifies the token with the revocation check and requires a current verified email; there is no guest access, and no body or response carries a UID or email of another player. The design and its privacy reasons are in [docs/FRIENDS-FOUNDATION.md](../docs/FRIENDS-FOUNDATION.md).
+`FRIENDS_ENABLED=true` turns on the routes below. Every call re-verifies the token with the revocation check and requires a current verified email; there is no guest access, no body carries a UID, and no response carries a UID or email. The only address accepted is the one typed in a request. The design and its privacy reasons are in [docs/FRIENDS-FOUNDATION.md](../docs/FRIENDS-FOUNDATION.md).
 
 | Route | Body | Result |
 | --- | --- | --- |

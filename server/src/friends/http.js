@@ -3,6 +3,9 @@ import {createFriendIdentity,exactAddress} from './identity.js';
 
 // Longer than a normal lookup and delivery, short enough to feel immediate.
 export const submissionDelay=1500;
+// How long an invitation response may wait for its alert, as for Match moves.
+// Cloud Run can pause work that outlives the response.
+const alertWait=1500;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const only=(body,...keys)=>{
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==keys.length||!keys.every(key=>Object.hasOwn(body,key)))
@@ -20,7 +23,12 @@ export function createFriendsApi({auth,store,invitations,retention,crypto,resolv
   function background(name,work){
     const task=Promise.resolve().then(work).catch(error=>console.warn('Friends '+name+' failed',error?.code??'internal_error')).finally(()=>running.delete(task));
     running.add(task);
+    return task;
   }
+  const within=(task,ms)=>{
+    let timer;
+    return Promise.race([task,new Promise(resolve=>{timer=setTimeout(resolve,ms);})]).finally(()=>clearTimeout(timer));
+  };
   const alert=uid=>push?.social('account-'+uid);
 
   async function deliver(actor,id,claim,address){
@@ -71,7 +79,7 @@ export function createFriendsApi({auth,store,invitations,retention,crypto,resolv
       const {match,...result}=await invitations.accept(actor,id,resolveName);
       if(match){
         count('invitation_accepted');
-        background('notification',()=>push?.notify(match,'account-'+actor));
+        await within(background('notification',()=>push?.notify(match,'account-'+actor)),alertWait);
       }
       return result;
     }
@@ -95,7 +103,7 @@ export function createFriendsApi({auth,store,invitations,retention,crypto,resolv
       const result=await invitations.send(actor,only(await body(),'id','friend','game'));
       if(result.created){
         count('invitation_sent');
-        background('notification',()=>alert(result.recipient));
+        await within(background('notification',()=>alert(result.recipient)),alertWait);
       }
       return {ok:true};
     }
@@ -106,5 +114,6 @@ export function createFriendsApi({auth,store,invitations,retention,crypto,resolv
     throw new HttpError(404,'not_found','Endpoint not found');
   }
   // For orderly shutdown and tests: resolves when no delivery is in flight.
-  return {handle,idle:async()=>{while(running.size)await Promise.all(running);}};
+  // `maintain` keeps the one-day limit on interrupted addresses.
+  return {handle,maintain:()=>background('address erasure',()=>store.eraseExpiredSubmissions()),idle:async()=>{while(running.size)await Promise.all(running);}};
 }

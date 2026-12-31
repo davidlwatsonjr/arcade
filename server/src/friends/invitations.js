@@ -53,8 +53,10 @@ export function createDirectInvitations(db,{clock=Date.now}={}){
       const known=mine.docs.map(doc=>doc.data()),open=known.filter(item=>isOpen(item,now));
       const same=open.find(item=>item.contact===friend&&item.game===game);
       if(same)throw new HttpError(409,'already_invited',same.from===actor?'You already invited them to this game.':'They already invited you to this game. Accept their invitation in Friends.');
-      const sent=known.filter(item=>item.from===actor);
-      if(sent.filter(item=>isOpen(item,now)).length>=pendingLimit||sent.filter(item=>item.createdAt>now-day).length>=dailyLimit)
+      const sent=known.filter(item=>item.from===actor),pending=sent.filter(item=>isOpen(item,now));
+      // Ending a Friendship voids its invitations, so they no longer count.
+      const pairOf=pending.length>=pendingLimit?await Promise.all(pending.map(item=>tx.get(pairs.doc(item.pair)))):[];
+      if(pairOf.filter((doc,index)=>stillFriends(data(doc),pending[index])).length>=pendingLimit||sent.filter(item=>item.createdAt>now-day).length>=dailyLimit)
         throw new HttpError(429,'invitation_limit','Too many invitations. Try again later.');
       tx.create(ref,{id,members:[actor,to].sort(),from:actor,to,contact:friend,pair:pairDoc.id,game,status:'pending',createdAt:now,expiresAt:now+invitationLifetime,closedAt:null});
       return {created:true,recipient:to};

@@ -34,5 +34,7 @@ const pilot = process.env.PILOT_ENABLED === "true" ? matchHandler(createMatchSto
   try{return (await getAuth(app).verifyIdToken(token)).uid;}catch{reject(401,'Invalid player identity.');}
 }, push, invitationCrypto(process.env.ARCADE_INVITE_KEY),resolveName) : undefined;
 const server=createApp({store,pilot,socialProfileStore,friends,buildSha:process.env.ARCADE_BUILD_SHA,verifyProfileToken:token=>getAuth(app).verifyIdToken(token,true),verifyToken: token=>getAuth(app).verifyIdToken(token),allowedOrigins});
+// At start and hourly while running, so erasure does not depend on a sender returning.
+if(friends){friends.maintain();setInterval(friends.maintain,3600000).unref();}
 server.listen(port,'0.0.0.0',()=>console.log('arcade-api listening',port));
 for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>server.close(async()=>{await friends?.idle();process.exit(0);}));

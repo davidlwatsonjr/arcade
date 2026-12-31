@@ -19,7 +19,7 @@ All collections are server-only; client Firestore access is denied.
 - `arcadeFriendRecipients/{uid}`: times of requests actually received.
 - `arcadeDirectInvitations/{id}`: pair, friendship handle, sender, recipient, Game, times and status.
 
-Lists filter and sort one account's records in memory, so queries use only automatic single-field indexes. Limits bound how many records one account can have; the view shows at most a fixed number per list and says when more exist.
+Lists filter and sort one account's records in memory, so queries use only automatic single-field indexes. Limits bound how fast one account's records can grow. The view shows at most 200 Friends, requests or blocks and says when more exist.
 
 ## Limits and retention
 
@@ -30,11 +30,13 @@ Lists filter and sort one account's records in memory, so queries use only autom
 | Request lifetime | 30 days |
 | Pair cooldown after decline, cancel, expiry or removal | 7 days |
 | Direct match invitations | 48 hours; one pending per Friend and Game; 10 pending and 30 per day per sender |
-| Sealed address | until delivery settles, at most 24 hours |
-| Closed or expired records | 7 more days for retries |
+| Sealed address | until delivery settles; otherwise erased after 24 hours by the next sweep |
+| Closed or expired invitations | 7 more days |
+| Sender receipts, also when cancelled or accepted | 7 days after the original 30-day expiry |
+| Pairs without a Friend or block | 14 days (cooldown, then 7 days for retries) after they end or expire |
 | Friends and blocks | until removed, unblocked or deleted on request |
 
-Expired records are hidden immediately and removed in small batches while their owner uses Friends, about once a day. There is no scheduled job or TTL policy. Records of a player who never returns stay hidden until an operator removes them on request.
+Expired records are hidden immediately and removed in small batches while their owner uses Friends, about once a day. There is no scheduled job or TTL policy. The one exception is sealed addresses: every API instance sweeps them at start and hourly while it runs, so erasure does not depend on the sender returning, only on some API traffic. Records of a player who never returns stay hidden until an operator removes them on request.
 
 ## Request privacy
 
@@ -58,7 +60,7 @@ Known residual: a removed or blocked Friend can notice that the other player is 
 
 ## Notifications
 
-A new request or invitation alerts the recipient's opted-in devices once, with a fixed link to Friends and no name, Game or identifier. The sender gets the normal "joined" Match update when an invitation is accepted. Failures never affect a response.
+A new request or invitation alerts the recipient's opted-in devices once, with a fixed link to Friends and no name, Game or identifier. The sender gets the normal "joined" Match update when an invitation is accepted. An invitation response waits up to 1.5 seconds for its alert, as Match moves do, because Cloud Run can pause work after a response. Failures never change a response.
 
 ## Deletion
 

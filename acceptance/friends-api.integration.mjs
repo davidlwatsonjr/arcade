@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {after,before,test} from 'node:test';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
 import {createApp} from '../server/src/app.js';
 import {createFirestoreStore} from '../server/src/firestore-store.js';
 import {createSocialProfileStore,createMatchNameResolver} from '../server/src/social-profile.js';
@@ -86,8 +87,17 @@ test('61-A/61-E: only verified accounts, and only after an explicit name and dis
   await call(unverified,'/v1/friends',{status:401});
   await call(null,'/v1/friends',{status:401});
   await call({guest:'Guest '+'a'.repeat(64)},'/v1/friends',{status:401});
+  // Neither a name nor a choice is enough on its own.
+  await call(fresh,'/v1/profile/display-name',{method:'PUT',body:{displayName:'New',baseRevision:0}});
+  await post(fresh,'/v1/friends/requests',{id:randomUUID(),email:target.email},409);
+  const choiceOnly=await player('Choice',true,{ready:false});
+  await call(choiceOnly,'/v1/friends/preference',{method:'PUT',body:{discoverable:true,baseRevision:0}});
+  await post(choiceOnly,'/v1/friends/requests',{id:randomUUID(),email:target.email},409);
+  await auth.updateUser(choiceOnly.uid,{disabled:true});
+  await call(choiceOnly,'/v1/friends',{status:401});
+  await call(fresh,'/v1/friends');
+  await new Promise(resolve=>setTimeout(resolve,1100)); // revocation has one-second precision
   await auth.revokeRefreshTokens(fresh.uid);
-  await auth.updateUser(fresh.uid,{disabled:true});
   await call(fresh,'/v1/friends',{status:401});
 });
 
@@ -105,9 +115,17 @@ test('61-B: every kind of address gets the same response, Sent row and timing',a
     shapes.push(Object.keys(receipt).join());
     assert.deepEqual((await overview(senders[0])).sent.find(item=>item.id===receipt.id),receipt);
   }
+  const other=await player('Other'),capped=await player('Capped');
+  await db.collection('arcadeFriendRecipients').doc(capped.uid).set({attempts:Array.from({length:10},(_,i)=>Date.now()-i)});
+  for(const email of [other.email,capped.email,eligible.email,eligible.email]){ // self, capped, first, repeated
+    const receipt=await request(other,email);
+    shapes.push(Object.keys(receipt).join());
+    assert.deepEqual((await overview(other)).sent.find(item=>item.id===receipt.id),receipt);
+  }
+  assert.equal((await overview(capped)).received.length,0);
   assert.equal(new Set(shapes).size,1);
   await post(senders[0],'/v1/friends/requests',{id:randomUUID(),email:kinds.unknown},429);
-  assert.equal((await overview(eligible)).received.length,1);
+  assert.equal((await overview(eligible)).received.length,2);
   assert.equal((await overview(hidden)).received.length,0);
   assertPrivate(await overview(senders[0]),eligible,hidden,blocker,senders[0]);
   // Interleaved so that emulator warm-up cannot favour either group.
@@ -141,6 +159,26 @@ test('61-C: a crash after acceptance is recovered once from the sealed address',
   }finally{skew=0;}
 });
 
+test('61-C: an address is erased after a day even if its sender never returns',async()=>{
+  const [a,b]=await Promise.all([player('Ana'),player('Ben')]);
+  const seal=id=>store.reserve(a.uid,id,lookupCrypto(secret).seal(a.uid,id,b.email));
+  await seal(randomUUID());
+  skew=12*3600000;
+  try{
+    await seal(randomUUID());
+    skew=86400000-60000;
+    await friends.maintain();
+    assert.equal((await sealed(a)).filter(Boolean).length,2);
+    skew=86400000+60000;
+    await friends.maintain();
+    assert.equal((await sealed(a)).filter(Boolean).length,1);
+    skew=36*3600000+60000;
+    await friends.maintain();
+    assert.deepEqual(await sealed(a),[null,null]);
+    assert.equal((await db.collection('arcadeFriendSenders').doc(a.uid).get()).data().sealedUntil,null);
+  }finally{skew=0;}
+});
+
 test('61-F: accept, decline, cancel, remove, block and unblock through the API',async()=>{
   const [a,b,c]=await Promise.all([player('Ana'),player('Ben'),player('Cy')]);
   const sent=await request(a,b.email);
@@ -163,7 +201,6 @@ test('61-F: accept, decline, cancel, remove, block and unblock through the API',
   await post(c,'/v1/friends/requests/'+cancelled.id+'/cancel',{});
   assert.equal((await overview(b)).received.length,0);
   assert.equal((await overview(c)).sent.length,0);
-  assert.deepEqual(events.filter(entry=>Object.keys(entry).join()!=='event,action'),[]);
 });
 
 test('62: one ordinary Match per accepted invitation, for every supported game',async()=>{
@@ -208,7 +245,9 @@ test('62: one ordinary Match per accepted invitation, for every supported game',
 
 test('62-G: every game the server supports can be invited and starts for both players',async()=>{
   const [a,b]=await Promise.all([player('Ana'),player('Ben')]),friend=await befriend(a,b);
-  const games=['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors','word-tiles'];
+  // The client’s own list, so a newly added Game is covered here at once.
+  const games=[...readFileSync(new URL('../src/multiplayer/games.ts',import.meta.url),'utf8').matchAll(/'([a-z-]+)'/g)].map(match=>match[1]);
+  assert.ok(games.length>=6);
   for(const game of games){
     const id=await invite(a,friend,game);
     const {matchId}=await post(b,'/v1/friends/invitations/'+id,{type:'accept'});
@@ -253,14 +292,19 @@ test('62-A/62-B: ending the friendship, expiry and races never create an unautho
   assert.equal(started,outcome[0].status==='fulfilled');
 });
 
-test('62-D: pending invitations are limited per sender',async()=>{
-  const [a,b,c]=await Promise.all([player('Ana'),player('Ben'),player('Cy')]);
-  const handles=[await befriend(a,b),await befriend(a,c)],games=['tic-tac-toe','connect-four','reversi','hangman','word-tiles'];
-  for(const friend of handles)for(const game of games)await invite(a,friend,game);
-  await invite(a,handles[0],'rock-paper-scissors',randomUUID(),429);
-  const [{id}]=(await overview(a)).invitations;
-  await post(a,'/v1/friends/invitations/'+id,{type:'cancel'});
-  await invite(a,handles[0],'rock-paper-scissors');
+test('62-D: pending and daily invitations are limited per sender',async()=>{
+  const [a,b,c,d]=await Promise.all(['Ana','Ben','Cy','Di'].map(name=>player(name)));
+  const [ben,cy,di]=[await befriend(a,b),await befriend(a,c),await befriend(a,d)],games=['tic-tac-toe','connect-four','reversi','hangman','word-tiles'];
+  for(const friend of [ben,cy])for(const game of games)await invite(a,friend,game);
+  await invite(a,di,'reversi',randomUUID(),429);
+  const cancel=id=>post(a,'/v1/friends/invitations/'+id,{type:'cancel'});
+  await cancel((await overview(a)).invitations.find(item=>item.friend===ben).id);
+  await invite(a,di);
+  await invite(a,di,'reversi',randomUUID(),429);
+  // Ending a Friendship voids its invitations, so they stop counting at once.
+  await post(a,'/v1/friends/actions',{type:'remove',id:cy});
+  for(let sent=11;sent<30;sent++)await cancel(await invite(a,di,'reversi'));
+  await invite(a,di,'reversi',randomUUID(),429);
 });
 
 test('63: opted-in recipients get one generic alert, and nothing for undelivered requests',async()=>{
@@ -278,6 +322,11 @@ test('63: opted-in recipients get one generic alert, and nothing for undelivered
   const {matchId}=await post(b,'/v1/friends/invitations/'+invitation,{type:'accept'});await friends.idle();
   assert.deepEqual(pushes[2].data,{url:origin+'/games/tic-tac-toe/#match='+matchId});
   assert.equal(pushes[2].token,'device-token-'+a.uid);
+});
+
+test('64-E: event counts carry no identifiers',()=>{
+  assert.deepEqual([...new Set(events.map(entry=>JSON.stringify(entry)))].sort(),
+    ['invitation_accepted','invitation_sent','request_accepted','request_sent'].map(action=>JSON.stringify({event:'friends',action})));
 });
 
 test('64-B: operator deletion removes one account’s social data and keeps shared Matches',async()=>{

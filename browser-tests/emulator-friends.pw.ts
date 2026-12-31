@@ -55,7 +55,7 @@ test('AR-022: request, accept, invite, play and remove between real accounts',as
   await play.getByRole('button',{name:/^Game/}).click();
   await play.getByRole('option',{name:'Tic-Tac-Toe'}).click();
   await play.getByRole('button',{name:'Send invitation'}).click();
-  await expect(play.getByRole('status')).toContainText('Invitation sent to Ben');
+  await expect(play.getByRole('status')).toContainText('invitation sent to Ben');
   await play.getByRole('button',{name:'Done'}).click();
   await expect.poll(async()=>(await sentPushes(http,'friends')).length).toBe(2);
 

@@ -39,10 +39,9 @@ async function account(context:BrowserContext,view:()=>object,answer:(call:Call)
  return {page,calls};
 }
 const dialog=(page:Page)=>page.getByRole('dialog',{name:'Friends',exact:true});
-async function audit(page:Page){
- const result=await new AxeBuilder({page}).include('#friends-panel').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+async function audit(page:Page,selector='#friends-panel',panel=dialog(page)){
+ const result=await new AxeBuilder({page}).include(selector).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
  expect(result.violations).toEqual([]);
- const panel=dialog(page);
  expect(await panel.evaluate(node=>[...node.querySelectorAll('*')].filter(item=>item.scrollWidth>item.clientWidth+1&&getComputedStyle(item).display!=='inline'&&getComputedStyle(item).overflowX!=='visible').length)).toBe(0);
  const edge=(await panel.boundingBox())!;
  for(const control of await panel.getByRole('button').all()){
@@ -61,7 +60,7 @@ test('Friends stays readable, reachable and accessible on phone, tablet and desk
  try{
   const {page}=await account(context,full);
   await page.goto('/#friends');
-  await expect(dialog(page).getByRole('region',{name:'Match invitations'})).toContainText('Word Tiles');
+  await expect(dialog(page).getByRole('region',{name:'Direct match invitations'})).toContainText('Word Tiles');
   for(const [width,height] of [[320,640],[360,640],[768,1024],[1024,768],[1280,900]]){
    await page.setViewportSize({width,height});
    await audit(page);
@@ -95,6 +94,12 @@ test('first use asks for a name and an explicit discovery choice before anything
   await page.goto('/');
   await page.getByRole('banner').getByRole('button',{name:'Profile',exact:true}).click();
   await page.getByRole('button',{name:'Friends',exact:true}).click();
+  let conflict=true;
+  await page.route('**/v1/profile/display-name',route=>{
+   if(route.request().method()!=='PUT'||!conflict)return route.fallback();
+   conflict=false;
+   return route.fulfill({status:409,json:{error:'revision_conflict'}});
+  });
   const panel=dialog(page),save=panel.getByRole('button',{name:'Save and continue'});
   await expect(panel.getByLabel('Display name')).toHaveValue('Google Person');
   await expect(panel.getByRole('radio',{checked:true})).toHaveCount(0);
@@ -103,6 +108,10 @@ test('first use asks for a name and an explicit discovery choice before anything
   await audit(page);
   await capture(page,'setup');
   await panel.getByRole('radio',{name:/^No one/}).check();
+  await panel.getByLabel('Display name').fill('Typed name');
+  await save.click();
+  await expect(panel.getByRole('alert')).toContainText('changed on another device');
+  await expect(panel.getByLabel('Display name')).toHaveValue('Typed name');
   await save.click();
   await expect(panel.getByText('No friends yet.')).toBeVisible();
   expect(calls).toEqual([{method:'PUT',path:'/preference',body:{discoverable:false,baseRevision:0}}]);
@@ -133,6 +142,9 @@ test('requests retry safely, hide the outcome, and confirm removing or blocking'
   expect(calls).toHaveLength(2);
   expect(calls[0].body).toEqual(calls[1].body);
   await expect(panel.getByRole('button',{name:'Cancel request to someone@example.test'})).toBeVisible();
+  // The request was withdrawn meanwhile, so accepting it must not claim a friend.
+  await panel.getByRole('button',{name:'Accept Dara'}).click();
+  await expect(status).toHaveText('That’s no longer available.');
   calls.length=0;
   await panel.getByRole('button',{name:'Remove Cy'}).click();
   const confirm=page.getByRole('alertdialog');
@@ -166,7 +178,7 @@ test('Play a friend offers a friend or a link',async({browser,baseURL})=>{
   await expect(play.getByRole('button',{name:/Play with/})).toContainText('Cy');
   await capture(page,'play');
   await play.getByRole('button',{name:'Send invitation'}).click();
-  await expect(play.getByRole('status')).toContainText('Invitation sent to Cy');
+  await expect(play.getByRole('status')).toContainText('invitation sent to Cy');
   expect(calls).toHaveLength(1);
   expect(calls[0]).toMatchObject({method:'POST',path:'/invitations',body:{friend:view.friends[1].id}});
   await play.getByRole('button',{name:'Done'}).click();
@@ -178,7 +190,13 @@ test('Play a friend offers a friend or a link',async({browser,baseURL})=>{
   await page.getByRole('button',{name:'Play a friend',exact:true}).click();
   await page.getByRole('button',{name:'Invite someone from Friends'}).click();
   await expect(play.getByRole('button',{name:/^Game/})).toContainText('Reversi');
+  // Nobody is picked for the player.
+  await expect(play.getByRole('button',{name:/Play with/})).toContainText('Choose a friend');
+  await expect(play.getByRole('button',{name:'Send invitation'})).toBeDisabled();
+  await play.getByRole('button',{name:/Play with/}).click();
+  await play.getByRole('option',{name:'Cy'}).click();
   await expect(play.getByRole('button',{name:'Send invitation'})).toBeEnabled();
+  await audit(page,'#create-match-panel',play);
  }finally{await context.close();}
 });
 

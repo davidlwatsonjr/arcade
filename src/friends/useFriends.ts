@@ -17,7 +17,8 @@ export function useFriends(user:User|null,online:boolean,open:boolean) {
   const update=(change:(previous:State)=>State)=>{
     if(active.current===account)setState(previous=>change(previous.account===account?previous:empty(account)));
   };
-  const latest=useRef(0),loadedAt=useRef(0);
+  const latest=useRef(0),settled=useRef(0),loadedAt=useRef(0);
+  const newest=useRef<Overview>(undefined);
 
   // Only the newest answer for the current account is kept.
   async function refresh(signal?:AbortSignal) {
@@ -27,7 +28,7 @@ export function useFriends(user:User|null,online:boolean,open:boolean) {
     try{
       const view=await friendsRequest<Overview>(user,'',{signal});
       if(!fresh())return;
-      loadedAt.current=Date.now();
+      loadedAt.current=Date.now();settled.current=request;newest.current=view;
       update(previous=>({account,view,sentTo:previous.sentTo}));
     }catch(error){
       if(fresh())update(previous=>({...previous,error:
@@ -44,7 +45,8 @@ export function useFriends(user:User|null,online:boolean,open:boolean) {
       if(open&&!controller.signal.aborted){clearTimeout(timer);timer=setTimeout(load,15000);}
     }
     const onReturn=()=>{if(!document.hidden&&Date.now()-loadedAt.current>(open?1000:30000))void load();};
-    if(open||!current.view)void load();
+    // Closing Friends can interrupt a reload that a change was waiting for.
+    if(open||!current.view||settled.current!==latest.current)void load();
     window.addEventListener('focus',onReturn);
     document.addEventListener('visibilitychange',onReturn);
     return ()=>{
@@ -57,7 +59,10 @@ export function useFriends(user:User|null,online:boolean,open:boolean) {
   },[user,online,open]);
 
   return {
-    view:current.view,error:current.error,sentTo:current.sentTo,refresh,
+    view:current.view,
+    /** The view as of the last completed load, for checks right after a change. */
+    newest:()=>newest.current,
+    error:current.error,sentTo:current.sentTo,refresh,
     /** Runs one change, then reloads. Rejects with a message for the player. */
     async act<T=unknown>(path:string,body:object={},method='POST'):Promise<T>{
       if(!user)throw new FriendsError('unavailable',401);

@@ -202,3 +202,18 @@ test('sealed addresses are erased on cancellation and after a day',async()=>{
   assert.equal(records.get(path(old)).submission,null);
   assert.deepEqual((await store.overview('sender')).view.sent.map(item=>item.id),[old]);
 });
+
+test('monthly limits stop the sender openly and the recipient silently',async()=>{
+  const {store,records,now}=fixture(),day=86400000;
+  const spread=(count)=>Array.from({length:count},(_,index)=>now-2*day-index*1000);
+  records.set('arcadeFriendRecipients/recipient',{attempts:spread(50)});
+  const first=await store.reserve('sender',randomUUID());
+  assert.equal(await store.deliver('sender',first.receipt.id,first.claim,async()=>'recipient'),null);
+  records.set('arcadeFriendRecipients/recipient',{attempts:spread(49)});
+  const second=await store.reserve('sender',randomUUID());
+  assert.equal(await store.deliver('sender',second.receipt.id,second.claim,async()=>'recipient'),'recipient');
+  records.set('arcadeFriendSenders/sender',{attempts:spread(20)});
+  await assert.rejects(store.reserve('sender',randomUUID()),{status:429});
+  records.set('arcadeFriendSenders/sender',{attempts:[...spread(19),now-31*day]});
+  await store.reserve('sender',randomUUID());
+});

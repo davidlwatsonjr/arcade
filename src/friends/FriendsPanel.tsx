@@ -8,7 +8,7 @@ import {requestName,type DisplayName} from '../cloud/displayName';
 import {MatchGameIcon} from '../multiplayer/MatchGameIcon';
 import {titles} from '../multiplayer/client';
 import type {Friends} from './useFriends';
-import type {Overview,Person} from './client';
+import {FriendsError,type Overview,type Person} from './client';
 import '../multiplayer/pilot.css';
 import './friends.css';
 
@@ -37,8 +37,10 @@ function Setup({user,friends,online}:{user:User;friends:Friends;online:boolean})
   useEffect(()=>{
     if(!online)return;
     const controller=new AbortController();
-    setError('');
-    void requestName(user,controller.signal).then(profile=>{setName(profile);setSaved(profile);})
+    // Anything already typed survives a reload and is saved against the new revision.
+    void requestName(user,controller.signal).then(profile=>{
+      setSaved(profile);setName(previous=>previous?{...previous,revision:profile.revision}:profile);
+    })
       .catch(()=>{if(!controller.signal.aborted)setError('Couldn’t load your display name. Try again.');});
     return ()=>controller.abort();
   },[user,online,attempt]);
@@ -54,8 +56,10 @@ function Setup({user,friends,online}:{user:User;friends:Friends;online:boolean})
       await friends.act('/preference',{discoverable,baseRevision:friends.view?.preference.revision??0},'PUT');
     }catch(reason){
       const code=reason instanceof Error?reason.message:'';
-      if(code==='conflict'){setError('Your display name changed on another device. Check it and try again.');setAttempt(attempt+1);}
-      else setError(code==='invalid'?'Use 1–32 characters, without email addresses or control characters.':code==='unavailable'?'Couldn’t save. Try again.':code);
+      if(code==='conflict')setAttempt(attempt+1);
+      setError(reason instanceof FriendsError?reason.message
+        :code==='conflict'?'Your display name changed on another device. Save again to use the one shown here.'
+        :code==='invalid'?'Use 1–32 characters, without email addresses or control characters.':'Couldn’t save. Try again.');
     }finally{setBusy(false);}
   }
   return <form className="friend-setup" onSubmit={save}>
@@ -66,7 +70,7 @@ function Setup({user,friends,online}:{user:User;friends:Friends;online:boolean})
     <DiscoveryChoice name="friend-setup-discovery" value={discoverable} onChange={setDiscoverable} disabled={busy||!online}/>
     <p className="friend-note">You can change both later. <a href="/privacy/#friends">How Friends handles your data</a></p>
     <button type="submit" className="play" disabled={!online||busy||!name?.displayName.trim()||discoverable===null}>{busy?'Saving…':'Save and continue'}</button>
-    {!name&&error&&<button type="button" onClick={()=>setAttempt(attempt+1)}>Retry</button>}
+    {!name&&error&&<button type="button" onClick={()=>{setError('');setAttempt(attempt+1);}}>Retry</button>}
     <p role="alert" className="friend-error">{error}</p>
   </form>;
 }
@@ -125,7 +129,12 @@ function Lists({games,view,friends,online,onPlay,onMatch}:{
     setBusy('');setMessage(text);
     status.current?.focus();
   }
-  const act=(type:string,person:Person,done:string)=>run(person.id,done,()=>friends.act('/actions',{type,id:person.id}));
+  // The server never says that a request was already withdrawn, so check the
+  // reloaded list before claiming that someone is a friend.
+  const act=(type:string,person:Person,done:string)=>run(person.id,done,async()=>{
+    await friends.act('/actions',{type,id:person.id});
+    if(type==='accept'&&!friends.newest()?.friends.some(item=>item.id===person.id))throw new FriendsError('friend_unavailable',404);
+  });
   async function remove(person:Person){
     if(await ask('Remove '+person.displayName+' from Friends? Invitations between you are cancelled. Current matches continue, and they aren’t told.','Remove'))
       await act('remove',person,person.displayName+' was removed.');
@@ -153,7 +162,7 @@ function Lists({games,view,friends,online,onPlay,onMatch}:{
     <button type="button" className={className} aria-label={label+' '+name} disabled={disabled} title={reason} onClick={onClick}>{label}</button>;
   return <div className="friend-lists" aria-busy={Boolean(busy)}>
     <p role="status" className="friend-status" ref={status} tabIndex={-1}>{busy==='add'?'Sending request…':busy?'Working…':message}</p>
-    {received.length>0&&<Section title="Match invitations" count={received.length}><ul className="match-list-rows friend-rows">{received.map(item=>{
+    {received.length>0&&<Section title="Direct match invitations" count={received.length}><ul className="match-list-rows friend-rows">{received.map(item=>{
       const game=titles[item.game];
       return <Row key={item.id} icon={<MatchGameIcon games={games} slug={item.game}/>} title={game??'New game'} detail={item.displayName+' · until '+moment.format(item.expiresAt)}>
         {game?button('Accept',game+' invitation from '+item.displayName,()=>void run(item.id,'Opening match…',async()=>{

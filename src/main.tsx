@@ -26,7 +26,7 @@ import { GameHelp } from './components/GameHelp';
 import { cloudSavesEnabled, emailLinkEnabled, matchApiUrl } from './cloud/config';
 import { Lobby } from './lobby/Lobby';
 import {MatchHistory} from './multiplayer/MatchHistory';
-import {CreateMatchDialog} from './multiplayer/CreateMatchDialog';
+import {CreateMatchDialog,chooseFriend} from './multiplayer/CreateMatchDialog';
 import {FriendsPanel} from './friends/FriendsPanel';
 import {useFriends} from './friends/useFriends';
 import {actionable} from './friends/client';
@@ -369,7 +369,7 @@ function App() {
         </GameMenu>
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={menuHost ? createPortal(<PendingMatchActions offline={!online} match={inMatch}/>,menuHost):null}>
           <Pilot games={games} menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch}
-            onInviteFriend={friends.view?.friends.length?()=>setCreatingMatch({trigger:'game-menu',friend:friends.view!.friends[0].id,game:activeGame.slug}):undefined} />
+            onInviteFriend={friends.view?.friends.length?()=>setCreatingMatch({trigger:'game-menu',friend:chooseFriend,game:activeGame.slug}):undefined} />
         </React.Suspense>}
         <div data-solo-game="" hidden={inMatch} inert={checkingSession} aria-busy={checkingSession||undefined}><React.Fragment key={JSON.stringify([account, saveVersion])}>
         <SaveAccountPending.Provider value={checkingSession}><SaveProfilePending.Provider value={profilePending}><SaveBlocked.Provider value={checkingSession||Boolean(user && online && live === "conflict")}><SoloMenu.Provider value={inMatch ? null : soloHost}><GameSetupHost.Provider value={inMatch ? null : settingsHost}><LearningContext.Provider value={learning && !inMatch}><GameComponent onBack={home} /></LearningContext.Provider></GameSetupHost.Provider></SoloMenu.Provider></SaveBlocked.Provider></SaveProfilePending.Provider></SaveAccountPending.Provider>

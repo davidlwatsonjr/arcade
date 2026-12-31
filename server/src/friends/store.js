@@ -84,7 +84,8 @@ export function createFriendStore(db,{clock=Date.now}={}){
       if(capped(attempts,senderLimit,now))throw new HttpError(429,'request_limit','Too many requests. Try again later.');
       const record={id:requestId,createdAt:now,expiresAt:now+requestLifetime,cancelled:false,submissionClaim:claim,claimedAt:now,submission};
       tx.create(receiptRef,record);
-      tx.set(senderRef,{attempts:[...attempts,now]});
+      // The earliest time this sender may hold an address that is due for erasure.
+      tx.set(senderRef,{attempts:[...attempts,now],sealedUntil:data(sender)?.sealedUntil??(submission===null?null:now+submissionLifetime)});
       return {fresh:true,claim,receipt:receiptView(record)};
     });
   }
@@ -157,6 +158,22 @@ export function createFriendStore(db,{clock=Date.now}={}){
       if(claimed)claims.push(claimed);
     }
     return claims;
+  }
+
+  // Erase day-old addresses of senders who never came back. Runs without a
+  // player, through an automatic single-field index on the sender ledger.
+  async function eraseExpiredSubmissions(){
+    const now=clock();
+    const due=await senders.where('sealedUntil','<=',now).limit(100).get();
+    for(const {ref} of due.docs)await db.runTransaction(async tx=>{
+      const [sender,receipts]=await Promise.all([tx.get(ref),tx.get(ref.collection('receipts').where('expiresAt','>',now))]);
+      if(!sender.exists)return;
+      const sealed=receipts.docs.filter(doc=>doc.data().submission),old=doc=>doc.data().createdAt<=now-submissionLifetime;
+      for(const doc of sealed.filter(old))tx.update(doc.ref,{submission:null,submissionClaim:null});
+      const left=sealed.filter(doc=>!old(doc)).map(doc=>doc.data().createdAt+submissionLifetime);
+      tx.update(ref,{sealedUntil:left.length?Math.min(...left):null});
+    });
+    return due.size;
   }
 
   async function sendWithLookup(actor,requestId,resolveTarget){
@@ -336,5 +353,5 @@ export function createFriendStore(db,{clock=Date.now}={}){
       return next;
     });
   }
-  return {getPreference,putPreference,reserve,deliver,claimInterrupted,send,sendWithLookup,listSent,cancel,change,listParticipants,overview,changeByHandle};
+  return {getPreference,putPreference,reserve,deliver,claimInterrupted,eraseExpiredSubmissions,send,sendWithLookup,listSent,cancel,change,listParticipants,overview,changeByHandle};
 }
