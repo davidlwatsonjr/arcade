@@ -35,7 +35,7 @@ async function withContexts(browser:import('@playwright/test').Browser,baseURL:s
  try{await run(contexts);}finally{await Promise.all(contexts.map(c=>c.close()));}
 }
 
-test('D1/D2/D3/D6/D7/D8/E2: signed-in players run two matches, recover, finish and rematch',async({browser,baseURL,request})=>{
+test('D1/D6/D7/E2: signed-in players run two matches, recover, finish and rematch',async({browser,baseURL,request})=>{
  await withContexts(browser,baseURL,4,async contexts=>{
   const alice=email();
   const [a,b,stranger]=[await signIn(contexts[0],request,alice),await signIn(contexts[1],request,email()),await signIn(contexts[2],request,email())];
@@ -262,5 +262,115 @@ test('E6/E7/E8: keyboard email sign-in returns to the game, on another device an
   await page.goto(await link());
   await page.getByRole('button',{name:'Continue'}).click();
   await expect(page.getByText('You’re signed in.')).toBeVisible();
+ });
+});
+
+// D1-D5, D8: a signed-in host, a guest opponent, and the host's second device,
+// which finds the match without its link.
+const choice=(page:Page,name:string)=>page.locator('.match-pilot').getByRole('button',{name,exact:true}).click();
+const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Promise<void>;finish:(a:Page,b:Page)=>Promise<void>}[]=[
+ {id:'D2',game:'connect-four',title:'Connect Four',board:'.match-board button',
+  first:a=>cells(a).nth(0).click(),
+  finish:async(a,b)=>{for(const [page,column,row] of [[b,1,5],[a,0,4],[b,1,4],[a,0,3],[b,1,3],[a,0,2]] as const){
+   await cells(page).nth(column).click();
+   await expect(cells(page).nth(row*7+column)).not.toHaveAttribute('aria-label',/empty/);
+  }}},
+ {id:'D3/D8',game:'reversi',title:'Reversi',board:'.match-board button',
+  first:a=>a.locator('.match-board button:enabled').first().click(),
+  finish:async(a,b)=>{
+   for(const page of [b,a,b])await page.locator('.match-board button:enabled').first().click();
+   await expect(a.locator('.match-board button:enabled').first()).toBeVisible();
+   await menu(b,'Resign');await answerConfirm(b,false);
+   await expect(a.locator('dialog.round-finish[open]')).toHaveCount(0);
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
+ {id:'D4',game:'hangman',title:'Hangman',board:'.hm-word, .hm-letters, [aria-label="Letters"] button',
+  first:async a=>{await a.getByLabel('Secret word or phrase').fill('CAT NAP');await choice(a,'Set word or phrase');},
+  finish:async(a,b)=>{
+   // The word is never sent to the guesser, only its shape and the letters found.
+   expect(await b.evaluate(()=>document.body.textContent)).not.toContain('CAT NAP');
+   for(const letter of 'ZCATNP')await b.getByRole('group',{name:'Letters'}).getByRole('button',{name:letter,exact:true}).click();
+  }},
+ {id:'D5',game:'rock-paper-scissors',title:'Rock, Paper, Scissors',board:'.duel',
+  first:a=>choice(a,'Rock'),
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .duel')).not.toContainText(/rock/i);
+   await choice(b,'Scissors');
+  }},
+];
+for(const plan of games){
+ test(plan.id+': '+plan.title+' recovers on the host’s second device, finishes for both players and rematches',async({browser,baseURL,request})=>{
+  await withContexts(browser,baseURL,3,async contexts=>{
+   const address=email();
+   const a=await signIn(contexts[0],request,address),guest=await contexts[1].newPage();
+   const link=await host(a,plan.game);
+   await join(guest,link,'Guest');
+   await expect(guest.locator('.match-players')).toBeVisible();
+   await visit(a,board(link));
+   await expect(a.locator('.match-players')).toContainText('Guest');
+   await plan.first(a);
+   const second=await signIn(contexts[2],request,address);
+   await second.goto('/games/'+plan.game+'/');
+   await menu(second,'My matches');
+   await second.getByRole('dialog',{name:'My matches'}).getByRole('button',{name:/Guest/}).first().click();
+   await expect.poll(()=>new URL(second.url()).hash).toBe(new URL(board(link)).hash);
+   const shown=(page:Page)=>page.locator('.match-pilot').locator(plan.board).evaluateAll(all=>all.map(node=>(node.getAttribute('aria-label')??'')+node.textContent));
+   await expect.poll(async()=>(await shown(second)).length).toBeGreaterThan(0);
+   await expect.poll(()=>shown(second)).toEqual(await shown(a));
+   await guest.reload();
+   await expect(guest.locator('.match-players')).toBeVisible();
+   await plan.finish(second,guest);
+   const finished=(page:Page)=>expect(page.locator('dialog.round-finish[open]')).toBeVisible({timeout:10000});
+   for(const page of [a,second,guest])await finished(page);
+   await guest.locator('dialog.round-finish[open]').getByRole('button',{name:'Rematch'}).click();
+   await expect.poll(()=>new URL(guest.url()).hash).not.toBe(new URL(board(link)).hash);
+   for(const page of [a,second])await expect.poll(()=>new URL(page.url()).hash,{timeout:10000}).toBe(new URL(guest.url()).hash);
+  });
+ });
+}
+
+test('C2/G16/I30: results, daily status and computer speed reach another device once',async({browser,baseURL,request})=>{
+ await withContexts(browser,baseURL,2,async contexts=>{
+  const address=email(),first=await signIn(contexts[0],request,address);
+  const total=async(page:Page)=>(await page.locator('.scoreboard strong').allTextContents()).reduce((sum,n)=>sum+Number(n),0);
+  await first.goto('/games/tic-tac-toe/');
+  await synced(first);
+  const open=first.locator('.board .cell:enabled'),result=first.locator('dialog.round-finish[open]');
+  while(!await result.isVisible()){
+   await open.first().click();
+   await expect.poll(async()=>await result.isVisible()||await open.count()>0).toBe(true);
+  }
+  expect(await total(first)).toBe(1);
+  await first.reload();
+  await expect(result).toBeVisible();
+  const daily=async(page:Page)=>{
+   await page.goto('/games/wordle/');
+   await synced(page);
+   await page.getByRole('button',{name:'Game menu'}).click();
+   return page.locator('#game-options .daily-action');
+  };
+  const today=await daily(first);
+  await expect(today).toContainText('Not tried');
+  await today.click();
+  await expect(await daily(first)).toContainText('Started');
+  await first.goto('/');
+  await first.getByRole('button',{name:'Settings',exact:true}).click();
+  await first.getByRole('button',{name:/Computer speed:/}).click();
+  await first.getByRole('listbox',{name:'Computer speed'}).getByRole('option',{name:/^Fast/}).click();
+  await expect(first.getByRole('button',{name:/Computer speed: Fast/})).toBeVisible();
+
+  const second=await signIn(contexts[1],request,address);
+  await second.goto('/games/tic-tac-toe/');
+  await expect.poll(()=>total(second),{timeout:20000}).toBe(1);
+  // The finished board arrives without being scored again on either device.
+  await expect(second.locator('dialog.round-finish[open]')).toBeVisible();
+  await second.reload();await second.waitForTimeout(2000);
+  expect(await total(second)).toBe(1);
+  await expect(await daily(second)).toContainText('Started',{timeout:20000});
+  await second.goto('/');
+  await second.getByRole('button',{name:'Settings',exact:true}).click();
+  await expect(second.getByRole('button',{name:/Computer speed: Fast/})).toBeVisible({timeout:20000});
+  await first.goto('/games/tic-tac-toe/');await synced(first);
+  expect(await total(first)).toBe(1);
  });
 });

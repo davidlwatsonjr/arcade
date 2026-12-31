@@ -20,18 +20,18 @@ node scripts/acceptance-report.mjs
 For real datastore and Auth testing (Java 21 required), from the root:
 
 ```sh
-npm exec --yes --package=firebase-tools@14.27.0 -- firebase emulators:exec --only auth,firestore --project demo-arcade-acceptance --config acceptance/firebase.json "node --test acceptance/backend.integration.mjs"
+npm exec --yes --package=firebase-tools@14.27.0 -- firebase emulators:exec --only auth,firestore --project demo-arcade-acceptance --config acceptance/firebase.json "node --test acceptance/backend.integration.mjs && node acceptance/emulator-browser.mjs"
 ```
 
-The test refuses non-loopback emulator configuration. Uses disposable Auth accounts and emulator-only storage, real API HTTP calls and datastore transactions. Push delivery is not enabled. Do not configure GCP production credentials or production API URLs. Firefox/WebKit checks use ARCADE_BROWSER with the installed browser.
+The test refuses non-loopback emulator configuration. Uses disposable Auth accounts and emulator-only storage, real API HTTP calls and datastore transactions. Push messages are recorded, never delivered. Do not configure GCP production credentials or production API URLs. Firefox/WebKit checks use ARCADE_BROWSER with the installed browser.
 
 The PR workflow runs without deploying. The production smoke workflow is read-only, runs after deployment or daily, and checks version identity, pages, API health (GET /v1/health, HTTP 200 with status ok and service arcade-api) and unauthorized access (GET /v1/saves, HTTP 401). The API deploy also checks the actual Cloud Run service URL before completing. It does not measure multiplayer p95 or cloud costs. For a specific frontend build set EXPECTED_BUILD when running the smoke script manually.
 
 ## Remaining gates
 
 - Confirm emulator and all browser jobs pass; report failed/skipped checks explicitly. Keep existing release verification and axe reports.
-- Extend partial gameplay cases with representative real input and reload; do not duplicate rules assertions from engine tests.
-- Extend browser-to-emulator sessions beyond same-account save sync and identity isolation; add full offline/auth/notification lifecycle and production latency/usage telemetry. None of these are implied by a passing backend emulator test.
+- `catalog-play.pw.ts` plays games through their real controls, reloads mid-game and finishes rounds. Rules stay in the engine tests; add a row there for a new game.
+- `emulator-*.pw.ts` run only through `acceptance/emulator-browser.mjs`. They cover signed-in saves, matches, guest replacement, email sign-in and which account a push reaches, using a recording push service. Production latency and usage are not measured by either.
 - Preserve manual native PWA/push/Google sign-in, hands-on usability/novice checks and owner approval until verified.
 - No production deploy from the PR; 0.20.1 candidate includes a Spades layout patch.
 

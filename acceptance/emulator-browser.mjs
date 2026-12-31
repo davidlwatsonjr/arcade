@@ -25,12 +25,22 @@ const messaging={send:async({token,data},dryRun)=>{
  const order=String(++deliveries).padStart(6,'0');
  await db.doc('acceptancePushes/'+order).set({order,delivery:token+' '+new URL(data.url).hash.slice('#match='.length)});
 }};
-const server=createApp({store:createFirestoreStore(db),socialProfileStore:createSocialProfileStore(db),verifyProfileToken:token=>getAuth(app).verifyIdToken(token,true),verifyToken,allowedOrigins:[origin],pilot:matchHandler(createMatchStore(db),origin,async token=>(await verifyToken(token)).uid,createPushService(db,messaging,origin),invitationCrypto(randomBytes(32).toString('hex')),createMatchNameResolver(createSocialProfileStore(db),getAuth(app)))});
+const handleMatch=matchHandler(createMatchStore(db),origin,async token=>(await verifyToken(token)).uid,createPushService(db,messaging,origin),invitationCrypto(randomBytes(32).toString('hex')),createMatchNameResolver(createSocialProfileStore(db),getAuth(app)));
+const active=new Set();
+function pilot(req,res){
+ const work=handleMatch(req,res);
+ active.add(work);
+ return work.finally(()=>active.delete(work));
+}
+const server=createApp({store:createFirestoreStore(db),socialProfileStore:createSocialProfileStore(db),verifyProfileToken:token=>getAuth(app).verifyIdToken(token,true),verifyToken,allowedOrigins:[origin],pilot});
 try{
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(8080,'127.0.0.1',resolve);});
  const child=spawn(process.execPath,['node_modules/@playwright/test/cli.js','test','emulator-',...process.argv.slice(2)],{stdio:'inherit',env:{...process.env,ARCADE_EMULATOR_BROWSER:'1',ARCADE_REPORT_DIR:'acceptance-report/emulator'}});
  const code=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>resolve(code??1));});
  process.exitCode=code;
 }finally{
- server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await db.terminate();await deleteApp(app);
+ server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+ // A page can close while its last request is still in a transaction.
+ await Promise.allSettled(active);
+ await db.terminate();await deleteApp(app);
 }
