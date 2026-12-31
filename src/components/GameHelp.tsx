@@ -31,6 +31,14 @@ export function GameHelp({ games, activeGame, solo = true, pending=false }: { ga
           <p>You lose when you have no pieces left or no legal move.</p>
           <p>The game is a draw when the same position comes up three times with the same player to move, or when each side makes 40 moves in a row with no capture and no uncrowned piece moved.</p>
         </section>}
+        {game.slug === 'chess' && <section className="help-rules">
+          <h4>Rules</h4>
+          <p>Checkmate the other king to win. You may never leave your own king in check.</p>
+          <p>To castle, move the king two squares toward a rook. Neither piece may have moved, the squares between them must be empty, and the king may not start in, pass through or land in check.</p>
+          <p>A pawn that has just moved two squares can be captured as if it had moved one, on the very next move only. This is called en passant.</p>
+          <p>A pawn that reaches the far row becomes a queen, rook, bishop or knight. You choose which.</p>
+          <p>The game is a draw by stalemate, when the same position comes up three times, after 50 moves by each side with no capture or pawn move, or when neither side has enough pieces to checkmate.</p>
+        </section>}
         {game.slug === 'spades' && <section className="help-rules"><SpadesRules /></section>}
         {game.slug === 'solitaire' && <section className="help-rules">
           <h4>Rules &amp; scoring</h4>
