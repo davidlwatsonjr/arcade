@@ -78,8 +78,11 @@ The signed-in player's editable, non-unique Arcade name, separate from account i
 **Friend**:
 Another signed-in player with a mutually accepted relationship. A Friend is not a Match participant unless separately invited and accepted.
 
+**Friends**:
+The signed-in player's view of their Friends, Friend requests, Direct match invitations and blocked players, opened from the navigation drawer or **Profile**.
+
 **Friend request**:
-A directed request for mutual consent, separate from a link Invitation or Direct match invitation.
+A directed request for mutual consent, separate from a link Invitation or Direct match invitation. The sender is never told whether it reached anyone.
 
 **Direct match invitation**:
 An account-addressed invitation to start a Match with a Friend; distinct from an existing share-link Invitation and a Friend request.
