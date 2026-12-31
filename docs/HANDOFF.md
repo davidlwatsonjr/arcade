@@ -1,6 +1,6 @@
 # Arcade — Project Handoff and Current Status
 
-Use the [active roadmap](ROADMAP.md) for the current execution order. Milestone 1 defines the v1 readiness gates and current work sequence. This handoff retains completed release and test evidence under the original phase numbers.
+Use the [active roadmap](ROADMAP.md) for the current execution order. Milestone 1 (v1.0.0) is released. This handoff retains completed release and test evidence under the original phase numbers.
 
 ## December 18 release process and v1 milestone
 
@@ -457,3 +457,12 @@ All 101 acceptance rows were compared with existing evidence. Coverage is now 88
 - **Latency (J2):** in the local benchmark, subscribed opponents received moves in 3 ms at p95 with 100 simultaneous matches, so the application adds little delay. This excludes Firestore, network and cold starts. Production p95, error rates, quotas and cost still need the cloud console.
 
 Still partial or manual: B1–B3 and B5 need a real update on installed devices; F1–F4 need real notification delivery; I21 needs a physical drag check; J1, J2, J5 and J6 close with the release decision.
+
+## December 31 — v1.0.0 released (#27)
+
+The owner completed the [v1 checklist](https://github.com/davidlwatsonjr/arcade/issues/27#issuecomment-8242943324) on real devices, reviewed production, accepted the known limitations and approved the release. All 101 acceptance rows are now covered; some keep a note about an accepted limitation or an optional physical check.
+
+- **Release:** [#133](https://github.com/davidlwatsonjr/arcade/pull/133), [v1.0.0](https://github.com/davidlwatsonjr/arcade/releases/tag/v1.0.0). It contains no app or API code changes since v0.34.3.
+- **Verification:** the [deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/52900520148) and [production smoke check](https://github.com/davidlwatsonjr/arcade/actions/runs/52901855358) passed on build `f7f5864f`: exact version live, API healthy, anonymous saves refused. The live footer, What's New and a game page were also checked in a browser.
+- **Accepted limitations:** card buttons are named in words; overlapped FreeCell cards expose 23 of 24 pixels; Wordle is 1 pixel too wide at 320 pixels with 200% text; the test runner has development-only advisories; opening an invitation link while already offline is not automated.
+- **Reading production latency:** the API holds an open match's update request for up to 20 seconds, so p95 near 20 seconds is expected while matches are open. Judge other requests separately.
