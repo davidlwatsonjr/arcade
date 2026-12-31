@@ -76,7 +76,7 @@ export function GoFish({onBack: _}: {onBack: () => void}) {
     </section>
     <div className="arc-message" aria-live={over ? 'off' : 'polite'}>{s.message}</div>
     <GameAction inProgress={s.round > 1} result={over && (won > lost ? 'You win!' : 'Computer wins')} victory={won > lost}
-      detail={over ? `Books: you ${won}, computer ${lost}.` : undefined} className="arc-secondary"
+      detail={over ? s.message : undefined} className="arc-secondary"
       onClick={() => {set(fresh()); focus.restart();}}>New game</GameAction>
     {asker === 1 && !!s.earlier?.length && <section className="fish-earlier" aria-label="Earlier this turn">
       <b>Earlier this turn</b><ol>{s.earlier.map((message, i) => <li key={i}>{message}</li>)}</ol></section>}

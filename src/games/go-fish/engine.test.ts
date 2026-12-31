@@ -90,6 +90,19 @@ describe('Go Fish', () => {
     expect(s.turn).toBe(0);
     expect(ask(s, 1).earlier).toEqual([]);
   });
+  it('words a repeated lucky draw differently, so that it is announced', () => {
+    const first = ask(table([7], [2], [5, 7, 7]), 7), second = ask(first, 7);
+    expect(first.message).toBe('You asked for 7s. Go fish! You drew a 7, so ask again.');
+    expect(second.message).toBe('You asked for 7s again. Go fish! You drew a 7, so ask again.');
+    // In every game, no message is the same as the one before it.
+    for (let seed = 1; seed <= 400; seed++) {
+      const random = seeded(seed);
+      for (let s = fresh(random), next; s.phase === 'playing'; s = next) {
+        next = s.turn ? computerTurn(s, random) : ask(s, s.hands[0][Math.floor(random() * s.hands[0].length)].rank);
+        expect(next.message).not.toBe(s.message);
+      }
+    }
+  });
   it('ends with 13 books, 52 cards at every step and one winner, over 200 seeded games', () => {
     const winners = [0, 0];
     for (let seed = 1; seed <= 200; seed++) {

@@ -66,7 +66,7 @@ function request(s: State, rank: number): State {
   }
   const extra: string[] = [];
   for (const who of [seat, other]) for (const made of layBooks(hands, books, who)) extra.push(`That is a book of ${rankName(made)} for ${who ? 'the computer' : 'you'}.`);
-  for (const who of [seat, other]) if (!hands[who].length && deck.length) {
+  for (const who of [0, 1]) if (!hands[who].length && deck.length) {
     const card = deck.pop()!;
     hands[who].push(card);
     if (!who) added = card.rank;
@@ -77,7 +77,9 @@ function request(s: State, rank: number): State {
   const then = done ? yours > theirs ? `You win, ${yours} books to ${theirs}.` : `The computer wins, ${theirs} books to ${yours}.`
     : again ? you ? 'Ask again.' : 'It asks again.' : you ? 'The computer’s turn.' : 'Your turn.';
   // "You drew a 7, so ask again." needs no other ending, unless something happened in between.
-  const message = next && again && !extra.length && !done ? said.join(' ') + next : [said.join(' ') + (next && '.'), ...extra, then].join(' ');
+  let message = next && again && !extra.length && !done ? said.join(' ') + next : [said.join(' ') + (next && '.'), ...extra, then].join(' ');
+  // A live region stays silent when its text does not change, so a repeated ask has to read differently.
+  if (message === s.message) message = message.replace(said[0], said[0].replace('.', ' again.'));
   return {hands, deck, books, turn: again ? seat : other, phase: done ? 'done' : 'playing', message, round: s.round + 1, added, again,
     earlier: s.again ? [...s.earlier ?? [], s.message] : []};
 }

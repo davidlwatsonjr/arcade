@@ -64,7 +64,7 @@ test('go fish: an older save opens unchanged and plays on',async({page})=>{
 });
 
 test('go fish: the page never shows a card of the computer that the rules keep hidden',async({page})=>{
-  // The computer draws the queen of its choice here, then asks for a rank you cannot give.
+  // The computer draws a king here, which stays hidden, then asks for a rank you cannot give.
   await load(page,{...fixture(),hands:[cards(1,1,5),cards(12)],deck:cards(4,9,13,3),turn:0});
   await rank(page,'A').click();
   await expect(message(page)).toHaveText('You asked for aces. Go fish! You drew a 3. The computer’s turn.');
@@ -101,7 +101,7 @@ test('go fish: a refill and an empty stock are explained, and the last book ends
   await expect(page.locator('.fish-table')).toContainText('Stock empty');
   await rank(page,'A').click();
   await rank(page,'6').click();
-  await expect(page.getByRole('dialog',{name:'You win!'})).toHaveAccessibleDescription('Books: you 9, computer 4.');
+  await expect(page.getByRole('dialog',{name:'You win!'})).toHaveAccessibleDescription('You asked for 6s. The computer gave you 3. That is a book of 6s for you. You win, 9 books to 4.');
   await page.getByRole('button',{name:'View game'}).click();
   await expect(message(page)).toHaveText('You asked for 6s. The computer gave you 3. That is a book of 6s for you. You win, 9 books to 4.');
   await page.locator('.round-next').press('Enter');
