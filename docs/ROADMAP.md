@@ -1,6 +1,6 @@
 # Arcade — Active Product Roadmap
 
-The current release target is Milestone 1 (v1.0.0). Completed releases and historical evidence are recorded in the [handoff](HANDOFF.md). Additional game modes and experiments are not prerequisites for v1.
+Milestone 1 (v1.0.0) was released on December 31, 2026. The [post-v1 backlog](#post-v1-backlog-priority-order) follows. Completed releases and historical evidence are recorded in the [handoff](HANDOFF.md). Additional game modes and experiments are not prerequisites for v1.
 
 ## Word Tiles (AR-023 / #43)
 
@@ -9,7 +9,9 @@ The current release target is Milestone 1 (v1.0.0). Completed releases and histo
 - Draft interaction regression: [#86](https://github.com/davidlwatsonjr/arcade/issues/86) tracks selective board-to-rack return, click/tap/keyboard, drag/drop and solo/private-match coverage.
 
 
-## Milestone 1 — v1.0.0 production readiness
+## Milestone 1 — v1.0.0 production readiness — Released
+
+The owner completed the remaining checks and approved the release in [#27](https://github.com/davidlwatsonjr/arcade/issues/27). Gates below that are described as open are kept as history; see the [release record](HANDOFF.md#december-31--v100-released-27).
 
 **Goal:** A stable, inviting, polished and accessible arcade with dependable solo play, guest and signed-in multiplayer, recovery, offline operation and safe updates. Release 1.0.0 only after the gates below pass; document bounded known limitations and defer nonblocking enhancements. Security, accessibility, reliability and performance remain continuous work.
 
@@ -96,7 +98,7 @@ The current release target is Milestone 1 (v1.0.0). Completed releases and histo
 
 ### 10. Final v1 release acceptance — Critical
 
-- **Status, December 31:** engineering evidence is reconciled in the [v1 readiness review](HANDOFF.md#december-31--v1-readiness-review-27). What remains needs physical devices, cloud console access or owner approval; [#27](https://github.com/davidlwatsonjr/arcade/issues/27) tracks it.
+- **Status, December 31:** engineering evidence is reconciled in the [v1 readiness review](HANDOFF.md#december-31--v1-readiness-review-27). The owner then completed the device, production and scope checks, and [v1.0.0](https://github.com/davidlwatsonjr/arcade/releases/tag/v1.0.0) was released.
 - Validate the December 18 usability release: Memory board sizes, replay/recovery, Chess draw outcomes, active-time persistence and authenticated merge, navigation, sync icon and responsive layout. Verify catalog-wide start/play/results, offline, settings and accessibility on actual phone, tablet and desktop.
 - Review known errors and telemetry, production stability, authentication/account isolation, data preservation and recovery, API quotas and cost. Resolve critical/high regressions or explicitly accept bounded nonblocking limitations. Verify frontend and API deploy/smoke tests. Record evidence in handoff, set version 1.0.0, deploy, tag release and verify footer/manifest.
 
