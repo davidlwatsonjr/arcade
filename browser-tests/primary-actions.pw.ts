@@ -24,5 +24,5 @@ test('single required gameplay actions are primary while strategic alternatives 
   const game:DominoState={hands:[[{a:0,b:0,id:'0-0'}],[{a:1,b:1,id:'1-1'}],[{a:2,b:2,id:'2-2'}],[{a:3,b:3,id:'3-3'}]],chain:[tile],left:6,right:6,turn:0,passes:0,round:1,scores:[0,0,0,0],finished:null,history:'Your turn'};
   await page.evaluate(s=>localStorage.setItem('arcade:dominoes:v1',JSON.stringify(s)),game);
   await page.goto('/games/dominoes/');
-  await expect(page.getByRole('button',{name:'Pass (no playable tiles)'})).toHaveCSS('background-color',color);
+  await expect(page.getByRole('button',{name:'Pass',exact:true})).toHaveCSS('background-color',color);
 });

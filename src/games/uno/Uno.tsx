@@ -128,7 +128,7 @@ export function Uno({onBack:_}:{onBack:()=>void}){
         const open=yours&&canPlay(game,card),justDrawn=card===drawn;
         return <button type="button" key={card.id} data-uno-card={card.id} {...drag.source(card,open&&wild===null)}
           {...focus.square(i)} aria-disabled={!open||undefined}
-          className={!yours?undefined:open?'open':'closed'}
+          className={!yours?undefined:open?'open play-tick':'closed'}
           onClick={()=>{focus.setActive(i);choose(card);}}><Face card={card}/>
           <span className="sr-only">{upper(cardName(card))+(justDrawn?', just drawn':'')+(yours?open?', can be played':', cannot be played':'')}</span></button>;
       })}

@@ -23,8 +23,8 @@
 .game-content .arc-secondary{margin:5px;padding:9px 11px}
 .game-content .arc-subtitle{font-size:15px;margin:10px 0 6px}
 .game-content .arc-info{margin:9px auto;padding:9px}
-.game-content .ex-actions,.game-content .dom-actions,.game-content .bj-actions,.game-content .sum-controls,.game-content .sudoku-tools{margin:7px auto;gap:6px}
-.game-content .ex-actions button,.game-content .dom-actions button,.game-content .bj-actions button{padding:8px 11px;min-height:36px}
+.game-content .ex-actions,.game-content .bj-actions,.game-content .sum-controls,.game-content .sudoku-tools{margin:7px auto;gap:6px}
+.game-content .ex-actions button,.game-content .bj-actions button{padding:8px 11px;min-height:36px}
 .game-content .board,.game-content .chess-board,.game-content .checkers-grid,.game-content .ex-reversi,.game-content .connect-grid,.game-content .sudoku-board,.game-content .utt-board,.game-content .snake-field{width:min(100%,calc(100svh - 210px));max-width:100%;margin:7px auto}
 .game-content .connect-grid{padding:6px;gap:3px}
 .game-content .checkers-grid,.game-content .chess-board{border-width:3px}
@@ -37,8 +37,7 @@
 .game-content .sol-slot{height:clamp(52px,10svh,72px)}
 .game-content .sol-empty,.game-content .sol-table-card{height:clamp(55px,11svh,77px)}
 .game-content .hearts-table{min-height:90px;padding:8px;margin:7px 0}
-.game-content .dom-table{min-height:110px;padding:9px 8px;margin:7px 0}
-.game-content .dom-hand,.game-content .hearts-hand{margin:7px 0}
+.game-content .hearts-hand{margin:7px 0}
 .game-content .ex-fleets{gap:9px;margin:8px auto}
 .game-content .ex-fleets h2{font-size:13px;margin:4px 0}
 .game-content .ex-fleet-grid{padding:3px;border-width:3px;gap:1px}
@@ -122,4 +121,7 @@
 .game-content .hidden-round-choices { margin-block: 12px 0; }
 
 /* Primary phase controls share the same treatment without adding space inside action rows. */
-.game-content :is(.ex-actions,.dom-actions,.bj-actions) button.play{margin:0;min-height:44px}
+.game-content :is(.ex-actions,.bj-actions) button.play{margin:0;min-height:44px}
+/* A piece that can be played now carries a tick, so color is never the only sign. The tick is not read out. */
+.game-content .play-tick{position:relative}
+.play-tick::after{content:'✓';content:'✓' / '';position:absolute;right:-3px;top:-6px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#181520;font:800 12px/1 sans-serif;border:1px solid #181520}
