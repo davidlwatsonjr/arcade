@@ -1,0 +1,1 @@
+{"type": "improvement", "summary": "Hangman marks correct and missed letters, accepts letters typed on a keyboard, keeps long words on one line, and says who sets the word in each match."}

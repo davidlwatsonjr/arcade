@@ -37,7 +37,7 @@ test('I25 Yahtzee rolls, holds, scores and resumes without losing a category',as
 });
 test('I26 Hangman retains a guess after reload',async({page})=>{
  await open(page,'hangman');
- const letter=page.getByRole('group',{name:'Letters'}).getByRole('button',{name:'A',exact:true});
+ const letter=page.getByRole('group',{name:'Letters'}).getByRole('button').first();
  await letter.click();await expect(letter).toBeDisabled();
  await page.reload();await expect(letter).toBeDisabled();
  expect((await saved(page,'arcade:hangman:v1')).guesses).toContain('A');

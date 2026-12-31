@@ -18,7 +18,7 @@ import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titl
 
 import type {Game} from '../lobby/organize';
 import { MatchList } from './MatchList';
-import { matchStatus, isInvitationExpired, needsMove, rematchId, rematchStarter } from './matchPresentation';
+import { matchStatus, isInvitationExpired, needsMove, rematchId, rematchNote } from './matchPresentation';
 import {InvitationActions,isPendingInvitation} from './Invitation';
 import { useReadNotifications } from './MatchNotifications';
 import {MatchDisplayName,useMatchDisplayName} from './MatchDisplayName';
@@ -282,11 +282,12 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
     if (successor?.previous === id) open(successor.match.id);
     else void act('rematch');
   };
-  const starterNote = m?.game === 'tic-tac-toe' && canRematch && successor?.previous !== id ? '. ' + rematchStarter(m) : '';
+  const nextNote = canRematch && successor?.previous !== id ? rematchNote(m) : undefined;
+  const opponent = m?.names[2 - m.seat];
   const rematchAction = canRematch && (
     <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
       victory={m.outcome === m.seat} disabled={!online || busy}
-      detail={m.game === 'hangman' ? m.word : m.names.join(' vs ') + starterNote}
+      detail={[m.game === 'hangman' ? m.word : m.names.join(' vs '), nextNote].filter(Boolean).join('. ')}
       onClick={continueMatch}>
       {rematchLabel}
     </GameAction>
@@ -335,7 +336,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
       {m.game === 'word-tiles' && m.wordTiles ? <Suspense fallback={<p role="status">Opening board…</p>}><WordTilesBoard key={m.id} state={{...m.wordTiles,outcome:m.outcome==='cancelled'?'draw':m.outcome}} seat={m.seat} names={m.names}
         draft={pendingTileDraft??cachedTileDraft??m.wordTiles.draft??[]} onDraftChange={changeTileDraft}
         disabled={!online||busy||pending||m.outcome!==null||m.turn!==m.seat} submit={action=>void act('move',action)} next={rematchAction} status={m.outcome===null&&!online?'Offline':m.outcome===null&&busy?'Sending…':matchStatus(m)} /></Suspense> : m.game === 'hangman' ? <GuessBoard word={m.word ?? ''} guesses={m.guesses ?? []}
-        setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}
+        round={m.id} over={m.outcome !== null} setter={m.seat === 1} showKeyboard={m.seat === 2 && m.outcome === null}
         disabled={!online || busy || Boolean(m.replacementPending) || m.outcome !== null || m.turn !== m.seat}
         guess={letter => void act('move', letter)}
         empty={m.outcome !== null ? <p>Round ended before a word was set.</p>
@@ -344,6 +345,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
             event.preventDefault();
             if (online && !busy && canSetPhrase(wordEntry)) void act('move', wordEntry.trim());
           }}>
+            <p>You set the word. {opponent} guesses.</p>
             <label htmlFor="hm-secret">Secret word or phrase</label>
             <input id="hm-secret" value={wordEntry} autoComplete="off" autoCapitalize="characters"
               spellCheck={false} maxLength={maxPhraseLength} aria-describedby="hm-entry-limit"
@@ -352,7 +354,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
               <span>3+ letters · Letters and spaces</span><span>{wordEntry.length}/{maxPhraseLength}</span>
             </div>
             <button className="play arc-action" type="submit" disabled={!online || busy || !canSetPhrase(wordEntry)}>Set word or phrase</button>
-          </form> : <p role="status">Waiting for opponent to choose a word or phrase.</p>} /> : m.game === 'rock-paper-scissors' ? <>
+          </form> : <p role="status">You guess. Waiting for {opponent} to choose a word or phrase.</p>} /> : m.game === 'rock-paper-scissors' ? <>
           <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
           {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
             choose={choice => void act('move', choice)} />}
@@ -362,7 +364,7 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           disabled={!online||busy||Boolean(m.replacementPending)||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : !!m.board[i%m.width])}
           onClick={()=>void act('move',reversi?i:i%m.width)}><span/></button>)}
       </div>}
-      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'Opponent is guessing' : 'Guess a letter' : matchStatus(m) + starterNote}</div>}
+      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : [matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
       {m.game !== 'word-tiles' && rematchAction}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}

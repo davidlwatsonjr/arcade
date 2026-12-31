@@ -225,6 +225,7 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/hangman-multiplayer.pw.ts",
+        "browser-tests/hangman.pw.ts",
         "server/test/hidden-rounds.test.js",
         "browser-tests/matches.pw.ts",
         "acceptance/backend.integration.mjs",

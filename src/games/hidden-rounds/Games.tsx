@@ -3,7 +3,8 @@ import { usePersistentState } from '../../hooks/usePersistentState';
 import { computerDelay } from '../../accessibility/preferences';
 import { GameAction, Thinking } from '../../components/GameFeedback';
 import './style.css';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useBoardFocus } from '../../hooks/useBoardFocus';
 import { drawWord, firstRound, saveHistory } from './words';
 
 export const choices = ['Rock', 'Paper', 'Scissors'] as const;
@@ -67,24 +68,62 @@ function NightScene({ misses }: { misses: number }) {
   </svg>;
 }
 
-export function GuessBoard({ word, guesses, disabled, guess, setter = false, empty, showKeyboard = true }: {
-  word: string; guesses: string[]; disabled?: boolean; guess: (letter: string) => void;
+/** `round` changes when another word starts. The focus of a replay button then moves to the round. */
+export function GuessBoard({ word, guesses, round, over = false, disabled, guess, setter = false, empty, showKeyboard = true }: {
+  word: string; guesses: string[]; round: string; over?: boolean; disabled?: boolean; guess: (letter: string) => void;
   setter?: boolean; empty?: ReactNode; showKeyboard?: boolean;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const keys = useBoardFocus(0);
+  const canGuess = (letter: string) => !disabled && !!word && !guesses.includes(letter);
+
+  const shown = useRef(round);
+  useEffect(() => {
+    if (shown.current === round) return;
+    shown.current = round;
+    if (showKeyboard) keys.restart();
+    else if (document.activeElement === document.body) panel.current?.querySelector('input')?.focus({preventScroll: true});
+  }, [round]);
+  // The entry form is gone once the word is set.
+  const waiting = useRef(!word);
+  useEffect(() => {
+    if (setter && word && waiting.current && document.activeElement === document.body) panel.current?.focus({preventScroll: true});
+    waiting.current = !word;
+  }, [!word]);
+
+  const type = useRef<(event: KeyboardEvent) => void>(() => {});
+  type.current = event => {
+    const letter = event.key.toUpperCase();
+    if (!/^[A-Z]$/.test(letter) || event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey
+      || !canGuess(letter) || panel.current?.closest('[hidden], [inert]')
+      || (event.target as Element).closest?.('input, textarea, select, [contenteditable=true], [role=listbox], [role=combobox]')
+      || document.querySelector('#game-menu[aria-expanded=true], dialog[open], [aria-modal=true]')) return;
+    keys.setActive(letters.indexOf(letter));
+    guess(letter);
+  };
+  useEffect(() => {
+    if (!showKeyboard) return;
+    const listen = (event: KeyboardEvent) => type.current(event);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, [showKeyboard]);
+
+  const last = guesses.at(-1);
   const missed = guesses.filter(letter => !word.includes(letter));
   const left = strokes.length - missed.length;
   const letterCount = word.replaceAll(' ', '').length;
   const words = word.split(' ');
   return <div className="hm-board">
-    <div className="hm-panel">
+    <div className="hm-panel" ref={panel} tabIndex={-1}>
       <NightScene misses={missed.length} />
       <div className="hm-meter">
         <span>{word ? letterCount + ' letters' : 'New round'}</span>
         <span aria-hidden="true">{strokes.map((d,i) => <b key={d}>{i < left ? '♥' : '♡'}</b>)}</span>
         <span>{left} {left === 1 ? 'miss' : 'misses'} left</span>
       </div>
-      {word ? <div className="hm-word" role="status" aria-atomic="true">
-        <span className="hm-reader">{words.map(token => [...token].map(letter =>
+      {word ? <div className="hm-word" role="status" aria-live={over ? 'off' : 'polite'} aria-atomic="true"
+        style={{'--longest': Math.max(...words.map(token => token.length))} as CSSProperties}>
+        <span className="hm-reader">{last && `${last} is ${word.includes(last) ? '' : 'not '}in the ${words.length > 1 ? 'phrase' : 'word'}. `}{words.map(token => [...token].map(letter =>
           letter === '_' ? 'blank' : setter ? letter + (guesses.includes(letter) ? ' guessed' : ' not guessed') : letter
         ).join(' ')).join(', space, ')}. {left} incorrect guesses left.</span>
         {words.map((token,index) => <div className="hm-token" key={index} aria-hidden="true">
@@ -99,13 +138,13 @@ export function GuessBoard({ word, guesses, disabled, guess, setter = false, emp
         {missed.length > 0 && <span>Missed: <strong>{missed.join(' · ')}</strong></span>}
       </div>}
     </div>
-    {showKeyboard && <div className="hm-keys" role="group" aria-label="Letters">
-      {letters.map(letter => {
+    {showKeyboard && <div className="hm-keys" role="group" aria-label="Letters" ref={keys.board}>
+      {letters.map((letter, i) => {
         const used = guesses.includes(letter);
         const hit = word.includes(letter);
-        return <button key={letter} type="button" disabled={disabled || !word || used}
+        return <button key={letter} type="button" {...keys.square(i)} aria-disabled={!canGuess(letter) || undefined}
           className={used ? hit ? 'hit' : 'miss' : ''}
-          onClick={() => guess(letter)}>{letter}</button>;
+          onClick={() => {if (canGuess(letter)) guess(letter);}}>{letter}{used && <span className="sr-only"> {hit ? 'correct' : 'missed'}</span>}</button>;
       })}
     </div>}
   </div>;
@@ -120,10 +159,10 @@ export function Hangman() {
   const won = !word.includes('_');
   const lost = guesses.filter(letter => !answer.includes(letter)).length >= 6;
   return <section className="hm-solo" aria-label="Hangman solo"><LearningTip tip={()=>won||lost?'Start another word to practice your guesses.':!guesses.length?'Start with common vowels such as E or A, then use the shape of the revealed word.':'Try '+('ETAOINSHRDLUCMFPGWYBVKXJQZ'.split('').find(letter=>!guesses.includes(letter))??'an unused letter')+'. Use the revealed pattern to narrow your guesses.'}/>
-    <GuessBoard word={won || lost ? answer : word} guesses={guesses} disabled={won || lost}
+    <GuessBoard word={won || lost ? answer : word} guesses={guesses} round={answer} over={won || lost} disabled={won || lost}
       guess={letter => setRound(s => s.guesses.includes(letter) ? s : {...s, guesses: [...s.guesses, letter]})} />
     <div className="hm-tools">
-      <strong role="status">{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
+      <strong>{won ? "You guessed it!" : lost ? "Out of guesses" : "Guess the word"}</strong>
       <GameAction inProgress={guesses.length > 0} result={won||lost ? won?'You guessed it!':'Out of guesses' : null} victory={won} detail={answer} className="restart" type="button" onClick={() => {
         setRound({...drawWord(history), guesses: []});
       }}>{won || lost ? "Play again" : "New word"}</GameAction>
