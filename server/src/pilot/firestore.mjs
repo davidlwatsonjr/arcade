@@ -1,11 +1,19 @@
 import { reject } from './matches.mjs';
+const LONGEST_WAIT=3000;
+// Resolves once the save has finished or failed, or after the longest wait.
+function settled(save){
+  return new Promise(resolve=>{
+    const timer=setTimeout(resolve,LONGEST_WAIT), done=()=>{clearTimeout(timer);resolve();};
+    save.then(done,done);
+  });
+}
 export function createMatchStore(db){
   // A player's devices mark a turn read just as the next move arrives. Overlapping transactions on one
   // match block each other for seconds, so this server saves them in turn. Transactions still protect
-  // the match from other server instances.
+  // the match from other server instances, and from a save that stops waiting for a stuck one.
   const waiting=new Map();
   function inTurn(id,save){
-    const turn=waiting.has(id)?waiting.get(id).then(save,save):save();
+    const before=waiting.get(id), turn=before?settled(before).then(save):save();
     waiting.set(id,turn);
     const done=()=>{if(waiting.get(id)===turn)waiting.delete(id);};
     turn.then(done,done);

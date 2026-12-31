@@ -62,3 +62,21 @@ test('different matches do not wait for each other', async () => {
   assert.equal(db.counts().started, 2);
   await both;
 });
+
+test('a stuck save holds up later ones for a few seconds at most', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let started = 0;
+  const store = createMatchStore({
+    collection: () => ({ doc: id => ({ id }) }),
+    runTransaction: work => ++started === 1 ? new Promise(() => {}) : work({
+      get: async () => ({ exists: true, data: () => ({ id: 'a', revision: 0 }) }), set() {},
+    }),
+  });
+  store.update('a', move);
+  const later = [store.update('a', move), store.update('a', move)];
+  t.mock.timers.tick(2999);
+  await new Promise(setImmediate);
+  assert.equal(started, 1);
+  t.mock.timers.tick(1);
+  assert.deepEqual((await Promise.all(later)).map(match => match.revision), [1, 1]);
+});
