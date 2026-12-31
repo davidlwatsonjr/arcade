@@ -55,4 +55,4 @@ AR-022.3–.6 (#61–#64):
 - HTTP API against real Auth and Firestore emulators: `acceptance/friends-api.integration.mjs`. Test names carry the lettered acceptance criteria from the issues, including identical responses and the measured timing difference for eligible and unknown addresses, crash recovery, invitation races, every supported Game, notification payloads and data deletion.
 - Built app with a mocked API (`browser-tests/friends.pw.ts`): WCAG audit and overflow at five sizes, 44px targets, keyboard and focus, first use, retry, offline, signed-out, account-switch and switched-off states. Set `ARCADE_FRIENDS_VISUAL_DIR` to save screenshots.
 - Real browsers and accounts (`browser-tests/emulator-friends.pw.ts`): request, accept, invite, play, rematch and remove between three accounts, notification count, and account switching.
-- Manual: owner checks with two real accounts and one real notification device.
+- Manual: owner checks with two real accounts and one real notification device passed on v1.1.0 (2026-12-31).
