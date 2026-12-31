@@ -445,3 +445,15 @@ WebKit must show every push it receives, so the server now decides. An open matc
 Reads count per player, not per device: a match left visible on one device also silences the others. A rematch started more than two minutes after the last game can still notify a player on the finished board.
 
 The mover's response waits with it: normally one round trip while both play, and once for the full limit after an opponent leaves. Android and Firefox still also suppress a push while Arcade is visible. Owner acceptance: play with the match open on iPhone and see no notifications, then leave the app and receive the next one.
+
+## December 31 — v1 readiness review (#27)
+
+All 101 acceptance rows were compared with existing evidence. Coverage is now 88 covered, 11 partial and 2 manual, with no gaps. Coverage is not a pass: rows still name the device or owner check they need.
+
+- **Defect fixed:** if the reply to turning notifications on was lost, signing out could not turn them off, and the old account's generic notifications could still reach that device (F5). The device is now recorded before the request, and ownership is checked again when it finishes.
+- **Defect fixed:** marking a match update as read could drop keyboard focus when the page was busy.
+- **Accessibility triage (J4):** Wordle results are exposed to screen readers, and the Spades, Hearts and Solitaire text that failed contrast now passes. Accepted for v1: card buttons are named in words ("Queen of hearts") rather than by their printed "Q♥", and overlapped FreeCell cards expose 23 of the recommended 24 pixels.
+- **Security (J5):** production dependencies have no known advisories. The Vitest 3 test runner has development-only advisories that need a major upgrade; it is not part of either deployment.
+- **Latency (J2):** in the local benchmark, subscribed opponents received moves in 3 ms at p95 with 100 simultaneous matches, so the application adds little delay. This excludes Firestore, network and cold starts. Production p95, error rates, quotas and cost still need the cloud console.
+
+Still partial or manual: B1–B3 and B5 need a real update on installed devices; F1–F4 need real notification delivery; I21 needs a physical drag check; J1, J2, J5 and J6 close with the release decision.
