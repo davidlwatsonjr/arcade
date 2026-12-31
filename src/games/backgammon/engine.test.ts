@@ -70,10 +70,22 @@ suite('Backgammon', () => {
     const s = place({24: 1, 22: -2}, {bar: [1, 0], dice: [3, 1]});
     expect(list(s)).toEqual(['bar/24(1)']);
     expect(describe(s)).toBe('You rolled 3 and 1. Enter your checker from the bar first.');
+    // Both entries are open, but point 14 stops the second die either way.
+    const higher = place({14: -2}, {bar: [1, 0], off: [14, 0], dice: [6, 5]});
+    expect(list(higher)).toEqual(['bar/19(6)']);
+    expect(describe(higher)).toBe('You rolled 6 and 5. Enter your checker from the bar first. Only one die can be played, so you must use the 6.');
     const shut = place({24: -2, 23: -2, 6: 1}, {bar: [1, 0], dice: [1, 2]});
     expect(options(shut)).toEqual([]);
     expect(describe(shut)).toBe('You rolled 1 and 2. No legal move with 1 and 2. End your turn.');
     expect(endTurn(shut)).toMatchObject({turn: 1, rolled: false, dice: [], bar: [1, 0]});
+  });
+
+  it('says when no checker can move', () => {
+    const s = place({13: 2, 7: -2, 8: -2}, {dice: [6, 5]});
+    expect(options(s)).toEqual([]);
+    expect(rule(s)).toBe('none');
+    expect(describe(s)).toBe('You rolled 6 and 5. No legal move with 6 and 5. End your turn.');
+    expect(endTurn(s)).toMatchObject({turn: 1, rolled: false, board: s.board});
   });
 
   it('hits a single checker', () => {

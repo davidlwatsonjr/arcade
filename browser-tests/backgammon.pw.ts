@@ -77,13 +77,17 @@ test('backgammon: a checker on the bar is ready to enter, and the computer’s t
   const said = [...new Set(await page.evaluate(() => (window as any).said as string[]))];
   expect(said.filter(text => text.includes('moved'))).toHaveLength(1);
   await expect(page.locator('.bg-point[data-to]').first()).toBeVisible();
-  await expect(button(page, 'Roll dice')).toBeFocused();
+  await expect(button(page, 'End turn')).toBeFocused();
 });
 
 test('backgammon: offers each die that can bear off', async ({page}) => {
   await load(page, place({5: 2, 1: 1, 24: -2}, {off: [12, 13], dice: [6, 5]}));
   await point(page, 5).click();
   await expect(button(page, 'Bear off with 6')).toBeVisible();
+  await page.setViewportSize({width: 320, height: 640});
+  const enlarge = await page.addStyleTag({content: 'html{font-size:200%!important}'});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await enlarge.evaluate(el => (el as Element).remove());
   await button(page, 'Bear off with 5').click();
   await expect(message(page)).toHaveText('You moved 5 off. 1 die left. Choose a checker.');
   await expect(page.getByRole('img', {name: 'Dice: 6, 5 used'})).toBeVisible();

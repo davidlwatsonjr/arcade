@@ -107,12 +107,11 @@ export function computerStep(s:State,random=Math.random):State{
  return play(s,best);
 }
 
-export type Rule='bar'|'none'|'high'|'most';
-/** What limits this turn: a checker on the bar, no legal move, the higher die, or using as many dice as possible. */
+export type Rule='none'|'high'|'most';
+/** What limits this turn: no legal move, the higher die, or using as many dice as possible. */
 export function rule(s:State):Rule|null{
  const legal=options(s);
  if(!legal.length)return s.rolled&&s.dice.length?'none':null;
- if(s.bar[s.turn])return 'bar';
  if(legal.length===primitive(s).length)return null;
  return legal.some(m=>options(raw(s,m)).length)?'most':'high';
 }
@@ -143,8 +142,8 @@ export function describe(s:State):string{
  const done=s.message.startsWith(tookBack)?s.message+left:now?.moves.length?describeTurn(now,now.moves.length-1)+left
   :whole?`You rolled ${rolled(s.dice)}${doubles?', so you have four moves':''}.`:`Dice left: ${list(s.dice.map(String))}.`;
  return done+' '+(!s.dice.length?'End your turn or undo.':limit==='none'?`No legal move with ${list([...new Set(s.dice)].map(String))}. End your turn${canUndo(s)?' or undo':''}.`
-  :limit==='bar'?'Enter your checker from the bar first.':limit==='high'?`Only one die can be played, so you must use the ${options(s)[0].die}.`
-  :limit==='most'?'You must use as many dice as you can, so some moves are closed.':'Choose a checker.');
+  :(s.bar[0]?'Enter your checker from the bar first.':limit?'':'Choose a checker.')+(limit&&s.bar[0]?' ':'')+(limit==='high'?`Only one die can be played, so you must use the ${options(s)[0].die}.`
+  :limit==='most'?'You must use as many dice as you can, so some moves are closed.':''));
 }
 export function resultDetail(s:State):string{
  const last=lastTurn(s),side=s.winner??0,left=15-s.off[1-side];
