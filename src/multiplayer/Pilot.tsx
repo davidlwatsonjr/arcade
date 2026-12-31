@@ -276,17 +276,16 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
   };
   const canRematch = m && m.outcome !== null && m.outcome!=='cancelled' && m.names.length === 2;
   const rematchLabel = successor?.previous === id ? 'Open rematch' : 'Rematch';
-  const rematched = useRef(false);
   const continueMatch = () => {
     if (!online || busy) return;
-    rematched.current = true;
     if (successor?.previous === id) open(successor.match.id);
     else void act('rematch');
   };
+  const starterNote = m?.game === 'tic-tac-toe' && canRematch && successor?.previous !== id ? '. ' + rematchStarter(m) : '';
   const rematchAction = canRematch && (
     <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
       victory={m.outcome === m.seat} disabled={!online || busy}
-      detail={m.game === 'hangman' ? m.word : m.names.join(' vs ') + (m.game === 'tic-tac-toe' ? '. ' + rematchStarter(m) : '')}
+      detail={m.game === 'hangman' ? m.word : m.names.join(' vs ') + starterNote}
       onClick={continueMatch}>
       {rematchLabel}
     </GameAction>
@@ -356,13 +355,13 @@ const lastPlacement = useLastPlacement(m?.board ?? [], id);
           <Duel player={m.choice ?? undefined} opponent={m.revealedChoices?.[3 - m.seat]} rival="Opponent" />
           {m.names.length === 2 && m.outcome === null && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
             choose={choice => void act('move', choice)} />}
-        </> : m.game === 'tic-tac-toe' ? <MatchBoard key={'board:'+m.id} cells={m.board} last={lastPlacement} takeFocus={rematched.current}
+        </> : m.game === 'tic-tac-toe' ? <MatchBoard id={m.id} cells={m.board} last={lastPlacement}
           canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} /> : <div className={reversi ? "match-board reversi-match-grid" : "match-board connect-grid"} style={{gridTemplateColumns:'repeat('+m.width+',1fr)'}}>
         {m.board.map((cell,i)=><button data-last={lastPlacement===i || undefined} key={i} className={(reversi ? "reversi-match-cell p" : "connect-cell p")+cell} aria-label={'Row '+(1+Math.floor(i/m.width))+', column '+(1+i%m.width)+': '+(['empty',...(reversi?['lavender disc','gold disc']:['first player disc','second player disc'])][cell])}
           disabled={!online||busy||Boolean(m.replacementPending)||!!m.outcome||m.names.length<2||m.seat!==m.turn||(reversi ? !legalCells.has(i) : !!m.board[i%m.width])}
           onClick={()=>void act('move',reversi?i:i%m.width)}><span/></button>)}
       </div>}
-      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status">{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'Opponent is guessing' : 'Guess a letter' : matchStatus(m) + (m.game === 'tic-tac-toe' && canRematch ? '. ' + rematchStarter(m) : '')}</div>}
+      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'Opponent is guessing' : 'Guess a letter' : matchStatus(m) + starterNote}</div>}
       {m.game !== 'word-tiles' && rematchAction}
       {reversi && <div className="arc-score">Lavender {m.board.filter(cell => cell === 1).length} · Gold {m.board.filter(cell => cell === 2).length}</div>}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}

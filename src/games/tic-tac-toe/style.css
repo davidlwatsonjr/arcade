@@ -1,10 +1,10 @@
 .game-content .ttt-board{position:relative;padding:0}
-.game-content .ttt-board.match-board{width:min(100%,28rem,calc(100svh - 210px));gap:10px}
+.game-content .ttt-board.match-board{width:min(100%,28rem,calc(100svh - 210px));gap:4px}
 .game-content .ttt-board .cell{margin:0;border:1px solid #57527a;padding:0;min-width:0;border-radius:14px;font-size:clamp(48px,10vw,76px);line-height:1}
-.ttt-board .cell[aria-disabled]{cursor:default}
+.ttt-board .cell[aria-disabled]{cursor:not-allowed}
 .ttt-board .cell[aria-disabled]:hover{background:#24253c}
 /* The strike shows the winning line without color. */
-.game-content .ttt-board .won{background:#3d3266;border:3px solid #ffdc8b}
+.game-content .ttt-board .cell.won{background:#3d3266;border:3px solid #ffdc8b}
 .ttt-strike{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .ttt-strike line{stroke:#ffdc8b;stroke-width:.07;stroke-linecap:round}
 .game-content .ttt-board .cell:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important;z-index:1}

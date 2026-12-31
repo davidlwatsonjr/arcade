@@ -219,7 +219,7 @@ test('recent games use compact single rows and independent All Games controls',a
  await expect(nav.locator('.nav-disclosure .nav-section-label')).toHaveText(['In Progress','New & Improved','Pinned','All Games']);
  await nav.getByRole('button',{name:'New & Improved'}).click();
  expect(await nav.locator('#nav-new-improved a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).toEqual(await recent.locator('.game-card-link').evaluateAll(links=>links.map(a=>a.getAttribute('href'))));
- await expect(nav.locator('#nav-new-improved').getByRole('link',{name:'Word Tiles'})).toBeVisible();
+ await expect(nav.locator('#nav-new-improved').getByRole('link',{name:firstRecent})).toBeVisible();
  await nav.getByRole('button',{name:'All Games',exact:true}).click();
  const drawerSearch=nav.getByRole('searchbox');
  await drawerSearch.fill('chess');

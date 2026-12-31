@@ -14,7 +14,7 @@ test('A1/A5/A6/A7: real emulator devices sync, resolve offline divergence and is
    await p.goto('/games/tic-tac-toe/');
    await expect(p.locator('.live-save')).toHaveText('Synced',{timeout:15000});
   }
-  await first.locator('.cell:enabled').first().click();
+  await first.locator('.cell:not([aria-disabled])').first().click();
   await expect(first.locator('.cell.computer')).toHaveCount(1);
   await expect(second.locator('.cell.computer')).toHaveCount(1,{timeout:20000});
   expect(await second.locator('.cell').allTextContents()).toEqual(await first.locator('.cell').allTextContents());
@@ -26,10 +26,10 @@ test('A1/A5/A6/A7: real emulator devices sync, resolve offline divergence and is
   // Diverge through actual offline gameplay and a separate online turn.
   await contexts[0].setOffline(true);
   await expect(first.locator('.live-save')).toHaveAttribute('data-sync','offline');
-  await first.locator('.cell:enabled').first().click();
+  await first.locator('.cell:not([aria-disabled])').first().click();
   await expect(first.locator('.cell.computer')).toHaveCount(2);
   const offlineBoard=await first.locator('.cell').allTextContents();
-  await second.locator('.cell:enabled').last().click();
+  await second.locator('.cell:not([aria-disabled])').last().click();
   await expect(second.locator('.cell.computer')).toHaveCount(2);
   await expect(second.locator('.live-save')).toHaveText('Synced',{timeout:15000});
   expect(await second.locator('.cell').allTextContents()).not.toEqual(offlineBoard);

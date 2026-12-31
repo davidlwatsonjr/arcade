@@ -57,6 +57,22 @@ test('tic-tac-toe: replay puts the keyboard back on the board', async ({page}) =
   await expect(page.locator('.board .human')).toHaveCount(0);
 });
 
+test('tic-tac-toe: a result behind an open dialog is announced when it closes', async ({page}) => {
+  await open(page, 'XX.OO....');
+  await cell(page, 1, 3).click();
+  await page.evaluate(() => {
+    const dialog = document.createElement('dialog');
+    dialog.id = 'cover';
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  await expect(page.locator('.round-next')).toHaveCount(1);
+  const announced = page.locator('.game-panel .sr-only[role="status"]');
+  await expect(announced).toHaveText('');
+  await page.evaluate(() => (document.getElementById('cover') as HTMLDialogElement).close());
+  await expect(announced).toHaveText('You win! You start the next round.');
+});
+
 test('tic-tac-toe: a round, difficulty and score from the previous version survive a refresh', async ({page}) => {
   const old = 'X...O...X';
   await open(page, old + '', {'arcade.tictactoe.difficulty.v1': 'hard', 'arcade.tictactoe.scores.v1': {wins: 4, losses: 2, draws: 7}});
@@ -69,7 +85,8 @@ test('tic-tac-toe: a round, difficulty and score from the previous version survi
 });
 
 test('tic-tac-toe: both match seats see the line, the refusals and who starts the rematch', async ({browser, baseURL}) => {
-  let match = newMatch('tic-tac-toe', 'host', 'Host', 'invite');
+  let next: ReturnType<typeof newMatch> | undefined;
+  const match = newMatch('tic-tac-toe', 'host', 'Host', 'invite');
   change(match, 'guest', {type: 'join', invite: 'invite', name: 'Guest'});
   const contexts = await Promise.all([0, 1].map(() => browser.newContext({baseURL, serviceWorkers: 'block', viewport: {width: 360, height: 640}})));
   try {
@@ -77,9 +94,15 @@ test('tic-tac-toe: both match seats see the line, the refusals and who starts th
       const identity = i ? 'guest' : 'host';
       await context.route('**/v1/pilot/matches**', async route => {
         const id = new URL(route.request().url()).pathname.split('/matches/')[1];
+        const [matchId, action] = [id?.split('/')[0], route.request().method() === 'POST' && route.request().postDataJSON()];
+        if (action?.type === 'rematch') {
+          next ??= {...newMatch('tic-tac-toe', 'guest', 'Guest', ''), id: rematchId(match.id), seats: ['guest', 'host'], names: ['Guest', 'Host'], invite: null};
+          return route.fulfill({json: view(next, identity)});
+        }
+        if (next && matchId === next.id) return route.fulfill({json: view(next, identity)});
         if (id && id !== match.id) return route.fulfill({status: 404, json: {error: 'Match unavailable.'}});
-        if (route.request().method() === 'POST') {
-          try {change(match, identity, route.request().postDataJSON());}
+        if (action) {
+          try {change(match, identity, action);}
           catch (error: any) {return route.fulfill({status: error.status ?? 500, json: {error: error.message}});}
         }
         return route.fulfill({json: id ? view(match, identity) : [view(match, identity)]});
@@ -104,6 +127,8 @@ test('tic-tac-toe: both match seats see the line, the refusals and who starts th
       await expect(result).toContainText(text.split('. ')[1], {timeout: 15000});
       await result.getByRole('button', {name: 'View game'}).click();
       await expect(page.locator('.match-pilot .arc-message')).toHaveText(text);
+      // The result dialog has already announced it.
+      await expect(page.locator('.match-pilot .arc-message')).toHaveAttribute('aria-live', 'off');
       await expect(page.locator('.match-board')).toHaveCount(1);
       await expect(page.locator('.match-board .won')).toHaveCount(3);
       await expect(square(page, 0)).toHaveAccessibleName('Row 1, column 1: X, winning line');
@@ -112,7 +137,16 @@ test('tic-tac-toe: both match seats see the line, the refusals and who starts th
     }
     // The rules refuse a cell that is taken and a move after the end.
     expect(() => change(structuredClone(match), 'guest', {type: 'move', target: 8, revision: match.revision, actionId: '0'.repeat(36)})).toThrow('This match has ended.');
-    expect(rematchId(match.id)).not.toBe(match.id);
+    // Whoever opens the rematch, both players keep the keyboard on the board.
+    await expect(host.getByRole('button', {name: 'Rematch', exact: true})).toBeFocused();
+    await guest.getByRole('button', {name: 'Rematch', exact: true}).press('Enter');
+    for (const page of [guest, host]) {
+      await expect(page).toHaveURL(new RegExp(rematchId(match.id)), {timeout: 15000});
+      await expect(page.locator('.match-board .won')).toHaveCount(0);
+      await expect(square(page, 0)).toBeFocused();
+    }
+    await expect(square(guest, 0)).toBeEnabled();
+    await expect(square(host, 0)).toBeDisabled();
   } finally {await Promise.all(contexts.map(context => context.close()));}
 });
 

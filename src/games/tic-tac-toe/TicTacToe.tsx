@@ -39,6 +39,6 @@ export function TicTacToe({onBack}:{onBack:()=>void}) {
   return <main className="game-screen"><LearningTip tip={()=>ticTacToeTip(board,computerTurn)}/>{computerTurn && <span aria-hidden="true"><Thinking /></span>}<div className="game-panel"><div className="eyebrow">SINGLE PLAYER · {difficulty.toUpperCase()}</div>
     <Cells cells={board} last={lastPlacement} focus={focus} canPlay={!result&&!computerTurn} play={play}/>
     <div className="status" aria-live={result?'off':'polite'}>{result?(result==='X'?'You win! 🎉':result==='O'?'Computer wins!':"It's a draw!")+' You start the next round.':computerTurn?'Computer is thinking…':'Your move'}</div>
-    <GameAction inProgress={board.some(Boolean)} result={result ? result==='X'?'You win!':result==='O'?'Computer wins':'Draw' : null} victory={result==='X'} className="restart" onClick={reset}>{result ? 'Play again' : 'New round'}</GameAction>
+    <GameAction inProgress={board.some(Boolean)} result={result ? result==='X'?'You win!':result==='O'?'Computer wins':'Draw' : null} victory={result==='X'} detail="You start the next round." className="restart" onClick={reset}>{result ? 'Play again' : 'New round'}</GameAction>
     <div className="scoreboard"><div><strong>{scores.wins}</strong><span>YOU</span></div><div><strong>{scores.draws}</strong><span>DRAWS</span></div><div><strong>{scores.losses}</strong><span>COMPUTER</span></div></div></div></main>;
 }
