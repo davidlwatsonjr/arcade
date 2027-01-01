@@ -50,7 +50,7 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
   case 'tonk':return s.phase==='action'||(s.phase==='draw'&&(s.started===true||s.turn===1||
     (Array.isArray(s.deck)&&s.deck.length!==41)||list(s.discard).length>1||
     list(s.melds).some(p=>list(p).length>0)||
-    (typeof s.message==='string'&&s.message!=='Draw from the deck or discard pile.')));
+    (s.started===undefined&&typeof s.message==='string'&&s.message!=='Draw from the deck or discard pile.')));
   case 'uno':return s.winner==null&&(list(s.discard).length>1||list(list(s.hands)[0]).length!==7);
   case 'wordle':return !isWordFinished(s)&&(list(s.guesses).length>0||typeof s.input==='string'&&s.input.length>0);
   case 'yahtzee':return s.finished!==true&&(n(s.rolls)>0||Object.keys(obj(s.scores)).length>0);

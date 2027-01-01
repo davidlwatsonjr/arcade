@@ -203,7 +203,7 @@ test('Tonk completed rounds leave lobby and drawer In Progress, and new rounds p
   await page.goto('/');
   await expect(progress.getByRole('link',{name:'Play Tonk',exact:true})).toHaveCount(0);
   await page.getByRole('region',{name:'All Games'}).getByRole('link',{name:'Play Tonk',exact:true}).click();
-  await page.getByRole('button',{name:'Draw stock',exact:true}).click();
+  await page.getByRole('button',{name:/^Draw stock/}).click();
   await page.goto('/');
   await expect(progress.getByRole('link',{name:'Play Tonk',exact:true})).toBeVisible();
 });
