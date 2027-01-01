@@ -155,7 +155,7 @@ for (const [, played, move, result, reason] of endings.filter(([, played]) => pl
       await play(host, move);
       for (const [page, title, next] of [[host, result === 'draw' ? 'Draw' : 'You won', 'Your opponent starts the rematch'], [guest, result === 'draw' ? 'Draw' : 'You lost', 'You start the rematch']] as const) {
         await expect(dialog(page)).toContainText(title, slow);
-        await expect(dialog(page)).toContainText(`${shown[reason as keyof typeof shown]} Host vs Guest. ${next}`);
+        await expect(dialog(page)).toContainText(`${shown[reason as keyof typeof shown]} ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${next}`);
         await dialog(page).getByRole('button', {name: 'View game'}).click();
         await expect(status(page)).toHaveText(`${title}. ${shown[reason as keyof typeof shown]}`);
       }
