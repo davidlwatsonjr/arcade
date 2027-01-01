@@ -666,6 +666,7 @@
         "browser-tests/result-actions.pw.ts",
         "src/games/battleship/engine.test.ts",
         "server/test/battleship.test.js",
+        "browser-tests/battleship-match.pw.ts",
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
@@ -737,6 +738,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/dominoes/engine.test.ts",
+        "server/test/dominoes.test.js",
         "src/lobby/progress.test.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
@@ -750,6 +752,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/mancala/engine.test.ts",
+        "server/test/mancala.test.js",
         "browser-tests/mancala.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
@@ -948,6 +951,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/uno/engine.test.ts",
+        "server/test/uno.test.js",
         "src/games/uno/levels.test.ts",
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/catalog-play.pw.ts"
@@ -1006,6 +1010,7 @@
         "browser-tests/result-actions.pw.ts",
         "src/games/memory/engine.test.ts",
         "server/test/memory.test.js",
+        "browser-tests/memory-match.pw.ts",
         "browser-tests/memory.pw.ts",
         "browser-tests/arcade-polish.pw.ts",
         "browser-tests/catalog-play.pw.ts"

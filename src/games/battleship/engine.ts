@@ -1,7 +1,7 @@
 import {fleet as randomFleet,fleetOf,names,put,remaining,shoot,siteOf,sizes,sunk,unplaced,water,type Direction,type Fleet} from '../../../server/src/battleship/engine.mjs';
 // The rules are shared with matches. This file adds the solo turns, texts, record and computer player.
-export {names,remaining,siteOf,sizes,sunk,unplaced} from '../../../server/src/battleship/engine.mjs';
-export type {Direction,Fleet} from '../../../server/src/battleship/engine.mjs';
+export {names,remaining,seenBy,siteOf,sizes,sunk,unplaced} from '../../../server/src/battleship/engine.mjs';
+export type {Direction,Fleet,Seen} from '../../../server/src/battleship/engine.mjs';
 
 export type Side=0|1;
 export type State={
@@ -10,6 +10,10 @@ export type State={
    * holds a complete random game, so a device on an older version can still open the save and play it. */
   placing?:number[];
 };
+/** The part of a game that placing ships needs, so a match can use it too. */
+export type Arranging=Pick<State,'winner'|'shots'|'placing'>;
+/** An empty board to place a fleet on, outside a solo game. */
+export const arranging=():Arranging=>({winner:null,shots:0,placing:water()});
 export const fleet=(random:()=>number=Math.random):Fleet=>randomFleet(random);
 
 /** A game with both fleets placed at random. */
@@ -17,25 +21,25 @@ export const start=(record:[number,number]=[0,0]):State=>({fleets:[fleet(),fleet
 /** A new game, with your own fleet still to place. */
 export const fresh=(record?:[number,number]):State=>({...start(record),placing:water()});
 /** The layout to arrange, or null once play has begun, here or on an older version. */
-export const layout=(s:State):number[]|null=>s.winner===null&&s.shots===0&&s.placing||null;
+export const layout=(s:Arranging):number[]|null=>s.winner===null&&s.shots===0&&s.placing||null;
 
-const arrange=(s:State,change:(ships:number[])=>number[]):State=>{const ships=layout(s);return ships?{...s,placing:change(ships)}:s;};
+const arrange=<S extends Arranging>(s:S,change:(ships:number[])=>number[]):S=>{const ships=layout(s);return ships?{...s,placing:change(ships)}:s;};
 /** Places or moves one ship, or returns null when it does not fit there. */
-export function place(s:State,id:number,bow:number,direction:Direction):State|null{
+export function place<S extends Arranging>(s:S,id:number,bow:number,direction:Direction):S|null{
   const ships=layout(s),next=ships&&put(ships,id,bow,direction);
   return next&&arrange(s,()=>next);
 }
 /** Turns a ship about its first square, sliding it back onto the board when needed. */
-export function rotate(s:State,id:number):State|null{
+export function rotate<S extends Arranging>(s:S,id:number):S|null{
   const ships=layout(s),site=ships&&siteOf(ships,id);
   if(!site)return null;
   const down=site.direction==='across',room=10-sizes[id];
   const row=Math.floor(site.bow/10),column=site.bow%10;
   return place(s,id,down?Math.min(row,room)*10+column:row*10+Math.min(column,room),down?'down':'across');
 }
-export const lift=(s:State,id:number):State=>arrange(s,ships=>ships.map(ship=>ship===id?-1:ship));
-export const clear=(s:State):State=>arrange(s,water);
-export const randomize=(s:State):State=>arrange(s,()=>fleet().ships);
+export const lift=<S extends Arranging>(s:S,id:number):S=>arrange(s,ships=>ships.map(ship=>ship===id?-1:ship));
+export const clear=<S extends Arranging>(s:S):S=>arrange(s,water);
+export const randomize=<S extends Arranging>(s:S):S=>arrange(s,()=>fleet().ships);
 export function ready(s:State):State{
   const ships=layout(s);
   if(!ships||unplaced(ships).length)return s;
