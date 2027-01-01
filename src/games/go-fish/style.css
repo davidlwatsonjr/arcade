@@ -1,0 +1,23 @@
+.fish-table{max-width:650px;margin:auto;outline:none}
+.game-content .fish-table .arc-info{margin:6px auto;padding:8px 10px}
+.fish-table h2{margin:4px 0;font-size:1rem;line-height:1.4}
+.fish-top,.fish-books{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 18px}
+.fish-books{gap:3px 8px;min-height:32px;font-size:.875rem}
+.fish-books>span{color:#c5bfe0}
+.fish-books ul{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:0;padding:0;list-style:none}
+.fish-books li{min-width:24px;padding:0 3px;border-radius:5px;background:#f8f1ff;color:#2a153b;font-weight:800;line-height:1.6}
+.fish-cards{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:8px;min-height:120px}
+.game-content .fish-rank{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-width:56px;min-height:56px;margin:0;padding:6px 8px;border:2px solid #bba3e4;border-radius:9px;background:#f8f1ff;color:#2a153b;font-weight:800;font-size:1.375rem;box-shadow:0 3px 8px #0004;cursor:pointer}
+.fish-rank small{font-size:.875rem}
+.game-content .fish-rank:not([aria-disabled]):is(:hover,:focus-visible){border-color:#a674ff;box-shadow:0 0 0 2px #bda0ff88}
+.game-content .fish-rank[aria-disabled]{cursor:default;filter:brightness(.8)}
+.game-content .fish-rank.new{border-color:#ffda8b;box-shadow:0 0 0 2px #ffda8b}
+.fish-rank i{position:absolute;inset:-7px 0 auto;margin:auto;width:max-content;border-radius:6px;padding:0 4px;background:#251634;color:#fff;font-size:11px;font-style:normal;line-height:1.3}
+.fish-rank i::before{content:attr(data-label)}
+.game-content .fish-table .card-drop-hint{margin:6px 0 0}
+/* Room for three lines, so the page does not move between turns. */
+.game-content .fish-game .arc-message{box-sizing:border-box;min-height:calc(3lh + 4px);padding:2px 0}
+.fish-earlier{margin:0 auto 10px;max-width:650px;font-size:.875rem;color:#d9cdf0}
+.fish-earlier ol{margin:2px 0;padding:0;list-style:none}
+@media(forced-colors:active){.game-content .fish-rank{border-color:ButtonText}.game-content .fish-rank[aria-disabled]{color:GrayText;border-color:GrayText;filter:none}.fish-books li{border:1px solid CanvasText}}
+@media(max-width:500px){.fish-cards{gap:6px;min-height:110px}.game-content .fish-rank{min-height:52px;min-width:54px;padding:4px 7px}.game-content .fish-table .arc-info{margin:4px auto;padding:6px 8px}}

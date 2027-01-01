@@ -37,7 +37,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Chess** — full move legality via `chess.js` (castling, en passant, checkmate, promotion), Easy, Medium and Hard computer players, a choice of side and promotion piece, undo and full move history.
 
 - **Blackjack** — player versus dealer, hit or stand, soft aces, standard 3:2 natural blackjack payout, persistent chips and statistics. First release excludes doubling, splitting and insurance.
-- **Go Fish** — head-to-head against a computer, requests by rank, four-of-a-kind books and automatic draws.
+- **Go Fish** — head-to-head against a computer, requests by rank, four-of-a-kind books and automatic draws. Every ask, gift, draw and refill is explained.
 - **Yahtzee** — five dice, hold and reroll, thirteen scoring categories, and upper-section bonus.
 
 - **Tonk** — two-player five-card draw/discard game; rank sets, suited runs, laying off, knock at any deadwood total on your turn, undercuts, and double natural Tonk/going-out bonuses. Rounds are independent; cumulative points include double bonuses, with no target match score. House rules vary; this is the initial Arcade variant.

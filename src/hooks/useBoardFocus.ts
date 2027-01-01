@@ -15,7 +15,7 @@ export function useBoardFocus(start:number,count=Infinity){
   },[restarts]);
 
   return {
-    board,setActive,focus,
+    board,active,setActive,focus,
     square:(at:number)=>({tabIndex:active===at?0:-1,onFocus:()=>setActive(at)}),
     /** Call when a square is used up, with the selector of the controls that can do so. Its neighbor takes the focus. */
     leave(at:number,within:string){
