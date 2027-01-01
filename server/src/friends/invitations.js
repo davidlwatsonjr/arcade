@@ -1,6 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {HttpError} from '../contracts.js';
 import {normalizeDisplayName} from '../social-profile.js';
+import {games} from '../pilot/games.mjs';
 import {change,digest,newMatch} from '../pilot/matches.mjs';
 import {friendFor} from './relationship.js';
 import {validHandle} from './participants.js';
@@ -88,6 +89,8 @@ export function createDirectInvitations(db,{clock=Date.now}={}){
     if(prior?.to!==actor)throw unavailable();
     const accepted=item=>({matchId:matchIdFor(id),game:item.game});
     if(prior.status==='accepted')return accepted(prior);
+    // An API rolled back to before this game leaves the invitation pending.
+    if(!games.has(prior.game))throw new HttpError(409,'game_unavailable','This game is unavailable right now. Try again later.');
     const names=await Promise.all([prior.from,prior.to].map(resolveName));
     return db.runTransaction(async tx=>{
       const [snapshot,pair,...tombstones]=await Promise.all([tx.get(ref),tx.get(pairs.doc(prior.pair)),

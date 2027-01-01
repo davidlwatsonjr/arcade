@@ -1,10 +1,11 @@
 import {normalizeDisplayName} from '../social-profile.js';
-import { randomUUID, createHash, randomInt } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { openingBoard, playReversi } from './reversi.mjs';
 import { hiddenView, playHiddenRound } from './hidden-rounds.mjs';
+import { games, isOriginal, rulesFor } from './games.mjs';
+import { actsFromEarlierRevision, alreadyContinued, canAct, deal, gameView, playAction, publicMatch, secureRandom, validAction } from './registry-match.mjs';
 
 import {start as startTiles,playerView,play as playTiles} from '../word-tiles/engine.mjs';
-const secureRandom=()=>randomInt(0,2**32)/2**32;
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export function reject(status, message) { throw Object.assign(new Error(message), { status }); }
 const day = 86400000;
@@ -18,16 +19,19 @@ export function rematchId(id) {
 export function listMatches(matches, uid) {
   const ids = new Set(matches.map(match => match.id));
   return matches.filter(match => !match.hiddenFor?.includes(uid)).map(match => ({
-    ...view(match, uid),
+    ...summary(match, uid),
     rematchStarted: match.outcome !== null && match.seats.length === 2 && match.seats.every(Boolean) && ids.has(rematchId(match.id)),
   }));
 }
 export function newMatch(game, uid, name, invite) {
-  if (!['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors','word-tiles'].includes(game)) reject(400,'Choose a supported game.');
-  const width = game === 'reversi' ? 8 : game === 'connect-four' ? 7 : 3;
-  return { id: randomUUID(), game, width, ...(game==='word-tiles'?{tileState:JSON.stringify(startTiles(secureRandom))}:{}), board: game === 'reversi' ? openingBoard() : Array(width === 7 ? 42 : 9).fill(0),
-    host: uid, seats: [uid], names: [seatName(uid,name)], invite: digest(invite), turn: game === 'rock-paper-scissors' ? 0 : 1, outcome: null,
+  if (!games.has(game)) reject(400,'Choose a supported game.');
+  const match = { id: randomUUID(), game, host: uid, seats: [uid], names: [seatName(uid,name)], invite: digest(invite), turn: 1, outcome: null,
     revision: 0, receipts: [], created: Date.now(), updated: Date.now() };
+  // Later games are dealt when the second player is seated.
+  if (rulesFor(game)) return match;
+  const width = game === 'reversi' ? 8 : game === 'connect-four' ? 7 : 3;
+  return { ...match, width, ...(game==='word-tiles'?{tileState:JSON.stringify(startTiles(secureRandom))}:{}), board: game === 'reversi' ? openingBoard() : Array(width === 7 ? 42 : 9).fill(0),
+    turn: game === 'rock-paper-scissors' ? 0 : 1 };
 }
 function seatName(uid,value) {
   if(uid.startsWith('account-')) {
@@ -56,23 +60,32 @@ export function matchHost(match) {
 export function canReinvite(match,uid) {
   if (matchHost(match)!==uid || !match.seats.includes(uid) || match.seats.length!==2 ||
       match.outcome!==null || Date.now()-match.updated>30*day ||
-      !['tic-tac-toe','connect-four','reversi','hangman','rock-paper-scissors','word-tiles'].includes(match.game)) return false;
+      !games.has(match.game)) return false;
   const other=match.seats[1-match.seats.indexOf(uid)];
   return match.replacement ? other===null&&match.replacement.seat===2-match.seats.indexOf(uid)
     : typeof other==='string'&&other.startsWith('guest-');
 }
 
+// A single Match, with the game state this seat may see.
 export function view(match, uid) {
+  return {...summary(match, uid), ...gameView(match, match.seats.indexOf(uid) + 1)};
+}
+// Match lists use this: later games keep their state out of it.
+function summary(match, uid) {
   const seat = match.seats.indexOf(uid) + 1;
   if (!seat) reject(404,'Match unavailable.');
-  const {host,seats,invite,closedInvite,invitationCipher,replacement,seatTransfers,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,tileState,tileDrafts,...publicState} = match;
+  const {replacement,seatTransfers,events,readThrough} = match;
   const notifications = (events ?? [])
     .filter(event => event.actor !== uid && event.revision > (readThrough?.[uid] ?? -1))
     .map(({ revision, type, at }) => ({ revision, type, at }));
-  return {...publicState, ...hiddenView(match, seat), ...(tileState?{wordTiles:{...playerView(JSON.parse(tileState),seat),draft:tileDrafts?.[uid]?.revision===match.revision?tileDrafts[uid].placements:[]}}:{}), seat, notifications,
+  return {...(isOriginal(match.game) ? originalView(match, uid, seat) : {...publicMatch(match), canAct:canAct(match,seat)}), seat, notifications,
     canReinvite:canReinvite(match,uid),
     ...(replacement?{replacementPending:{seat:replacement.seat,expires:replacement.expires}}:{}),
     ...(seatTransfers?.length?{lastSeatTransfer:{seat:seatTransfers.at(-1).seat,at:seatTransfers.at(-1).at}}:{})};
+}
+function originalView(match, uid, seat) {
+  const {host,seats,invite,closedInvite,invitationCipher,replacement,seatTransfers,receipts,hiddenFor,events,readThrough,secretWord,guesses,choices,tileState,tileDrafts,...publicState} = match;
+  return {...publicState, ...hiddenView(match, seat), ...(tileState?{wordTiles:{...playerView(JSON.parse(tileState),seat),draft:tileDrafts?.[uid]?.revision===match.revision?tileDrafts[uid].placements:[]}}:{})};
 }
 export function change(m, uid, action) {
   const seat = m.seats.indexOf(uid) + 1;
@@ -130,18 +143,27 @@ export function change(m, uid, action) {
     if (m.seats.length === 2) reject(409, 'This seat is taken. If you joined earlier, use the same browser or account.');
     if (m.outcome !== null || !m.invite) reject(404, 'The host cancelled this invitation. Ask for a new one.');
     if (invitationExpired(m)) reject(410, 'This invitation expired after 48 hours. Ask the host for a new one.');
+    if (!games.has(m.game)) reject(409, 'This game is unavailable right now. Try again later.');
     m.closedInvite = m.invite;
     m.names.push(seatName(uid,action.name)); m.seats.push(uid); m.invite = null; delete m.invitationCipher;
-    event = 'joined';
+    deal(m, m.revision + 1);
+    event = m.outcome === null ? 'joined' : 'finished';
   } else {
     if (!seat) reject(404,'Match unavailable.');
     if (!/^[a-f0-9-]{36}$/.test(action.actionId ?? '')) reject(400,'Invalid move ID.');
     if (m.receipts.includes(uid + ':' + action.actionId)) return m;
     if (action.type === 'remove' && m.hiddenFor?.includes(uid)) return m;
+    const rules = rulesFor(m.game);
+    if (action.type === 'move') {
+      if (!games.has(m.game)) reject(409, 'This game is unavailable right now. Try again later.');
+      if (rules && !validAction(m, action.target)) reject(400, 'Invalid move.');
+      if (rules && alreadyContinued(m, action.target)) return m;
+    }
     const simultaneousChoice = m.game === 'rock-paper-scissors' && action.type === 'move' &&
       Object.keys(m.choices ?? {}).length === 1 && m.choices[seat] === undefined &&
       action.revision === m.revision - 1;
-    if (action.revision !== m.revision && !simultaneousChoice) reject(409,'Match changed. Review the latest board.');
+    if (action.revision !== m.revision && !simultaneousChoice &&
+        !(action.type === 'move' && actsFromEarlierRevision(m, seat, action.revision))) reject(409,'Match changed. Review the latest board.');
     if (action.type === 'remove') {
       if (m.outcome === null) {
         if (action.confirmActive !== true) reject(409, 'Confirm that you want to end this match.');
@@ -174,7 +196,12 @@ export function change(m, uid, action) {
     else {
       if (m.replacement) reject(409,'Wait for the re-invited guest to join.');
       if (action.type !== 'move' || m.seats.length !== 2 || !m.seats.every(Boolean) || (m.turn !== 0 && seat !== m.turn)) reject(409,'Wait for your turn.');
-      if (m.game === 'hangman' || m.game === 'rock-paper-scissors') {
+      let notify = true;
+      if (rules) {
+        const played = playAction(m, seat, action.target);
+        if (!played) reject(409, 'That move is unavailable.');
+        notify = played.notify;
+      } else if (m.game === 'hangman' || m.game === 'rock-paper-scissors') {
         if (!playHiddenRound(m, seat, action.target)) reject(409, 'That move is unavailable.');
       } else if (m.game === 'word-tiles') {
         const next=playTiles(JSON.parse(m.tileState),action.target,secureRandom);
@@ -203,7 +230,7 @@ export function change(m, uid, action) {
         if(m.outcome===null && m.board.every(Boolean)) m.outcome='draw';
         m.turn=3-seat;
       }
-      event = m.outcome === null ? 'moved' : 'finished';
+      if (notify) event = m.outcome === null ? 'moved' : 'finished';
     }
     m.receipts.push(uid + ':' + action.actionId);
   }

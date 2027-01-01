@@ -456,3 +456,9 @@ The owner completed the [v1 checklist](https://github.com/davidlwatsonjr/arcade/
 - **Verification:** the [deployment](https://github.com/davidlwatsonjr/arcade/actions/runs/52900520148) and [production smoke check](https://github.com/davidlwatsonjr/arcade/actions/runs/52901855358) passed on build `f7f5864f`: exact version live, API healthy, anonymous saves refused. The live footer, What's New and a game page were also checked in a browser.
 - **Accepted limitations:** card buttons are named in words; overlapped FreeCell cards expose 23 of 24 pixels; Wordle is 1 pixel too wide at 320 pixels with 200% text; the test runner has development-only advisories; opening an invitation link while already offline is not automated.
 - **Reading production latency:** the API holds an open match's update request for up to 20 seconds, so p95 near 20 seconds is expected while matches are open. Judge other requests separately.
+
+## January 1, 2027 — shared foundation for later two-player games, server part (AR-012, #187)
+
+The API now has one list of games with private matches. A later game adds its rules there; dealing, privacy, turns, a phase where both players act, rounds, events, rematches and re-invitation are shared. Players see no change, and no game was added. The six current games keep their stored fields, responses, events and notifications, checked against matches recorded from main before the change.
+
+See "Add a two-player game" in [server/README.md](../server/README.md). Next: the client part of [#187](https://github.com/davidlwatsonjr/arcade/issues/187) after this part is deployed and verified, then the games whose polish the owner has accepted.
