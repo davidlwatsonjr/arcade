@@ -6,6 +6,7 @@ export function useBoardFocus(start:number,count=Infinity){
   const [chosen,setActive]=useState(start);
   const active=Math.min(chosen,count-1);
   const [restarts,setRestarts]=useState(0);
+  const [answered,setAnswered]=useState<{next:number}|null>(null);
   const board=useRef<HTMLDivElement>(null);
   const focus=(at:number)=>board.current?.querySelectorAll<HTMLElement>('button,[role=button]')[at]?.focus({preventScroll:true});
 
@@ -13,6 +14,11 @@ export function useBoardFocus(start:number,count=Infinity){
   useEffect(()=>{
     if(restarts&&(!document.activeElement||document.activeElement===document.body))focus(active);
   },[restarts]);
+
+  // The board shows the answer by now, so a square that was used up has already taken its focus with it.
+  useEffect(()=>{
+    if(answered&&(!document.activeElement||document.activeElement===document.body))focus(answered.next);
+  },[answered]);
 
   return {
     board,active,setActive,focus,
@@ -23,6 +29,8 @@ export function useBoardFocus(start:number,count=Infinity){
       setActive(next);
       if(focused)requestAnimationFrame(()=>focus(next));
     },
+    /** Call when the API has answered a move that uses up a square. Its neighbor takes the focus if the square is gone. */
+    leaveAnswered(at:number){setAnswered({next:Math.max(0,Math.min(at,count-2))});},
     /** Call when a new game starts. */
     restart(at=start){setActive(at);setRestarts(n=>n+1);},
   };
