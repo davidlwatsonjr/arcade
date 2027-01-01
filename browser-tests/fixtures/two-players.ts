@@ -74,10 +74,11 @@ export async function twoPlayers(browser: Browser, baseURL: string | undefined, 
     expect(response.status).toBeLessThan(300);
     return response.json();
   }
-  async function another() {
+  async function another(): Promise<string> {
     const {id, invite} = await call('host', '/matches', {game, name: 'Host'});
     await call('guest', '/matches/' + id, {type: 'join', name: 'Guest', invite});
-    return id as string;
+    // A deal can end a match at once, such as a natural Tonk.
+    return db.stored(collection, id).outcome === null ? id as string : another();
   }
   try {
     const id = await another();
