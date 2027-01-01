@@ -105,7 +105,7 @@ for (const seat of [1, 2]) {
     for (const viewer of [1, 2]) {
       const { finished, phase, turn, result } = seen(match, viewer);
       const [mine, theirs] = [finished.hands[seat - 1], finished.hands[other - 1]];
-      assert.deepEqual([phase, turn, result], ['round-end', 0, null]);
+      assert.deepEqual([phase, turn, result, finished.last], ['round-end', 0, null, { took: null, gave: cards('12c')[0] }]);
       assert.deepEqual([finished.round, finished.knocker, finished.winner, finished.gin, finished.undercut, finished.points], [1, seat, seat, false, false, 72]);
       assert.deepEqual([mine.melds.length, mine.points, ids(mine.deadwood), mine.layoffs], [3, 4, [id('4d')], []]);
       assert.deepEqual([theirs.melds, theirs.points, theirs.deadwood.length, theirs.layoffs], [[], 76, 10, []]);

@@ -3,14 +3,14 @@ import { arrange, deal, discardCard, draw } from './engine.mjs';
 
 // A Gin Rummy match: rounds until a player has 100 points. Each turn is {kind: 'draw', from} and then
 // {kind: 'discard', card} or {kind: 'knock', card}; {kind: 'next', round} deals the next round.
-// The table counts seats from 0. `finished` is the latest round that ended, with both hands as they were scored.
+// The table counts seats from 0. `finished` is the latest round that ended, with both hands as they were scored and its last turn.
 const winningScore = 100;
 const over = state => state.phase === 'round-end';
 
-function finishedRound({ round, hands, knock, winner }) {
+function finishedRound({ round, hands, knock, winner, last }) {
   const shown = hands.map((hand, side) => ({ layoffs: [], ...!knock ? arrange(hand) : knock.side === side ? knock.knocker : knock.defender }));
   return { round, hands: shown, knocker: knock ? knock.side + 1 : null, gin: knock?.gin ?? false, undercut: knock?.undercut ?? false,
-    points: knock?.points ?? 0, winner: knock ? winner + 1 : null };
+    points: knock?.points ?? 0, winner: knock ? winner + 1 : null, last };
 }
 
 const outcome = state => over(state) && state.winner !== null && state.scores[state.winner] >= winningScore ? state.winner + 1 : null;
