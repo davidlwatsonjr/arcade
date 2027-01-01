@@ -31,7 +31,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 
 - **Connect Four** — seven-column board with a landing preview; Easy, Medium and Hard computer, private matches, score tracking.
 - **Checkers** — mandatory captures, multi-jumps, kings, draws, private matches, and a computer opponent with Easy, Medium and Hard levels.
-- **Dominoes** — four-player double-six block game, with a choice of end, draws for tied blocks and cumulative round scores.
+- **Dominoes** — four-player double-six block game, with a choice of end, draws for tied blocks and cumulative round scores, or a private round for two.
 - **Solitaire** — draw-one or draw-three Klondike, stock recycling, seven tableau columns, freely placed suited foundations, double-tap to foundation, elapsed time, scoring, undo, opt-in hints, manual auto-complete, and per-mode statistics.
 - **Hearts** — four players, rotating pass direction, penalty points and shooting the moon.
 - **Chess** — full move legality via `chess.js` (castling, en passant, checkmate, promotion), Easy, Medium and Hard computer players, a choice of side and promotion piece, undo and full move history, or a private match.
@@ -44,7 +44,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Backgammon** — human vs. computer, standard starting setup and movement, hitting, bar re-entry, doubles, mandatory maximum dice usage, bearing off, undo until the turn ends, and match wins. No doubling cube or gammon scoring in the initial version.
 - **Chinese Checkers** — two-player full 121-hole star board, adjacent moves and chained jumps over either color, race to fill the opposite triangle. A full triangle with at least one of your checkers wins, so stragglers cannot block it. The computer looks two of its own moves ahead.
 
-- **Uno** — four-player color-and-number shedding game against three computer opponents with skips, direction reversals, draw twos and wilds, at Easy, Medium or Hard; no challenge or call-out penalties yet.
+- **Uno** — four-player color-and-number shedding game against three computer opponents with skips, direction reversals, draw twos and wilds, at Easy, Medium or Hard, or a private match for two; no challenge or call-out penalties yet.
 - **Reversi** — 8×8 flipping game with Easy, Medium and Hard computer, private matches, marked legal moves and flips, and an explained pass.
 - **Mancala** — Kalah sowing, captures, and extra turns. Shows each seed land, marks the last move and explains the final count.
 - **Battleship** — place your own five-ship fleet or randomize it, then find and sink the concealed computer fleet, or a friend’s in a private match.

@@ -11,11 +11,9 @@ export const tileName=(t:Tile)=>t.a+'–'+t.b;
 const listed=(words:string[])=>words.slice(0,-1).join(', ')+' and '+words[words.length-1];
 export function deal(random=Math.random):DominoState{const table=dealt(4,random),turn=table.turn as Seat;return {...table,turn,round:1,scores:[0,0,0,0],finished:null,history:turn===0?'You lead.':names[turn]+' leads.'}}
 export const options=(s:DominoState,seat=s.turn):{tile:Tile,side:End}[]=>s.finished!==null?[]:fitting(s,s.hands[seat]);
+export const mismatch=({left,right}:{left:number|null;right:number|null},tile:Tile)=>`${tileName(tile)} does not match ${left===right?left:`${left} or ${right}`}.`;
 /** Why the player to move cannot place a tile, or null when they can. */
-export function whyNot(s:DominoState,tile:Tile):string|null{
-  if(options(s).some(x=>x.tile.id===tile.id))return null;
-  return `${tileName(tile)} does not match ${s.left===s.right?s.left:`${s.left} or ${s.right}`}.`;
-}
+export const whyNot=(s:DominoState,tile:Tile):string|null=>options(s).some(x=>x.tile.id===tile.id)?null:mismatch(s,tile);
 export function scoreRound(s:DominoState,winner:number,reason=''):DominoState{
   const points=s.hands.reduce((sum,hand,seat)=>sum+(seat===winner?0:pips(hand)),0);
   return {...s,scores:s.scores.map((score,seat)=>seat===winner?score+points:score),finished:winner,
