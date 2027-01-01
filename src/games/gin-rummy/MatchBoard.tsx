@@ -1,9 +1,9 @@
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import type {Action, Finished, View} from '../../../server/src/gin-rummy/match.mjs';
-import {DisclosureChevron} from '../../components/DisclosureChevron';
 import {GameAction} from '../../components/GameFeedback';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
 import type {MatchBoardProps} from '../../multiplayer/boards';
+import {LastRound, sentence, useSeenRound} from '../../multiplayer/LastRound';
 import {MatchMessage} from '../../multiplayer/MatchMessage';
 import {discardText, drawnText, drawText, settlementText, turnText, voidText} from './engine';
 import {GinTable, Shown, useHandOrder} from './GinTable';
@@ -14,25 +14,6 @@ function BothHands({round, seat, opponent}: {round: Finished; seat: number; oppo
   const shown = (at: number, name: string) => <Shown name={name} hand={round.hands[at - 1]} discard={round.knocker === at ? round.last?.gave : undefined} />;
   return <>{shown(3 - seat, opponent)}{shown(seat, 'You')}</>;
 }
-
-/** The last round stays readable while the next one is played. */
-function LastRound({open, title, children}: {open: boolean; title: string; children: ReactNode}) {
-  // Later changes leave it as the player has it.
-  const [atFirst] = useState(open);
-  return <details className="gin-last" open={atFirst || undefined}><summary>{title} <DisclosureChevron /></summary>{children}</details>;
-}
-
-/** The latest round whose result this browser tab has shown. A player can be away while a round ends and the next one starts. */
-function useSeenRound(id: string) {
-  const key = 'arcade:gin-rummy-seen:' + id;
-  const [seen, setSeen] = useState(() => {try {return Number(sessionStorage.getItem(key)) || 0;} catch {return 0;}});
-  return [seen, (round: number) => {
-    setSeen(round);
-    try {sessionStorage.setItem(key, String(round));} catch {/* It is only told again after a reload. */}
-  }] as const;
-}
-
-const sentence = (status: string) => status.endsWith('…') ? status : status + '.';
 
 export default function GinRummyMatchBoard({id, view, seat, names, canAct, over, submit, status, next}: MatchBoardProps<View, Action>) {
   const {round, phase, scores, turn, hand, other, stock, top, taken, drawnId, last, finished} = view, opponent = names[2 - seat];

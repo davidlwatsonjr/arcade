@@ -13,7 +13,7 @@ const hand = (page: Page) => page.locator('.match-pilot .gin-hand button');
 const button = (page: Page, name: string | RegExp) => page.locator('.match-pilot').getByRole('button', {name, exact: true});
 const group = (page: Page, name: string | RegExp) => page.locator('.match-pilot .ex-card-table').getByRole('group', {name, exact: true});
 const score = (page: Page) => page.locator('.match-pilot .arc-score');
-const lastRound = (page: Page) => page.locator('.match-pilot .gin-last');
+const lastRound = (page: Page) => page.locator('.match-pilot .match-last-round');
 async function menu(page: Page, item: string) {
   await page.getByRole('button', {name: 'Game menu'}).click();
   await page.locator('#game-options').getByRole('button', {name: item, exact: true}).click();

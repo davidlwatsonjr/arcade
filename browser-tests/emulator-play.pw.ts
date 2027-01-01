@@ -374,6 +374,18 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(a.locator('.match-pilot .ex-back-card').last()).toHaveAccessibleName('Draw stock · 30 cards');
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I13',game:'cribbage',title:'Cribbage',board:'.crib-hand button',
+  first:async a=>{
+   const own=a.locator('.match-pilot .crib-hand button');
+   await own.nth(0).click();await own.nth(1).click();await choice(a,'Send two to crib');await expect(own).toHaveCount(4);
+  },
+  finish:async(a,b)=>{
+   const own=b.locator('.match-pilot .crib-hand button');
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('has sent two cards.');
+   await own.nth(0).click();await own.nth(1).click();await choice(b,'Send two to crib');
+   await expect(a.locator('.match-pilot .arc-message')).toContainText('The starter is the');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'D4',game:'hangman',title:'Hangman',board:'.hm-word, .hm-letters, [aria-label="Letters"] button',
   first:async a=>{await a.getByLabel('Secret word or phrase').fill('CAT NAP');await choice(a,'Set word or phrase');},
   finish:async(a,b)=>{

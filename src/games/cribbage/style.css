@@ -18,6 +18,7 @@
 .game-content .crib-hand .ex-select-card{padding:2px}
 .game-content .crib-hand .ex-select-card.chosen{background:#614477;border-color:#ffda8b;box-shadow:0 0 0 2px #ffda8b}
 .game-content .crib-hand .ex-select-card[aria-disabled]{cursor:default}
+.game-content .later-board.offline .crib-game [aria-disabled]{cursor:not-allowed}
 .game-content .crib-hand [data-over] .ex-face{filter:brightness(.6)}
 .game-content .crib-game .arc-subtitle{text-align:center}
 .crib-action{display:flex;justify-content:center}
@@ -35,5 +36,12 @@
 .game-content .crib-scoring h2{font-size:1rem;margin:0 0 2px;text-align:left}
 .crib-scoring ul,.crib-scoring p{margin:0;padding:0;list-style:none;font-size:.875rem;line-height:1.5}
 .crib-made{color:#c9bbe4;white-space:nowrap}
+.crib-match{overflow-wrap:anywhere}
+.game-content .crib-match .round-next[aria-disabled]{opacity:.6}
+.crib-match .crib-row b,.crib-top>div{min-width:0}
+/* A long name below a card would push the cards apart. */
+.crib-match .crib-pile li small{max-width:3.4rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Six cards take two rows here. The empty count gives up its room, so the message stays in view. */
+@media(max-width:340px){.crib-match .crib-pile ol:empty{min-height:0}}
 @media(max-width:500px){.game-content .crib-hand .ex-face{width:46px;min-width:46px;height:70px;padding:3px}.game-content .crib-hand .ex-select-card{padding:2px 1px}}
 @media(forced-colors:active){.game-content .crib-action [aria-disabled]{color:GrayText;border-color:GrayText;opacity:1}}
