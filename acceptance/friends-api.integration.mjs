@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {after,before,test} from 'node:test';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {readFileSync} from 'node:fs';
 import {createApp} from '../server/src/app.js';
 import {createFirestoreStore} from '../server/src/firestore-store.js';
 import {createSocialProfileStore,createMatchNameResolver} from '../server/src/social-profile.js';
@@ -247,7 +246,7 @@ test('62: one ordinary Match per accepted invitation, for every supported game',
 test('62-G: every game the server supports can be invited and starts for both players',async()=>{
   const [a,b]=await Promise.all([player('Ana'),player('Ben')]),friend=await befriend(a,b);
   // The client’s own list, so a newly added Game is covered here at once.
-  const games=[...readFileSync(new URL('../src/multiplayer/games.ts',import.meta.url),'utf8').matchAll(/'([a-z-]+)'/g)].map(match=>match[1]);
+  const {multiplayerGames}=await import('../src/multiplayer/games.ts'),games=[...multiplayerGames];
   assert.ok(games.length>=6);
   for(const game of games){
     const id=await invite(a,friend,game);
