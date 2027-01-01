@@ -1,4 +1,4 @@
-import {advance as next,canPlay,deal,deck as shuffledDeck,drawCard,drawMany,passTurn,playCard,type Card,type Color,type Kind} from '../../../server/src/uno/engine.mjs';
+import {advance as next,canPlay,deal,deck as shuffledDeck,drawCard,drawMany,passTurn,playCard,type Card,type Color,type Kind,type Table} from '../../../server/src/uno/engine.mjs';
 export {canPlay,colors,type Card,type Color,type Kind} from '../../../server/src/uno/engine.mjs';
 // The rules are shared with matches. This file adds the four solo seats, texts and records.
 export type Side=0|1|2|3;
@@ -17,8 +17,10 @@ export const label=(c:Card)=>c.kind==='draw2'?'+2':c.kind==='wild4'?'+4':c.kind=
 export const opening='Play a matching color or number.';
 export const deck=(random=Math.random):Card[]=>shuffledDeck(random);
 export const start=(wins:Four<number>=[0,0,0,0],random=Math.random):State=>({...deal(4,random) as Pick<State,'hands'|'stock'|'discard'|'color'|'turn'|'direction'|'drawnId'>,winner:null,wins,message:opening});
+/** What decides which cards can be played. */
+export type Position=Pick<Table,'hands'|'discard'|'color'|'turn'|'drawnId'>;
 /** Why the player to move cannot play a card, or null when they can. */
-export function whyNot(s:State,c:Card):string|null{
+export function whyNot(s:Position,c:Card):string|null{
   if(canPlay(s,c))return null;
   if(s.drawnId!==null&&s.drawnId!==c.id)return 'Only the card you just drew can be played.';
   if(c.kind==='wild4')return `You can play a wild draw four only without a ${s.color} card.`;

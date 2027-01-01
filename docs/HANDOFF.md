@@ -488,3 +488,9 @@ Solo and matches share the grids (`src/games/battleship/Waters.tsx`) and the pla
 The rules for a tile moved unchanged to `server/src/memory`, where solo and matches share them. A match uses one board of 24 tiles that the server shuffles. A player sends only which tile to turn over, and the symbol of a tile that is face down never leaves the server. A pair keeps the turn; any other two tiles stay up for both players until the next player's first flip, so there is no timer.
 
 Solo and matches share the grid (`src/games/memory/MemoryBoard.tsx`). Won pairs carry a check mark or the opponent's initial. In a match the board is sized to stay whole on the screen, because the other player can turn a tile at any time. The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#156](https://github.com/davidlwatsonjr/arcade/issues/156).
+
+## January 1, 2027 — private Uno matches (AR-012, #130)
+
+The rules moved unchanged to `server/src/uno`, for any number of seats, and solo and matches share them. With two seats, Skip and Reverse give the player another turn. The server shuffles, deals and draws. The opponent's hand and the stock are only counts, and only the player who drew a card learns which one it is. There is no stacking, no challenge and no penalty for the last card, which is announced to both players.
+
+One player can act several times in a row. The view lists everything since the turn came to that player, and the board tells only what is new since it last changed. Solo and matches share the table, hand and color picker (`src/games/uno/UnoBoard.tsx`). The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#130](https://github.com/davidlwatsonjr/arcade/issues/130).

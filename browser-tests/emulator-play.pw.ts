@@ -319,6 +319,13 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(b.locator('.match-pilot .memory-tile').nth(1)).not.toHaveAccessibleName(/face down/);
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I03',game:'uno',title:'Uno',board:'.ex-uno-hand button',
+  first:a=>a.locator('.match-pilot').getByRole('button',{name:'Draw one'}).click(),
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('drew a card');
+   await expect(a.locator('.match-pilot .ex-uno-hand button')).toHaveCount(8);
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'D4',game:'hangman',title:'Hangman',board:'.hm-word, .hm-letters, [aria-label="Letters"] button',
   first:async a=>{await a.getByLabel('Secret word or phrase').fill('CAT NAP');await choice(a,'Set word or phrase');},
   finish:async(a,b)=>{
