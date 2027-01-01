@@ -246,3 +246,21 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
     }
   }, {...position, size});
 });
+
+test('dominoes match: an unchanged answer from the API leaves the focus on the chosen end', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'dominoes', async ({host, hostContext}) => {
+    await tile(host, '0–6').click();
+    await expect(end(host, /left: 6/)).toBeFocused();
+    await end(host, /right: 0/).focus();
+    // Without the revision the API answers at once, as it does when a wait ends without a change.
+    let answers = 0;
+    await hostContext.route('**/v1/pilot/matches/*', route => {
+      answers++;
+      const {'if-none-match': _, ...headers} = route.request().headers();
+      return route.fallback({headers});
+    });
+    await host.evaluate(() => dispatchEvent(new Event('online')));
+    await expect.poll(() => answers).toBeGreaterThan(3);
+    await expect(end(host, /right: 0/)).toBeFocused();
+  }, middle);
+});

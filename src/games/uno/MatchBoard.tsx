@@ -14,10 +14,11 @@ export default function UnoMatchBoard({view,seat,names,canAct,over,submit,status
   useEffect(()=>setNote(''),[position]);
 
   // A player can act several times in a row. Tell only what is new since the board last changed.
-  const told=useRef({position:'',seat:0,from:0,length:0}),before=told.current;
+  const told=useRef<{position:string;from:number;last:Event[]}>({position:'',from:0,last:[]}),before=told.current;
   if(before.position!==position){
-    const actor=last[0]?.seat??0,more=actor===before.seat&&last.length>before.length;
-    told.current={position,seat:actor,from:more?before.length:0,length:last.length};
+    // This device can have missed turns. Then the list is a new one, even when the same player made it.
+    const more=last.length>before.last.length&&before.last.every((event,i)=>JSON.stringify(event)===JSON.stringify(last[i]));
+    told.current={position,from:more?before.last.length:0,last};
   }
 
   async function play(card:Card,chosen?:Color){

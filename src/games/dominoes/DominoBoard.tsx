@@ -39,8 +39,8 @@ export function DominoBoard({chain,left,right,hand,last,moves,yours,over,opening
 }){
   const leftEnd=useRef<HTMLButtonElement>(null);
   const mustPass=yours&&!moves.length,choosing=yours?hand.find(tile=>tile.id===selected):undefined;
-  // A tile that fits both ends asks for one of them.
-  useEffect(()=>{if(choosing)leftEnd.current?.focus({preventScroll:true});},[choosing]);
+  // A tile that fits both ends asks for one of them. Every answer from the API has new tile objects, so go by the ID.
+  useEffect(()=>{if(choosing)leftEnd.current?.focus({preventScroll:true});},[choosing?.id]);
 
   function choose(tile:Tile,toggle=true){
     if(over)return;
