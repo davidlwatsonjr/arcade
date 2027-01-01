@@ -75,6 +75,16 @@ for (const { seat, side, see, path } of seats) {
     }
   });
 
+  test(`seat ${seat}: a king may jump in a circle back to where it started`, () => {
+    const match = at(['.......c', '........', '.c.c....', '........', '.c.c....', '..k.....']);
+    const circle = [[5, 2], [3, 4], [1, 2], [3, 0], [5, 2]];
+    refused(match, seat, path(circle.slice(0, 4)));
+    act(match, seat, path(circle));
+    const [[r, c]] = path([[5, 2]]);
+    assert.equal(state(match).board[r][c], 2 * side);
+    assert.equal(state(match).board.flat().filter(Boolean).length, 2);
+  });
+
   test(`seat ${seat}: crowning ends the turn in the middle of a chain`, () => {
     const match = at(['........', '..c.c...', '........', '..c.....', '...m....']);
     refused(match, seat, path([[4, 3], [2, 1], [0, 3], [2, 5]]));

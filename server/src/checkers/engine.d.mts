@@ -1,9 +1,9 @@
 export type Side = 1 | -1;
 export type Board = number[][];
 export type Move = {
-    from: [number, number];
-    to: [number, number];
-    capture?: [number, number];
+    from: Square;
+    to: Square;
+    capture?: Square;
 };
 export type Square = [number, number];
 export type Drawn = 'repetition' | 'moves';
@@ -24,7 +24,7 @@ export type Play = {
     last?: LastMove;
 };
 export declare const initial: () => Board;
-export declare function movesFor(b: Board, side: Side, only?: [number, number]): Move[];
+export declare function movesFor(b: Board, side: Side, only?: Square): Move[];
 export declare function apply(b: Board, m: Move): Board;
 export declare function winner(b: Board, turn: Side): Side | 0;
 export declare const start: () => Play;
