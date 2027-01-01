@@ -52,3 +52,5 @@
 .game-content .battleship-match .ex-fleets{margin-block:0 6px}
 .game-content .battleship-match .ex-fleets h2{margin-top:2px}
 }
+/* The longest line stays on one row in a wide system font too. */
+@media(max-width:350px){.game-content .match-pilot .battleship-match .arc-message{font-size:1rem!important}}
