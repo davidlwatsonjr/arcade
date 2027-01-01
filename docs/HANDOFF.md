@@ -518,3 +518,16 @@ Solo and matches share the chain, its ends and the hand (`src/games/dominoes/Dom
 The rules moved unchanged to `server/src/ultimate-tic-tac-toe`, where solo and matches share them, and both use one board component. Seat 1 is X and starts; a rematch swaps seats. While the other player is on turn, the status says where they can play, so both see the same allowed board. `MatchMessage` can now announce the same text again, for a repeated refusal.
 
 The API part is a separate pull request and must be live before this one is merged. Known limit: 81 cells on a phone are 27 pixels or more each, as in solo, so below the usual touch size. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#153](https://github.com/davidlwatsonjr/arcade/issues/153).
+
+## January 1, 2027 — private Chess matches (AR-012, #126)
+
+Solo and matches share the rules (`server/src/chess`) and the board, selection, dragging and promotion (`src/games/chess/Board.tsx`). Seat 1 is White and starts; a rematch swaps colors. A match is stored as its list of moves, and both players see the same list. Matches have no undo and no computer help. Both players see the same reason when a match ends.
+
+The API part is a separate pull request and must be live before this one is merged. `useCardDrag` now ends a drag when its piece or card can no longer be moved, in every game. Known limits: the squares on a phone are 36 to 45 pixels each, as in solo, so some are below the usual touch size; a draw by repetition can come one move late in a rare en passant position, as in solo, and a match of more than about 9,000 moves could not be stored. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#126](https://github.com/davidlwatsonjr/arcade/issues/126).
+
+## January 1, 2027 — private Chinese Checkers and Tonk matches (AR-012, #152, #160)
+
+- Chinese Checkers (#152) and Tonk (#160) use the shared match flow. Their rules run on the match API (`server/src/chinese-checkers`, `server/src/tonk`), and the solo games use the same rules. Each game has one board for solo and matches (`Board.tsx`, `TonkTable.tsx`), with the match texts in `MatchBoard.tsx`.
+- Chinese Checkers: each player's own checkers start at the bottom. A player without a legal move is skipped, and both are told. Tonk: one round per match with a random starter. After three reshuffles, the lower hand wins when the stock runs out again.
+- `src/multiplayer/useNews.ts` holds the "tell only what is new" logic that Uno introduced. Uno and Tonk share it.
+- Not verified here: screen readers, physical devices and production. Owner acceptance is open.

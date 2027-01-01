@@ -1,7 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {answerConfirm} from './fixtures/confirm';
-import {announcements, twoPlayers} from './fixtures/two-players';
+import {announcements, slowRendering, twoPlayers} from './fixtures/two-players';
 import {makeSet, options, starter} from '../server/src/dominoes/engine.mjs';
 import {rematchId} from '../server/src/pilot/matches.mjs';
 
@@ -65,6 +65,15 @@ test('dominoes match: either end, a choice of ends and a pass, and never the oth
     expect([...sent.host, ...sent.guest].join()).not.toMatch(/hands|gameState/);
     expect(sent.host.join()).not.toMatch(/"0-0"|"1-1"/);
     expect(sent.guest.join()).not.toContain('"2-2"');
+  }, table(['2-5', '2-2', '3-5'], ['0-0', '1-1', '2-3']));
+});
+
+test('dominoes match: the next tile takes the focus on a busy device', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'dominoes', async ({host}) => {
+    await slowRendering(host);
+    await tile(host, '2–5').press('Enter');
+    await expect(status(host)).toHaveText('You played 2–5. Waiting for opponent.', slow);
+    await expect(tile(host, '2–2')).toBeFocused();
   }, table(['2-5', '2-2', '3-5'], ['0-0', '1-1', '2-3']));
 });
 
