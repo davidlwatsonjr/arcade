@@ -483,6 +483,12 @@ The rules moved unchanged to `server/src/battleship`, where solo and matches sha
 
 Solo and matches share the grids (`src/games/battleship/Waters.tsx`) and the placement screen. Boards now also get the match `id`, for what they keep on the device. The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#129](https://github.com/davidlwatsonjr/arcade/issues/129).
 
+## January 1, 2027 — private Go Fish matches (AR-012, #159)
+
+The rules moved to `server/src/go-fish`, where solo and matches share them, and solo plays as before. The server shuffles and draws, and a player sends only the rank to ask for. Each player gets only their own ranks, the number of cards the other holds, the stock count and the books. A drawn card is shown to the other player only when it was the rank asked for. The opponent gets one notification for each finished turn, however many asks succeeded.
+
+Solo and matches share the table (`src/games/go-fish/Table.tsx`) and the texts. The API part is a separate pull request and must be live before this one is merged. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#159](https://github.com/davidlwatsonjr/arcade/issues/159).
+
 ## January 1, 2027 — private Backgammon matches (AR-012, #158)
 
 The rules moved to `server/src/backgammon`, where solo and matches share them, and solo plays as before. The server rolls for the start and for every turn, and no later roll exists before it is asked for. The higher die starts and plays those two dice, in a rematch too. A player sends all moves of a turn together. Until then they stay on that device, where they can be undone; a refresh brings back the same dice without the moves. The server refuses a turn that stops early, and passes the turn when a roll allows no move.

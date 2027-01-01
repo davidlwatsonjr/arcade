@@ -31,7 +31,7 @@ export const gameHighlights: Readonly<Record<string,Highlight>> = {
   'gin-rummy': {kind:'Improved', date:'2026-12-31'},
   cribbage: {kind:'Improved', date:'2026-12-31'},
   'chinese-checkers': {kind:'Improved', date:'2026-12-31'},
-  'go-fish': {kind:'Improved', date:'2026-12-31'},
+  'go-fish': {kind:'Improved', date:'2027-01-01'},
   tonk: {kind:'Improved', date:'2026-12-31'},
   'rock-paper-scissors': {kind:'Improved', date:'2026-12-31'},
 };

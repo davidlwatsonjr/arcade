@@ -31,6 +31,7 @@ const boards: Record<keyof typeof later, Board> = {
   battleship: lazy(() => import('../games/battleship/MatchBoard')),
   dominoes: lazy(() => import('../games/dominoes/MatchBoard')),
   backgammon: lazy(() => import('../games/backgammon/MatchBoard')),
+  'go-fish': lazy(() => import('../games/go-fish/MatchBoard')),
   farkle: lazy(() => import('../games/farkle/MatchBoard')),
   mancala: lazy(() => import('../games/mancala/MatchBoard')),
   memory: lazy(() => import('../games/memory/MatchBoard')),

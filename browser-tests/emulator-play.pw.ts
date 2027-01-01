@@ -379,6 +379,21 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    for(const page of [a,b])await expect(page.locator('.match-pilot .bg-point[data-to]').first()).toBeVisible();
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I03',game:'go-fish',title:'Go Fish',board:'.fish-rank',
+  first:async a=>{
+   const text=a.locator('.match-pilot .arc-message');
+   await expect(text).toContainText('for a rank you hold');
+   // Ask until the turn passes.
+   for(let asks=0;asks<40&&!await text.getByText('Waiting for opponent').count();asks++){
+    const before=await text.textContent();
+    await a.locator('.match-pilot .fish-rank').first().click();
+    await expect(text).not.toHaveText(before!,{timeout:20000});
+   }
+  },
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('asked for',{timeout:20000});
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'D4',game:'hangman',title:'Hangman',board:'.hm-word, .hm-letters, [aria-label="Letters"] button',
   first:async a=>{await a.getByLabel('Secret word or phrase').fill('CAT NAP');await choice(a,'Set word or phrase');},
   finish:async(a,b)=>{

@@ -525,6 +525,7 @@
       "evidence": [
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/go-fish.pw.ts",
+        "browser-tests/go-fish-match.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": "Physical touch"
@@ -880,6 +881,7 @@
         "src/games/go-fish/engine.test.ts",
         "server/test/go-fish.test.js",
         "browser-tests/go-fish.pw.ts",
+        "browser-tests/go-fish-match.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": ""
