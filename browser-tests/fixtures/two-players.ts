@@ -27,17 +27,18 @@ export type Table = {
 export async function announcements(page: Page) {
   await page.evaluate(() => {
     const root = document.querySelector('.match-pilot')!, heard: string[] = (window as any).heard = [], read = new Map<Element, string>();
-    const look = (announce: boolean) => {
+    const look = (announce: boolean, replaced: Node[] = []) => {
       const regions = [...root.querySelectorAll('[role=status]')].filter(el => !el.closest('dialog:not([open])'));
       for (const el of regions) {
         const text = el.textContent!;
-        if (announce && text && text !== read.get(el) && el.getAttribute('aria-live') !== 'off') heard.push(text);
+        if (announce && text && (text !== read.get(el) || replaced.some(node => el.contains(node))) && el.getAttribute('aria-live') !== 'off') heard.push(text);
         read.set(el, text);
       }
       for (const el of read.keys()) if (!regions.includes(el)) read.delete(el);
     };
     look(false);
-    new MutationObserver(() => look(true)).observe(root, {childList: true, subtree: true, characterData: true});
+    // The same text in a new element is announced again.
+    new MutationObserver(records => look(true, records.flatMap(record => [...record.addedNodes]))).observe(root, {childList: true, subtree: true, characterData: true});
   });
   return () => page.evaluate(() => (window as any).heard.splice(0) as string[]);
 }

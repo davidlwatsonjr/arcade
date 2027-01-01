@@ -488,3 +488,9 @@ Solo and matches share the grids (`src/games/battleship/Waters.tsx`) and the pla
 The rules for a tile moved unchanged to `server/src/memory`, where solo and matches share them. A match uses one board of 24 tiles that the server shuffles. A player sends only which tile to turn over, and the symbol of a tile that is face down never leaves the server. A pair keeps the turn; any other two tiles stay up for both players until the next player's first flip, so there is no timer.
 
 Solo and matches share the grid (`src/games/memory/MemoryBoard.tsx`). Won pairs carry a check mark or the opponent's initial. In a match the board is sized to stay whole on the screen, because the other player can turn a tile at any time. The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#156](https://github.com/davidlwatsonjr/arcade/issues/156).
+
+## January 1, 2027 — private Ultimate Tic-Tac-Toe matches (AR-012, #153)
+
+The rules moved unchanged to `server/src/ultimate-tic-tac-toe`, where solo and matches share them, and both use one board component. Seat 1 is X and starts; a rematch swaps seats. While the other player is on turn, the status says where they can play, so both see the same allowed board. `MatchMessage` can now announce the same text again, for a repeated refusal.
+
+The API part is a separate pull request and must be live before this one is merged. Known limit: 81 cells on a phone are 27 pixels or more each, as in solo, so below the usual touch size. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#153](https://github.com/davidlwatsonjr/arcade/issues/153).
