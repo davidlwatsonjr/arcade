@@ -10,6 +10,12 @@ test.beforeEach(()=>{
 const email=()=>randomUUID()+'@example.test';
 const cells=(page:Page)=>page.locator('.match-board button');
 const synced=(page:Page)=>expect(page.locator('.live-save')).toHaveText('Synced',{timeout:20000});
+/** Plays both opening dice in Backgammon. */
+async function playTurn(page:Page){
+ const board=page.locator('.match-pilot');
+ for(let move=0;move<2;move++){await board.locator('.bg-point.legal').first().click();await board.locator('.bg-point.target').first().click();}
+ await board.getByRole('button',{name:'End turn'}).click();
+}
 async function menu(page:Page,item:string){
  await page.getByRole('button',{name:'Game menu'}).click();
  await page.locator('#game-options').getByRole('button',{name:item,exact:true}).click();
@@ -400,7 +406,8 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    for(let asks=0;asks<40&&!await text.getByText('Waiting for opponent').count();asks++){
     const before=await text.textContent();
     await a.locator('.match-pilot .fish-rank').first().click();
-    await expect(text).not.toHaveText(before!,{timeout:20000});
+    // "Sending…" shows while the ask is on its way. Only the text after it tells whose turn it is.
+    await expect.poll(async()=>{const now=await text.textContent();return now!==before&&!now!.includes('Sending…');},{timeout:20000}).toBe(true);
    }
   },
   finish:async(a,b)=>{
