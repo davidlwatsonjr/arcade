@@ -1,7 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {answerConfirm} from './fixtures/confirm';
-import {announcements, twoPlayers} from './fixtures/two-players';
+import {announcements, slowRendering, twoPlayers} from './fixtures/two-players';
 import type {Card} from '../src/games/cribbage/engine';
 import {rematchId} from '../server/src/pilot/matches.mjs';
 
@@ -192,6 +192,20 @@ test('cribbage match: 121 while pegging wins at once, and a rematch swaps seats'
     }
     await expect(hand(guest).first()).toBeFocused();
   }, pegging('7H 1S', '1C', '8C', {scores: [119, 120], original: [cards('7H 1S 5D 11C'), cards('6S 7D 1C 8C')]}));
+});
+
+test('cribbage match: the next card, or the game after the last one, takes the focus on a busy device', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'cribbage', async ({host, guest}) => {
+    await slowRendering(host);
+    await button(host, '5 of diamonds').press('Enter');
+    await expect(hand(host)).toHaveCount(1, slow);
+    await expect(button(host, 'Jack of clubs')).toBeFocused();
+    await button(guest, '8 of clubs').click();
+    await expect(status(host)).toContainText('Your turn.', slow);
+    await button(host, 'Jack of clubs').press('Enter');
+    await expect(hand(host)).toHaveCount(0, slow);
+    await expect(host.locator('.crib-match')).toBeFocused();
+  }, pegging('5D 11C', '8C 7D'));
 });
 
 test('cribbage match: failed requests can be repeated, and offline says why nothing works', async ({browser, baseURL}) => {

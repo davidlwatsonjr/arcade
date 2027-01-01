@@ -24,6 +24,12 @@ export default function CribbageMatchBoard({id, view, seat, names, canAct, over,
   useEffect(() => setTried(false), [round]);
   const newSteps = useNewSteps(position, news);
 
+  // The last card takes the focus with it. The game keeps it.
+  const [emptied, setEmptied] = useState(0);
+  useEffect(() => {
+    if (emptied && (!document.activeElement || document.activeElement === document.body)) root.current?.focus({preventScroll: true});
+  }, [emptied]);
+
   async function use(card: Card, at: number) {
     if (discarding) {
       const full = chosen.length === 2 && !chosen.includes(card.id);
@@ -33,12 +39,8 @@ export default function CribbageMatchBoard({id, view, seat, names, canAct, over,
     }
     if (!legal.includes(card)) return setRefused(card);
     await play({kind: 'peg', card: card.id});
-    // The card and its button are gone once it was played. The card next to it takes the focus.
-    requestAnimationFrame(() => {
-      if (document.activeElement && document.activeElement !== document.body) return;
-      if (hand.length > 1) focus.focus(Math.max(0, Math.min(at, hand.length - 2)));
-      else root.current?.focus({preventScroll: true});
-    });
+    if (hand.length > 1) focus.leaveAnswered(at);
+    else setEmptied(n => n + 1);
   }
 
   /** You are side 0 in the texts. */
