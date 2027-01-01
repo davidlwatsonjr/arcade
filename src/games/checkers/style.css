@@ -22,3 +22,5 @@
 .game-content .checkers-game .arc-message{box-sizing:border-box;min-height:calc(2lh + 10px);display:grid;place-items:center}
 @media(min-width:600px){.game-content .checkers-game .arc-message{min-height:calc(1lh + 10px)}}
 @media(forced-colors:active){.checkers-game .checker{border-color:CanvasText}.checkers-game .must::after,.checkers-game .check-cell.target::after{forced-color-adjust:none}}
+/* A match shows the players' names above the board, so a short, wide screen needs room for the result button. */
+@media(min-width:701px){.game-content .later-board .checkers-grid{max-width:min(520px,calc(100svh - 276px))}}

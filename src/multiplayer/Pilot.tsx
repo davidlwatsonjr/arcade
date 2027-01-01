@@ -285,7 +285,11 @@ const {last: lastPlacement, flipped} = useLastMove(cells, id);
   const rematchLabel = successor?.previous === id ? 'Open rematch' : 'Rematch';
   const continueMatch = () => {
     if (!online || busy) return;
-    if (successor?.previous === id) open(successor.match.id);
+    if (successor?.previous === id) {
+      const {match} = successor;
+      setMatches(old => [match, ...old.filter(x => x.id !== match.id)]);
+      open(match.id);
+    }
     else void act('rematch');
   };
   const nextNote = canRematch && successor?.previous !== id ? rematchNote(m) : undefined;
@@ -373,7 +377,7 @@ const {last: lastPlacement, flipped} = useLastMove(cells, id);
           canPlay={online && !busy && needsMove(m)} play={column => void act('move', column)}
           full={column => setFullNote({at: m.id + m.revision, note: fullColumn(column)})} /> : m.game === 'reversi' ? <ReversiMatchBoard id={m.id} cells={cells} seat={m.seat} turn={m.turn} names={m.names}
           last={lastPlacement} flipped={flipped} canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} />
-        : laterBoard && <LaterBoard board={laterBoard} match={m} online={online} busy={busy} submit={action => void act('move', action)} next={resultAction} />}
+        : laterBoard && <LaterBoard board={laterBoard} match={m} online={online} busy={busy} submit={action => act('move', action)} next={resultAction} />}
       {!pending&&!boardShowsStatus&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : fullNote?.at === m.id + m.revision ? fullNote.note : [passNote, choiceNote(m) ?? matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
       {!boardShowsStatus && rematchAction}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}

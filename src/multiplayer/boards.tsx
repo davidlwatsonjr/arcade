@@ -11,7 +11,10 @@ export type MatchBoardProps<View, Action> = {
   names: readonly string[];
   /** False while offline, while sending, and whenever this seat cannot act. */
   canAct: boolean;
-  submit: (action: Action) => void;
+  /** True once the match has ended, also by a cancelled invitation. */
+  over: boolean;
+  /** Ends when the action was accepted, and the view has changed, or when it was not. */
+  submit: (action: Action) => Promise<void>;
   status: string;
   /** The result and Rematch, once the match has ended. The reason, if given, is shown with the result. */
   next: (reason?: string) => ReactNode;
@@ -28,7 +31,7 @@ export const boardFor = (game: string): Board | undefined =>
   Object.hasOwn(boards, game) ? (boards as Record<string, Board>)[game] : undefined;
 
 export function LaterBoard({board: Board, match, online, busy, submit, next}: {
-  board: Board; match: Match; online: boolean; busy: boolean; submit: (action: object) => void; next: (reason?: string) => ReactNode;
+  board: Board; match: Match; online: boolean; busy: boolean; submit: (action: object) => Promise<void>; next: (reason?: string) => ReactNode;
 }) {
   const status = match.outcome !== null ? matchStatus(match) : !online ? 'Offline' : busy ? 'Sending…' : matchStatus(match);
   // A rematch replaces the board and the button that opened it. Carry its focus to the new board.
@@ -38,8 +41,8 @@ export function LaterBoard({board: Board, match, online, busy, submit, next}: {
       root.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({preventScroll: true});
     shown.current = match.id;
   }, [match.id]);
-  return <div ref={root} className="later-board"><Suspense fallback={<p role="status">Opening board…</p>}>
+  return <div ref={root} className={online ? 'later-board' : 'later-board offline'}><Suspense fallback={<p role="status">Opening board…</p>}>
     <Board key={match.id} view={match.gameView} seat={match.seat} names={match.names}
-      canAct={online && !busy && needsMove(match)} submit={submit} status={status} next={next}/>
+      canAct={online && !busy && needsMove(match)} over={match.outcome !== null} submit={submit} status={status} next={next}/>
   </Suspense></div>;
 }

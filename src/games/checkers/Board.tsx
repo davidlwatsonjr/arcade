@@ -3,10 +3,11 @@ import type {useBoardFocus} from '../../hooks/useBoardFocus';
 import {movesFor, type Move, type Play, type Square} from '../../../server/src/checkers/engine.mjs';
 import './style.css';
 
-const same = (a: Square | null | undefined, b: Square) => !!a && a[0] === b[0] && a[1] === b[1];
+/** Everything here sees the game from one player's side: their pieces are positive and start at the bottom. */
+export const same = (a: Square | null | undefined, b: Square) => !!a && a[0] === b[0] && a[1] === b[1];
 export const place = ([r, c]: Square) => `row ${r + 1}, column ${c + 1}`;
 
-/** Everything here sees the game from one player's side: their pieces are positive and start at the bottom. */
+/** What the other side is called. */
 export type Rival = 'computer' | 'opponent';
 
 /** Why the game ended. Null while it goes on. */
@@ -28,24 +29,25 @@ export function turnNote({last, forced}: Play, {note, mustCapture}: ReturnType<t
   return reply + (mustCapture ? 'You must capture.' : yourTurn);
 }
 
-/** The player's selection. `move` gets one step or jump at a time. */
-export function useChoice({board, forced}: Play, yours: boolean, move: (move: Move) => void) {
-  const [picked, setPicked] = useState<Square | null>(null);
-  const [note, setNote] = useState('');
+/** The player's selection, for as long as the position stays the same. `move` gets one step or jump at a time. */
+export function useChoice({board, forced, last}: Play, yours: boolean, move: (move: Move) => void) {
+  const at = JSON.stringify([board, last]);
+  const [choice, setChoice] = useState<{at: string; picked: Square | null; note: string}>({at, picked: null, note: ''});
+  const {picked, note} = choice.at === at ? choice : {picked: null, note: ''};
   const legal = movesFor(board, 1, forced ?? undefined);
   const mustCapture = yours && !!legal[0]?.capture;
   // A jump chain belongs to one piece, so it stays selected without another tap.
   const selected = yours ? forced ?? picked : null;
-  const show = (square: Square | null, text = '') => {setPicked(square); setNote(text);};
+  const show = (square: Square | null, text = '') => setChoice({at, picked: square, note: text});
 
   function choose(square: Square) {
     if (!yours) return;
     const step = legal.find(m => same(selected, m.from) && same(m.to, square));
     if (step) {move(step); show(null); return;}
     if (legal.some(m => same(m.from, square))) {show(square); return;}
-    if (forced) {setNote('Keep jumping with the selected piece.'); return;}
+    if (forced) {show(picked, 'Keep jumping with the selected piece.'); return;}
     if (board[square[0]][square[1]] > 0) {
-      setNote(mustCapture ? 'You must capture. Choose a piece marked with an arrow.' : 'That piece has no open square to move to.');
+      show(picked, mustCapture ? 'You must capture. Choose a piece marked with an arrow.' : 'That piece has no open square to move to.');
       return;
     }
     show(null);

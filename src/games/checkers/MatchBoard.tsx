@@ -1,5 +1,6 @@
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
+import {MatchMessage} from '../../multiplayer/MatchMessage';
 import type {MatchBoardProps} from '../../multiplayer/boards';
 import {advance, type Board as Squares, type Play, type Square} from '../../../server/src/checkers/engine.mjs';
 import type {Action, View} from '../../../server/src/checkers/match.mjs';
@@ -17,25 +18,25 @@ function fromSeat({board, turn, result, drawn, last}: View, seat: number): Play 
     last: last && {side: side(last.seat), path: see(last.path), captured: see(last.captured)}};
 }
 
-export default function MatchBoard({view, seat, canAct, submit, status, next}: MatchBoardProps<View, Action>) {
-  const reason = endReason(fromSeat(view, seat), 'opponent'), result = next(reason ?? undefined);
+export default function MatchBoard({view, seat, canAct, over, submit, status, next}: MatchBoardProps<View, Action>) {
   // Jumps stay on this screen until the whole turn is complete, and are then sent as one action.
   const [draft, setDraft] = useState<{from: string; game: Play; sent: boolean} | null>(null);
-  const from = JSON.stringify(view), ours = draft?.from === from && !result ? draft : null;
+  const from = JSON.stringify(view), ours = draft?.from === from && !over ? draft : null;
   const game = ours?.game ?? fromSeat(view, seat), yours = canAct && !ours?.sent;
   const focus = useBoardFocus(40);
   const choice = useChoice(game, yours, move => {
-    const after = advance(game, move), sent = !after.forced;
-    setDraft({from, game: after, sent});
-    if (sent) submit({kind: 'move', path: seat === 1 ? after.last!.path : across(after.last!.path)});
+    const after = advance(game, move), now = {from, game: after, sent: !after.forced};
+    setDraft(now);
+    // An accepted turn has arrived with the match by then. Otherwise, the last accepted board comes back.
+    if (now.sent) void submit({kind: 'move', path: seat === 1 ? after.last!.path : across(after.last!.path)})
+      .then(() => setDraft(old => old === now ? null : old));
   });
-  // The turn was not accepted, so the last accepted board comes back.
-  useEffect(() => {if (canAct && ours?.sent) setDraft(null);}, [canAct, ours]);
+  const reason = endReason(game, 'opponent');
 
   return <div className="checkers-game">
     <Board game={game} yours={yours} choice={choice} focus={focus} rival="opponent" />
-    <div className="arc-message" role="status" aria-live={result ? 'off' : 'polite'}>{
-      yours ? turnNote(game, choice, 'opponent', 'Your turn.') : [status, reason].filter(Boolean).join('. ')}</div>
-    {result}
+    <MatchMessage position={from} status={yours ? undefined : status} over={over}>{
+      yours ? turnNote(game, choice, 'opponent', 'Your turn.') : [status, reason].filter(Boolean).join('. ')}</MatchMessage>
+    {next(reason ?? undefined)}
   </div>;
 }

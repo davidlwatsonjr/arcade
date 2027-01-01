@@ -284,7 +284,7 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(a.locator('dialog.round-finish[open]')).toHaveCount(0);
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
- {id:'AR-012',game:'checkers',title:'Checkers',board:'.check-cell',
+ {id:'I03',game:'checkers',title:'Checkers',board:'.check-cell',
   first:async a=>{for(const at of [40,33])await a.locator('.match-pilot .check-cell').nth(at).click();},
   finish:async(a,b)=>{
    // Each side has its own pieces at the bottom, so both play the same squares.

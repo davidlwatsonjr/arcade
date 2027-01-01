@@ -1,7 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {answerConfirm} from './fixtures/confirm';
-import {twoPlayers} from './fixtures/two-players';
+import {announcements, twoPlayers} from './fixtures/two-players';
 import {advance, movesFor, type Move, type Play} from '../server/src/checkers/engine.mjs';
 import {rematchId} from '../server/src/pilot/matches.mjs';
 
@@ -20,6 +20,8 @@ async function menu(page: Page, item: string) {
 // m and k: the host's man and king, c and q: the guest's. The host's side is at the bottom.
 const at = (rows: string[], extra = {}) => ({position: (state: object) => ({...state, ...extra,
   board: Array.from({length: 8}, (_, r) => Array.from({length: 8}, (_, c) => ({m: 1, k: 2, c: -1, q: -2} as Record<string, number>)[rows[r]?.[c]] ?? 0))})});
+
+const chain = ['.......c', '..c.....', '........', '..c.....', '........', '..c.....', '.m......', '......m.'];
 
 test('checkers match: both seats start at the bottom, take turns and see each move', async ({browser, baseURL}) => {
   await twoPlayers(browser, baseURL, 'checkers', async ({host, guest}) => {
@@ -48,7 +50,6 @@ test('checkers match: both seats start at the bottom, take turns and see each mo
 });
 
 test('checkers match: a chain is sent once it is complete, and a refresh before that keeps the last board', async ({browser, baseURL}) => {
-  const rows = ['.......c', '..c.....', '........', '..c.....', '........', '..c.....', '.m......', '......m.'];
   await twoPlayers(browser, baseURL, 'checkers', async ({host, guest, stored, sent}) => {
     await expect(status(host)).toHaveText('You must capture.');
     await cell(host, 8, 7).click();
@@ -70,7 +71,7 @@ test('checkers match: a chain is sent once it is complete, and a refresh before 
     // The guest was never sent a board in between.
     const boards = new Set(sent.guest.slice(messages).map(body => JSON.parse(body).gameView).filter(Boolean).map(view => JSON.stringify(view.board)));
     expect(boards.size).toBeLessThanOrEqual(2);
-  }, at(rows));
+  }, at(chain));
 });
 
 test('checkers match: a move that does not arrive is taken back and can be sent again', async ({browser, baseURL}) => {
@@ -209,20 +210,129 @@ test('checkers match: two browsers play a whole game', async ({browser, baseURL}
   });
 });
 
-for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) test(`checkers match: fits ${size.join('×')} from both seats`, async ({browser, baseURL}) => {
+test('checkers match: cancelling a re-invitation in the middle of a chain keeps the last accepted board', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'checkers', async ({host}) => {
+    await play(host, [7, 2], [5, 4]);
+    await menu(host, 'Re-invite guest');
+    await answerConfirm(host, true);
+    await host.getByRole('dialog', {name: 'Re-invite guest'}).getByRole('button', {name: 'Close invitation'}).click();
+    await expect(status(host)).toHaveText('Invitation pending');
+    await menu(host, 'Cancel invitation');
+    await answerConfirm(host, true);
+    await expect(status(host)).toHaveText('Invitation cancelled', slow);
+    await expect(cell(host, 7, 2)).toHaveAccessibleName('Row 7 column 2, your checker');
+    await expect(cell(host, 5, 4)).toHaveAccessibleName('Row 5 column 4, empty');
+  }, at(chain));
+});
+
+test('checkers match: a move from a second device replaces the selection and note on the first', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'checkers', async ({host, guest, id, visitor}) => {
+    const {page: second} = await visitor('host');
+    await second.goto(`/games/checkers/#match=${id}`);
+    await cell(host, 8, 1).click();
+    await expect(status(host)).toHaveText('That piece has no open square to move to.');
+    await play(second, [6, 1], [5, 2]);
+    await expect(status(guest)).toHaveText(/Your turn\.$/, slow);
+    await play(guest, [6, 1], [5, 2]);
+    await expect(status(host)).toHaveText('Opponent moved to row 4, column 7. Your turn.', slow);
+    await cell(host, 6, 3).click();
+    await play(second, [6, 3], [5, 4]);
+    await expect(status(guest)).toHaveText(/(Your turn|You must capture)\.$/, slow);
+    await expect(cell(host, 5, 4)).toHaveAccessibleName(/your checker, last move/, slow);
+    await expect(host.locator('.match-pilot .check-cell.chosen')).toHaveCount(0);
+  });
+});
+
+test('checkers match: a turn the match has moved past is refused and the current board shown', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'checkers', async ({host, guest, hostContext, id, visitor, stored}) => {
+    const {page: second} = await visitor('host');
+    await second.goto(`/games/checkers/#match=${id}`);
+    await expect(status(second)).toHaveText('Your turn.');
+    // The first device gets the match once and then hears nothing new.
+    let allowed = 1;
+    const refused: number[] = [];
+    host.on('response', response => {if (response.request().method() === 'POST') refused.push(response.status());});
+    await hostContext.route('**/v1/pilot/matches/*', route => route.request().method() === 'GET' && allowed-- <= 0 ? route.abort() : route.fallback());
+    await host.reload();
+    await expect(status(host)).toHaveText('Your turn.', slow);
+    await play(second, [6, 1], [5, 2]);
+    await expect(status(guest)).toHaveText(/Your turn\.$/, slow);
+    const {revision} = stored();
+    await play(host, [6, 3], [5, 4]);
+    await expect.poll(() => refused).toEqual([409]);
+    allowed = Infinity;
+    await expect(status(host)).toHaveText('Waiting for opponent', slow);
+    await expect(cell(host, 5, 2)).toHaveAccessibleName('Row 5 column 2, your checker, last move');
+    await expect(cell(host, 6, 3)).toHaveAccessibleName('Row 6 column 3, your checker');
+    expect(stored().revision).toBe(revision);
+  });
+});
+
+test('checkers match: each event is announced once, also after a lost connection', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'checkers', async ({host, guest, guestContext}) => {
+    await expect(status(guest)).toHaveText('Waiting for opponent');
+    const heard = await announcements(guest), moved = 'Opponent moved to row 4, column 7. Your turn.';
+    await play(host, [6, 1], [5, 2]);
+    await expect(status(guest)).toHaveText(moved, slow);
+    await guestContext.setOffline(true);
+    await expect(status(guest)).toHaveText('Offline');
+    await expect(cell(guest, 6, 1)).toHaveCSS('cursor', 'not-allowed');
+    await guestContext.setOffline(false);
+    await expect(status(guest)).toHaveText(moved);
+    expect(await heard()).toEqual([moved, 'Offline. Reconnect to play your turn.']);
+    // The connection drops while a move is on its way.
+    await guestContext.route('**/v1/pilot/matches/*', async route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await guestContext.setOffline(true);
+      await route.abort();
+    });
+    await play(guest, [6, 1], [5, 2]);
+    await expect(status(guest)).toHaveText('Offline');
+    await expect(cell(guest, 6, 1)).toHaveAccessibleName('Row 6 column 1, your checker');
+    await guestContext.setOffline(false);
+    await expect(status(guest)).toHaveText(moved);
+    expect((await heard()).filter(text => text.includes('Opponent') || text === 'Offline')).toEqual([]);
+  });
+});
+
+test('checkers match: opening a rematch the other player started keeps the focus on the board', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'checkers', async ({host, guest, id}) => {
+    await play(host, [5, 2], [3, 4]);
+    await expect(dialog(guest)).toBeVisible(slow);
+    await guest.goto('/');
+    await dialog(host).getByRole('button', {name: 'Rematch'}).click();
+    await expect(host).toHaveURL(new RegExp(rematchId(id)), slow);
+    await guest.goto(`/games/checkers/#match=${id}`);
+    await dialog(guest).getByRole('button', {name: 'Open rematch'}).press('Enter', slow);
+    await expect(guest).toHaveURL(new RegExp(rematchId(id)));
+    await expect(status(guest)).toHaveText('Your turn.');
+    await expect(cell(guest, 6, 1)).toBeFocused();
+  }, at(['........', '........', '........', '..c.....', '.m......']));
+});
+
+for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768], [1366, 768]]) for (const [stage, rows] of [
+  ['start', null], ['middle', ['.......c', '..c...c.', '........', '..c.....', '........', '..c...m.', '.m......', '....k...']], ['end', ['.....k..', '........', '........', '..c.....', '.m......']],
+] as const) test(`checkers match: the ${stage} fits ${size.join('×')} from both seats`, async ({browser, baseURL}) => {
   await twoPlayers(browser, baseURL, 'checkers', async ({host, guest}) => {
+    await Promise.all([host, guest].map(page => page.emulateMedia({reducedMotion: 'reduce'})));
+    if (stage === 'end') {
+      await play(host, [5, 2], [3, 4]);
+      for (const page of [host, guest]) await dialog(page).getByRole('button', {name: 'View game'}).click(slow);
+    }
     for (const page of [host, guest]) {
-      await expect(status(page)).toBeVisible();
-      expect(await status(page).evaluate(el => el.getBoundingClientRect().bottom + scrollY)).toBeLessThanOrEqual(size[1]);
-      expect((await cell(page, 1, 1).boundingBox())!.width).toBeGreaterThanOrEqual(36);
+      const last = stage === 'end' ? page.locator('.match-pilot .round-next') : status(page);
+      await expect(last).toBeVisible();
+      expect(await last.evaluate(el => el.getBoundingClientRect().bottom + scrollY)).toBeLessThanOrEqual(size[1]);
+      expect((await cell(page, 1, 1).boundingBox())!.width).toBeGreaterThanOrEqual(size[0] < 400 ? 36 : 44);
       const sound = async () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
         expect((await new AxeBuilder({page}).include('.match-pilot').analyze()).violations).toEqual([]);
       };
       await sound();
-      if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/ck-${size.join('x')}-${page === host ? 1 : 2}.png`});
+      const directory = process.env.ARCADE_MATCH_VISUAL_DIR;
+      if (directory) await page.screenshot({path: `${directory}/checkers-${stage}-${size.join('x')}-${page === host ? 1 : 2}.png`});
       await page.addStyleTag({content: 'html{font-size:200%!important}'});
       await sound();
     }
-  }, {...at(['.......c', '..c...c.', '........', '..c.....', '........', '..c...m.', '.m......', '....k...']), size});
+  }, {...(rows ? at([...rows]) : {}), size});
 });

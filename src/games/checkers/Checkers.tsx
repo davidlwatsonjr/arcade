@@ -6,7 +6,7 @@ import {usePersistentState} from '../../hooks/usePersistentState';
 import {useProfileState} from '../../hooks/useProfileState';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
 import {advance,computerMove,fresh,type Level,type Game} from './engine';
-import {Board,endReason,place,turnNote,useChoice} from './Board';
+import {Board,endReason,place,same,turnNote,useChoice} from './Board';
 
 export function Checkers({onBack:_}:{onBack:()=>void}){
   const [game,setGame]=usePersistentState<Game>('arcade:checkers:v1',fresh);
@@ -37,7 +37,7 @@ export function Checkers({onBack:_}:{onBack:()=>void}){
   const hint=()=>{
     if(finished)return 'Start another game to practice captures and promotion.';
     if(!yours)return null;
-    const move=choice.legal.find(m=>choice.selected&&place(m.from)===place(choice.selected))??choice.legal[0];
+    const move=choice.legal.find(m=>same(choice.selected,m.from))??choice.legal[0];
     return move?`Move from ${place(move.from)} to ${place(move.to)}. `+(move.capture
       ?'Captures are mandatory; continue jumping if required.':'Advance toward the opposite side to promote a checker.'):'No legal moves remain.';
   };

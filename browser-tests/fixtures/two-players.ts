@@ -23,6 +23,25 @@ export type Table = {
   another: () => Promise<string>;
 };
 
+/** What screen readers are told on the match page from now on, in order. */
+export async function announcements(page: Page) {
+  await page.evaluate(() => {
+    const root = document.querySelector('.match-pilot')!, heard: string[] = (window as any).heard = [], read = new Map<Element, string>();
+    const look = (announce: boolean) => {
+      const regions = [...root.querySelectorAll('[role=status]')].filter(el => !el.closest('dialog:not([open])'));
+      for (const el of regions) {
+        const text = el.textContent!;
+        if (announce && text && text !== read.get(el) && el.getAttribute('aria-live') !== 'off') heard.push(text);
+        read.set(el, text);
+      }
+      for (const el of read.keys()) if (!regions.includes(el)) read.delete(el);
+    };
+    look(false);
+    new MutationObserver(() => look(true)).observe(root, {childList: true, subtree: true, characterData: true});
+  });
+  return () => page.evaluate(() => (window as any).heard.splice(0) as string[]);
+}
+
 /** Plays one match of a later game in two browsers against the real API handler, with its data in memory.
  * `position` changes the game state both players start from. */
 export async function twoPlayers(browser: Browser, baseURL: string | undefined, game: string, run: (table: Table) => Promise<void>,
