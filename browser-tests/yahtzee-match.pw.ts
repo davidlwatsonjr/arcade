@@ -189,7 +189,8 @@ test('yahtzee match: a re-invited guest continues the same game in the same seat
     await expect(roll(host)).toHaveAttribute('aria-disabled', 'true');
     const {page} = await visitor();
     await page.goto(link);
-    await page.getByLabel('Nickname').fill('New guest');
+    const name = 'W'.repeat(32);
+    await page.getByLabel('Nickname').fill(name);
     await page.getByRole('button', {name: 'Join match'}).click();
     await expect(status(page)).toContainText('Host rolled 6 5 6 5 6', slow);
     await expect(category(page, 'Full house')).toHaveAccessibleName('Full house 25 points, used');
@@ -197,7 +198,8 @@ test('yahtzee match: a re-invited guest continues the same game in the same seat
     await category(host, 'Full house').click();
     await expect(status(page)).toContainText('Your turn', slow);
     await roll(page).click();
-    await expect(status(host)).toContainText('New guest rolled', slow);
+    await expect(status(host)).toContainText(name + ' rolled', slow);
+    expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }, at(used));
 });
 

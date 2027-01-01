@@ -26,7 +26,7 @@ function kept(key:string){
 export default function BattleshipMatchBoard({id,view,seat,names,canAct,over,submit,status,next}:MatchBoardProps<View,Action>){
   const {own,enemy}=view,other=3-seat,opponent=names[other-1];
   // The layout stays on this device until Ready sends it.
-  const key='arcade:battleship-layout:'+id,placing=!own&&!over;
+  const key=`arcade:battleship-layout:${id}:${seat}`,placing=!own&&!over;
   const [draft,setDraft]=useState(()=>kept(key));
   useEffect(()=>{
     try{

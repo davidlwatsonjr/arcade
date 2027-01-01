@@ -40,7 +40,7 @@
 .yahtzee-match [aria-disabled=true]{cursor:default}
 .yahtzee-match .yh-roll[aria-disabled=true]{opacity:.65}
 @media(max-width:799px){
-.game-content .match-pilot .yahtzee-match .arc-message{min-height:calc(2lh + 4px);padding:2px 0;font-size:15px;line-height:1.25}
+.game-content .match-pilot .yahtzee-match .arc-message{min-height:calc(2lh + 4px);padding:2px 0;line-height:1.25}
 .game-content .match-pilot .yahtzee-match[data-over] .arc-message{min-height:0}
 .yahtzee-match[data-over] .yh-dice button{min-height:44px;height:44px;padding-block:0}
 .yahtzee-match[data-over] .yh-dice small{display:none}

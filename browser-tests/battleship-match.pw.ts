@@ -117,6 +117,20 @@ for (const turn of [1, 2]) test(`battleship match: seat ${turn} sinks the last s
   }, last(turn));
 });
 
+test('battleship match: a layout stays with its seat when both players use one tab', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'battleship', async ({host}) => {
+    await placing(host, 0).click();
+    await expect(host.locator('.match-pilot .fleet-placement .ship')).toHaveCount(5);
+    const keys = await host.evaluate(() => Object.keys(sessionStorage).filter(key => key.includes('battleship-layout')));
+    expect(keys).toEqual([expect.stringMatching(/:1$/)]);
+    // The same tab as the other seat: only the seat in the key differs.
+    await host.evaluate(key => {sessionStorage.setItem(key.replace(/:1$/, ':2'), sessionStorage.getItem(key)!); sessionStorage.removeItem(key);}, keys[0]);
+    await host.evaluate(() => addEventListener('pagehide', () => {for (const key of Object.keys(sessionStorage)) if (key.endsWith(':1')) sessionStorage.removeItem(key);}));
+    await host.reload();
+    await expect(placing(host, 0)).toHaveAccessibleName('Row 1 column 1, water', slow);
+  });
+});
+
 test('battleship match: resigning shows a fleet only if it was placed', async ({browser, baseURL}) => {
   await twoPlayers(browser, baseURL, 'battleship', async ({host, guest}) => {
     await tool(guest, 'Randomize').click();

@@ -102,3 +102,5 @@ summary.match-section-title:hover { color: #d9c6ff; }
 .match-unsupported-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-block-start:16px}
 .match-unsupported-actions button {min-height:44px;margin:0}
 .match-pilot .later-board.offline [aria-disabled=true] {cursor:not-allowed}
+/* Names can be 32 letters without a space. */
+.match-pilot .later-board .arc-message {overflow-wrap:anywhere}
