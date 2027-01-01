@@ -21,7 +21,7 @@ const placeOf=(square:Square,side:Color)=>{
 };
 export const home=(side:Color)=>placeOf(side==='w'?'e2':'e7',side);
 
-// Short enough to stay on one line beside the board on larger screens.
+// Short enough to stay on one line on larger screens.
 export function describe(move:Move){
   if(move.san.startsWith('O-O'))return move.san.startsWith('O-O-O')?'castles queenside':'castles kingside';
   return names[move.piece]+(move.captured?` takes ${names[move.captured]} on `:' to ')+move.to+(move.promotion?`, becomes a ${names[move.promotion]}`:'');
@@ -29,27 +29,35 @@ export function describe(move:Move){
 
 type Focus=ReturnType<typeof useBoardFocus>;
 type Play=(from:Square,to:Square,promotion?:PieceSymbol)=>void;
-/** Choosing and dragging a piece, and the piece a pawn becomes. All of it belongs to one position, so a new position clears it. */
+/** Choosing and dragging a piece, and the piece a pawn becomes. All of it belongs to one position and is ignored in any other. */
 export function useChoice(chess:Chess,side:Color,yours:boolean,focus:Focus,onPlay:Play){
-  const [picked,setPicked]=useState<{at:string;square:Square}|null>(null);
-  const [refused,setRefused]=useState<{at:string|null;text:string;times:number}>({at:null,text:'',times:0});
-  const [promoting,setPromoting]=useState<{at:string;from:Square;to:Square}|null>(null);
-  const at=chess.fen(); // Its move number tells a repeated position from an earlier one.
-  const selected=yours&&picked?.at===at?picked.square:null;
+  const [picked,setPicked]=useState<{position:string;square:Square}|null>(null);
+  const [refused,setRefused]=useState<{position:string|null;text:string;times:number}>({position:null,text:'',times:0});
+  const [promoting,setPromoting]=useState<{position:string;from:Square;to:Square}|null>(null);
+  const position=chess.fen(); // Its move number tells a repeated position from an earlier one.
+  const selected=yours&&picked?.position===position?picked.square:null;
   const legal=useMemo(()=>selected?chess.moves({square:selected,verbose:true}):[],[chess,selected]);
   const check=chess.isCheck();
   // Sending a move or losing the connection ends a refusal, so it does not come back later.
-  useEffect(()=>{if(!yours)setRefused(old=>({...old,at:null}));},[yours]);
+  useEffect(()=>{if(!yours)setRefused(old=>({...old,position:null}));},[yours]);
 
-  const clear=()=>{setPicked(null);setRefused(old=>({...old,at:null}));};
-  const refuse=(text:string)=>setRefused(old=>({at,text:(check?'You are in check. ':'')+text,times:old.times+1}));
+  const pending=yours&&promoting?.position===position?promoting:null;
+  // The choice also disappears with the connection or the match. Its focus then returns to the pawn.
+  useEffect(()=>{
+    if(!pending)return;
+    const pawn=placeOf(pending.from,side);
+    return()=>{if(!document.activeElement||document.activeElement===document.body)focus.focus(pawn);};
+  },[!pending]);
+
+  const clear=()=>{setPicked(null);setRefused(old=>({...old,position:null}));};
+  const refuse=(text:string)=>setRefused(old=>({position,text:(check?'You are in check. ':'')+text,times:old.times+1}));
   const play:Play=(from,to,promotion)=>{clear();onPlay(from,to,promotion);};
   function make(move:Move){
-    if(move.promotion)setPromoting({at,from:move.from,to:move.to});else play(move.from,move.to);
+    if(move.promotion)setPromoting({position,from:move.from,to:move.to});else play(move.from,move.to);
   }
   function pick(square:Square){
     clear();
-    if(chess.moves({square}).length)setPicked({at,square});
+    if(chess.moves({square}).length)setPicked({position,square});
     else refuse(check?'That piece cannot stop it.':'That piece has no legal move.');
   }
   function choose(place:number){
@@ -76,8 +84,8 @@ export function useChoice(chess:Chess,side:Color,yours:boolean,focus:Focus,onPla
   return {
     selected,legal,choose,drag,clear,
     /** Why the last choice was refused. `times` changes with every refusal. */
-    refused:yours&&refused.at===at?refused:undefined,
-    promoting:yours&&promoting?.at===at?promoting:null,
+    refused:yours&&refused.position===position?refused:undefined,
+    promoting:pending,
     promote(type?:PieceSymbol){
       const {from,to}=promoting!,place=placeOf(type?to:from,side);
       setPromoting(null);

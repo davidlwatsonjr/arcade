@@ -123,7 +123,7 @@ for (const [name, played, lead, move, text] of [
   await twoPlayers(browser, baseURL, 'chess', async ({host, guest, guestContext, hostContext, stored}) => {
     const [page, other, context] = lead ? [guest, host, guestContext] : [host, guest, hostContext];
     if (lead) await play(host, lead);
-    await expect(status(page)).toHaveText(/(Your turn)\.$/, slow);
+    await expect(status(page)).toHaveText(/Your turn\.$/, slow);
     const {revision} = stored(), [from, to] = [move.slice(0, 2), move.slice(2)];
     await play(page, move);
     await expect(promotion(page).getByRole('button', {name: /^(Queen|Rook|Bishop|Knight)$/})).toHaveCount(4);
@@ -136,6 +136,7 @@ for (const [name, played, lead, move, text] of [
     await expect(promotion(page)).toBeVisible();
     await context.setOffline(true);
     await expect(promotion(page)).toHaveCount(0);
+    await expect(cell(page, from)).toBeFocused();
     await context.setOffline(false);
     await expect(promotion(page)).toBeVisible();
     expect(stored().revision).toBe(revision);
@@ -200,6 +201,39 @@ test('chess match: a move that does not arrive is taken back and can be sent aga
   });
 });
 
+test('chess match: a drag ends when the connection drops or the opponent resigns', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'chess', async ({host, guest, hostContext, stored}) => {
+    await expect(status(host)).toHaveText('You start.');
+    const ghost = host.locator('.card-drag-ghost'), middle = async (square: string) => {
+      const box = (await cell(host, square).boundingBox())!;
+      return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    const from = await middle('e2'), to = await middle('e4');
+    const lift = async () => {
+      await host.mouse.move(...from);
+      await host.mouse.down();
+      await host.mouse.move(...to, {steps: 4});
+      await expect(ghost).toHaveCount(1);
+    };
+    await lift();
+    await hostContext.setOffline(true);
+    await expect(status(host)).toHaveText('Offline');
+    await expect(ghost).toHaveCount(0);
+    await host.mouse.up();
+    await hostContext.setOffline(false);
+    await expect(status(host)).toHaveText('You start.');
+    expect(stored().revision).toBe(1);
+    await lift();
+    await menu(guest, 'Resign');
+    await answerConfirm(guest, true);
+    await expect(status(host)).toHaveText('You won by resignation', slow);
+    await expect(ghost).toHaveCount(0);
+    await expect(host.locator('body')).not.toHaveClass(/card-drag-active/);
+    await host.mouse.up();
+    await expect(cell(host, 'e2')).toHaveAccessibleName('e2 White pawn');
+  });
+});
+
 test('chess match: resigning, two matches at once and a re-invited guest', async ({browser, baseURL}) => {
   await twoPlayers(browser, baseURL, 'chess', async ({host, guest, id, another, visitor}) => {
     const second = await another();
@@ -232,7 +266,7 @@ test('chess match: resigning, two matches at once and a re-invited guest', async
   });
 });
 
-test('chess match: two browsers play a whole game, and Black wins', async ({browser, baseURL}) => {
+test('chess match: two browsers play a whole match, and Black wins', async ({browser, baseURL}) => {
   await twoPlayers(browser, baseURL, 'chess', async ({host, guest, stored}) => {
     for (const [page, move] of [[host, 'f2f3'], [guest, 'e7e5'], [host, 'g2g4'], [guest, 'd8h4']] as const) {
       await expect(status(page)).toHaveText(/(Your turn|You start)\.$/, slow);
