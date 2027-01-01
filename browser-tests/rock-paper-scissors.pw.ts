@@ -82,6 +82,88 @@ test('rps: your solo choice locks, survives a refresh and counts once', async ({
   expect(saved.score.wins + saved.score.losses + saved.score.draws).toBe(1);
 });
 
+/** Opens the menu and picks a series length. */
+async function setSeries(page: Page, name: string) {
+  const trigger = page.getByRole('button', {name: 'Game menu'});
+  if (await trigger.getAttribute('aria-expanded') === 'false') await trigger.click();
+  const choice = page.locator('.game-setting-choice').filter({hasText: 'Series:'});
+  if (await choice.getAttribute('open') === null) await choice.locator('summary').click();
+  await choice.getByRole('radio', {name, exact: true}).click();
+}
+const series = (page: Page) => page.locator('.rps-series');
+const record = (page: Page) => page.locator('.arc-score').last();
+/** Rock for the computer, every time. */
+const alwaysRock = (page: Page) => page.evaluate(() => {Math.random = () => 0;});
+
+test('rps: a best-of-3 series plays to its winner, and a new one keeps the record', async ({page}) => {
+  await page.clock.install();
+  await solo(page, {score: {wins: 3, losses: 1, draws: 2}});
+  await expect(series(page)).toHaveCount(0);
+  await setSeries(page, 'Best of 3');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(series(page)).toHaveText('Best of 3 · First to 2 · You 0 · Computer 0');
+  await alwaysRock(page);
+  const round = async (name: string, title: string, next: string) => {
+    await pick(page, name).press('Enter');
+    await page.clock.runFor(3000);
+    const dialog = page.getByRole('dialog', {name: title});
+    await expect(dialog.locator('.finish-next')).toHaveText(next);
+    return dialog;
+  };
+  await (await round('Paper', 'You win the round!', 'Next round')).getByRole('button', {name: 'Next round'}).press('Enter');
+  await expect(pick(page, 'Rock')).toBeFocused();
+  await (await round('Rock', 'Draw. Play it again.', 'Next round')).getByRole('button', {name: 'Next round'}).click();
+  await expect(series(page)).toHaveText('Best of 3 · First to 2 · You 1 · Computer 0');
+  // The choice is fixed before the refresh and counts once after it.
+  await pick(page, 'Scissors').click();
+  await page.getByRole('button', {name: 'Game menu'}).click();
+  await page.locator('.game-setting-choice summary').click();
+  await expect(page.getByRole('radio', {name: 'Best of 5'})).toBeDisabled();
+  await page.reload();
+  await page.clock.runFor(3000);
+  await page.getByRole('dialog', {name: 'Computer wins the round!'}).getByRole('button', {name: 'Next round'}).click();
+  await expect(series(page)).toHaveText('Best of 3 · First to 2 · You 1 · Computer 1');
+  await alwaysRock(page);
+  await expect(await round('Paper', 'You win the series!', 'New series')).toHaveAccessibleDescription('Best of 3: You 2 · Computer 1. You: Paper · Computer: Rock. Paper covers Rock.');
+  await page.getByRole('button', {name: 'View game'}).click();
+  await expect(page.locator('.hidden-round-choices')).toHaveCount(0);
+  await page.reload();
+  await page.clock.runFor(1000);
+  await page.getByRole('button', {name: 'View game'}).click();
+  await expect(record(page)).toHaveText('All rounds: Wins 5 · Losses 2 · Draws 3');
+  await page.locator('.round-next').press('Enter');
+  await expect(pick(page, 'Rock')).toBeFocused();
+  await expect(series(page)).toHaveText('Best of 3 · First to 2 · You 0 · Computer 0');
+  await expect(record(page)).toHaveText('All rounds: Wins 5 · Losses 2 · Draws 3');
+});
+
+test('rps: another series length asks first once a round is won', async ({page}) => {
+  await solo(page, {score: {wins: 1, losses: 1, draws: 0}, series: {length: 5, wins: [1, 1]}});
+  await setSeries(page, 'Best of 7');
+  await answerConfirm(page, false, 'Change the series?');
+  await expect(page.getByRole('radio', {name: 'Best of 5'})).toBeChecked();
+  await expect(series(page)).toHaveText('Best of 5 · First to 3 · You 1 · Computer 1');
+  await setSeries(page, 'Independent rounds');
+  await answerConfirm(page, true);
+  await expect(series(page)).toHaveCount(0);
+  await expect(record(page)).toHaveText('Wins 1 · Losses 1 · Draws 0');
+  // Nothing to lose now.
+  await setSeries(page, 'Best of 7');
+  await expect(series(page)).toHaveText('Best of 7 · First to 4 · You 0 · Computer 0');
+});
+
+test('rps: the lobby shows an open series, and not a finished one', async ({page}) => {
+  await solo(page, {score: {wins: 1, losses: 0, draws: 0}, series: {length: 3, wins: [1, 0]}});
+  const card = page.locator('section,details').filter({has: page.getByText('In Progress', {exact: true})}).getByText('Rock, Paper, Scissors');
+  await page.goto('/');
+  await expect(card.first()).toBeVisible();
+  await page.evaluate(k => localStorage.setItem(k, JSON.stringify({score: {wins: 2, losses: 0, draws: 0}, series: {length: 3, wins: [2, 0]}})), key);
+  await page.reload();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
+  await expect(card).toHaveCount(0);
+});
+
 test('rps: a match shows only that a choice was made until both have chosen', async ({browser, baseURL}) => {
   await seats(browser, baseURL, async (host, guest, sent) => {
     await expect(message(host)).toHaveText('Choose your move. Neither choice shows until both are made');
@@ -184,6 +266,19 @@ test('rps: solo fits every screen at the start and the end, and the choices keep
   expect(await top()).toBe(before);
   await page.clock.runFor(3000);
   await page.getByRole('button', {name: 'View game'}).click();
+  for (const size of sizes) await fits(page, size, '.rps-game');
+});
+
+test('rps: a series fits every screen at the start and the end', async ({page}) => {
+  test.setTimeout(90000);
+  await solo(page, {score: {wins: 120, losses: 110, draws: 98}, series: {length: 7, wins: [3, 3]}});
+  const wide = () => page.addStyleTag({content: '*{font-family:"DejaVu Sans"!important;letter-spacing:.02em}'});
+  await wide();
+  for (const size of sizes) await fits(page, size, '.rps-game');
+  await page.evaluate(k => localStorage.setItem(k, JSON.stringify({round: {player: 2, computer: 0}, score: {wins: 120, losses: 111, draws: 98}, series: {length: 7, wins: [3, 4]}})), key);
+  await page.reload();
+  await page.getByRole('button', {name: 'View game'}).click();
+  await wide();
   for (const size of sizes) await fits(page, size, '.rps-game');
 });
 
