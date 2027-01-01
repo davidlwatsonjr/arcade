@@ -362,6 +362,17 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(a.locator('.match-pilot .arc-message')).toContainText('from their pit 6. Your turn.');
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I05',game:'chinese-checkers',title:'Chinese Checkers',board:'.cc-board [role=button]',
+  first:async a=>{await a.locator('.match-pilot [data-hole="5,-1,-4"]').click();await a.locator('.match-pilot [data-hole="4,0,-4"]').click();},
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('Select one of your checkers.');
+   await b.locator('.match-pilot [data-hole="5,-1,-4"]').click();await b.locator('.match-pilot [data-hole="4,0,-4"]').click();
+   await expect(a.locator('.match-pilot .arc-message')).toContainText('Select one of your checkers.');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
+ {id:'I05',game:'tonk',title:'Tonk',board:'.tonk-hand button',
+  first:async()=>{},
+  finish:async(a,b)=>{await expect(a.locator('.match-pilot .tonk-hand button')).toHaveCount(5);await menu(b,'Resign');await answerConfirm(b,true);}},
  {id:'I16',game:'gin-rummy',title:'Gin Rummy',board:'.gin-hand button',
   // Either seat can start.
   first:async a=>{
