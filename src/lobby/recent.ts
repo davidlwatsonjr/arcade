@@ -16,7 +16,7 @@ export const gameHighlights: Readonly<Record<string,Highlight>> = {
   reversi: {kind:'Improved', date:'2026-12-31'},
   'tic-tac-toe': {kind:'Improved', date:'2026-12-31'},
   'ultimate-tic-tac-toe': {kind:'Improved', date:'2027-01-01'},
-  backgammon: {kind:'Improved', date:'2026-12-31'},
+  backgammon: {kind:'Improved', date:'2027-01-01'},
   farkle: {kind:'Improved', date:'2027-01-01'},
   mancala: {kind:'Improved', date:'2027-01-01'},
   'connect-four': {kind:'Improved', date:'2026-12-31'},
