@@ -292,6 +292,14 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(a.locator('.match-pilot .arc-message')).toHaveText('Opponent played row 1, column 1 of the center board. Play in the top-left board.');
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I04',game:'chess',title:'Chess',board:'.chess-cell',
+  first:async a=>{for(const at of ['e2','e4'])await a.locator(`.match-pilot .chess-cell[aria-label^="${at}"]`).click();},
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toHaveText('Opponent: pawn to e4. Your turn.');
+   for(const at of ['e7','e5'])await b.locator(`.match-pilot .chess-cell[aria-label^="${at}"]`).click();
+   await expect(a.locator('.match-pilot .arc-message')).toHaveText('Opponent: pawn to e5. Your turn.');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'I03',game:'checkers',title:'Checkers',board:'.check-cell',
   first:async a=>{for(const at of [40,33])await a.locator('.match-pilot .check-cell').nth(at).click();},
   finish:async(a,b)=>{
