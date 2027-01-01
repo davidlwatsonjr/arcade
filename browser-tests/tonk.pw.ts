@@ -109,16 +109,89 @@ test('tonk: a knock shows both hands, totals and points, and counts once', async
   await expect(page.locator('.tonk-game')).not.toContainText('20 points');
   await button(page, 'Knock (12 points)').click();
   await answerConfirm(page, true);
-  await expect(page.getByRole('dialog', {name: 'You win!'})).toHaveAccessibleDescription('You knocked with 12. The computer has 20. You win 1 point.');
+  await expect(page.getByRole('dialog', {name: 'You win the round!'})).toHaveAccessibleDescription('You knocked with 12. The computer has 20. You win 1 point. First to 10: You 4 · Computer 2.');
   await page.reload();
   await page.getByRole('button', {name: 'View game'}).click();
   await expect(page.locator('.tonk-opponent')).toContainText('Computer · 20 points');
   await expect(page.getByRole('img', {name: 'Computer’s hand: 6 of clubs, 6 of hearts, 8 of clubs'})).toBeVisible();
-  await expect(page.locator('.arc-score')).toHaveText('Round 4 · Your points 4 · Computer points 2');
+  await expect(page.locator('.arc-score')).toHaveText('Round 4 · Your points 4 · Computer points 2 · First to 10');
   await page.evaluate(() => {Math.random = () => .5;});
   await page.locator('.round-next').press('Enter');
   await expect(button(page, 'Draw stock')).toBeFocused();
-  await expect(page.locator('.arc-score')).toHaveText('Round 5 · Your points 4 · Computer points 2');
+  await expect(page.locator('.arc-score')).toHaveText('Round 5 · Your points 4 · Computer points 2 · First to 10');
+});
+
+const old: Record<'below' | 'playing' | 'between', State> = JSON.parse(readFileSync(new URL('./fixtures/tonk-target-saves.json', import.meta.url), 'utf8'));
+const score = (page: Page) => page.locator('.tonk-game .arc-score');
+/** Opens the menu and picks a winning score. */
+async function setTarget(page: Page, points: number) {
+  const trigger = page.getByRole('button', {name: 'Game menu'});
+  if (await trigger.getAttribute('aria-expanded') === 'false') await trigger.click();
+  const choice = page.locator('.game-setting-choice').filter({hasText: 'Winning score:'});
+  if (await choice.getAttribute('open') === null) await choice.locator('summary').click();
+  await choice.getByRole('radio', {name: points + ' points', exact: true}).click();
+}
+
+test('tonk: the winning score ends the game, and New game starts at zero', async ({page}) => {
+  await load(page, table('5♠ 7♦', '6♥ 6♣ 8♣', {melds, scores: [9, 7]}, '5♦'));
+  await button(page, 'Knock (12 points)').click();
+  await answerConfirm(page, true);
+  const dialog = page.getByRole('dialog', {name: 'You win the game!'});
+  await expect(dialog).toHaveAccessibleDescription('You knocked with 12. The computer has 20. You win 1 point. Final scores: You 10 · Computer 7.');
+  await expect(dialog.getByRole('button', {name: 'New round'})).toHaveCount(0);
+  await page.reload();
+  await dialog.getByRole('button', {name: 'View game'}).click();
+  await expect(message(page)).toHaveText('You knocked with 12. The computer has 20. You win 1 point. You win the game!');
+  await page.evaluate(() => {Math.random = () => .5;});
+  await page.locator('.round-next').press('Enter');
+  await expect(button(page, 'Draw stock')).toBeFocused();
+  await expect(score(page)).toHaveText('Round 1 · Your points 0 · Computer points 0 · First to 10');
+});
+
+test('tonk: a natural Tonk at the deal ends the game with both hands shown', async ({page}) => {
+  await load(page, {...table('5♠ 7♦', '6♥ 6♣ 8♣', {scores: [9, 7]}, '5♦'), phase: 'round-end', winner: 0});
+  await page.evaluate(() => {Math.random = () => .2;});
+  await page.getByRole('dialog').getByRole('button', {name: 'New round'}).click();
+  const dialog = page.getByRole('dialog', {name: 'You win the game!'});
+  await expect(dialog).toContainText('Natural Tonk');
+  await expect(dialog).toContainText('Final scores: You 11 · Computer 7.');
+  await dialog.getByRole('button', {name: 'View game'}).click();
+  await expect(page.getByRole('img', {name: /^Computer’s hand: /})).toBeVisible();
+  await expect(page.locator('.tonk-hand button')).toHaveCount(5);
+  // The next game is dealt another natural Tonk, which gets its own result.
+  await page.locator('.round-next').click();
+  await expect(page.getByRole('dialog', {name: 'You win the round!'})).toContainText('First to 10: You 2 · Computer 0.');
+  await page.getByRole('button', {name: 'View game'}).click();
+  await page.getByRole('button', {name: 'Game menu'}).click();
+  await page.locator('.solo-options').getByRole('button', {name: 'New game', exact: true}).click();
+  await answerConfirm(page, true);
+  await expect(page.getByRole('dialog', {name: 'You win the round!'})).toContainText('First to 10: You 2 · Computer 0.');
+});
+
+test('tonk: a new winning score keeps the game, or asks when a score has reached it', async ({page}) => {
+  await load(page, table('5♠ 7♦', '6♥ 6♣ 8♣', {scores: [3, 7]}, '5♦'));
+  await setTarget(page, 20);
+  await expect(score(page)).toHaveText('Round 4 · Your points 3 · Computer points 7 · First to 20');
+  await setTarget(page, 5);
+  await answerConfirm(page, false, 'Start a new game to 5 points?');
+  await expect(page.getByRole('radio', {name: '20 points'})).toBeChecked();
+  await expect(score(page)).toContainText('Round 4');
+  await page.evaluate(() => {Math.random = () => .5;});
+  await setTarget(page, 5);
+  await answerConfirm(page, true);
+  await expect(score(page)).toHaveText('Round 1 · Your points 0 · Computer points 0 · First to 5');
+});
+
+test('tonk: saves from before the winning score play on, and show their winner between rounds', async ({page}) => {
+  await load(page, old.playing);
+  await expect(score(page)).toHaveText('Round 14 · Your points 4 · Computer points 11 · First to 10');
+  await expect(button(page, 'Draw stock')).toBeEnabled();
+  expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), key)).toEqual(old.playing);
+  const next = async (state: State) => {await page.evaluate(([k, s]) => localStorage.setItem(k, s), [key, JSON.stringify(state)] as const); await page.reload();};
+  await next(old.below);
+  await expect(score(page)).toHaveText('Round 9 · Your points 3 · Computer points 5 · First to 10');
+  await next(old.between);
+  await expect(page.getByRole('dialog', {name: 'Computer wins the game!'})).toContainText('Final scores: You 5 · Computer 11.');
 });
 
 test('tonk: a phone on its side shows the piles and the melds together', async ({page}) => {

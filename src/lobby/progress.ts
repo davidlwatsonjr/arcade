@@ -2,6 +2,7 @@ import {saveStorageKey} from '../cloud/saves';
 import {winner as connectFourWinner, type Grid} from '../games/connect-four/engine';
 import {sumLogicLost} from '../games/sum-logic/engine';
 import {gameWinner as dominoWinner,type DominoState} from '../games/dominoes/engine';
+import {gameWinner as tonkWinner,type State as TonkState} from '../games/tonk/engine';
 import {seriesStarted,type Series} from '../games/hidden-rounds/rps';
 /* Existing local saves are the source of truth. A freshly initialized game is NOT in progress. */
 type Save=Record<string,unknown>;
@@ -51,7 +52,8 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
   case 'spider-solitaire':return n(s.moves)>0&&n(s.completed)<8&&s.resigned!==true;
   case 'sudoku':return s.won!==true&&(list(s.board).some((v,i)=>v!==list(s.puzzle)[i])||list(s.notes).some(p=>list(p).length>0)||n(s.hints)>0);
   case 'sum-logic':return s.won!==true&&!sumLogicLost({won:s.won===true,mistakes:n(s.mistakes)},sumLogicChallenge)&&(list(s.marks).some(x=>n(x)!==0)||n(s.hints)>0);
-  case 'tonk':return s.phase==='action'||(s.phase==='draw'&&(s.started===true||s.turn===1||
+  // With points, a game goes on until it has a winner, also between rounds.
+  case 'tonk':return nonzero(s.scores)&&tonkWinner(s as TonkState)===null||s.phase==='action'||(s.phase==='draw'&&(s.started===true||s.turn===1||
     (Array.isArray(s.deck)&&s.deck.length!==41)||list(s.discard).length>1||
     list(s.melds).some(p=>list(p).length>0)||
     (s.started===undefined&&typeof s.message==='string'&&s.message!=='Draw from the deck or discard pile.')));
