@@ -79,7 +79,7 @@ for (const [name, mine, theirs, results, totals] of [
     for (const [i, page] of [host, guest].entries()) {
       const pips = i ? totals.toReversed() : totals, reason = `Blocked with ${pips[0]} to ${pips[1]} pips`;
       await expect(dialog(page)).toContainText(results[i], slow);
-      await expect(dialog(page)).toContainText(`${reason}. Host vs Guest`);
+      await expect(dialog(page)).toContainText(`${reason}. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}`);
       await expect(dialog(page)).not.toContainText(/start/);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(`${i ? 'You' : 'Guest'} passed. ${reason}. ${results[i]}.`);

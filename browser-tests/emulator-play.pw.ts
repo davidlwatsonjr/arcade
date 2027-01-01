@@ -346,6 +346,14 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(a.locator('.match-pilot .dom-chain .dom-tile')).toHaveCount(1);
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I03',game:'mancala',title:'Mancala',board:'.ex-mancala-line button',
+  first:a=>a.locator('.match-pilot').getByRole('button',{name:/^Your pit 1,/}).click(),
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('from their pit 6. Your turn.');
+   await b.locator('.match-pilot').getByRole('button',{name:/^Your pit 1,/}).click();
+   await expect(a.locator('.match-pilot .arc-message')).toContainText('from their pit 6. Your turn.');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'D4',game:'hangman',title:'Hangman',board:'.hm-word, .hm-letters, [aria-label="Letters"] button',
   first:async a=>{await a.getByLabel('Secret word or phrase').fill('CAT NAP');await choice(a,'Set word or phrase');},
   finish:async(a,b)=>{

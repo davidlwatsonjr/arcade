@@ -294,10 +294,11 @@ const {last: lastPlacement, flipped} = useLastMove(cells, id);
   };
   const nextNote = canRematch && successor?.previous !== id ? rematchNote(m) : undefined;
   const opponent = m?.names[2 - m.seat];
+  // Your name comes first, like your points in the reason.
   const resultAction = (reason?: string) => canRematch && (
     <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
       victory={m.outcome === m.seat} disabled={!online || busy}
-      detail={[reason?.replace(/\.$/, ''), m.game === 'hangman' ? m.word : m.revealedChoices ? revealReason(m) : m.names.join(' vs '), nextNote].filter(Boolean).join('. ')}
+      detail={[reason?.replace(/\.$/, ''), m.game === 'hangman' ? m.word : m.revealedChoices ? revealReason(m) : [m.names[m.seat - 1], opponent].join(' vs '), nextNote].filter(Boolean).join('. ')}
       onClick={continueMatch}>
       {rematchLabel}
     </GameAction>
