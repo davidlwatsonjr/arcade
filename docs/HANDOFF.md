@@ -461,6 +461,6 @@ The owner completed the [v1 checklist](https://github.com/davidlwatsonjr/arcade/
 
 The API now has one list of games with private matches. A later game adds its rules there; dealing, privacy, turns, a phase where both players act, rounds, events, rematches and re-invitation are shared. Players see no change, and no game was added. The six current games keep their stored fields, responses, events and notifications, checked against matches recorded from main before the change.
 
-See "Add a two-player game" in [server/README.md](../server/README.md). Next: the games whose polish the owner has accepted.
+See "Add a two-player game" in [server/README.md](../server/README.md). Deployed and verified as API build `520a389` ([run](https://github.com/davidlwatsonjr/arcade/actions/runs/53064255892)). Next: the games whose polish the owner has accepted.
 
 **Client part.** One list in `src/multiplayer/games.ts` feeds the lobby, Friends, match lists and push. `src/multiplayer/boards.tsx` loads a later game's board and gives every board the same props. A test fails if the client offers a game the server does not have. A match link for a game this version does not support now asks for an update and keeps the link; before, it silently opened solo play. Until the first later game, its board path is covered only by unit tests with a test board, not in a browser.
