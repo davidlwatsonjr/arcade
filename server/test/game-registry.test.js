@@ -307,5 +307,5 @@ test('unknown games are refused everywhere and never changed', async t => {
 
 test('lists the supported games', () => {
   assert.deepEqual([...games.keys()].filter(game => !(game in testGames)),
-    ['tic-tac-toe', 'connect-four', 'reversi', 'hangman', 'rock-paper-scissors', 'word-tiles', 'checkers', 'yahtzee', 'battleship', 'memory', 'ultimate-tic-tac-toe', 'uno', 'dominoes', 'mancala', 'chess', 'farkle', 'backgammon']);
+    ['tic-tac-toe', 'connect-four', 'reversi', 'hangman', 'rock-paper-scissors', 'word-tiles', 'checkers', 'yahtzee', 'battleship', 'memory', 'ultimate-tic-tac-toe', 'uno', 'dominoes', 'mancala', 'chess', 'chinese-checkers', 'tonk', 'farkle', 'backgammon']);
 });
