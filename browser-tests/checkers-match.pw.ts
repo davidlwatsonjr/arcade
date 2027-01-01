@@ -281,12 +281,17 @@ test('checkers match: each event is announced once, also after a lost connection
     await expect(status(guest)).toHaveText(moved);
     expect(await heard()).toEqual([moved, 'Offline. Reconnect to play your turn.']);
     // The connection drops while a move is on its way.
+    let drop = () => {};
+    const dropped = new Promise<void>(resolve => {drop = resolve;});
     await guestContext.route('**/v1/pilot/matches/*', async route => {
       if (route.request().method() !== 'POST') return route.fallback();
-      await guestContext.setOffline(true);
+      await dropped;
       await route.abort();
     });
     await play(guest, [6, 1], [5, 2]);
+    await expect(status(guest)).toHaveText('Sending…');
+    await guestContext.setOffline(true);
+    drop();
     await expect(status(guest)).toHaveText('Offline');
     await expect(cell(guest, 6, 1)).toHaveAccessibleName('Row 6 column 1, your checker');
     await guestContext.setOffline(false);
