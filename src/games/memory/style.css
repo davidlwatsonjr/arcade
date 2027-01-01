@@ -35,4 +35,4 @@
 /* The winner's mark is drawn here because the tile's name already says it in words. */
 .memory-tick[data-mark]::before{content:attr(data-mark)}
 /* The longest message takes three lines here. */
-@media(max-width:340px){.memory-match{--used:232px}}
+@media(max-width:375px){.memory-match{--used:232px}}
