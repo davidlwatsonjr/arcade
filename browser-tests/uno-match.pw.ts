@@ -107,7 +107,7 @@ test('uno match: one card left is told to both, and a draw card wins at once; a 
     await color(host, 'blue').click();
     for (const [page, result, told] of [[host, 'You won', 'You played wild draw four and chose blue'], [guest, 'You lost', 'Host played wild draw four and chose blue']] as const) {
       await expect(dialog(page)).toContainText(result, slow);
-      await expect(dialog(page)).toContainText(`${told}. Host vs Guest. ${page === guest ? 'You start' : 'Your opponent starts'} the rematch`);
+      await expect(dialog(page)).toContainText(`${told}. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${page === guest ? 'You start' : 'Your opponent starts'} the rematch`);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(`${told}. ${result}.`);
     }

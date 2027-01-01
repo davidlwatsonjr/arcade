@@ -25,5 +25,6 @@
 /* A private match. */
 .ex-mancala-match[data-sowing] .arc-message::before{content:'Sowing…' / ''}
 .game-content .later-board.offline .ex-mancala .ex-mancala-line button{cursor:not-allowed}
-/* A nickname can be long. */
-.ex-mancala-match .ex-stores>div>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-align:center}
+/* A nickname can be long. Your own label stays whole. */
+.ex-mancala-match .ex-stores>div:not(.bot){flex:none}
+.ex-mancala-match .ex-stores>.bot>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-align:center}
