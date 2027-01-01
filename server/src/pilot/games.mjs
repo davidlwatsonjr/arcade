@@ -19,6 +19,9 @@ import { ultimateTicTacToe } from '../ultimate-tic-tac-toe/match.mjs';
 import { yahtzee } from '../yahtzee/match.mjs';
 import { battleship } from '../battleship/match.mjs';
 import { memory } from '../memory/match.mjs';
+import { uno } from '../uno/match.mjs';
+import { dominoes } from '../dominoes/match.mjs';
+import { mancala } from '../mancala/match.mjs';
 import { farkle } from '../farkle/match.mjs';
 
 const original = Object.freeze({});
@@ -29,6 +32,9 @@ export const games = new Map([
   ['battleship', battleship],
   ['memory', memory],
   ['ultimate-tic-tac-toe', ultimateTicTacToe],
+  ['uno', uno],
+  ['dominoes', dominoes],
+  ['mancala', mancala],
   ['farkle', farkle],
 ]);
 
