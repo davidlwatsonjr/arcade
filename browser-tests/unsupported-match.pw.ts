@@ -16,6 +16,13 @@ test('a match link for an unsupported game asks for an update and keeps the link
   for (const button of await notice.getByRole('button').all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect((await new AxeBuilder({page}).include('.match-unsupported').analyze()).violations).toEqual([]);
 
+  // The skip link changes the fragment, but must keep the notice and the match link.
+  await page.getByRole('link', {name: 'Skip to main content'}).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
+  await expect.poll(() => new URL(page.url()).hash).toBe(new URL(link, 'http://x').hash);
+  await expect(notice).toBeVisible();
+
   await page.context().setOffline(true);
   await expect(notice.getByRole('button', {name: 'Check for update'})).toBeDisabled();
   await expect(notice).toContainText('Reconnect to update Arcade');

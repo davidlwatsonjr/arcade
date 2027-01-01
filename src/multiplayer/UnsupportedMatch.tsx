@@ -9,13 +9,18 @@ export const linksToMatch = () => new URLSearchParams(location.hash.slice(1)).ha
  * link, so the match opens after the update instead of solo play opening now.
  */
 export function UnsupportedMatch({name, online, onMatch}: {name: string; online: boolean; onMatch: (active: boolean) => void}) {
-  const [shown, setShown] = useState(linksToMatch);
+  const [link, setLink] = useState(() => linksToMatch() ? location.hash : '');
+  const shown = Boolean(link);
   useEffect(() => {
     // A link can change only the fragment of a page that is already open.
-    const follow = () => setShown(linksToMatch());
+    const follow = () => {
+      if (linksToMatch() || !location.hash) setLink(linksToMatch() ? location.hash : '');
+      // "Skip to main content" also changes the fragment. Put the match link back for the update.
+      else if (link) replaceModalRoute(null, '', location.pathname + link);
+    };
     window.addEventListener('hashchange', follow);
     return () => window.removeEventListener('hashchange', follow);
-  }, []);
+  }, [link]);
   useEffect(() => { onMatch(shown); }, [shown, onMatch]);
   if (!shown) return null;
   return <section className="match-pilot match-unsupported" aria-labelledby="match-unsupported-title">
@@ -28,7 +33,7 @@ export function UnsupportedMatch({name, online, onMatch}: {name: string; online:
         onClick={() => location.reload()}>Check for update</button>
       <button type="button" onClick={() => {
         replaceModalRoute(null, '', location.pathname);
-        setShown(false);
+        setLink('');
         document.getElementById('game-menu')?.focus({preventScroll: true});
       }}>Play solo</button>
     </div>
