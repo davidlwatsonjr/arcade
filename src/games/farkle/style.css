@@ -22,3 +22,11 @@
 @media(max-width:340px){.fk-points>div{padding-inline:2px;font-size:.9rem}}
 @media(max-width:480px){.game-content .farkle-game .ex-actions{grid-template-columns:1fr 1fr}.farkle-game .ex-actions button:first-child{grid-column:1/-1}}
 @media(forced-colors:active){.game-content .farkle-game .ex-actions .play:enabled{border:1px solid ButtonText}.game-content .farkle-game .ex-actions [aria-disabled]{color:GrayText;border-color:GrayText;opacity:1}}
+/* A private match. */
+.farkle-match .fk-points>div{min-width:0}
+.farkle-match .fk-points>div:first-child{flex-grow:1}
+.farkle-match .fk-points span{overflow:hidden;text-overflow:ellipsis}
+.farkle-match .fk-points [data-turn]{border-color:#ffdf8a;box-shadow:inset 0 0 0 1px #ffdf8a}
+.game-content .later-board .farkle-match .arc-message{min-height:calc(3lh + 6px)}
+@media(min-width:600px){.game-content .later-board .farkle-match .arc-message{min-height:calc(2lh + 6px)}}
+.game-content .later-board.offline .farkle-match .ex-actions [aria-disabled],.game-content .later-board.offline .farkle-match .dice-tray button{cursor:not-allowed}
