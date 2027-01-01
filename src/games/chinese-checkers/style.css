@@ -1,3 +1,35 @@
-.cc-board{width:min(100%,490px);margin:14px auto 2px;padding:6px;background:radial-gradient(ellipse,#26314a,#14172b 80%);border:1px solid #494262;border-radius:22px}
-.cc-board svg{display:block;width:100%;max-height:min(72vh,530px);touch-action:manipulation}
-.cc-board g:focus-visible circle{stroke:#fff!important;stroke-width:4}
+.cc-game{--cc-height:min(calc((100vw - 16px)*1.146),calc(100svh - 250px),600px)}
+.cc-game.over{--cc-height:min(calc((100vw - 16px)*1.146),calc(100svh - 332px),600px)}
+.cc-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 14px;font-size:.9375rem}
+.game-content .cc-bar button{min-height:44px;padding:6px 14px;margin:0}
+.game-content .cc-bar [aria-pressed=true]{background:#614477;border:2px solid #ffda8b}
+.cc-board{box-sizing:border-box;height:var(--cc-height);max-width:100%;aspect-ratio:316/362;margin:4px auto;overflow:auto;background:radial-gradient(ellipse,#26314a,#14172b 80%);border-radius:18px;touch-action:manipulation}
+.cc-board>div,.cc-board svg{display:block;width:100%;height:100%}
+.cc-board.zoomed>div{width:180%;height:180%}
+.cc-goal{stroke-width:1.2;stroke-dasharray:4 3}
+.cc-goal.yours{fill:#bd9dff1f;stroke:#bd9dff}
+.cc-goal.theirs{fill:#ffb87e1f;stroke:#ffb87e}
+.cc-board svg>g>text{font-size:11px;font-weight:700;fill:#e9e0ff}
+.cc-path{fill:none;stroke:#fff18a;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;opacity:.75;pointer-events:none}
+.cc-path.aim{stroke:#96e2b2;stroke-dasharray:5 4;opacity:1}
+.cc-board [data-hole]{cursor:pointer;outline:none}
+.cc-target{fill:transparent}
+.cc-hole{fill:#29283f;stroke:#706185;stroke-width:1.3}
+.cc-board [data-hole] text{font-size:10px;font-weight:700;fill:#20182c}
+.own .cc-hole{fill:#bd9dff}
+.theirs .cc-hole{fill:#ffb87e}
+.accessible-colors .own .cc-hole{fill:var(--access-blue)}
+.accessible-colors .theirs .cc-hole{fill:var(--access-orange)}
+.last .cc-hole{stroke:#fff18a;stroke-width:2.4}
+.from .cc-hole{stroke:#fff18a;stroke-width:1.8;stroke-dasharray:3 2.5}
+.selected .cc-hole{stroke:#fff;stroke-width:3.4}
+[data-way] .cc-hole{fill:#314f46;stroke:#96e2b2;stroke-width:2.6}
+.cc-mark{fill:#acffd5}
+.cc-board [data-hole]:focus-visible .cc-target{stroke:#fff;stroke-width:2.4}
+/* Room for two lines, so the page does not move between turns. */
+.game-content .cc-game .arc-message{box-sizing:border-box;min-height:calc(2lh + 4px);padding:2px 0}
+/* A phone on its side: a larger board that scrolls into view, and the zoom stays. */
+@media(max-height:599px){.cc-game,.cc-game.over{--cc-height:min(calc((100vw - 16px)*1.146),max(72svh,280px))}}
+/* Holes are large enough here without zooming. */
+@media(min-width:700px) and (min-height:600px){.cc-board.zoomed>div{width:100%;height:100%}.game-content .cc-bar button{display:none}.cc-game{--cc-height:min(calc(100svh - 215px),640px)}.cc-game.over{--cc-height:min(calc(100svh - 275px),640px)}}
+@media(forced-colors:active){.cc-hole{stroke:CanvasText}.cc-board text{fill:CanvasText}.own .cc-hole,.theirs .cc-hole,[data-way] .cc-hole{fill:Canvas}.cc-mark{fill:Highlight}.selected .cc-hole,.last .cc-hole{stroke:Highlight}}

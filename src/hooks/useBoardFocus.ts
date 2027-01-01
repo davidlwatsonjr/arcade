@@ -7,7 +7,7 @@ export function useBoardFocus(start:number,count=Infinity){
   const active=Math.min(chosen,count-1);
   const [restarts,setRestarts]=useState(0);
   const board=useRef<HTMLDivElement>(null);
-  const focus=(at:number)=>board.current?.querySelectorAll<HTMLElement>('button')[at]?.focus({preventScroll:true});
+  const focus=(at:number)=>board.current?.querySelectorAll<HTMLElement>('button,[role=button]')[at]?.focus({preventScroll:true});
 
   // The replay button disappears when it is used; carry its focus to the board.
   useEffect(()=>{
