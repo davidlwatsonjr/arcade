@@ -36,6 +36,7 @@ describe('A later game', () => {
     expect(shown({canAct: false, turn: 1})).toContain('waits | Waiting for opponent');
     expect(shown({}, false)).toContain('waits | Offline');
     expect(shown({}, true, true)).toContain('waits | Sending…');
+    expect(shown({canAct: false, turn: 1}, true, true)).toContain('waits | Waiting for opponent');
     expect(shown({outcome: 2, finishReason: 'played', canAct: false}, false)).toContain('waits | You won Rematch: Twenty-one');
   });
   it('takes the turn from canAct, including when both seats can act', () => {

@@ -38,7 +38,8 @@ export const boardFor = (game: string): Board | undefined =>
 export function LaterBoard({board: Board, match, online, busy, submit, next}: {
   board: Board; match: Match; online: boolean; busy: boolean; submit: (action: object) => Promise<void>; next: (reason?: string) => ReactNode;
 }) {
-  const status = match.outcome !== null ? matchStatus(match) : !online ? 'Offline' : busy ? 'Sending…' : matchStatus(match);
+  // An accepted action shows the new position a moment before `busy` ends. "Sending…" must not go with that position.
+  const status = match.outcome !== null ? matchStatus(match) : !online ? 'Offline' : busy && needsMove(match) ? 'Sending…' : matchStatus(match);
   // A rematch replaces the board and the button that opened it. Carry its focus to the new board.
   const root = useRef<HTMLDivElement>(null), shown = useRef(match.id);
   useEffect(() => {
