@@ -153,6 +153,8 @@ test('yahtzee match: resigning keeps both scorecards', async ({browser, baseURL}
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(text);
       await expect(category(page, 'Sixes')).toBeDisabled();
+      // The roll that was on the table stays, with the dice that were held.
+      for (const [i, name] of ['Die 1, 6, held', 'Die 2, 5', 'Die 3, 6, held', 'Die 4, 5', 'Die 5, 6, held'].entries()) await expect(die(page, i + 1)).toHaveAccessibleName(name);
     }
   }, at(used));
 });
@@ -227,7 +229,7 @@ test('yahtzee match: each event is announced once, also after a lost connection'
     await expect(status(guest)).toHaveText(/^Rolled/, slow);
     const text = await status(guest).textContent();
     await die(guest, 1).click();
-    expect((await heard()).filter(text => text.startsWith('Rolled'))).toEqual([text]);
+    expect((await heard()).filter(said => said !== 'Sending….')).toEqual([text]);
   }, at(used));
 });
 

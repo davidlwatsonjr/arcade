@@ -33,10 +33,10 @@ export default function YahtzeeMatchBoard({view,seat,names,canAct,over,submit,st
   const text=canAct
     ?rolls?[`Rolled ${dice.join(' ')}`,rolls===3?'Last roll, choose a score':left+', hold or score']:[scored,'Your turn',left]
     :over?[status,totals]
-    :[rolls?(yours?null:`${who(turn)} rolled ${dice.join(' ')}, ${left}`):scored,status];
+    :[yours?null:rolls?`${who(turn)} rolled ${dice.join(' ')}, ${left}`:scored,status];
 
   return <div ref={root} className="arc-game yahtzee-game yahtzee-match" data-over={over||undefined}>
-    <Dice label={yours||over?'Dice':`${who(turn)}’s dice`} dice={over&&last?last.dice:dice} held={held} disabled={!choosing||rolls>=3} locked={locked}
+    <Dice label={yours||over?'Dice':`${who(turn)}’s dice`} dice={over&&!rolls&&last?last.dice:dice} held={held} disabled={!choosing||rolls>=3} locked={locked}
       onHold={i=>setDraft({from:position,held:held.map((value,at)=>at===i?!value:value)})}/>
     <div className="yh-controls">{!over&&<button type="button" className="play arc-action yh-roll" tabIndex={0} disabled={yours&&rolls>=3} aria-disabled={!canAct||undefined}
       onClick={()=>{if(!canAct)return;setShown(seat);void submit({kind:'roll',held});}}>{rolls?'Roll again':'Roll dice'}</button>}
