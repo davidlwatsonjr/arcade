@@ -60,7 +60,7 @@ export function TonkTable({game, step, over, ready, position, rival, knockRisk, 
   const [refused, setRefused] = useState('');
   const yours = step !== null, drawing = step === 'draw', acting = step === 'action', canDraw = drawing && ready, canPlay = acting && ready;
   const hand = inOrder(game.hand), picked = hand.filter(card => selected.includes(card.id));
-  const validMeld = meldValid(picked), canMeld = canPlay && validMeld, targets = canPlay && picked.length === 1 ? fits({melds}, picked[0]) : [];
+  const validMeld = meldValid(picked), canMeld = canPlay && validMeld, targets = acting && picked.length === 1 ? fits({melds}, picked[0]) : [];
   const canDiscard = canPlay && picked.length === 1 && picked[0].id !== locked;
   const focus = useBoardFocus(0, hand.length);
   const stock = useRef<HTMLButtonElement>(null);
@@ -105,7 +105,7 @@ export function TonkTable({game, step, over, ready, position, rival, knockRisk, 
   return <div className="tonk-play" onFocus={() => {focused.current = true;}} onBlur={event => {if (event.relatedTarget) focused.current = false;}}>
     {tip?.(validMeld)}
     <div className="tonk-table">
-      <div className="tonk-opponent"><b>{rival.name} · {shown ? `${total(shown)} points` : `${other} ${other === 1 ? 'card' : 'cards'}`}</b>
+      <div className="tonk-opponent"><b><span className="tonk-name">{rival.name}</span> · {shown ? `${total(shown)} points` : `${other} ${other === 1 ? 'card' : 'cards'}`}</b>
         {shown ? <div className="tonk-shown" role="img" aria-label={`${rival.name}’s hand: ${inOrder(shown).map(spoken).join(', ') || 'empty'}`}>{inOrder(shown).map(card => <Face key={card.id} card={card} />)}</div>
           : <div className="tonk-backs" aria-hidden="true">{Array.from({length: Math.min(other, 6)}, (_, i) => <span key={i}>✦</span>)}</div>}</div>
       <div className="tonk-middle" data-ready={canDraw || undefined}>
@@ -121,7 +121,7 @@ export function TonkTable({game, step, over, ready, position, rival, knockRisk, 
           const cards = group.map(card => label(card.rank) + card.suit).join(' '), name = spokenGroup(group);
           return targets.some(at => at.side === side && at.index === index)
             ? <button type="button" key={index} {...drag.target(`meld:${side}:${index}`, canPlay)} aria-label={`Add the ${spoken(picked[0])} to ${side ? `${rival.inText}’s` : 'your'} meld, ${name}`}
-              onClick={() => on.layoff(picked[0].id, side as Side, index)} data-label={'+ ' + cards} />
+              aria-disabled={!canPlay || undefined} onClick={() => {if (canPlay) on.layoff(picked[0].id, side as Side, index);}} data-label={'+ ' + cards} />
             : <span key={index} role="img" aria-label={name} {...drag.target(`meld:${side}:${index}`, canPlay)}>{cards}</span>;
         }) : <small>None yet</small>}</div></div>)}</div>
     </div>

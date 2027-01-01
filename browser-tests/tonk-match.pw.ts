@@ -189,6 +189,21 @@ test('tonk match: a knock that is still being asked when the connection drops is
   }, table(usual));
 });
 
+test('tonk match: a meld that fails to send keeps the focus', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, run, async ({host, hostContext}) => {
+    await button(host, /^Draw stock/).click();
+    await card(host, '7 of hearts').click();
+    const add = button(host, 'Add the 7 of hearts to Guest’s meld, three 7s');
+    await hostContext.route('**/v1/pilot/matches/*', route => route.request().method() === 'POST' ? route.abort() : route.fallback());
+    const failed = host.waitForEvent('requestfailed');
+    await add.press('Enter');
+    await failed;
+    await expect(add).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(add).toBeFocused();
+    await hostContext.unroute('**/v1/pilot/matches/*');
+  }, table({...usual, hands: [['7 of hearts', 'King of spades', '4 of diamonds', '9 of clubs'], ['2 of hearts', '3 of clubs']], draws: ['5 of hearts'], melds: [[], [['7 of spades', '7 of clubs', '7 of diamonds']]]}));
+});
+
 test('tonk match: the keyboard plays a turn and keeps its place', async ({browser, baseURL}) => {
   await twoPlayers(browser, baseURL, run, async ({host}) => {
     await button(host, /^Draw stock/).focus();
@@ -227,7 +242,10 @@ test('tonk match: resigning keeps the hands private, two matches at once and a r
     await page.getByLabel('Nickname').fill(name);
     await page.getByRole('button', {name: 'Join match'}).click();
     await expect(card(page, '7 of spades')).toBeVisible(slow);
-    await expect(match(host).locator('.tonk-opponent b')).toContainText(name, slow);
+    const opponent = match(host).locator('.tonk-opponent b');
+    await expect(opponent).toHaveText(`${name} · 5 cards`, slow);
+    // Only the name is cut off, not the count.
+    expect(await opponent.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     for (const each of [host, page]) expect(await each.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     await menu(page, 'Resign');
     await answerConfirm(page, true);
