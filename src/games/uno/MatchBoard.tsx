@@ -1,6 +1,7 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import type {MatchBoardProps} from '../../multiplayer/boards';
 import {MatchMessage} from '../../multiplayer/MatchMessage';
+import {useNews} from '../../multiplayer/useNews';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
 import type {Action,Event,View} from '../../../server/src/uno/match.mjs';
 import {cardName,type Card,type Color} from './engine';
@@ -13,21 +14,12 @@ export default function UnoMatchBoard({view,seat,names,canAct,over,submit,status
   const focus=useBoardFocus(0,hand.length),position=JSON.stringify(view);
   useEffect(()=>setNote(''),[position]);
 
-  // A player can act several times in a row. Tell only what is new since the board last changed.
-  const told=useRef<{position:string;from:number;last:Event[]}>({position:'',from:0,last:[]}),before=told.current;
-  if(before.position!==position){
-    // This device can have missed turns. Then the list is a new one, even when the same player made it.
-    const more=last.length>before.last.length&&before.last.every((event,i)=>JSON.stringify(event)===JSON.stringify(last[i]));
-    told.current={position,from:more?before.last.length:0,last};
-  }
+  const fresh=useNews(position,last);
 
   async function play(card:Card,chosen?:Color){
     const at=hand.indexOf(card);
     await submit({kind:'play',card:card.id,...(chosen&&{color:chosen})});
-    // The card and its button are gone once it was played. The card next to it takes the focus.
-    requestAnimationFrame(()=>{
-      if(!document.activeElement||document.activeElement===document.body)focus.focus(Math.max(0,Math.min(at,hand.length-2)));
-    });
+    focus.leaveAnswered(at);
   }
 
   function tell(event:Event){
@@ -43,7 +35,7 @@ export default function UnoMatchBoard({view,seat,names,canAct,over,submit,status
     if(drew!==undefined)return `${played}. ${yours?`${opponent} draws ${drew} and misses a turn`:`You draw ${drew} and miss a turn`}`;
     return !result&&(card.kind==='skip'||card.kind==='reverse')?`${played}. ${missing}`:played;
   }
-  const news=last.slice(told.current.from).map(tell),latest=last[last.length-1];
+  const news=fresh.map(tell),latest=last[last.length-1];
   if(latest?.kind==='play'&&(latest.seat===seat?hand.length:other)===1)news.push(latest.seat===seat?'You have one card left':`${opponent} has one card left`);
   const text=over?[...news,status]
     // Sending or offline on your own turn: the latest cards were already told.
