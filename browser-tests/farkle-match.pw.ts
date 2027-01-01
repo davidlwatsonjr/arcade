@@ -95,7 +95,7 @@ test('farkle match: reaching 10,000 ends it with the same score for both, then a
     await action(host, 'Bank 600').click();
     for (const [page, total, text, note] of [[host, '10000 to 9900', 'You won. You banked 600 points to finish. You have 10000 points and Guest has 9900.', 'Your opponent starts'],
       [guest, '9900 to 10000', 'You lost. Host banked 600 points to finish. You have 9900 points and Host has 10000.', 'You start']] as const) {
-      await expect(dialog(page)).toContainText(`${total} points. Host vs Guest. ${note} the rematch`, slow);
+      await expect(dialog(page)).toContainText(`${total} points. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${note} the rematch`, slow);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(text);
     }
