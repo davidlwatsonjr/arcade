@@ -22,10 +22,11 @@ export type MatchBoardProps<View, Action> = {
 // Each game has its own view and action types; only its board and server entry know them.
 type Board = ComponentType<MatchBoardProps<any, any>>;
 
-/** One line for each later game: chess: lazy(() => import('../games/chess/MatchBoard')). */
+/** One line for each later game. */
 const boards: Record<keyof typeof later, Board> = {
   'ultimate-tic-tac-toe': lazy(() => import('../games/ultimate-tic-tac-toe/MatchBoard')),
   checkers: lazy(() => import('../games/checkers/MatchBoard')),
+  chess: lazy(() => import('../games/chess/MatchBoard')),
   yahtzee: lazy(() => import('../games/yahtzee/MatchBoard')),
 };
 

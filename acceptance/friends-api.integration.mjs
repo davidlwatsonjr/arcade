@@ -367,6 +367,10 @@ test('AR-012: an Ultimate Tic-Tac-Toe match started through Friends is played to
   });
   return open[Math.floor(random()*open.length)];
 }));
+test('AR-012: a Chess match started through Friends is played to its end by both accounts',()=>playedByBoth('chess',({view})=>{
+  const [from,to]=[['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']][view.moves.length];
+  return {kind:'move',from,to};
+}));
 
 test('62-D: pending and daily invitations are limited per sender',async()=>{
   const [a,b,c,d]=await Promise.all(['Ana','Ben','Cy','Di'].map(name=>player(name)));
