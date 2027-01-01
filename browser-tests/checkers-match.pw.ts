@@ -110,7 +110,7 @@ for (const [name, rows, extra, move, reasons] of [
     const draw = reasons[0] === reasons[1];
     for (const [page, result, reason, next] of [[host, draw ? 'Draw' : 'You won', reasons[0], 'Your opponent starts the rematch'], [guest, draw ? 'Draw' : 'You lost', reasons[1], 'You start the rematch']] as const) {
       await expect(dialog(page)).toContainText(result, slow);
-      await expect(dialog(page)).toContainText(`${reason} Host vs Guest. ${next}`);
+      await expect(dialog(page)).toContainText(`${reason} ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${next}`);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(`${result}. ${reason}`);
       expect((await new AxeBuilder({page}).include('.match-pilot').analyze()).violations).toEqual([]);

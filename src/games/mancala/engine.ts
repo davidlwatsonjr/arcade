@@ -25,7 +25,7 @@ const bot: Rival = {name: 'Computer', its: 'its', again: 'It plays again.', inTe
 
 const count = (seeds: number) => seeds + (seeds === 1 ? ' seed' : ' seeds');
 /** Pits count from the left on both sides, so a pit faces the one with the same number. */
-const pitNumber = (pit: number) => owner(pit) ? 13 - pit : pit + 1;
+export const pitNumber = (pit: number) => owner(pit) ? 13 - pit : pit + 1;
 export const pitName = (pit: number, rival = bot.name) => (owner(pit) ? rival : 'Your') + ' pit ' + pitNumber(pit);
 
 /** Such as "You sowed 4 seeds from pit 1 and captured 2 seeds". */

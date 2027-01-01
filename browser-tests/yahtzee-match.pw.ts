@@ -125,7 +125,7 @@ for (const [name, mine, theirs, results, totals] of [
     await category(host, 'Chance').click();
     for (const [i, page] of [host, guest].entries()) {
       await expect(dialog(page)).toContainText(results[i], slow);
-      await expect(dialog(page)).toContainText(`${totals[i]}. Host vs Guest. ${i ? 'You start' : 'Your opponent starts'} the rematch`);
+      await expect(dialog(page)).toContainText(`${totals[i]}. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${i ? 'You start' : 'Your opponent starts'} the rematch`);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(`${results[i]}. ${totals[i]}.`);
       await expect(roll(page)).toHaveCount(0);

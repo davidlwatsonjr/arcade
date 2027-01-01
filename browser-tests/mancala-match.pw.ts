@@ -118,7 +118,7 @@ for (const [name, setup, results, totals] of [
   await twoPlayers(browser, baseURL, 'mancala', async ({host, guest, id}) => {
     await pit(host, 1).click();
     for (const [i, page, note] of [[0, host, 'Your opponent starts'], [1, guest, 'You start']] as const) {
-      await expect(dialog(page)).toContainText(`${totals[i]}. Host vs Guest. ${note} the rematch`, slow);
+      await expect(dialog(page)).toContainText(`${totals[i]}. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${note} the rematch`, slow);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(results[i]);
     }
@@ -259,6 +259,9 @@ test('mancala match: the longest nickname stays inside the board', async ({brows
     expect(label!.x).toBeGreaterThan(board!.x);
     expect(label!.width).toBeLessThan(board!.width / 2);
     expect(label!.height).toBeLessThan(90);
+    // Your own label keeps its one line.
+    const own = host.locator('.match-pilot .ex-stores>div:not(.bot)>span');
+    expect(await own.evaluate(el => {const line = document.createRange(); line.selectNodeContents(el); return [line.getClientRects().length, el.scrollWidth <= el.clientWidth + 1];})).toEqual([1, true]);
     expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }, {size: [320, 640]});
 });
@@ -269,4 +272,33 @@ for (const size of [[740, 360], [844, 390]]) test(`mancala match: pits stay larg
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }, {size});
+});
+
+test('mancala match: a reply during the sowing waits until your move was shown', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'mancala', async ({host, guest}) => {
+    await still(guest);
+    const heard = await announcements(host);
+    // Twelve seeds take 1.5 seconds. The guest sees them at once and replies.
+    await pit(host, 1).click();
+    await pit(guest, 1).click(slow);
+    await expect(status(host)).toHaveText(/^Guest sowed .* Your turn\.$/, slow);
+    const said = (await heard()).filter(text => text.includes('sowed'));
+    expect(said).toEqual(['You sowed 12 seeds from pit 1. Waiting for opponent.', expect.stringMatching(/^Guest sowed/)]);
+    await expect(pit(host, 1)).toBeVisible();
+  }, at(12, 1, 1, 1, 1, 1, 7, 4, 4, 4, 4, 4, 4, 0));
+});
+
+test('mancala match: a player who returns is told every pit of the other player’s turn', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'mancala', async ({host, guest}) => {
+    await still(host, guest);
+    const address = guest.url();
+    await guest.goto('/');
+    await pit(host, 3).click();
+    await expect(status(host)).toHaveText('You sowed 4 seeds from pit 3 and ended in your store. Play again.', slow);
+    await pit(host, 6).click();
+    // The player who sowed is told only the new move.
+    await expect(status(host)).toHaveText('You sowed 5 seeds from pit 6. Waiting for opponent.', slow);
+    await guest.goto(address);
+    await expect(status(guest)).toHaveText('Host first sowed from pit 4. Host sowed 5 seeds from their pit 1. Your turn.', slow);
+  });
 });
