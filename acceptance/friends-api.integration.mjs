@@ -312,6 +312,13 @@ test('AR-012: a registered game started through Friends deals, hides, rolls once
   for(const roll of rolls)assert.deepEqual(roll.gameView.rolls,rolls[0].gameView.rolls);
   assert.equal((await stored(dice)).revision,2);
 
+  // An API without the game refuses the invitation and leaves it pending.
+  const kept=await invite(a,friend,'test-hands');
+  removeTestGames();
+  await post(b,'/v1/friends/invitations/'+kept,{type:'accept'},409);
+  registerTestGames();
+  await post(b,'/v1/friends/invitations/'+kept,{type:'accept'});
+
   // Two API instances, so the store's own queue cannot put the actions in order.
   const second=createApp({store:createFirestoreStore(db),socialProfileStore:profiles,pilot:matchHandler(createMatchStore(db),origin,async token=>(await auth.verifyIdToken(token)).uid),
     allowedOrigins:[origin],verifyToken:token=>auth.verifyIdToken(token),verifyProfileToken:token=>auth.verifyIdToken(token,true)});

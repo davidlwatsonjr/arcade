@@ -57,7 +57,7 @@ Private two-player hosts may explicitly reserve the other seat only when occupie
 
 `src/pilot/games.mjs` is the one list of games with private matches. Creating, joining, rematches, re-invitation, push and Friends all read it. The six original games keep their own stored fields and rules. Every later game is one entry with `create`, `valid`, `play`, `toAct`, `outcome` and `view`, described in that file. `src/pilot/registry-match.mjs` does the rest.
 
-- **Action.** Send `{type:"move",actionId,revision,target}`, where `target` is the game's own action. `valid()` must accept only the exact shape; `hasExactly()` helps. A malformed action returns 400, a refused one 409.
+- **Action.** Send `{type:"move",actionId,revision,target}`, where `target` is the game's own action. `valid()` must accept only the exact shape; `hasExactly()` in `src/pilot/action-shape.mjs` helps. Do not import from `games.mjs` in a game: it imports every game. A malformed action returns 400, a refused one 409.
 - **Private state.** The whole state is one JSON string in `gameState`, which is never returned. Only what `view()` returns leaves the server, as `gameView` on a single match. Lists leave it out. Resigning also ends a match, so check `outcome(state)` and not only `ended` before revealing anything.
 - **Random values.** Use only the `random` argument. Rules must not call `Math.random` or keep state outside what they return.
 - **Turns.** `turn` is the seat that can act, or 0 for both, and `canAct` says so for the viewer. While both can act, a seat that has not acted yet is accepted from the revision where that began.

@@ -22,9 +22,3 @@ export const games = new Map([
 export const isOriginal = game => games.get(game) === original;
 // The rules of a later Game, or undefined for an original or unknown one.
 export const rulesFor = game => isOriginal(game) ? undefined : games.get(game);
-
-// True when a value is a plain object with exactly these keys, for use in valid().
-export function hasExactly(value, ...keys) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) &&
-    Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
-}

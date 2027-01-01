@@ -2,7 +2,8 @@
 // code must support: hidden hands, dice, several actions in one turn, a phase
 // where both seats act, several rounds and a deal that ends at once.
 // Private values are recognizable strings, so a scan of any output finds a leak.
-import { games, hasExactly } from '../../src/pilot/games.mjs';
+import { hasExactly } from '../../src/pilot/action-shape.mjs';
+import { games } from '../../src/pilot/games.mjs';
 
 const shuffle = (items, random) => {
   const result = [...items];
