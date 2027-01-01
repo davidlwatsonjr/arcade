@@ -97,7 +97,7 @@ for (const [name, boards, target, move, results] of [
   await twoPlayers(browser, baseURL, game, async ({host, guest, id}) => {
     await cell(host, ...move).click();
     for (const [page, result, note] of [[host, results[0], 'Your opponent starts'], [guest, results[1], 'You start']] as const) {
-      await expect(dialog(page)).toContainText(`${result.split('. ')[1].replace(/\.$/, '')}. Host vs Guest. ${note} the rematch`, slow);
+      await expect(dialog(page)).toContainText(`${result.split('. ')[1].replace(/\.$/, '')}. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${note} the rematch`, slow);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(result);
       await expect(page.locator('.match-pilot .utt-strike')).toHaveCount(boards ? 0 : 1);
@@ -157,8 +157,11 @@ test('ultimate match: a move is announced once to the player who made it, also w
     }, {times: 1});
     await cell(host, 0, 0).click();
     await expect(cell(host, 0, 0)).toHaveAccessibleName(/X, last move/, slow);
-    await expect(status(host)).toHaveText('Sending…');
+    // The new position is never shown as still being sent.
+    await expect(status(host)).toHaveText(next);
+    const answered = host.waitForResponse(response => response.request().method() === 'POST');
     answer();
+    await (await answered).finished();
     await expect(status(host)).toHaveText(next);
     expect((await heard()).filter(text => text.includes('top-left'))).toEqual([next]);
   });

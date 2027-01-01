@@ -5,6 +5,8 @@ import {matchStatus, needsMove} from './matchPresentation';
 
 /** What every later game's board gets. The board shows the status and places the result action. */
 export type MatchBoardProps<View, Action> = {
+  /** The match ID, for what a board keeps on this device. */
+  id: string;
   /** What this seat may see: the result of view() in the game's server entry. */
   view: View;
   seat: number;
@@ -26,6 +28,11 @@ type Board = ComponentType<MatchBoardProps<any, any>>;
 const boards: Record<keyof typeof later, Board> = {
   'ultimate-tic-tac-toe': lazy(() => import('../games/ultimate-tic-tac-toe/MatchBoard')),
   checkers: lazy(() => import('../games/checkers/MatchBoard')),
+  battleship: lazy(() => import('../games/battleship/MatchBoard')),
+  dominoes: lazy(() => import('../games/dominoes/MatchBoard')),
+  mancala: lazy(() => import('../games/mancala/MatchBoard')),
+  memory: lazy(() => import('../games/memory/MatchBoard')),
+  uno: lazy(() => import('../games/uno/MatchBoard')),
   yahtzee: lazy(() => import('../games/yahtzee/MatchBoard')),
 };
 
@@ -35,7 +42,8 @@ export const boardFor = (game: string): Board | undefined =>
 export function LaterBoard({board: Board, match, online, busy, submit, next}: {
   board: Board; match: Match; online: boolean; busy: boolean; submit: (action: object) => Promise<void>; next: (reason?: string) => ReactNode;
 }) {
-  const status = match.outcome !== null ? matchStatus(match) : !online ? 'Offline' : busy ? 'Sending…' : matchStatus(match);
+  // An accepted action shows the new position a moment before `busy` ends. "Sending…" must not go with that position.
+  const status = match.outcome !== null ? matchStatus(match) : !online ? 'Offline' : busy && needsMove(match) ? 'Sending…' : matchStatus(match);
   // A rematch replaces the board and the button that opened it. Carry its focus to the new board.
   const root = useRef<HTMLDivElement>(null), shown = useRef(match.id);
   useEffect(() => {
@@ -44,7 +52,7 @@ export function LaterBoard({board: Board, match, online, busy, submit, next}: {
     shown.current = match.id;
   }, [match.id]);
   return <div ref={root} className={online ? 'later-board' : 'later-board offline'}><Suspense fallback={<p role="status">Opening board…</p>}>
-    <Board key={match.id} view={match.gameView} seat={match.seat} names={match.names}
+    <Board key={match.id} id={match.id} view={match.gameView} seat={match.seat} names={match.names}
       canAct={online && !busy && needsMove(match)} over={match.outcome !== null} submit={submit} status={status} next={next}/>
   </Suspense></div>;
 }

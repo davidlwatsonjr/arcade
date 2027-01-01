@@ -309,6 +309,51 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(a.locator('.match-pilot .arc-message')).toContainText('2 rolls left');
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I03',game:'battleship',title:'Battleship',board:'.ex-fleet-grid button',
+  first:async a=>{await choice(a,'Randomize');await a.locator('.match-pilot .fleet-ready').click();},
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot')).toContainText('is ready.');
+   await choice(b,'Randomize');await b.locator('.match-pilot .fleet-ready').click();
+   await expect(a.locator('.match-pilot .arc-message')).toContainText('Your turn');
+   await a.locator('.enemy-fleet button').first().click();
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('Your turn');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
+ {id:'I03',game:'memory',title:'Memory',board:'.memory-tile',
+  first:a=>a.locator('.match-pilot .memory-tile').first().click(),
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('turned over');
+   await a.locator('.match-pilot .memory-tile').nth(1).click();
+   await expect(b.locator('.match-pilot .memory-tile').nth(1)).not.toHaveAccessibleName(/face down/);
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
+ {id:'I03',game:'uno',title:'Uno',board:'.ex-uno-hand button',
+  first:a=>a.locator('.match-pilot').getByRole('button',{name:'Draw one'}).click(),
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('drew a card');
+   await expect(a.locator('.match-pilot .ex-uno-hand button')).toHaveCount(8);
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
+ {id:'I03',game:'dominoes',title:'Dominoes',board:'.dom-hand button',
+  // Either seat can hold the highest double. Only that seat can open.
+  first:async a=>{
+   await expect(a.locator('.match-pilot .dom-hand button')).toHaveCount(7);
+   if(await a.locator('.match-pilot .dom-hand .fits').count())await a.locator('.match-pilot .dom-hand .fits').first().click();
+  },
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .dom-hand button').first()).toBeVisible();
+   if(!await b.locator('.match-pilot .dom-chain .dom-tile').count())await b.locator('.match-pilot .dom-hand .fits').first().click();
+   await expect(a.locator('.match-pilot .dom-chain .dom-tile')).toHaveCount(1);
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
+ {id:'I03',game:'mancala',title:'Mancala',board:'.ex-mancala-line button',
+  first:a=>a.locator('.match-pilot').getByRole('button',{name:/^Your pit 1,/}).click(),
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('from their pit 6. Your turn.');
+   await b.locator('.match-pilot').getByRole('button',{name:/^Your pit 1,/}).click();
+   await expect(a.locator('.match-pilot .arc-message')).toContainText('from their pit 6. Your turn.');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'D4',game:'hangman',title:'Hangman',board:'.hm-word, .hm-letters, [aria-label="Letters"] button',
   first:async a=>{await a.getByLabel('Secret word or phrase').fill('CAT NAP');await choice(a,'Set word or phrase');},
   finish:async(a,b)=>{

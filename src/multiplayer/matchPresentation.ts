@@ -60,7 +60,7 @@ export function choiceNote(match: Match) {
 
 /** What a rematch changes. Players swap seats: the first seat starts, or sets the word in Hangman. */
 export function rematchNote({game, seat}: Match) {
-  if (['tic-tac-toe', 'connect-four', 'reversi', 'checkers', 'yahtzee', 'ultimate-tic-tac-toe'].includes(game)) return (seat === 2 ? 'You start' : 'Your opponent starts') + ' the rematch.';
+  if (['tic-tac-toe', 'connect-four', 'reversi', 'checkers', 'yahtzee', 'ultimate-tic-tac-toe', 'battleship', 'memory', 'uno', 'mancala'].includes(game)) return (seat === 2 ? 'You start' : 'Your opponent starts') + ' the rematch.';
   if (game === 'hangman') return (seat === 2 ? 'You set the word' : 'You guess') + ' in the rematch.';
 }
 

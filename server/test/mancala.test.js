@@ -58,6 +58,19 @@ for (const seat of [1, 2]) {
     refused(match, seat, 0);
   });
 
+  test(`seat ${seat}: the last move has the pits sown before it in the same turn`, () => {
+    const match = matchAt(seat, [4, 4, 4, 4, 4, 4], 0, [4, 4, 4, 4, 4, 4], 0), before = () => bothSee(match).gameView.last.before, own = pit => (seat - 1) * 7 + pit;
+    act(match, seat, 2);
+    assert.deepEqual(before(), []);
+    act(match, seat, 1); // 4 seeds, to the pit before the store
+    assert.deepEqual(before(), [own(2)]);
+    // The next turn starts a new list.
+    act(match, other, 2);
+    assert.deepEqual(before(), []);
+    act(match, other, 5);
+    assert.deepEqual(before(), [(other - 1) * 7 + 2]);
+  });
+
   test(`seat ${seat}: a capture takes the facing pit and the last seed`, () => {
     const { pits, captured, next } = sown(matchAt(seat, [1, 0, 0, 0, 0, 3], 10, [1, 1, 1, 1, 6, 1], 23), seat, 0);
     assert.deepEqual([pits, captured, next], [[0, 0, 0, 0, 0, 3, 17, 1, 1, 1, 1, 0, 1, 23], 6, other]);
@@ -205,6 +218,8 @@ test('a match stored by the first version loads and plays on', () => {
   const match = JSON.parse(readFileSync(file, 'utf8')), random = choices(1);
   match.updated = Date.now();
   const { gameView } = bothSee(match);
+  // This version did not keep the earlier pits of a turn.
+  assert.deepEqual(gameView.last.before, []);
   assert.deepEqual([gameView.pits, gameView.turn, gameView.result], [[6, 2, 2, 0, 7, 2, 3, 1, 0, 8, 7, 1, 7, 2], 1, null]);
   while (match.outcome === null) {
     const { pits, turn } = view(match, 'one').gameView;

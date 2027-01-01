@@ -22,3 +22,9 @@
 @media(min-width:600px){.game-content .ex-mancala~.arc-message{min-height:calc(2lh + 4px)}}
 @media(max-width:700px){.game-content .ex-mancala{border-width:5px;padding:12px 10px;border-radius:40px}.game-content .ex-mancala .ex-mancala-line{gap:5px}.game-content .ex-stores{font-size:13px}}
 @media(forced-colors:active){.game-content .ex-mancala button[aria-disabled]{color:GrayText;border-color:GrayText}.ex-mancala-line button:not([aria-disabled])::after{forced-color-adjust:none;background:ButtonText}.ex-stores>div{border-color:Canvas}.game-content .ex-mancala [data-last],.game-content .ex-mancala [data-from]{border-color:Highlight!important}.ex-sowing{stroke:CanvasText}}
+/* A private match. */
+.ex-mancala-match[data-sowing] .arc-message::before{content:'Sowing…' / ''}
+.game-content .later-board.offline .ex-mancala .ex-mancala-line button{cursor:not-allowed}
+/* A nickname can be long. The words of your own label stay whole. */
+.ex-mancala-match .ex-stores>div:not(.bot){min-width:min-content;text-align:center}
+.ex-mancala-match .ex-stores>.bot>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-align:center}

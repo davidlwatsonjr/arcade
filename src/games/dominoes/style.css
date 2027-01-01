@@ -28,3 +28,10 @@
 @media(max-width:345px){.dom-table{--long:40px}}
 /* At the bottom edge the tick covers no pip. */
 .dom-hand .play-tick::after{top:auto;bottom:-9px;right:calc(50% - 9px)}
+/* A match has two players, and at most 14 tiles in the chain. */
+.dom-match{width:100%;margin:auto;text-align:center}
+.match-pilot:has(.dom-match) .match-players{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.game-content .dom-match .dom-players{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dom-match .dom-players strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-content .dom-match .dom-chain{min-height:72px}
+.game-content .match-pilot .dom-match .arc-message{min-height:calc(2lh + 4px);line-height:1.3}
