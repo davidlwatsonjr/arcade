@@ -58,7 +58,7 @@
 .game-content .later-board .chess-history{grid-template-columns:auto minmax(min(120px,50%),1fr)}
 .game-content .later-board .chess-game .arc-message{min-height:calc(2lh + 6px)}
 @media(max-width:599px){.game-content .later-board .chess-game .arc-message{min-height:calc(3lh + 6px);line-height:1.25}}
-.game-content .later-board .chess-game .chess-you{margin:0;font-size:14px;color:#e6def5}
+.game-content .later-board .chess-game .chess-you{margin:0;color:#e6def5}
 .chess-you span{font-size:20px;line-height:1}
 /* On a tablet or laptop, leaves room for the names above and the result button below. */
 @media(min-width:701px) and (min-height:600px){.game-content .later-board .chess-board{width:min(100%,max(320px,100svh - 310px))}}

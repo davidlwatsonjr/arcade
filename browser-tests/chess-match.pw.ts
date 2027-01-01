@@ -141,6 +141,7 @@ for (const [name, played, lead, move, text] of [
     await expect(promotion(page)).toBeVisible();
     expect(stored().revision).toBe(revision);
     await promotion(page).getByRole('button', {name: 'Knight'}).click();
+    await expect(cell(page, to)).toBeFocused();
     await expect(status(other)).toHaveText(text, slow);
     for (const both of [host, guest]) await expect(cell(both, to)).toHaveAccessibleName(`${to} ${name} knight, last move`);
   }, after(played));

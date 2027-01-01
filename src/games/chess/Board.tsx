@@ -42,11 +42,12 @@ export function useChoice(chess:Chess,side:Color,yours:boolean,focus:Focus,onPla
   useEffect(()=>{if(!yours)setRefused(old=>({...old,position:null}));},[yours]);
 
   const pending=yours&&promoting?.position===position?promoting:null;
-  // The choice also disappears with the connection or the match. Its focus then returns to the pawn.
+  // Closing the choice removes the button that had the focus. It also closes with the connection or the match.
+  const afterwards=useRef(0);
   useEffect(()=>{
     if(!pending)return;
-    const pawn=placeOf(pending.from,side);
-    return()=>{if(!document.activeElement||document.activeElement===document.body)focus.focus(pawn);};
+    afterwards.current=placeOf(pending.from,side);
+    return()=>{setTimeout(()=>{if(!document.activeElement||document.activeElement===document.body)focus.focus(afterwards.current);});};
   },[!pending]);
 
   const clear=()=>{setPicked(null);setRefused(old=>({...old,position:null}));};
@@ -87,10 +88,10 @@ export function useChoice(chess:Chess,side:Color,yours:boolean,focus:Focus,onPla
     refused:yours&&refused.position===position?refused:undefined,
     promoting:pending,
     promote(type?:PieceSymbol){
-      const {from,to}=promoting!,place=placeOf(type?to:from,side);
+      const {from,to}=promoting!;
+      if(type)afterwards.current=placeOf(to,side);
       setPromoting(null);
       if(type)play(from,to,type);
-      focus.setActive(place);setTimeout(()=>focus.focus(place));
     },
   };
 }
