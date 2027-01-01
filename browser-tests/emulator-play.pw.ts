@@ -293,6 +293,14 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(a.locator('.match-pilot .arc-message')).toHaveText('Opponent moved to row 4, column 7. Your turn.');
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I03',game:'yahtzee',title:'Yahtzee',board:'.yh-dice button',
+  first:async a=>{await a.locator('.match-pilot .yh-roll').click();await expect(a.locator('.match-pilot .arc-message')).toContainText('hold or score');await a.locator('.yh-card[data-own] .yh-scores').getByRole('button',{name:/^Chance/}).click();},
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('in Chance');
+   await b.locator('.match-pilot .yh-roll').click();
+   await expect(a.locator('.match-pilot .arc-message')).toContainText('2 rolls left');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'D4',game:'hangman',title:'Hangman',board:'.hm-word, .hm-letters, [aria-label="Letters"] button',
   first:async a=>{await a.getByLabel('Secret word or phrase').fill('CAT NAP');await choice(a,'Set word or phrase');},
   finish:async(a,b)=>{

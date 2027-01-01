@@ -27,3 +27,29 @@
 .yahtzee-game .yh-bonus i{position:absolute;left:0;bottom:0;height:4px;background:#c6a3ff}
 .yahtzee-game .yh-bonus.reached b{color:#a7e8c2}
 @media(max-width:480px){.yahtzee-game .yh-scores>*{font-size:13px;min-height:44px;padding:4px 7px;gap:5px}}
+/* A match has two cards: one at a time on narrow screens, side by side on wide ones. */
+.match-pilot:has(.yahtzee-match){max-width:62rem}
+.game-content .yahtzee-match{max-width:none;min-height:0;margin-bottom:12px}
+.yh-card h3{display:flex;justify-content:center;gap:8px;margin:8px 0 2px;font-size:1rem}
+.yh-card h3 span,.yh-switch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yh-controls{display:flex;gap:8px;max-width:560px;margin:8px auto 0}
+.yh-switch{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.yh-switch button{display:flex;justify-content:center;align-items:center;gap:6px;min-width:0;min-height:44px;padding:4px 8px;border:1px solid #6d6487;border-radius:9px;background:#22233b;color:#f1eaff;font-size:15px}
+.yh-switch button[aria-pressed=true]{border:2px solid #ffdf8a;background:#392c5e}
+.yh-switch b,.yh-card h3 b{color:#ffdf8a}
+.yahtzee-match [aria-disabled=true]{cursor:default}
+.yahtzee-match .yh-roll[aria-disabled=true]{opacity:.65}
+@media(max-width:799px){
+.game-content .match-pilot .yahtzee-match .arc-message{min-height:calc(2lh + 4px);padding:2px 0;font-size:15px;line-height:1.25}
+.game-content .match-pilot .yahtzee-match[data-over] .arc-message{min-height:0}
+.yahtzee-match[data-over] .yh-dice button{min-height:44px;height:44px;padding-block:0}
+.yahtzee-match[data-over] .yh-dice small{display:none}
+.match-pilot:has(.yahtzee-match) .match-players{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.game-content .yahtzee-match .yh-roll{flex:none;min-width:0;width:36%;margin:0;padding-inline:4px}
+.yh-card:not([data-shown]){display:none}
+.yh-card h3{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+}
+@media(min-width:800px){
+.yh-switch{display:none}
+.yh-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+}

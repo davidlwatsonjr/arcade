@@ -971,6 +971,7 @@
         "browser-tests/result-actions.pw.ts",
         "src/games/yahtzee/engine.test.ts",
         "server/test/yahtzee.test.js",
+        "browser-tests/yahtzee-match.pw.ts",
         "browser-tests/yahtzee.pw.ts",
         "browser-tests/game-resume.pw.ts",
         "browser-tests/catalog-play.pw.ts"
