@@ -750,6 +750,7 @@
         "browser-tests/result-actions.pw.ts",
         "src/games/mancala/engine.test.ts",
         "server/test/mancala.test.js",
+        "browser-tests/mancala-match.pw.ts",
         "browser-tests/mancala.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],

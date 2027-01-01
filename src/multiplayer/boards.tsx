@@ -29,6 +29,7 @@ const boards: Record<keyof typeof later, Board> = {
   'ultimate-tic-tac-toe': lazy(() => import('../games/ultimate-tic-tac-toe/MatchBoard')),
   checkers: lazy(() => import('../games/checkers/MatchBoard')),
   battleship: lazy(() => import('../games/battleship/MatchBoard')),
+  mancala: lazy(() => import('../games/mancala/MatchBoard')),
   memory: lazy(() => import('../games/memory/MatchBoard')),
   yahtzee: lazy(() => import('../games/yahtzee/MatchBoard')),
 };

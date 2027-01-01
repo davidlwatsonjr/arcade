@@ -483,6 +483,12 @@ The rules moved unchanged to `server/src/battleship`, where solo and matches sha
 
 Solo and matches share the grids (`src/games/battleship/Waters.tsx`) and the placement screen. Boards now also get the match `id`, for what they keep on the device. The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#129](https://github.com/davidlwatsonjr/arcade/issues/129).
 
+## January 1, 2027 — private Mancala matches (AR-012, #154)
+
+The rules moved unchanged to `server/src/mancala`, where solo and matches share them. A player sends one of their own pits, 0 to 5 from their left; the server resolves captures, extra turns and the end. Extra turns send the other player no notification until the turn passes.
+
+Solo and matches share the board and the sowing animation (`useSowing.ts`). Each player has their own pits in the bottom row. In a match the text and the result also wait for the last seed. The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#154](https://github.com/davidlwatsonjr/arcade/issues/154).
+
 ## January 1, 2027 — private Memory matches (AR-012, #156)
 
 The rules for a tile moved unchanged to `server/src/memory`, where solo and matches share them. A match uses one board of 24 tiles that the server shuffles. A player sends only which tile to turn over, and the symbol of a tile that is face down never leaves the server. A pair keeps the turn; any other two tiles stay up for both players until the next player's first flip, so there is no timer.

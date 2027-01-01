@@ -19,32 +19,36 @@ export function move(s: State, from: number): State {
   return {...next, record, message};
 }
 
+/** What the texts call the other side. */
+export type Rival = {name: string; its: string; again: string; /** In the middle of a sentence. */ inText: string; /** After your move. */ next: string};
+const bot: Rival = {name: 'Computer', its: 'its', again: 'It plays again.', inText: 'the computer', next: 'Computer’s turn.'};
+
 const count = (seeds: number) => seeds + (seeds === 1 ? ' seed' : ' seeds');
 /** Pits count from the left on both sides, so a pit faces the one with the same number. */
 const pitNumber = (pit: number) => owner(pit) ? 13 - pit : pit + 1;
-export const pitName = (pit: number) => (owner(pit) ? 'Computer pit ' : 'Your pit ') + pitNumber(pit);
+export const pitName = (pit: number, rival = bot.name) => (owner(pit) ? rival : 'Your') + ' pit ' + pitNumber(pit);
 
 /** Such as "You sowed 4 seeds from pit 1 and captured 2 seeds". */
-function sowed({from, seeds, captured, end}: NonNullable<ReturnType<typeof lastMove>>) {
+function sowed({from, seeds, captured, end}: NonNullable<ReturnType<typeof lastMove>>, rival: Rival) {
   const theirs = owner(from) === 1;
-  return `${theirs ? 'Computer' : 'You'} sowed ${count(seeds)} from ${theirs ? 'its ' : ''}pit ${pitNumber(from)}`
-    + (end === stores[owner(from)] ? ` and ended in ${theirs ? 'its' : 'your'} store` : captured ? ` and captured ${count(captured)}` : '');
+  return `${theirs ? rival.name : 'You'} sowed ${count(seeds)} from ${theirs ? rival.its + ' ' : ''}pit ${pitNumber(from)}`
+    + (end === stores[owner(from)] ? ` and ended in ${theirs ? rival.its : 'your'} store` : captured ? ` and captured ${count(captured)}` : '');
 }
 /** Says what the last move did and who plays next. */
-export function describe(s: State): string {
-  const last = lastMove(s), next = s.turn === 0 ? 'Your turn.' : 'Computer’s turn.';
-  if (!last) return s.pits.every((seeds, pit) => seeds === start().pits[pit]) ? 'You start. Choose one of your pits in the bottom row.' : next;
+export function describe(s: Rules, rival = bot): string {
+  const last = lastMove(s), next = s.turn === 0 ? 'Your turn.' : rival.next;
+  if (!last) return s.turn === 0 && s.pits.every((seeds, pit) => seeds === fresh().pits[pit]) ? 'You start. Choose one of your pits in the bottom row.' : next;
   const me = owner(last.from);
-  return `${sowed(last)}. ` + (last.end !== stores[me] ? next : me ? 'It plays again.' : 'Play again.');
+  return `${sowed(last, rival)}. ` + (last.end !== stores[me] ? next : me ? rival.again : 'Play again.');
 }
 
 export const result = (s: State) => s.winner === null ? null : s.winner === 2 ? 'Draw' : s.winner ? 'Computer wins' : 'You win!';
 /** The last move, the final count, and where the seeds left in the pits went. */
-export function resultDetail(s: State) {
-  const last = lastMove(s), swept = last?.swept;
-  return (last ? `${sowed(last)}. ` : '') + `You have ${s.pits[6]} seeds and the computer has ${s.pits[13]}.`
-    + (swept?.[1] ? ` Your pits were empty, so the computer kept its last ${count(swept[1])}.`
-      : swept?.[0] ? ` The computer’s pits were empty, so you kept your last ${count(swept[0])}.` : '');
+export function resultDetail(s: Rules, rival = bot) {
+  const last = lastMove(s), swept = last?.swept, {its, inText} = rival;
+  return (last ? `${sowed(last, rival)}. ` : '') + `You have ${s.pits[6]} seeds and ${inText} has ${s.pits[13]}.`
+    + (swept?.[1] ? ` Your pits were empty, so ${inText} kept ${its} last ${count(swept[1])}.`
+      : swept?.[0] ? ` ${inText[0].toUpperCase() + inText.slice(1)}’s pits were empty, so you kept your last ${count(swept[0])}.` : '');
 }
 
 export function computer(s: State, random = Math.random): State {
