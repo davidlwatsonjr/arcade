@@ -1,4 +1,4 @@
-import {fresh,draw,knock,newRound} from '../games/tonk/engine';
+import {fresh,draw} from '../games/tonk/engine';
 import {describe,it,expect} from 'vitest';import {hasGameInProgress,inProgressSlugs} from './progress';
 describe('save-based in-progress games',()=>{
  it('does not count a new puzzle or its history-only statistics',()=>{expect(hasGameInProgress('sudoku',{board:[1,2],puzzle:[1,2],notes:[[],[]],hints:0,won:false})).toBe(false);expect(hasGameInProgress('solitaire',{moves:0,wins:3})).toBe(false)});
@@ -8,17 +8,24 @@ describe('save-based in-progress games',()=>{
  it('detects a running board from local storage',()=>{const store={getItem:(key:string)=>key==='arcade:ultimate-ttt:v1'?JSON.stringify({moves:3,winner:null}):null};expect(inProgressSlugs(store,['ultimate-tic-tac-toe','snake'])).toEqual(['ultimate-tic-tac-toe'])});
 });
 
-it('Tonk counts played rounds, not completed rounds or cumulative points',()=>{
-  const deal=fresh(()=>.5,[8,4],7);
+it('Tonk counts a game with points and no winner, also between rounds',()=>{
+  const deal=fresh(()=>.5,[8,4],7),done={...deal,phase:'round-end',winner:0};
+  expect(hasGameInProgress('tonk',deal)).toBe(true);
+  expect(hasGameInProgress('tonk',done)).toBe(true);
+  expect(hasGameInProgress('tonk',{...done,scores:[10,4]})).toBe(false);
+  expect(hasGameInProgress('tonk',{...done,scores:[10,4],target:20})).toBe(true);
+  expect(hasGameInProgress('tonk',{...done,target:5})).toBe(false);
+  // Saves from before the winning score: the round is played out first, and a tie at the top plays on.
+  expect(hasGameInProgress('tonk',{...deal,scores:[14,4]})).toBe(true);
+  expect(hasGameInProgress('tonk',{...done,scores:[14,14]})).toBe(true);
+});
+
+it('Tonk without points counts once it is played, whatever its round number',()=>{
+  const deal=fresh(()=>.5,[0,0],7);
   expect(deal.phase).toBe('draw');
   expect(hasGameInProgress('tonk',deal)).toBe(false);
   const active=draw(deal,'stock');
   expect(hasGameInProgress('tonk',active)).toBe(true);
-  const done=knock(active);
-  expect(hasGameInProgress('tonk',done)).toBe(false);
-  for(const winner of [0,1,null])expect(hasGameInProgress('tonk',{...done,winner})).toBe(false);
-  const next=newRound(done);
-  expect(hasGameInProgress('tonk',next)).toBe(false);
   // Legacy saves do not have the started flag.
   const {started,...rest}=deal,legacy={...rest,message:'Draw from the deck or discard pile.'};
   expect(hasGameInProgress('tonk',legacy)).toBe(false);
@@ -56,8 +63,18 @@ it('Gin Rummy removes all completed rounds, including a stock-exhaustion draw, a
   for(const winner of [0,1,null])expect(hasGameInProgress('gin-rummy',{...deal,phase:'round-end',winner,discard:[1,2]})).toBe(false);
 });
 
-it('Dominoes ignores prior round numbers and scores until a tile is played',()=>{
-  const deal={finished:null,chain:[],round:3,scores:[10,20,30,40]};
+it('Dominoes counts a game with points and no winner, also between rounds',()=>{
+  const scores=[10,20,30,99];
+  for(const finished of [null,-1,0,3])expect(hasGameInProgress('dominoes',{finished,chain:[],round:3,scores})).toBe(true);
+  expect(hasGameInProgress('dominoes',{finished:3,scores:[10,20,30,100]})).toBe(false);
+  expect(hasGameInProgress('dominoes',{finished:3,scores:[10,20,30,100],target:150})).toBe(true);
+  // Saves from before the winning score: the round is played out first, and a tie at the top plays on.
+  expect(hasGameInProgress('dominoes',{finished:null,scores:[10,20,30,140]})).toBe(true);
+  expect(hasGameInProgress('dominoes',{finished:3,scores:[10,140,30,140]})).toBe(true);
+});
+
+it('Dominoes ignores a round number until there are points or a tile is played',()=>{
+  const deal={finished:null,chain:[],round:3,scores:[0,0,0,0]};
   expect(hasGameInProgress('dominoes',deal)).toBe(false);
   const opened={...deal,chain:[{a:1,b:2}],hands:[Array(7).fill({a:0,b:0})]};
   expect(hasGameInProgress('dominoes',opened)).toBe(false);
@@ -82,4 +99,23 @@ it('Rock, Paper, Scissors counts a locked choice until the reveal',()=>{
   expect(hasGameInProgress('rock-paper-scissors',{score})).toBe(false);
   expect(hasGameInProgress('rock-paper-scissors',{score,pending:{player:0,computer:2}})).toBe(true);
   expect(hasGameInProgress('rock-paper-scissors',{score,round:{player:0,computer:2}})).toBe(false);
+});
+
+it('Rock, Paper, Scissors counts a series with a won round and no winner',()=>{
+  const series=(...wins:number[])=>({score:{wins:9,losses:9,draws:9},series:{length:5,wins}});
+  expect(hasGameInProgress('rock-paper-scissors',series(0,0))).toBe(false);
+  expect(hasGameInProgress('rock-paper-scissors',series(0,1))).toBe(true);
+  expect(hasGameInProgress('rock-paper-scissors',{...series(2,2),round:{player:0,computer:2}})).toBe(true);
+  for(const wins of [[3,1],[0,3]])expect(hasGameInProgress('rock-paper-scissors',series(...wins))).toBe(false);
+});
+
+it('Uno counts a points game with points and no winner, also between rounds',()=>{
+  const fresh={winner:null,discard:[1],hands:[Array(7).fill(1)]};
+  const points=(...scores:number[])=>({...fresh,game:{target:500,scores,round:2}});
+  expect(hasGameInProgress('uno',fresh)).toBe(false);
+  expect(hasGameInProgress('uno',points(0,0,0,0))).toBe(false);
+  expect(hasGameInProgress('uno',points(0,40,0,0))).toBe(true);
+  expect(hasGameInProgress('uno',{...points(0,499,0,0),winner:1})).toBe(true);
+  expect(hasGameInProgress('uno',{...points(0,500,0,0),winner:1})).toBe(false);
+  expect(hasGameInProgress('uno',{...fresh,discard:[1,2],winner:1})).toBe(false);
 });

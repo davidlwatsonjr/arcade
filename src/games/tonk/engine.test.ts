@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {autoStep, computerStep, discardCard, draw, fits, fresh, knock, knockOdds, layoff, meld, meldValid, newRound, pip, shuffle, total, type Card, type State, type Suit} from './engine';
+import {autoStep, computerStep, discardCard, draw, fits, fresh, gameWinner, knock, knockOdds, layoff, meld, meldValid, newGame, newRound, pip, shuffle, targetOf, targets, total, type Card, type State, type Suit} from './engine';
 
 /** '10♥ 1♠' as cards. */
 const cards = (text: string): Card[] => text.split(' ').filter(Boolean).map(id => ({id: id.slice(-1) + id.slice(0, -1), rank: Number(id.slice(0, -1)), suit: id.slice(-1) as Suit}));
@@ -198,5 +198,60 @@ describe('Tonk computer', () => {
     expect(computerStep(s)).toMatchObject({turn: 1, phase: 'action', scores: saved.scores});
     expect(new Set(pack(s)).size).toBe(52);
     expect(total(s.hands[0])).toBe(total(saved.hands[0]) - pip(saved.hands[0][0]));
+  });
+});
+
+describe('A Tonk game', () => {
+  const old = JSON.parse(readFileSync('browser-tests/fixtures/tonk-target-saves.json', 'utf8')) as Record<'below' | 'playing' | 'between', State>;
+  /** One point for a knock, two for going out, on either side. */
+  const win = (side: 0 | 1, bonus: number, more: Partial<State>) => {
+    const low = bonus === 1 ? '1♠' : '9♠', hands = side ? ['13♦', low] : [low, '13♦'];
+    const s = table(hands[0], hands[1], {turn: side, ...more});
+    return bonus === 1 ? knock(s) : discardCard(s, '♠9');
+  };
+
+  it.each(targets)('to %i goes to the first side that reaches or passes it', target => {
+    for (const side of [0, 1] as const) for (const [before, bonus] of [[2, 1], [1, 1], [2, 2], [1, 2]]) {
+      const scores: State['scores'] = [target - 4, target - 4];
+      scores[side] = target - before;
+      const s = win(side, bonus, {scores, target}), won = bonus >= before;
+      expect([s.winner, s.scores[side], gameWinner(s)]).toEqual([side, target - before + bonus, won ? side : null]);
+      if (won) expect([newRound(s), computerStep(s), knock(s)]).toEqual([s, s, s]);
+      else expect(newRound(s)).toMatchObject({round: 2, scores: s.scores, target});
+    }
+  });
+  it('can end at the deal, with a natural Tonk', () => {
+    const s = fresh(() => .2, [9, 3], 6);
+    expect(s).toMatchObject({phase: 'round-end', winner: 0, scores: [11, 3]});
+    expect(gameWinner(s)).toBe(0);
+  });
+  it('starts again at zero and keeps its target', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(.5);
+    expect(newGame(20)).toMatchObject({target: 20, round: 1, scores: [0, 0], phase: 'draw'});
+  });
+  it('plays another round when an older save has a tie at the top', () => {
+    const s = table('2♠', '3♠', {phase: 'round-end', winner: 0, scores: [12, 12]});
+    expect(gameWinner(s)).toBeNull();
+    expect(newRound(s).round).toBe(2);
+  });
+  it('goes on from saves without a target', () => {
+    vi.spyOn(Math, 'random').mockImplementation(seeded(7));
+    for (const s of Object.values(old)) expect([s.target, targetOf(s)]).toEqual([undefined, 10]);
+    expect(gameWinner(old.below)).toBeNull();
+    // Past the target in mid-round: the round is played to its end first.
+    let s = old.playing;
+    expect([s.scores, gameWinner(s)]).toEqual([[4, 11], null]);
+    for (let n = 0; s.phase !== 'round-end' && n < 2000; n++) s = autoStep(s);
+    expect(gameWinner(s)).toBe(1);
+    expect(gameWinner(old.between)).toBe(1);
+  });
+  it('always ends, for each target', () => {
+    vi.spyOn(Math, 'random').mockImplementation(seeded(11));
+    for (const target of targets) {
+      let s = newGame(target);
+      for (let n = 0; gameWinner(s) === null && n < 50000; n++) s = s.phase === 'round-end' ? newRound(s) : autoStep(s);
+      expect(s.scores[gameWinner(s)!]).toBeGreaterThanOrEqual(target);
+      expect(s.scores[1 - gameWinner(s)!]).toBeLessThan(target);
+    }
   });
 });

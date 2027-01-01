@@ -6,7 +6,9 @@ import {computerDelay} from '../../accessibility/preferences';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {useProfileState} from '../../hooks/useProfileState';
-import {canPlay,cardName,draw,names,opening,pass,play,start,type Card,type Color,type State} from './engine';
+import {GameSetupChoice} from '../../settings/GameSettings';
+import {hasGameInProgress} from '../../lobby/progress';
+import {canPlay,cardName,draw,gameWinner,names,nextRound,opening,pass,play,pointsGame,start,type Card,type Color,type State} from './engine';
 import {UnoBoard,UnoSeat} from './UnoBoard';
 import {act,computer,type Level,type Move} from './computer';
 import type {Question} from './computer.worker';
@@ -22,6 +24,8 @@ function first(){
   return start([wins,0,0,0]);
 }
 
+const lengths=[{value:0,label:'Single round'},{value:500,label:'500 points'}];
+
 export function Uno({onBack:_}:{onBack:()=>void}){
   const ask=useConfirm();
   const [game,setGame]=usePersistentState<State>('arcade:uno:v2',first);
@@ -30,6 +34,7 @@ export function Uno({onBack:_}:{onBack:()=>void}){
   const [note,setNote]=useState('');
   const {hands,turn,winner,drawnId,direction}=game,hand=hands[0];
   const focus=useBoardFocus(0,hand.length);
+  const points=game.game,champion=gameWinner(game);
   const over=winner!==null,yours=turn===0&&!over;
   const drawn=yours?hand.find(card=>card.id===drawnId):undefined;
 
@@ -59,7 +64,19 @@ export function Uno({onBack:_}:{onBack:()=>void}){
   }
   function step(change:(state:State)=>State){setGame(old=>old===game?change(old):old);}
 
+  function restart(length=points?.target??0){
+    setGame(old=>start(old.wins,Math.random,length?pointsGame():undefined));
+    setWild(null);
+    focus.restart();
+  }
+  async function setLength(length:number){
+    if(!hasGameInProgress('uno',game)||await ask('Change the game length? A new game starts and current progress will be lost.','New game'))restart(length);
+  }
+
+  const wins=(seat:number,what='')=>`${names[seat]} ${seat===0?'win':'wins'}${what}!`;
+  const standing=points&&names.map((name,i)=>`${name} ${points.scores[i]}`).join(' · ');
   const hint=()=>{
+    if(points&&champion!==null)return null;
     if(over)return 'Review remaining cards before playing again.';
     if(!yours)return null;
     if(wild!==null)return 'Choose the color most common in your remaining hand.';
@@ -72,14 +89,19 @@ export function Uno({onBack:_}:{onBack:()=>void}){
 
   return <main className="arc-game arc-wide uno-game">
     <LearningTip tip={hint}/>
+    <GameSetupChoice label="Game length" value={points?.target??0} options={lengths} onChange={setLength}/>
     {!yours&&!over&&<span aria-hidden="true"><Thinking label={names[turn]+' is thinking'}/></span>}
-    <div className="arc-score uno-turn">{over?winner===0?'You win':names[winner]+' wins':yours?'Your turn':names[turn]+"'s turn"} · {direction===1?'Clockwise ↻':'Counterclockwise ↺'}</div>
+    <div className="arc-score uno-turn">{over?(winner===0?'You win':names[winner]+' wins')+(points?champion===null?' the round':' the game':''):yours?'Your turn':names[turn]+"'s turn"}{points&&over?'':direction===1?' · Clockwise ↻':' · Counterclockwise ↺'}</div>
     <UnoBoard game={game} stock={game.stock.length} yours={yours} over={over} focus={focus} wild={wild} setWild={setWild}
       opponents={<>{seat(1)}{arrow}{seat(2)}{arrow}{seat(3)}</>}
       onPlay={playCard} onDraw={()=>step(draw)} onPass={()=>step(pass)} onRefused={reason=>setNote(reason??'Wait for your turn.')}/>
-    <div className="arc-message" aria-live={over?'off':'polite'}>{note||game.message+(yours&&!drawn&&game.message!==opening?' Your turn.':'')}</div>
-    <GameAction result={over?winner===0?'You win!':names[winner]+' wins':null} victory={winner===0} detail={game.message} className="arc-secondary"
-      onClick={async()=>{if(over||await ask('Start a new Uno game?','New game')){setGame(old=>start(old.wins));setWild(null);focus.restart();}}}>New game</GameAction>
+    <div className="arc-message" aria-live={over?'off':'polite'}>{note||game.message+(points&&champion!==null?' '+wins(champion,' the game'):yours&&!drawn&&game.message!==opening?' Your turn.':'')}</div>
+    {points&&over&&champion===null&&<GameAction key="round" result={wins(winner,' the round')} victory={winner===0} detail={`${game.message} First to ${points.target}: ${standing}.`}
+      className="arc-secondary" onClick={()=>{setGame(old=>nextRound(old));setWild(null);focus.restart();}}>Next round</GameAction>}
+    <GameAction key="game" result={champion===null?null:points?wins(champion,' the game'):champion===0?'You win!':names[champion]+' wins'} victory={champion===0}
+      detail={points?`${game.message} Final scores: ${standing}.`:game.message} className="arc-secondary"
+      onClick={async()=>{if(champion!==null||await ask('Start a new Uno game?','New game'))restart();}}>New game</GameAction>
+    {points&&<div className="arc-score uno-points">Round {points.round} · {standing} · First to {points.target}</div>}
     <div className="arc-score game-record">{game.wins.map((wins,i)=>names[i]+' '+wins+(wins===1?' win':' wins')).join(' · ')}</div>
   </main>;
 }
