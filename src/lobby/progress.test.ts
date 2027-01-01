@@ -59,7 +59,10 @@ it('Gin Rummy removes all completed rounds, including a stock-exhaustion draw, a
 it('Dominoes ignores prior round numbers and scores until a tile is played',()=>{
   const deal={finished:null,chain:[],round:3,scores:[10,20,30,40]};
   expect(hasGameInProgress('dominoes',deal)).toBe(false);
-  expect(hasGameInProgress('dominoes',{...deal,chain:[{a:1,b:2}]})).toBe(true);
+  const opened={...deal,chain:[{a:1,b:2}],hands:[Array(7).fill({a:0,b:0})]};
+  expect(hasGameInProgress('dominoes',opened)).toBe(false);
+  expect(hasGameInProgress('dominoes',{...opened,passed:[1,0,0,0]})).toBe(true);
+  expect(hasGameInProgress('dominoes',{...opened,hands:[Array(6).fill({a:0,b:0})]})).toBe(true);
   for(const finished of [-1,0,1,2,3])expect(hasGameInProgress('dominoes',{...deal,chain:[{a:1,b:2}],finished})).toBe(false);
 });
 

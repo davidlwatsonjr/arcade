@@ -157,8 +157,11 @@ test('ultimate match: a move is announced once to the player who made it, also w
     }, {times: 1});
     await cell(host, 0, 0).click();
     await expect(cell(host, 0, 0)).toHaveAccessibleName(/X, last move/, slow);
-    await expect(status(host)).toHaveText('Sending…');
+    // The new position is never shown as still being sent.
+    await expect(status(host)).toHaveText(next);
+    const answered = host.waitForResponse(response => response.request().method() === 'POST');
     answer();
+    await (await answered).finished();
     await expect(status(host)).toHaveText(next);
     expect((await heard()).filter(text => text.includes('top-left'))).toEqual([next]);
   });

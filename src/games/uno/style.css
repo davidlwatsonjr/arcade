@@ -16,3 +16,11 @@
 .game-content .uno-game .ex-actions{min-height:44px;display:flex;justify-content:center;gap:8px}
 .uno-game .ex-actions [aria-disabled=true]{opacity:.55;cursor:not-allowed}
 .game-content .uno-game .arc-message{min-height:2lh;display:grid;place-items:center;margin-block:4px;padding:0}
+/* A match has one opponent, in one row, so the hand and the buttons stay in view. */
+.uno-match{width:100%;max-width:820px;margin:auto;text-align:center}
+.match-pilot:has(.uno-match) .match-players{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.uno-match .uno-opponents{grid-template-columns:minmax(0,1fr)}
+.game-content .uno-match .uno-seat{flex-flow:row wrap;justify-content:center;gap:4px 10px;min-height:40px;padding:5px 10px}
+.uno-match .uno-seat strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uno-match .uno-seat small{font-size:13px}
+.game-content .match-pilot .uno-match .arc-message{min-height:calc(2lh + 4px);margin:4px 0;line-height:1.3}
