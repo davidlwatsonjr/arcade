@@ -15,6 +15,7 @@
 // A Game with several rounds keeps the current number in `state.round` and
 // continues with the action {kind: 'next', round}.
 import { checkers } from '../checkers/match.mjs';
+import { ultimateTicTacToe } from '../ultimate-tic-tac-toe/match.mjs';
 import { yahtzee } from '../yahtzee/match.mjs';
 
 const original = Object.freeze({});
@@ -22,6 +23,7 @@ export const games = new Map([
   ...['tic-tac-toe', 'connect-four', 'reversi', 'hangman', 'rock-paper-scissors', 'word-tiles'].map(game => [game, original]),
   ['checkers', checkers],
   ['yahtzee', yahtzee],
+  ['ultimate-tic-tac-toe', ultimateTicTacToe],
 ]);
 
 export const isOriginal = game => games.get(game) === original;
