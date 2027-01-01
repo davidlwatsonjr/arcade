@@ -17,12 +17,14 @@
 import { checkers } from '../checkers/match.mjs';
 import { ultimateTicTacToe } from '../ultimate-tic-tac-toe/match.mjs';
 import { yahtzee } from '../yahtzee/match.mjs';
+import { battleship } from '../battleship/match.mjs';
 
 const original = Object.freeze({});
 export const games = new Map([
   ...['tic-tac-toe', 'connect-four', 'reversi', 'hangman', 'rock-paper-scissors', 'word-tiles'].map(game => [game, original]),
   ['checkers', checkers],
   ['yahtzee', yahtzee],
+  ['battleship', battleship],
   ['ultimate-tic-tac-toe', ultimateTicTacToe],
 ]);
 
