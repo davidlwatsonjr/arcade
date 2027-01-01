@@ -31,7 +31,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 
 - **Connect Four** — seven-column board with a landing preview; Easy, Medium and Hard computer, private matches, score tracking.
 - **Checkers** — mandatory captures, multi-jumps, kings, draws, private matches, and a computer opponent with Easy, Medium and Hard levels.
-- **Dominoes** — four-player double-six block game, with a choice of end, draws for tied blocks and cumulative round scores, or a private round for two.
+- **Dominoes** — four-player double-six block game, with a choice of end, draws for tied blocks and a game to 50, 100 (default), 150 or 200 points, or a private round for two.
 - **Solitaire** — draw-one or draw-three Klondike, stock recycling, seven tableau columns, freely placed suited foundations, double-tap to foundation, elapsed time, scoring, undo, opt-in hints, manual auto-complete, and per-mode statistics.
 - **Hearts** — four players, rotating pass direction, penalty points and shooting the moon.
 - **Chess** — full move legality via `chess.js` (castling, en passant, checkmate, promotion), Easy, Medium and Hard computer players, a choice of side and promotion piece, undo and full move history, or a private match.
