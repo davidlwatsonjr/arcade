@@ -18,10 +18,7 @@ export default function DominoesMatchBoard({view,seat,names,canAct,over,submit,s
   async function place(tile:Tile,end:End){
     const at=hand.indexOf(tile);
     await submit({kind:'play',tile:tile.id,end});
-    // The tile and its button are gone once it was placed. The tile next to it takes the focus.
-    requestAnimationFrame(()=>{
-      if(!document.activeElement||document.activeElement===document.body)focus.focus(Math.max(0,Math.min(at,hand.length-2)));
-    });
+    focus.leaveAnswered(at);
   }
 
   function latest(){

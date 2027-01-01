@@ -54,3 +54,11 @@
 .chess-promotion button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;font-size:1rem}
 .chess-promotion span{font-size:34px;line-height:1}
 @media(forced-colors:active){.chess-game .target::after,.chess-game .moved::before,.chess-game .checked::after{forced-color-adjust:none}}
+/* A match says which side you play beside its moves, and keeps room for its longest message. */
+.game-content .later-board .chess-history{grid-template-columns:auto minmax(min(120px,50%),1fr)}
+.game-content .later-board .chess-game .arc-message{min-height:calc(2lh + 6px)}
+@media(max-width:599px){.game-content .later-board .chess-game .arc-message{min-height:calc(3lh + 6px);line-height:1.25}}
+.game-content .later-board .chess-game .chess-you{margin:0;color:#e6def5}
+.chess-you span{font-size:20px;line-height:1}
+/* On a tablet or laptop, leaves room for the names above and the result button below. */
+@media(min-width:701px) and (min-height:600px){.game-content .later-board .chess-board{width:min(100%,max(320px,100svh - 310px))}}
