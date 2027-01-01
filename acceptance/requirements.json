@@ -697,6 +697,7 @@
         "browser-tests/result-actions.pw.ts",
         "src/games/chess/engine.test.ts",
         "browser-tests/chess.pw.ts",
+        "browser-tests/chess-match.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": ""
@@ -864,6 +865,7 @@
         "src/games/gin-rummy/engine.test.ts",
         "server/test/gin-rummy.test.js",
         "browser-tests/gin-rummy.pw.ts",
+        "browser-tests/gin-rummy-match.pw.ts",
         "browser-tests/viewport-play.pw.ts",
         "src/lobby/progress.test.ts",
         "browser-tests/catalog-play.pw.ts"

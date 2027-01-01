@@ -34,7 +34,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Dominoes** — four-player double-six block game, with a choice of end, draws for tied blocks and cumulative round scores, or a private round for two.
 - **Solitaire** — draw-one or draw-three Klondike, stock recycling, seven tableau columns, freely placed suited foundations, double-tap to foundation, elapsed time, scoring, undo, opt-in hints, manual auto-complete, and per-mode statistics.
 - **Hearts** — four players, rotating pass direction, penalty points and shooting the moon.
-- **Chess** — full move legality via `chess.js` (castling, en passant, checkmate, promotion), Easy, Medium and Hard computer players, a choice of side and promotion piece, undo and full move history.
+- **Chess** — full move legality via `chess.js` (castling, en passant, checkmate, promotion), Easy, Medium and Hard computer players, a choice of side and promotion piece, undo and full move history, or a private match.
 
 - **Blackjack** — player versus dealer, hit or stand, soft aces, standard 3:2 natural blackjack payout, persistent chips and statistics. First release excludes doubling, splitting and insurance.
 - **Go Fish** — head-to-head against a computer, requests by rank, four-of-a-kind books and automatic draws. Every ask, gift, draw and refill is explained.
@@ -49,7 +49,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Mancala** — Kalah sowing, captures, and extra turns. Shows each seed land, marks the last move and explains the final count.
 - **Battleship** — place your own five-ship fleet or randomize it, then find and sink the concealed computer fleet, or a friend’s in a private match.
 - **Farkle** — push-your-luck six-dice scoring and banking against the computer. Previews each selection and keeps a losing roll in view.
-- **Gin Rummy** — two-player sets/runs, deadwood evaluation, Gin, knocks, undercuts and layoffs. The hand can be shown with melds together or by rank.
+- **Gin Rummy** — two-player sets/runs, deadwood evaluation, Gin, knocks, undercuts and layoffs. The hand can be shown with melds together or by rank. Play the computer, or a friend in a private match to 100 points.
 - **Euchre** — four-player partnerships, two-round trump bidding, right/left bowers and 10-point matches.
 - **Cribbage** — two-player discard-to-crib, pegging, hand and crib scoring with every item listed, first to 121.
 

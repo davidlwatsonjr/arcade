@@ -512,3 +512,15 @@ Solo and matches share the chain, its ends and the hand (`src/games/dominoes/Dom
 The rules moved unchanged to `server/src/ultimate-tic-tac-toe`, where solo and matches share them, and both use one board component. Seat 1 is X and starts; a rematch swaps seats. While the other player is on turn, the status says where they can play, so both see the same allowed board. `MatchMessage` can now announce the same text again, for a repeated refusal.
 
 The API part is a separate pull request and must be live before this one is merged. Known limit: 81 cells on a phone are 27 pixels or more each, as in solo, so below the usual touch size. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#153](https://github.com/davidlwatsonjr/arcade/issues/153).
+
+## January 1, 2027 — private Chess matches (AR-012, #126)
+
+Solo and matches share the rules (`server/src/chess`) and the board, selection, dragging and promotion (`src/games/chess/Board.tsx`). Seat 1 is White and starts; a rematch swaps colors. A match is stored as its list of moves, and both players see the same list. Matches have no undo and no computer help. Both players see the same reason when a match ends.
+
+The API part is a separate pull request and must be live before this one is merged. `useCardDrag` now ends a drag when its piece or card can no longer be moved, in every game. Known limits: the squares on a phone are 36 to 45 pixels each, as in solo, so some are below the usual touch size; a draw by repetition can come one move late in a rare en passant position, as in solo, and a match of more than about 9,000 moves could not be stored. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#126](https://github.com/davidlwatsonjr/arcade/issues/126).
+
+## January 1, 2027 — private Gin Rummy matches (AR-012, #162)
+
+Solo and matches share the rules (`server/src/gin-rummy`), and the piles, hand and scored hands (`src/games/gin-rummy/GinTable.tsx`). A match is played to 100 points. The first starter is random, and then the starter alternates; a rematch picks one at random again. When a round ends, both players see both hands, and either can start the next round. The finished round stays readable below the board until the next one ends.
+
+The API part is a separate pull request and must be live before this one is merged. Known limits: the order of the hand follows the setting made in solo and cannot be changed from a match; on phones up to 360 pixels wide, the message below the actions can need a short scroll. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#162](https://github.com/davidlwatsonjr/arcade/issues/162).

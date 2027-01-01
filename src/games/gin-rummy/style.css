@@ -27,7 +27,7 @@
 .gin-shown small{display:block;font-size:.75rem;color:#d9cdf0}
 .gin-shown [data-kind=Meld]>span{border-color:#87dfc6}
 .gin-shown [data-kind="Laid off"]>span{border-color:#ffda8b;border-style:dashed}
-.gin-shown div>span{display:flex;border:2px solid transparent;border-radius:8px}
+.gin-shown div>span{display:flex;width:max-content;margin:auto;border:2px solid transparent;border-radius:8px}
 .game-content .gin-shown .ex-face{min-width:27px;width:27px;height:38px;padding:1px;font-size:15px;border-radius:5px}
 .game-content .gin-shown .ex-face small{font-size:14px;color:inherit;line-height:1.1}
 /* Room for two lines, so the page does not move as you choose. */
@@ -37,3 +37,12 @@
  .game-content .gin-game .ex-center-row button{min-width:44px;min-height:68px}
 }
 @media(min-width:501px){.gin-hand{min-height:86px}}
+/* A match also shows both names, so its table is a little tighter on a phone. */
+@media(max-width:500px){.game-content .gin-game.gin-match .ex-card-table{padding:6px 8px;margin:4px auto}}
+.gin-last{margin:10px auto;max-width:850px}
+.gin-last summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;cursor:pointer;font-weight:700;list-style:none}
+.gin-last summary::-webkit-details-marker{display:none}
+.gin-last p{text-align:center;margin:4px 0}
+.game-content .later-board.offline .gin-match [aria-disabled]{cursor:not-allowed}
+.gin-match{overflow-wrap:anywhere}
+.game-content .gin-match .round-next[aria-disabled]{opacity:.6}
