@@ -470,3 +470,9 @@ See "Add a two-player game" in [server/README.md](../server/README.md). Deployed
 The first later game on the shared foundation. The rules moved unchanged to `server/src/checkers`, where solo and matches share them, and the board is one component for both. A turn is one action with its whole path: jumps stay on the player's screen until the chain is complete, so a refresh returns to the last accepted board and the opponent never sees half a turn. Each player sees the board from their own side.
 
 Shared client changes for every later game: the result dialog can show why the game ended, the focus moves to the new board after a rematch, and the match page's button style no longer reaches into a board. The API part is a separate pull request and must be live before this one is merged. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#155](https://github.com/davidlwatsonjr/arcade/issues/155).
+
+## January 1, 2027 — private Yahtzee matches (AR-012, #128)
+
+The rules moved unchanged to `server/src/yahtzee`, where solo and matches share them. The server rolls; a player sends only which dice to hold or which category to score. Dice chosen to hold stay on the player's device until the next roll, so a refresh returns to the last accepted roll and never gives another one. The opponent sees every roll and which dice were held, and the last score keeps its dice.
+
+Solo and matches share the dice and the scorecard (`src/games/yahtzee/parts.tsx`). Two cards do not fit a phone, so below 800 px one card shows at a time and both totals stay visible; rolling brings the player's own card back. The API part is a separate pull request and must be live before this one is merged. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#128](https://github.com/davidlwatsonjr/arcade/issues/128).

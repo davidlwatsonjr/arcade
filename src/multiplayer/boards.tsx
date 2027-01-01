@@ -25,6 +25,7 @@ type Board = ComponentType<MatchBoardProps<any, any>>;
 /** One line for each later game: chess: lazy(() => import('../games/chess/MatchBoard')). */
 const boards: Record<keyof typeof later, Board> = {
   checkers: lazy(() => import('../games/checkers/MatchBoard')),
+  yahtzee: lazy(() => import('../games/yahtzee/MatchBoard')),
 };
 
 export const boardFor = (game: string): Board | undefined =>
