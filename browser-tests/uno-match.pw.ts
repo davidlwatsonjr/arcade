@@ -269,3 +269,24 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
     }
   }, {...position, size});
 });
+
+test('uno match: a device that missed turns is told the whole latest turn', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'uno', async ({host, guest, hostContext, id, stored}) => {
+    await expect(status(host)).toHaveText('Guest played red 5. Your turn.');
+    await hostContext.setOffline(true);
+    await expect(status(host)).toHaveText('Offline.');
+    // The host plays on another device.
+    const played = await guest.evaluate(async ([id, revision, card]) => (await fetch(`/v1/pilot/matches/${id}`, {method: 'POST',
+      headers: {authorization: 'Guest ' + 'a'.repeat(64), 'content-type': 'application/json'},
+      body: JSON.stringify({type: 'move', actionId: crypto.randomUUID(), revision, target: {kind: 'play', card}})})).status,
+    [id, stored().revision, cards.find(c => c.color === 'red' && c.kind === '1')!.id] as const);
+    expect(played).toBe(200);
+    await inHand(guest, 'Red skip').click(slow);
+    await expect(status(guest)).toContainText('Your turn', slow);
+    await inHand(guest, 'Red 2').click();
+    await expect(status(guest)).toContainText('Waiting for opponent', slow);
+    await hostContext.setOffline(false);
+    await expect(status(host)).toHaveText('Guest played red skip. You miss a turn. Guest played red 2. Your turn.', slow);
+  }, table(['red 1', 'red 9', 'blue 5'], ['red skip', 'red 2', 'green 1', 'blue 4'],
+    {last: [{seat: 2, kind: 'play', card: cards.find(c => c.color === 'red' && c.kind === '5')!, color: 'red'}]}));
+});
