@@ -33,7 +33,7 @@ export const gameHighlights: Readonly<Record<string,Highlight>> = {
   'chinese-checkers': {kind:'Improved', date:'2027-01-01'},
   'go-fish': {kind:'Improved', date:'2027-01-01'},
   tonk: {kind:'Improved', date:'2027-01-01'},
-  'rock-paper-scissors': {kind:'Improved', date:'2026-12-31'},
+  'rock-paper-scissors': {kind:'Improved', date:'2027-01-01'},
 };
 
 export function recentGames(games:readonly Game[], now:number, highlights=gameHighlights) {

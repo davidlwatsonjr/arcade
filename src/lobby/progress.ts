@@ -1,6 +1,10 @@
 import {saveStorageKey} from '../cloud/saves';
 import {winner as connectFourWinner, type Grid} from '../games/connect-four/engine';
 import {sumLogicLost} from '../games/sum-logic/engine';
+import {gameWinner as dominoWinner,type DominoState} from '../games/dominoes/engine';
+import {gameWinner as tonkWinner,type State as TonkState} from '../games/tonk/engine';
+import {gameWinner as unoWinner,type State as UnoState} from '../games/uno/engine';
+import {seriesStarted,type Series} from '../games/hidden-rounds/rps';
 /* Existing local saves are the source of truth. A freshly initialized game is NOT in progress. */
 type Save=Record<string,unknown>;
 const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
@@ -22,7 +26,7 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
     const word=s.answer, guessed=list(s.guesses);
     return [...word].some(l=>!guessed.includes(l)) && guessed.filter(l=>!word.includes(String(l))).length<6;
   }
-  case 'rock-paper-scissors':return s.pending!=null; // locked in, not yet revealed
+  case 'rock-paper-scissors':return s.pending!=null||seriesStarted(s.series as Series|undefined); // locked in, not yet revealed, or a series with a won round
   case 'tic-tac-toe':return list(saved).some(Boolean)&&!isThreeDone(saved);
   case 'connect-four':return list(saved).flatMap(list).some(x=>n(x)!==0)&&connectFourWinner(saved as Grid)===0;
   case 'ultimate-tic-tac-toe':return n(s.moves)>0&&!s.winner;
@@ -33,8 +37,9 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
   case 'blackjack':return (s.phase==='player'||s.phase==='dealer')&&list(s.player).length>0;
   case 'chinese-checkers':return s.winner==null&&n(s.moves)>0;
   case 'cribbage':return s.winner==null&&(n(s.round)>1||s.phase!=='discard'||list(list(s.hands)[0]).length<6);
-  // A computer can open the round on its own, also behind a match. It counts once you placed a tile or passed.
-  case 'dominoes':return s.finished==null&&list(s.chain).length>0&&(list(list(s.hands)[0]).length<7||n(list(s.passed)[0])>0);
+  // A game with points goes on until it has a winner, also between rounds. Without points, a computer can open
+  // the first round on its own, also behind a match. That counts once you placed a tile or passed.
+  case 'dominoes':return nonzero(s.scores)&&dominoWinner({...s,finished:s.finished??null} as DominoState)===null||s.finished==null&&list(s.chain).length>0&&(list(list(s.hands)[0]).length<7||n(list(s.passed)[0])>0);
   case 'euchre':return s.winner==null&&(n(s.passes)>0||s.trump!=null||n(s.round)>1||list(s.trick).length>0);
   case 'farkle':return s.winner==null&&(n(s.round)>1||nonzero(s.score)||list(s.dice).length>0||n(s.unbanked)>0);
   case 'freecell-solitaire':return n(s.moves)>0&&list(s.foundations).reduce<number>((total,p)=>total+list(p).length,0)<52;
@@ -48,11 +53,13 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
   case 'spider-solitaire':return n(s.moves)>0&&n(s.completed)<8&&s.resigned!==true;
   case 'sudoku':return s.won!==true&&(list(s.board).some((v,i)=>v!==list(s.puzzle)[i])||list(s.notes).some(p=>list(p).length>0)||n(s.hints)>0);
   case 'sum-logic':return s.won!==true&&!sumLogicLost({won:s.won===true,mistakes:n(s.mistakes)},sumLogicChallenge)&&(list(s.marks).some(x=>n(x)!==0)||n(s.hints)>0);
-  case 'tonk':return s.phase==='action'||(s.phase==='draw'&&(s.started===true||s.turn===1||
+  // With points, a game goes on until it has a winner, also between rounds.
+  case 'tonk':return nonzero(s.scores)&&tonkWinner(s as TonkState)===null||s.phase==='action'||(s.phase==='draw'&&(s.started===true||s.turn===1||
     (Array.isArray(s.deck)&&s.deck.length!==41)||list(s.discard).length>1||
     list(s.melds).some(p=>list(p).length>0)||
     (s.started===undefined&&typeof s.message==='string'&&s.message!=='Draw from the deck or discard pile.')));
-  case 'uno':return s.winner==null&&(list(s.discard).length>1||list(list(s.hands)[0]).length!==7);
+  // A points game with points goes on until it has a winner, also between rounds.
+  case 'uno':return nonzero(obj(s.game).scores)&&unoWinner({...s,winner:s.winner??null} as UnoState)===null||s.winner==null&&(list(s.discard).length>1||list(list(s.hands)[0]).length!==7);
   case 'wordle':return !isWordFinished(s)&&(list(s.guesses).length>0||typeof s.input==='string'&&s.input.length>0);
   case 'yahtzee':return s.finished!==true&&(n(s.rolls)>0||Object.keys(obj(s.scores)).length>0);
   default:return false;
