@@ -16,9 +16,17 @@
 .utt-mini[data-won]{background:#6656ae}
 .utt-strike{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .utt-strike line{stroke:#ffdc8b;stroke-width:.05;stroke-linecap:round}
-.game-content .arc-game .utt-board{position:relative;margin-block:4px}
+.game-content .ultimate-game .utt-board{position:relative;margin-block:4px}
 /* Room for the usual message, so the page does not move between turns. */
 .game-content .ultimate-game .arc-message{box-sizing:border-box;min-height:calc(3lh + 4px);display:grid;place-items:center;margin-block:0;padding:2px 0;text-wrap:balance}
 @media(min-width:600px){.game-content .ultimate-game .arc-message{min-height:calc(2lh + 4px)}}
 .game-content .ultimate-game .arc-message[aria-live=off]{min-height:calc(1lh + 8px)}
 @media(forced-colors:active){.utt-mini[data-legal]{outline:3px solid Highlight}.utt-mini[data-next]{outline:3px dashed CanvasText}.utt-overlay{forced-color-adjust:auto}.utt-cell i{forced-color-adjust:none;background:CanvasText}.utt-strike line{stroke:Highlight}}
+/* A match also shows the names and your mark, and says more in its message. */
+.utt-you{margin:0;line-height:1.3}.utt-you b{color:#eec8ff}.utt-you b[data-mark=O]{color:#9bdaff}
+.game-content .later-board .ultimate-game:not(.over) .arc-message{min-height:calc(4lh + 4px)}
+/* A wider font needs a fifth line, which also has to fit a small phone. */
+@media(max-width:599px){.game-content .later-board .ultimate-game .arc-message{line-height:1.25}}
+@media(min-width:600px){.game-content .later-board .ultimate-game:not(.over) .arc-message{min-height:calc(2lh + 4px)}}
+/* Room for the result button on a tablet or laptop. A phone held sideways keeps the full board and scrolls. */
+@media(min-width:701px) and (min-height:600px){.game-content .later-board .utt-board{max-width:min(690px,calc(100svh - 276px))}}

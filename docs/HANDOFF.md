@@ -500,3 +500,9 @@ One player can act several times in a row. The view lists everything since the t
 The rules moved unchanged to `server/src/dominoes`, for any number of seats, and solo and matches share them. A match is one round of two-player Block with seven tiles each. The other 14 tiles are not stored or sent. The highest double starts or, without one, the tile with the most pips and then the higher end; so a rematch does not decide who starts. The opponent's hand is only a count, also after the round, when both pip totals show.
 
 Solo and matches share the chain, its ends and the hand (`src/games/dominoes/DominoBoard.tsx`). The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#157](https://github.com/davidlwatsonjr/arcade/issues/157).
+
+## January 1, 2027 — private Ultimate Tic-Tac-Toe matches (AR-012, #153)
+
+The rules moved unchanged to `server/src/ultimate-tic-tac-toe`, where solo and matches share them, and both use one board component. Seat 1 is X and starts; a rematch swaps seats. While the other player is on turn, the status says where they can play, so both see the same allowed board. `MatchMessage` can now announce the same text again, for a repeated refusal.
+
+The API part is a separate pull request and must be live before this one is merged. Known limit: 81 cells on a phone are 27 pixels or more each, as in solo, so below the usual touch size. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#153](https://github.com/davidlwatsonjr/arcade/issues/153).

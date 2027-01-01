@@ -341,3 +341,12 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
     }
   }, {...(rows ? at([...rows]) : {}), size});
 });
+
+for (const size of [[740, 360], [844, 390]]) test(`checkers match: the squares are as large as in solo on a phone held sideways at ${size.join('×')}`, async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'checkers', async ({host, guest}) => {
+    const width = async (page: Page, scope: string) => (await page.locator(scope + ' .check-cell').first().boundingBox())!.width;
+    const match = await width(host, '.match-pilot');
+    await guest.goto('/games/checkers/');
+    expect(match).toBeGreaterThanOrEqual(await width(guest, '.checkers-game'));
+  }, {size});
+});

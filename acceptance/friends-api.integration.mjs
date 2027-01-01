@@ -338,10 +338,11 @@ test('AR-012: a registered game started through Friends deals, hides, rolls once
   assert.deepEqual((await Promise.all([a,b].map(user=>call(user,picks)))).map(view=>[view.outcome,view.finishReason]),[['draw','played'],['draw','played']]);
 });
 
-test('AR-012: a Checkers match started through Friends is played to its end by both accounts',async()=>{
+// Plays a match that started through Friends to its end, each account in turn. `choose` picks the next target.
+async function playedByBoth(game,choose){
   const [a,b]=await Promise.all([player('Ana'),player('Ben')]),friend=await befriend(a,b);
-  const path='/v1/pilot/matches/'+(await post(b,'/v1/friends/invitations/'+await invite(a,friend,'checkers'),{type:'accept'})).matchId;
-  const stored=async()=>(await db.collection('arcadePilotMatches').doc(path.split('/').at(-1)).get()).data();
+  const path='/v1/pilot/matches/'+(await post(b,'/v1/friends/invitations/'+await invite(a,friend,game),{type:'accept'})).matchId;
+  const stored=async()=>JSON.parse((await db.collection('arcadePilotMatches').doc(path.split('/').at(-1)).get()).data().gameState);
   let seed=5;const random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
   for(;;){
     const [viewA,viewB]=await Promise.all([a,b].map(user=>call(user,path)));
@@ -351,11 +352,21 @@ test('AR-012: a Checkers match started through Friends is played to its end by b
       return;
     }
     assert.notEqual(viewA.canAct,viewB.canAct);
-    let game=JSON.parse((await stored()).gameState);
-    do{const moves=movesFor(game.board,game.turn,game.forced??undefined);game=advance(game,moves[Math.floor(random()*moves.length)]);}while(game.forced);
-    await post(viewA.canAct?a:b,path,{type:'move',actionId:randomUUID(),revision:viewA.revision,target:{kind:'move',path:game.last.path}});
+    await post(viewA.canAct?a:b,path,{type:'move',actionId:randomUUID(),revision:viewA.revision,target:await choose({stored,view:viewA.gameView,random})});
   }
-});
+}
+test('AR-012: a Checkers match started through Friends is played to its end by both accounts',()=>playedByBoth('checkers',async({stored,random})=>{
+  let game=await stored();
+  do{const moves=movesFor(game.board,game.turn,game.forced??undefined);game=advance(game,moves[Math.floor(random()*moves.length)]);}while(game.forced);
+  return {kind:'move',path:game.last.path};
+}));
+test('AR-012: an Ultimate Tic-Tac-Toe match started through Friends is played to its end by both accounts',()=>playedByBoth('ultimate-tic-tac-toe',({view,random})=>{
+  const open=view.cells.flatMap((mark,at)=>{
+    const board=Math.floor(at/9);
+    return mark===null&&view.boards[board]===null&&(view.target===null||view.target===board)?[{kind:'mark',board,cell:at%9}]:[];
+  });
+  return open[Math.floor(random()*open.length)];
+}));
 
 test('62-D: pending and daily invitations are limited per sender',async()=>{
   const [a,b,c,d]=await Promise.all(['Ana','Ben','Cy','Di'].map(name=>player(name)));
