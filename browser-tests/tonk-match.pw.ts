@@ -79,9 +79,12 @@ test('tonk match: a turn with every kind of play is told to both, and the other 
   }, table(usual));
 });
 
-test('tonk match: a knock asks first, and both see the hands, the reason and a rematch', async ({browser, baseURL}) => {
+// About 1 in 300 deals gives a player five cards worth 50 points, which ends the match at once.
+const natural: Given = {hands: [['10 of hearts', 'Jack of hearts', 'Queen of hearts', 'King of hearts', '10 of clubs'], usual.hands[1]], top: '9 of hearts'};
+for (const [rematch, dealt] of [['a rematch', null], ['a rematch that a natural Tonk ends', natural]] as const)
+test(`tonk match: a knock asks first, and both see the hands, the reason and ${rematch}`, async ({browser, baseURL}) => {
   const given: Given = {hands: [['Ace of hearts', '2 of clubs', '3 of spades'], ['2 of hearts', '4 of clubs', 'Queen of hearts']], top: '9 of hearts'};
-  await twoPlayers(browser, baseURL, run, async ({host, guest, id, stored}) => {
+  await twoPlayers(browser, baseURL, run, async ({host, guest, hostContext, id, stored, store}) => {
     await button(host, 'Knock (6 points)').click();
     await expect(host.getByRole('alertdialog').filter({hasText: 'Knock with 6 points?'})).toContainText('Guest wins if their total is equal or lower.');
     await answerConfirm(host, false);
@@ -99,8 +102,20 @@ test('tonk match: a knock asks first, and both see the hands, the reason and a r
       await expect(match(page).locator('.tonk-opponent b')).toHaveText(other);
       await expect(match(page).getByRole('img', {name: theirs})).toBeVisible();
     }
+    // The host looks for the rematch only after it has the deal for this test.
+    await hostContext.setOffline(true);
     await match(guest).locator('.round-next').press('Enter');
-    for (const page of [guest, host]) await expect(page).toHaveURL(new RegExp(rematchId(id)), slow);
+    const next = rematchId(id);
+    await expect(guest).toHaveURL(new RegExp(next), slow);
+    const state = table(dealt ?? usual).position(JSON.parse(stored(next).gameState));
+    store({...stored(next), turn: 1, outcome: dealt && 1, gameState: JSON.stringify(dealt ? {...state, phase: 'round-end', end: {why: 'natural', winner: 1}} : state)});
+    await hostContext.setOffline(false);
+    if (dealt) {
+      // Only a rematch still in play opens by itself.
+      await button(host, 'Open rematch').press('Enter', slow);
+      await expect(dialog(host)).toContainText('Natural Tonk for Guest! Their five cards total 50.', slow);
+    }
+    await expect(host).toHaveURL(new RegExp(next), slow);
   }, table(given));
 });
 
