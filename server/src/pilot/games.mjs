@@ -14,10 +14,13 @@
 //
 // A Game with several rounds keeps the current number in `state.round` and
 // continues with the action {kind: 'next', round}.
+import { checkers } from '../checkers/match.mjs';
+
 const original = Object.freeze({});
 export const games = new Map([
   'tic-tac-toe', 'connect-four', 'reversi', 'hangman', 'rock-paper-scissors', 'word-tiles',
 ].map(game => [game, original]));
+games.set('checkers', checkers);
 
 export const isOriginal = game => games.get(game) === original;
 // The rules of a later Game, or undefined for an original or unknown one.
