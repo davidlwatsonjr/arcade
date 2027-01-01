@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {computerPlay,deal,drawn,makeSet,options,pass,pips,put,whyNot,type DominoState,type Tile} from './engine';
+import {computerPlay,deal,drawn,gameWinner,makeSet,newGame,nextRound,options,targetOf,targets,pass,pips,put,whyNot,type DominoState,type Tile} from './engine';
+import saves from '../../../browser-tests/fixtures/dominoes-target-saves.json';
 import save from '../../../browser-tests/fixtures/dominoes-save.json';
 
 const t=(a:number,b:number):Tile=>({a,b,id:a+'-'+b});
@@ -98,5 +99,59 @@ describe('Dominoes',()=>{
     const next=computerPlay(s);
     expect(next).not.toBe(s);
     expect(next.scores).toEqual(s.scores);
+  });
+});
+
+describe('A Dominoes game',()=>{
+  const old=saves as unknown as Record<'below'|'playing'|'between',DominoState>;
+  /** The other hands hold 14 pips. */
+  const win=(seat:number,scores:number[],target?:number)=>{
+    const hands=[[t(6,6)],[t(0,0)],[t(1,1)],[t(0,0)]] as Tile[][];hands.splice(seat,1,[t(1,2)]);
+    return put(table([],{hands,scores,turn:seat as DominoState['turn'],...target&&{target}}),'1-2','left');
+  };
+  const points=(seat:number)=>win(seat,[0,0,0,0]).scores[seat];
+
+  it.each(targets)('to %i goes to the first seat that reaches or passes it',target=>{
+    for(const seat of [0,1,2,3])for(const [before,winner] of [[-1,null],[0,seat],[1,seat]] as const){
+      const scores=[0,0,0,0];scores[seat]=target-points(seat)+before;
+      const s=win(seat,scores,target);
+      expect([s.scores[seat],gameWinner(s)]).toEqual([target+before,winner]);
+      if(winner===null)expect(nextRound(s)).toMatchObject({round:2,scores:s.scores,target,finished:null});
+      else expect([nextRound(s),computerPlay(s),pass(s)]).toEqual([s,s,s]);
+    }
+  });
+  it('can end on a blocked round, and not on a draw below the target',()=>{
+    const block=(hands:Tile[][],scores:number[])=>{let s=table([],{hands,scores});for(let i=0;i<4;i++)s=pass(s);return s;};
+    const won=block([[t(6,6)],[t(0,1)],[t(3,3)],[t(4,4)]],[0,80,0,0]);
+    expect([won.scores[1],gameWinner(won)]).toEqual([106,1]);
+    const tied=block([[t(0,3)],[t(6,6)],[t(1,1),t(0,1)],[t(4,4)]],[99,0,0,0]);
+    expect([tied.finished,gameWinner(tied)]).toEqual([drawn,null]);
+    expect(nextRound(tied).scores).toEqual([99,0,0,0]);
+  });
+  it('starts again at zero and keeps its target',()=>{
+    expect(newGame(150)).toMatchObject({target:150,round:1,scores:[0,0,0,0],finished:null});
+  });
+  it('plays another round when an older save has a tie at the top',()=>{
+    const s=table([],{finished:0,scores:[120,120,3,0]});
+    expect(gameWinner(s)).toBeNull();
+    expect(nextRound(s).scores).toEqual([120,120,3,0]);
+  });
+  it('goes on from saves without a target',()=>{
+    for(const s of Object.values(old))expect([s.target,targetOf(s)]).toEqual([undefined,100]);
+    expect(gameWinner(old.below)).toBeNull();
+    // Past the target in mid-round: the round is played to its end first.
+    let s=old.playing;
+    expect([Math.max(...s.scores)>100,gameWinner(s)]).toEqual([true,null]);
+    while(s.finished===null){const next=computerPlay(s);expect(next).not.toBe(s);s=next;}
+    expect(gameWinner(s)).not.toBeNull();
+    expect(gameWinner(old.between)).toBe(2);
+  });
+  it('always ends, for each target',()=>{
+    for(const target of targets){
+      let s=newGame(target);
+      for(let n=0;gameWinner(s)===null&&n<20000;n++)s=s.finished===null?computerPlay(s):nextRound(s);
+      expect(s.scores[gameWinner(s)!]).toBe(Math.max(...s.scores));
+      expect(s.scores.filter(score=>score>=target)).toHaveLength(1);
+    }
   });
 });

@@ -1,13 +1,14 @@
 import {test,expect,type Page} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
+import {answerConfirm} from './fixtures/confirm';
 import {deal,makeSet,type DominoState,type Tile} from '../src/games/dominoes/engine';
 
 const key='arcade:dominoes:v1';
 const t=(a:number,b:number):Tile=>({a,b,id:Math.min(a,b)+'-'+Math.max(a,b)});
 /** Your turn, with the ends 2 and 5. */
 const table=(hand:Tile[],extra:Partial<DominoState>={}):DominoState=>({...deal(),chain:[t(2,4),t(4,5)],left:2,right:5,turn:0,
-  hands:[hand,[t(6,6),t(3,6)],[t(0,0)],[t(1,1)]],scores:[24,112,0,37],history:'East played 4–5.',...extra});
+  hands:[hand,[t(6,6),t(3,6)],[t(0,0)],[t(1,1)]],scores:[24,62,0,37],history:'East played 4–5.',...extra});
 /** One line through the first `n` tiles of a chain that uses the whole set. */
 function line(n:number):Tile[]{
   const rest=makeSet(),stack=[3],path:number[]=[];
@@ -109,7 +110,7 @@ test('dominoes: a blocked tie is a draw with the pips shown, and the scores carr
   await button(page,'View game').click();
   await expect(page.locator('.dom-players>div')).toContainText(['3 pips1 pass','12 pips','3 pips','9 pips']);
   await button(page,'Next round').first().click();
-  await expect(page.locator('.dom-game .arc-score')).toHaveText('Round 2 · You 24 · West 112 · North 0 · East 37');
+  await expect(page.locator('.dom-game .arc-score')).toHaveText('Round 2 · You 24 · West 62 · North 0 · East 37 · First to 100');
 });
 
 test('dominoes: a round from the previous build resumes with the same hands, chain and scores',async({page})=>{
@@ -118,6 +119,78 @@ test('dominoes: a round from the previous build resumes with the same hands, cha
   await expect(page.locator('.dom-chain .dom-tile')).toHaveCount(old.chain.length);
   await expect(page.locator('.dom-hand button')).toHaveCount(old.hands[0].length);
   expect(await saved(page)).toEqual(old);
+});
+
+const old=JSON.parse(readFileSync('browser-tests/fixtures/dominoes-target-saves.json','utf8')) as Record<'below'|'playing'|'between',DominoState>;
+const score=(page:Page)=>page.locator('.dom-game .arc-score');
+/** Opens the menu and picks a winning score. */
+async function setTarget(page:Page,points:number){
+  const trigger=button(page,'Game menu');
+  if(await trigger.getAttribute('aria-expanded')==='false')await trigger.click();
+  const choice=page.locator('.game-setting-choice').filter({hasText:'Winning score:'});
+  if(await choice.getAttribute('open')===null)await choice.locator('summary').click();
+  await choice.getByRole('radio',{name:points+' points',exact:true}).click();
+}
+const last=(scores:number[],extra:Partial<DominoState>={})=>table([t(1,2)],{scores,...extra});
+
+test('dominoes: below the winning score the next round keeps the scores, and at it the game is won',async({page})=>{
+  await open(page,last([60,62,0,37]));
+  await tile(page,/^1–2/).click();
+  await expect(page.getByRole('dialog',{name:'You win the round!'})).toHaveAccessibleDescription('You win the round and score 23. First to 100: You 83 · West 62 · North 0 · East 37.');
+  await button(page,'Next round').click();
+  await expect(score(page)).toHaveText('Round 2 · You 83 · West 62 · North 0 · East 37 · First to 100');
+  await page.evaluate(([k,s])=>localStorage.setItem(k,s),[key,JSON.stringify(last([83,62,0,37],{round:2}))]);
+  await page.reload();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
+  await tile(page,/^1–2/).press('Enter');
+  const dialog=page.getByRole('dialog',{name:'You win the game!'});
+  await expect(dialog).toHaveAccessibleDescription('You win the round and score 23. Final scores: You 106 · West 62 · North 0 · East 37.');
+  await expect(dialog.getByRole('button',{name:'Next round'})).toHaveCount(0);
+  await page.reload();
+  await dialog.getByRole('button',{name:'View game'}).click();
+  await expect(message(page)).toHaveText('You win the round and score 23. You win the game!');
+  await page.locator('.round-next').press('Enter');
+  await expect(score(page)).toHaveText('Round 1 · You 0 · West 0 · North 0 · East 0 · First to 100');
+  await expect(tile(page,/./).first()).toBeFocused();
+});
+
+test('dominoes: a new winning score keeps the game, or asks when a score has reached it',async({page})=>{
+  await open(page,table([t(0,1),t(1,2)],{round:4}));
+  await setTarget(page,150);
+  await expect(score(page)).toHaveText('Round 4 · You 24 · West 62 · North 0 · East 37 · First to 150');
+  await setTarget(page,50);
+  await answerConfirm(page,false,'Start a new game to 50 points?');
+  await expect(page.getByRole('radio',{name:'150 points'})).toBeChecked();
+  expect(await saved(page)).toMatchObject({target:150,round:4,scores:[24,62,0,37]});
+  await setTarget(page,50);
+  await answerConfirm(page,true);
+  await expect(score(page)).toHaveText('Round 1 · You 0 · West 0 · North 0 · East 0 · First to 50');
+  await page.reload();
+  await expect(score(page)).toContainText('First to 50');
+});
+
+test('dominoes: New game asks while a game is in progress, and keeps the winning score',async({page})=>{
+  await open(page,table([t(0,1),t(1,2)],{round:4,target:200}));
+  const again=async()=>{await button(page,'Game menu').click();await page.locator('.solo-options').getByRole('button',{name:'New game',exact:true}).click();};
+  await again();
+  await answerConfirm(page,false);
+  await expect(score(page)).toContainText('Round 4');
+  await again();
+  await answerConfirm(page,true);
+  await expect(score(page)).toHaveText('Round 1 · You 0 · West 0 · North 0 · East 0 · First to 200');
+});
+
+test('dominoes: saves from before the winning score play on, and show their winner between rounds',async({page})=>{
+  await open(page,old.playing);
+  await expect(score(page)).toHaveText('Round 13 · You 72 · West 48 · North 101 · East 40 · First to 100');
+  await expect(page.locator('.dom-hand button')).toHaveCount(old.playing.hands[0].length);
+  expect(await saved(page)).toEqual(old.playing);
+  const load=async(state:DominoState)=>{await page.evaluate(([k,s])=>localStorage.setItem(k,s),[key,JSON.stringify(state)]);await page.reload();};
+  await load(old.below);
+  await expect(score(page)).toHaveText('Round 8 · You 61 · West 20 · North 39 · East 40 · First to 100');
+  await load(old.between);
+  await expect(page.getByRole('dialog',{name:'North wins the game!'})).toContainText('Final scores: You 72 · West 60 · North 101 · East 40.');
+  await expect(page.getByRole('dialog').getByRole('button',{name:'New game'})).toBeVisible();
 });
 
 for(const [width,height] of [[320,640],[360,640],[768,1024],[1366,768]])test(`dominoes: ${width}×${height} shows the chain, its ends and your tiles together`,async({page})=>{

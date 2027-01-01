@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';import {computer} from './computer';
 import save from '../../../browser-tests/fixtures/uno-save.json';
-import {cardName,whyNot,deck,start,canPlay,play,draw,pass,type State,type Card,type Side} from './engine';
+import {cardName,cardPoints,gameWinner,nextRound,pointsGame,whyNot,deck,start,canPlay,play,draw,pass,type State,type Card,type Side} from './engine';
 const card=(id:number,kind:Card['kind'],color:Card['color']='red'):Card=>({id,kind,color});
 function fixture(kind:Card['kind'],turn:Side=0,direction:1|-1=1):State{const s=start();return {...s,turn,direction,color:'red',discard:[card(200,'5')],hands:[0,1,2,3].map(i=>i===turn?[card(201,kind,kind==='wild4'||kind==='wild'?null:'red'),card(202,'1','blue')]:[card(210+i,'2','green')]) as State['hands'],stock:deck().slice(0,50)}}
 describe('Uno four players',()=>{
@@ -89,5 +89,51 @@ describe('Uno cards',()=>{
     const next=draw(s);
     expect(next.hands[0]).toHaveLength(7);
     expect(next.hands.slice(1)).toEqual(s.hands.slice(1));
+  });
+});
+
+describe('Uno to 500 points',()=>{
+  const hands=(winner:Side,last:Card,left:Card[][]):State['hands']=>{const all=[...left];all.splice(winner,0,[last]);return all as State['hands'];};
+  const game=(scores:number[],round=3)=>({...pointsGame(),scores:scores as State['wins'],round});
+  /** The winner plays a last red 1. The others hold 7 + 20 + 50 = 77 points. */
+  const win=(winner:Side,scores?:number[],last=card(1,'1'))=>play({...start([5,6,7,8]),turn:winner,color:'red',discard:[card(200,'5')],
+    hands:hands(winner,last,[[card(2,'7','blue')],[card(3,'skip','green')],[card(4,'wild',null)]]),stock:[card(90,'9'),card(91,'draw2'),card(92,'wild4',null),card(93,'3')],
+    ...scores&&{game:game(scores)}},1,last.color?undefined:'blue');
+
+  it.each([['0',0],['1',1],['5',5],['9',9],['skip',20],['reverse',20],['draw2',20],['wild',50],['wild4',50]] as const)('counts %s as %i',(kind,points)=>
+    expect(cardPoints(card(1,kind))).toBe(points));
+  it('counts a whole pack once',()=>expect(deck().reduce((sum,c)=>sum+cardPoints(c),0)).toBe(2*4*45+24*20+8*50));
+  it.each([0,1,2,3] as const)('gives the round to seat %i, and the game at or past 500',winner=>{
+    for(const [before,over] of [[422,false],[423,true],[424,true]] as const){
+      const scores=[10,20,30,40];scores[winner]=before;
+      const s=win(winner,scores),wins=[5,6,7,8];
+      if(over)wins[winner]++;
+      expect(s.game!.scores).toEqual(scores.map((n,i)=>i===winner?n+77:n));
+      expect([s.winner,gameWinner(s),s.wins]).toEqual([winner,over?winner:null,wins]);
+      if(over)expect(nextRound(s)).toBe(s);
+      else expect(nextRound(s)).toMatchObject({winner:null,wins,game:{target:500,scores:s.game!.scores,round:4}});
+      // Nothing can be played or counted again, also after a reload.
+      const saved=JSON.parse(JSON.stringify(s)) as State;
+      expect([play(saved,1),draw(saved),pass(saved),computer(saved)]).toEqual([saved,saved,saved,saved]);
+    }
+  });
+  it('counts the cards that the last card makes the next player draw',()=>{
+    expect(win(0,[0,0,0,0],card(1,'draw2')).game!.scores[0]).toBe(77+3+50);
+    expect(win(0,[0,0,0,0],card(1,'wild4',null)).game!.scores[0]).toBe(77+3+50+20+9);
+  });
+  it('keeps a single round as it was',()=>{
+    const s=win(2);
+    expect(s).not.toHaveProperty('game');
+    expect([s.winner,gameWinner(s),s.wins,s.message]).toEqual([2,2,[5,6,8,8],'North wins!']);
+    expect(nextRound(s)).toBe(s);
+    expect(save).not.toHaveProperty('game');
+  });
+  it('always ends with one winner at 500 or more',()=>{
+    const yours=(s:State)=>{const open=s.hands[0].find(c=>canPlay(s,c));return open?play(s,open.id,open.color?undefined:'red'):s.drawnId===null?draw(s):pass(s);};
+    let s=start(undefined,Math.random,pointsGame());
+    for(let n=0;gameWinner(s)===null&&n<100000;n++)s=s.winner!==null?nextRound(s):s.turn===0?yours(s):computer(s,'easy');
+    expect(s.game!.scores.filter(score=>score>=500)).toEqual([s.game!.scores[gameWinner(s)!]]);
+    expect(s.wins.reduce((a,b)=>a+b)).toBe(1);
+    expect(s.game!.round).toBeGreaterThan(1);
   });
 });

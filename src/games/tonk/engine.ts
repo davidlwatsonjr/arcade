@@ -1,5 +1,6 @@
 import {spokenCard} from '../../accessibility/cardSpeech';
 import * as rules from '../../../server/src/tonk/engine.mjs';
+import {targetWinner} from '../winningScore';
 import type {Card, Side, Table} from '../../../server/src/tonk/engine.mjs';
 // The rules are shared with matches. This file adds the points, the texts and the computer player.
 export {fits, inOrder, meldValid, pip, total} from '../../../server/src/tonk/engine.mjs';
@@ -13,7 +14,13 @@ export type State = Table & {
   winner: Side | null; scores: Pair<number>; round: number; message: string; started?: boolean;
   /** What the computer has done so far in its turn. */
   events?: string[];
+  /** The winning score. Older saves have none and use the default. */
+  target?: number;
 };
+export const targets = [5, 10, 20] as const;
+export const targetOf = (s: Pick<State, 'target'>) => s.target ?? 10;
+/** The side that has won the game, or null while it goes on. Always worked out from the scores. */
+export const gameWinner = (s: Pick<State, 'phase' | 'scores' | 'target'>) => s.phase === 'round-end' ? targetWinner(s.scores, targetOf(s)) as Side | null : null;
 
 export const label = (rank: number) => ({1: 'A', 11: 'J', 12: 'Q', 13: 'K'})[rank] ?? String(rank);
 export const spoken = (card: Card) => spokenCard(card.rank, card.suit);
@@ -32,13 +39,15 @@ function settle(s: State, winner: Side, reason: string, bonus: number): State {
   return {...s, phase: 'round-end', winner, scores, events: undefined, message: `${reason} ${winner ? 'The computer wins' : 'You win'} ${points(bonus)}.`};
 }
 
-export function fresh(random = Math.random, scores: Pair<number> = [0, 0], round = 1): State {
-  const base: State = {...rules.deal(random), started: false, winner: null, scores: [...scores], round, message: 'Draw from the stock or discard pile.'};
+export function fresh(random = Math.random, scores: Pair<number> = [0, 0], round = 1, target?: number): State {
+  const base: State = {...rules.deal(random), ...target !== undefined && {target}, started: false, winner: null, scores: [...scores], round, message: 'Draw from the stock or discard pile.'};
   const [yours, theirs] = rules.naturals(base.hands);
   if (yours) return settle(base, 0, theirs ? 'Natural Tonk for both! Both hands total 50, and that tie goes to you.' : 'Natural Tonk! Your five cards total 50.', 2);
   return theirs ? settle(base, 1, 'Natural Tonk for the computer! Its five cards total 50.', 2) : base;
 }
-export const newRound = (s: State): State => fresh(Math.random, s.scores, s.round + 1);
+/** Deals again with the same scores and target. A finished game has no next round. */
+export const newRound = (s: State): State => gameWinner(s) === null ? fresh(Math.random, s.scores, s.round + 1, s.target) : s;
+export const newGame = (target: number): State => fresh(Math.random, [0, 0], 1, target);
 
 /** Records a step. The computer's steps are told together, once its turn ends. */
 const tell = (s: State, yours: string, theirs: string): Pick<State, 'message' | 'events'> =>
