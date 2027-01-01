@@ -221,6 +221,41 @@ test('go fish match: a device that missed asks is told all of them', async ({bro
   }, table([7, 1, 9], [7, 7, 5], [12, 13, 4]));
 });
 
+test('go fish match: a drag ends when the match does', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'go-fish', async ({host, guest}) => {
+    const from = (await rank(host, '7').boundingBox())!;
+    await host.mouse.move(from.x + 20, from.y + 20);
+    await host.mouse.down();
+    await host.mouse.move(from.x + 60, from.y - 40, {steps: 4});
+    await expect(host.locator('.card-drag-ghost')).toHaveCount(1);
+    await menu(guest, 'Resign');
+    await answerConfirm(guest, true);
+    await expect(dialog(host)).toContainText('You won by resignation', slow);
+    await expect(host.locator('.card-drag-ghost, .card-drag-active')).toHaveCount(0);
+    await host.mouse.up();
+  }, middle);
+});
+
+test('go fish match: a 32-letter name without spaces stays inside a small screen', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'go-fish', async ({host, visitor}) => {
+    await menu(host, 'Re-invite guest');
+    await answerConfirm(host, true);
+    const panel = host.getByRole('dialog', {name: 'Re-invite guest'}), {page} = await visitor(), name = 'W'.repeat(32);
+    await expect(panel.getByLabel('Invite link')).toHaveValue(/#match=.*&invite=/);
+    await page.goto(await panel.getByLabel('Invite link').inputValue());
+    await panel.getByRole('button', {name: 'Close invitation'}).click();
+    await page.getByLabel('Nickname').fill(name);
+    await page.getByRole('button', {name: 'Join match'}).click();
+    await expect(top(host)).toContainText(name, slow);
+    for (const text of ['', 'html{font-size:200%!important}']) {
+      if (text) await host.addStyleTag({content: text});
+      expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      // Nothing runs past the edge of its panel either.
+      expect(await host.locator('.match-pilot .arc-info').evaluateAll(all => all.map(el => el.scrollWidth - el.clientWidth))).toEqual([0, 0]);
+    }
+  }, {...middle, size: [320, 640]});
+});
+
 test('go fish match: two browsers play a whole game', async ({browser, baseURL}) => {
   test.setTimeout(120_000);
   await twoPlayers(browser, baseURL, 'go-fish', async ({host, guest, stored}) => {
