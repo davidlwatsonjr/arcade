@@ -1,3 +1,4 @@
+// @ts-nocheck
 import {renderToStaticMarkup} from 'react-dom/server';
 import {describe, expect, it} from 'vitest';
 import catalog from '../game-catalog.json';

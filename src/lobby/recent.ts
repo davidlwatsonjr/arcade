@@ -12,7 +12,7 @@ export const recentLimit = 6;
 export const gameHighlights: Readonly<Record<string,Highlight>> = {
   'word-tiles': {kind:'Improved', date:'2026-12-31'},
   checkers: {kind:'Improved', date:'2027-01-01'},
-  battleship: {kind:'Improved', date:'2026-12-31'},
+  battleship: {kind:'Improved', date:'2027-01-01'},
   reversi: {kind:'Improved', date:'2026-12-31'},
   'tic-tac-toe': {kind:'Improved', date:'2026-12-31'},
   'ultimate-tic-tac-toe': {kind:'Improved', date:'2026-12-31'},

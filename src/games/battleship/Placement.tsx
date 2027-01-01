@@ -1,6 +1,6 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
-import {clear,layout,lift,names,place,randomize,rotate,siteOf,sizes,unplaced,type Direction,type State} from './engine';
+import {clear,layout,lift,names,place,randomize,rotate,siteOf,sizes,unplaced,type Arranging,type Direction} from './engine';
 
 const at=(i:number)=>[Math.floor(i/10)+1,i%10+1];
 export const spot=(i:number)=>{const [row,column]=at(i);return `row ${row}, column ${column}`;};
@@ -25,8 +25,10 @@ export function Grid({label,ships,outlined,square,onSquare,takeFocus}:{
   </div>;
 }
 
-export function Placement({game,mine,setGame,onReady,takeFocus}:{
-  game:State;mine:number[];setGame:(change:(old:State)=>State)=>void;onReady:()=>void;takeFocus?:boolean;
+export function Placement<S extends Arranging>({game,mine,setGame,onReady,takeFocus,locked}:{
+  game:S;mine:number[];setGame:(change:(old:S)=>S)=>void;onReady:()=>void;takeFocus?:boolean;
+  /** Ready cannot be used for a moment. */
+  locked?:boolean;
 }){
   const waiting=unplaced(mine);
   const [picked,setPicked]=useState(()=>waiting[0]??0);
@@ -38,7 +40,7 @@ export function Placement({game,mine,setGame,onReady,takeFocus}:{
   const site=siteOf(mine,picked);
   const done=!waiting.length&&!adjusting;
   const pick=(id:number,adjust=false)=>{setPicked(id);setNote('');setNews('');setAdjusting(adjust);};
-  const where=(state:State,id:number)=>{
+  const where=(state:S,id:number)=>{
     const found=siteOf(layout(state)??[],id);
     return found?`The ${names[id]} is ${found.direction} from ${spot(found.bow)}. `:'';
   };
@@ -83,7 +85,7 @@ export function Placement({game,mine,setGame,onReady,takeFocus}:{
       <button type="button" className="arc-secondary" onClick={()=>{const next=randomize(game);setGame(old=>old===game?next:old);pick(picked);setNews(where(next,picked));}}>Randomize</button>
       <button type="button" className="arc-secondary" aria-disabled={waiting.length===sizes.length||undefined} onClick={()=>{setGame(clear);pick(0);}}>Clear</button>
     </div>
-    <button type="button" className="play arc-action fleet-ready" disabled={waiting.length>0} onClick={onReady}>Ready</button>
+    <button type="button" className="play arc-action fleet-ready" disabled={waiting.length>0} aria-disabled={locked||undefined} onClick={()=>{if(!locked)onReady();}}>Ready</button>
     <div className="arc-message" aria-live="polite"><span className="sr-only">{news}</span>{status}</div>
   </div>;
 }

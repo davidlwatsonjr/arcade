@@ -43,9 +43,9 @@ export async function announcements(page: Page) {
 }
 
 /** Plays one match of a later game in two browsers against the real API handler, with its data in memory.
- * `position` changes the game state both players start from. */
+ * `position` changes the game state both players start from, and `acting` says whose turn that is if it is not the opening one. */
 export async function twoPlayers(browser: Browser, baseURL: string | undefined, game: string, run: (table: Table) => Promise<void>,
-  {position, size = [360, 640]}: {position?: (state: any) => any; size?: readonly number[]} = {}) {
+  {position, acting, size = [360, 640]}: {position?: (state: any) => any; acting?: number; size?: readonly number[]} = {}) {
   const db = memoryFirestore(), contexts: BrowserContext[] = [], sent = {host: [] as string[], guest: [] as string[]};
   const server = createServer(matchHandler(createMatchStore(db) as any, 'http://localhost', undefined, undefined, invitationCrypto(randomBytes(32).toString('hex'))));
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', () => resolve()));
@@ -81,8 +81,8 @@ export async function twoPlayers(browser: Browser, baseURL: string | undefined, 
   try {
     const id = await another();
     if (position) {
-      const match = db.stored(collection, id);
-      db.store(collection, id, {...match, gameState: JSON.stringify(position(JSON.parse(match.gameState)))});
+      const {bothActing, ...match} = db.stored(collection, id);
+      db.store(collection, id, {...match, ...(acting ? {turn: acting} : bothActing && {bothActing}), gameState: JSON.stringify(position(JSON.parse(match.gameState)))});
     }
     const [host, guest] = await Promise.all((['host', 'guest'] as const).map(async as => {
       const made = await seat(as);
