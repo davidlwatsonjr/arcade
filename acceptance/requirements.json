@@ -680,6 +680,7 @@
         "src/games/checkers/engine.test.ts",
         "server/test/checkers.test.js",
         "browser-tests/checkers.pw.ts",
+        "browser-tests/checkers-match.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": ""

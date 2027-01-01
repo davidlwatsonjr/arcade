@@ -16,6 +16,7 @@ import {createFriendRetention} from '../server/src/friends/retention.js';
 import {createDirectInvitations,invitationLifetime} from '../server/src/friends/invitations.js';
 import {lookupCrypto} from '../server/src/friends/lookup-crypto.js';
 import {pairKey} from '../server/src/friends/relationship.js';
+import {advance,movesFor} from '../server/src/checkers/engine.mjs';
 import {registerTestGames,removeTestGames} from '../server/test/fixtures/test-games.mjs';
 import {deleteSocialData} from '../server/scripts/delete-social-data.mjs';
 
@@ -335,6 +336,25 @@ test('AR-012: a registered game started through Friends deals, hides, rolls once
   assert.equal(JSON.parse((await stored(picks)).gameState).round,2);
   await atOnce({kind:'pick',value:2},4);
   assert.deepEqual((await Promise.all([a,b].map(user=>call(user,picks)))).map(view=>[view.outcome,view.finishReason]),[['draw','played'],['draw','played']]);
+});
+
+test('AR-012: a Checkers match started through Friends is played to its end by both accounts',async()=>{
+  const [a,b]=await Promise.all([player('Ana'),player('Ben')]),friend=await befriend(a,b);
+  const path='/v1/pilot/matches/'+(await post(b,'/v1/friends/invitations/'+await invite(a,friend,'checkers'),{type:'accept'})).matchId;
+  const stored=async()=>(await db.collection('arcadePilotMatches').doc(path.split('/').at(-1)).get()).data();
+  let seed=5;const random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  for(;;){
+    const [viewA,viewB]=await Promise.all([a,b].map(user=>call(user,path)));
+    assert.deepEqual(viewA.gameView,viewB.gameView);
+    if(viewA.outcome!==null){
+      assert.deepEqual([viewA,viewB].map(view=>[view.outcome,view.finishReason]),Array(2).fill([viewA.outcome,'played']));
+      return;
+    }
+    assert.notEqual(viewA.canAct,viewB.canAct);
+    let game=JSON.parse((await stored()).gameState);
+    do{const moves=movesFor(game.board,game.turn,game.forced??undefined);game=advance(game,moves[Math.floor(random()*moves.length)]);}while(game.forced);
+    await post(viewA.canAct?a:b,path,{type:'move',actionId:randomUUID(),revision:viewA.revision,target:{kind:'move',path:game.last.path}});
+  }
 });
 
 test('62-D: pending and daily invitations are limited per sender',async()=>{
