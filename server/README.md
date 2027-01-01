@@ -62,6 +62,7 @@ Private two-player hosts may explicitly reserve the other seat only when occupie
 - **Random values.** Use only the `random` argument. Rules must not call `Math.random` or keep state outside what they return.
 - **Turns.** `turn` is the seat that can act, or 0 for both, and `canAct` says so for the viewer. While both can act, a seat that has not acted yet is accepted from the revision where that began.
 - **Rounds.** Keep the number in `state.round` and continue with `{kind:"next",round}`. A repeated request for a round that already went on returns the current match.
+- **Client.** Once the API is live, add the title to `later` in `src/multiplayer/games.ts` and the board to `src/multiplayer/boards.tsx`. Nothing else in shared client code changes. The board gets the view, seat, names, `canAct`, `submit`, the status text and the result action, and shows the last two itself.
 - **Order.** Deploy and verify the API before the client offers the game. An API without the game refuses joins, moves and rematches, changes nothing and returns no private state.
 
 `test/fixtures/test-games.mjs` has small complete examples. `test/fixtures/current-matches.json` holds matches stored before this list existed; do not record it again.

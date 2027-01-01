@@ -10,13 +10,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense, type
 import type { User } from 'firebase/auth';
 import './pilot.css';
 const WordTilesBoard=lazy(()=>import('../games/word-tiles/WordTiles').then(m=>({default:m.WordTilesBoard})));
-import type { Action as TileAction, Placement } from '../../server/src/word-tiles/engine.mjs';
+import type { Placement } from '../../server/src/word-tiles/engine.mjs';
 import { MatchBoard } from '../games/tic-tac-toe/Board';
 import { MatchBoard as FourMatchBoard, fullColumn } from '../games/connect-four/Board';
 import { MatchBoard as ReversiMatchBoard } from '../games/reversi/Board';
 import { cellName } from '../games/reversi/engine';
 
-import { MatchRequestError, requestMatches, createMatch, matchReinvitation, titles, unavailable, type Match } from './client';
+import { MatchRequestError, requestMatches, createMatch, matchReinvitation, unavailable, type Match } from './client';
+import {titles} from './games';
+import {boardFor, LaterBoard} from './boards';
 
 import type {Game} from '../lobby/organize';
 import { MatchList } from './MatchList';
@@ -187,7 +189,7 @@ export default function Pilot({games,user,game,onMatch,menuHost,onInviteFriend}:
   },[request,showList,online,game]);
   const [wordEntry, setWordEntry] = useState('');
   useEffect(() => setWordEntry(''), [id]);
-  async function act(type:string,target?:number|string|TileAction){
+  async function act(type:string,target?:number|string|object){
     if(busy||!navigator.onLine)return;
     const report=type==='create'?setCreateError:setError;
     setBusy(true);report('');
@@ -257,9 +259,10 @@ export default function Pilot({games,user,game,onMatch,menuHost,onInviteFriend}:
     void act(invite?'join':'create');
   }
 const [fullNote, setFullNote] = useState<{at: string; note: ReactNode}>();
-const {last: lastPlacement, flipped} = useLastMove(m?.board ?? [], id);
+const cells = m?.board ?? [];
+const {last: lastPlacement, flipped} = useLastMove(cells, id);
   // The player who just moved is on turn again, so the other one had to pass.
-  const passNote = m?.game === 'reversi' && m.outcome === null && m.board[lastPlacement] === m.turn
+  const passNote = m?.game === 'reversi' && m.outcome === null && cells[lastPlacement] === m.turn
     ? `${cellName(lastPlacement).replace('row', 'Row')}: ${m.turn === m.seat ? 'your opponent has no legal move and passes' : 'you have no legal move and pass'}` : '';
   const pending = Boolean(m&&isPendingInvitation(m));
   useEffect(()=>{
@@ -295,6 +298,9 @@ const {last: lastPlacement, flipped} = useLastMove(m?.board ?? [], id);
       {rematchLabel}
     </GameAction>
   );
+  // Dealt once both seats are filled. Until then, and after a cancelled invitation, there is nothing to draw.
+  const laterBoard = m?.gameView === undefined ? undefined : boardFor(m.game);
+  const boardShowsStatus = Boolean(laterBoard) || m?.game === 'word-tiles';
   const inviting = Boolean(invite || askName || (sharing && pending));
   const dialogError = invite || (sharing && pending) ? error : createError;
   return <section className="match-pilot" aria-label="Multiplayer"
@@ -361,13 +367,14 @@ const {last: lastPlacement, flipped} = useLastMove(m?.board ?? [], id);
             locked={m.opponentChosen} over={m.outcome !== null} waiting={pending ? 'Invited' : 'Choosing…'} />
           {m.names.length === 2 && <ChoiceButtons disabled={!online || busy || Boolean(m.replacementPending) || m.choice != null}
             chosen={m.choice ?? undefined} over={m.outcome !== null} choose={choice => void act('move', choice)} />}
-        </> : m.game === 'tic-tac-toe' ? <MatchBoard id={m.id} cells={m.board} last={lastPlacement}
-          canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} /> : m.game === 'connect-four' ? <FourMatchBoard id={m.id} cells={m.board} last={lastPlacement}
+        </> : m.game === 'tic-tac-toe' ? <MatchBoard id={m.id} cells={cells} last={lastPlacement}
+          canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} /> : m.game === 'connect-four' ? <FourMatchBoard id={m.id} cells={cells} last={lastPlacement}
           canPlay={online && !busy && needsMove(m)} play={column => void act('move', column)}
-          full={column => setFullNote({at: m.id + m.revision, note: fullColumn(column)})} /> : <ReversiMatchBoard id={m.id} cells={m.board} seat={m.seat} turn={m.turn} names={m.names}
-          last={lastPlacement} flipped={flipped} canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} />}
-      {!pending&&m.game !== 'word-tiles'&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : fullNote?.at === m.id + m.revision ? fullNote.note : [passNote, choiceNote(m) ?? matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
-      {m.game !== 'word-tiles' && rematchAction}
+          full={column => setFullNote({at: m.id + m.revision, note: fullColumn(column)})} /> : m.game === 'reversi' ? <ReversiMatchBoard id={m.id} cells={cells} seat={m.seat} turn={m.turn} names={m.names}
+          last={lastPlacement} flipped={flipped} canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} />
+        : laterBoard && <LaterBoard board={laterBoard} match={m} online={online} busy={busy} submit={action => void act('move', action)} next={rematchAction} />}
+      {!pending&&!boardShowsStatus&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : fullNote?.at === m.id + m.revision ? fullNote.note : [passNote, choiceNote(m) ?? matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
+      {!boardShowsStatus && rematchAction}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}
     {showList&&<Modal id="matches-panel" title="My matches" closeLabel="Close matches" dismissDisabled={busy} footerLabel="Close" onClose={close}
       footerAction={<button type="button" disabled={!online||busy} title={!online?'Offline — reconnect to create a match':undefined} onClick={newMatch}>New match</button>}>

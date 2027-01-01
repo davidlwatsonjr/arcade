@@ -5,7 +5,8 @@ import { UnreadDot } from '../components/UnreadDot';
 import { MatchGameIcon } from './MatchGameIcon';
 import { useConfirm } from '../components/confirm';
 import type { User } from 'firebase/auth';
-import { requestMatches, titles, type Match } from './client';
+import { requestMatches, type Match } from './client';
+import {titles} from './games';
 import {ShareInvitationButton} from './Invitation';
 import { findRematches, groupMatches, matchStatus, needsMove } from './matchPresentation';
 

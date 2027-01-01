@@ -1,1 +1,15 @@
-export const multiplayerGames = new Set(['tic-tac-toe','connect-four','reversi','hangman','word-tiles','rock-paper-scissors']);
+/** The six original games. Pilot.tsx draws their boards itself. */
+const original = {
+  'tic-tac-toe': 'Tic-Tac-Toe', 'connect-four': 'Connect Four', reversi: 'Reversi',
+  hangman: 'Hangman', 'word-tiles': 'Word Tiles', 'rock-paper-scissors': 'Rock, Paper, Scissors',
+};
+/**
+ * Every later game: its title here and its board in boards.tsx, which does not
+ * compile without it. Add a game only once the deployed API supports it.
+ * The push worker bundles this file, so import no boards here.
+ */
+export const later = {};
+
+export const titles: Readonly<Record<string, string>> = {...original, ...later};
+/** The one list of games offered for private matches: lobby, Friends, lists and push use it. */
+export const multiplayerGames: ReadonlySet<string> = new Set(Object.keys(titles));
