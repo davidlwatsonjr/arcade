@@ -17,6 +17,7 @@
 import { checkers } from '../checkers/match.mjs';
 import { yahtzee } from '../yahtzee/match.mjs';
 import { battleship } from '../battleship/match.mjs';
+import { memory } from '../memory/match.mjs';
 import { uno } from '../uno/match.mjs';
 
 const original = Object.freeze({});
@@ -25,6 +26,7 @@ export const games = new Map([
   ['checkers', checkers],
   ['yahtzee', yahtzee],
   ['battleship', battleship],
+  ['memory', memory],
   ['uno', uno],
 ]);
 

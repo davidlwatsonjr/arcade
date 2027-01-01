@@ -1,3 +1,6 @@
+import {flip,shuffled} from '../../../server/src/memory/engine.mjs';
+// The rules for a tile are shared with matches. This file adds the solo sizes, symbols, texts, clock and records.
+
 export const sizes = [12,24,36] as const;
 export type Size = typeof sizes[number];
 export const symbols = ['☀','☾','★','◆','♥','♣','♠','⚓','♞','♫','✿','☂','⚑','✈','⚙','♛','☕','❄'];
@@ -7,16 +10,15 @@ export type State = {size:Size; cards:number[]; open:number[]; matched:number[];
   /** The latest attempt: its number and the two symbols. */
   last?:{attempt:number; pair:[number,number]}};
 export function fresh(size:Size=12,best:State['best']={},random=Math.random):State {
-  const cards=Array.from({length:size},(_,i)=>i%(size/2));
-  for(let i=cards.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}
-  return {size,cards,open:[],matched:[],moves:0,seconds:0,best};
+  return {size,cards:shuffled(size,random),open:[],matched:[],moves:0,seconds:0,best};
 }
 export const won=(s:State)=>s.matched.length===s.size;
 export function reveal(s:State,i:number):State {
-  if(won(s)||!Number.isInteger(i)||i<0||i>=s.size||s.open.length===2||s.open.includes(i)||s.matched.includes(i))return s;
-  if(!s.open.length)return {...s,open:[i]};
+  const flipped=won(s)?null:flip(s,i);
+  if(!flipped)return s;
+  if(flipped.pair===undefined)return {...s,open:flipped.open};
   const first=s.open[0],moves=s.moves+1,last:State['last']={attempt:moves,pair:[s.cards[first],s.cards[i]]};
-  if(s.cards[first]!==s.cards[i])return {...s,open:[first,i],moves,last};
+  if(!flipped.pair)return {...s,open:flipped.open,moves,last};
   const matched=[...s.matched,first,i],next={...s,open:[],matched,moves,last};
   if(matched.length!==s.size)return next;
   const old=s.best[s.size];
