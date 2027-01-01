@@ -284,6 +284,14 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
    await expect(a.locator('dialog.round-finish[open]')).toHaveCount(0);
    await menu(b,'Resign');await answerConfirm(b,true);
   }},
+ {id:'I11',game:'ultimate-tic-tac-toe',title:'Ultimate Tic-Tac-Toe',board:'.utt-cell',
+  first:async a=>{await a.locator('.match-pilot .utt-cell').nth(40).click();},
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('Play in the center board.');
+   await b.locator('.match-pilot .utt-cell').nth(36).click();
+   await expect(a.locator('.match-pilot .arc-message')).toHaveText('Opponent played row 1, column 1 of the center board. Play in the top-left board.');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'I03',game:'checkers',title:'Checkers',board:'.check-cell',
   first:async a=>{for(const at of [40,33])await a.locator('.match-pilot .check-cell').nth(at).click();},
   finish:async(a,b)=>{

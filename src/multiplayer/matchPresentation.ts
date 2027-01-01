@@ -18,6 +18,9 @@ export function needsMove(match: Match) {
     (match.canAct ?? (match.turn === match.seat || (match.turn === 0 && match.choice === null)));
 }
 
+/** The status while the other player is on turn. */
+export const waiting = 'Waiting for opponent';
+
 export function matchStatus(match: Match) {
   if (match.outcome === 'cancelled') return 'Invitation cancelled';
   if (match.outcome === 'draw') return 'Draw';
@@ -38,7 +41,7 @@ export function matchStatus(match: Match) {
     return won ? 'You won' : 'You lost';
   }
   if (isInvitationPending(match)) return isInvitationExpired(match)?'Invitation expired':'Invitation pending';
-  return needsMove(match) ? 'Your turn' : 'Waiting for opponent';
+  return needsMove(match) ? 'Your turn' : waiting;
 }
 
 /** Why a round of Rock, Paper, Scissors ended as it did, once both choices are shown. */
@@ -57,7 +60,7 @@ export function choiceNote(match: Match) {
 
 /** What a rematch changes. Players swap seats: the first seat starts, or sets the word in Hangman. */
 export function rematchNote({game, seat}: Match) {
-  if (['tic-tac-toe', 'connect-four', 'reversi', 'checkers', 'yahtzee'].includes(game)) return (seat === 2 ? 'You start' : 'Your opponent starts') + ' the rematch.';
+  if (['tic-tac-toe', 'connect-four', 'reversi', 'checkers', 'yahtzee', 'ultimate-tic-tac-toe'].includes(game)) return (seat === 2 ? 'You start' : 'Your opponent starts') + ' the rematch.';
   if (game === 'hangman') return (seat === 2 ? 'You set the word' : 'You guess') + ' in the rematch.';
 }
 
