@@ -28,15 +28,15 @@ describe('Supported games', () => {
 
 describe('A later game', () => {
   const Board = ({view, seat, names, canAct, status, next}: MatchBoardProps<{hand: string[]}, object>) =>
-    <p>{[view.hand.join(), 'seat ' + seat, names.join('/'), canAct ? 'can act' : 'waits', status].join(' | ')}{next}</p>;
+    <p>{[view.hand.join(), 'seat ' + seat, names.join('/'), canAct ? 'can act' : 'waits', status].join(' | ')}{next('Twenty-one')}</p>;
   const shown = (extra: Partial<Match> = {}, online = true, busy = false) => renderToStaticMarkup(
-    <LaterBoard board={Board} match={match(extra)} online={online} busy={busy} submit={() => {}} next={extra.outcome ? 'Rematch' : null}/>);
+    <LaterBoard board={Board} match={match(extra)} online={online} busy={busy} submit={async () => {}} next={reason => extra.outcome ? ` Rematch: ${reason}` : null}/>);
   it('gives its board the same facts for every seat and state', () => {
     expect(shown()).toContain('7♠ | seat 2 | A/B | can act | Your turn');
     expect(shown({canAct: false, turn: 1})).toContain('waits | Waiting for opponent');
     expect(shown({}, false)).toContain('waits | Offline');
     expect(shown({}, true, true)).toContain('waits | Sending…');
-    expect(shown({outcome: 2, finishReason: 'played', canAct: false}, false)).toContain('waits | You wonRematch');
+    expect(shown({outcome: 2, finishReason: 'played', canAct: false}, false)).toContain('waits | You won Rematch: Twenty-one');
   });
   it('takes the turn from canAct, including when both seats can act', () => {
     expect(needsMove(match({turn: 0}))).toBe(true);

@@ -665,6 +665,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/battleship/engine.test.ts",
+        "server/test/battleship.test.js",
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
@@ -680,6 +681,7 @@
         "src/games/checkers/engine.test.ts",
         "server/test/checkers.test.js",
         "browser-tests/checkers.pw.ts",
+        "browser-tests/checkers-match.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": ""
