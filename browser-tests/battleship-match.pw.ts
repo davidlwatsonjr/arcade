@@ -222,7 +222,10 @@ test('battleship match: each event is announced once, also after a lost connecti
     await expect(status(guest)).toHaveText(missed);
     await guest.getByRole('button', {name: /^Your fleet/}).click();
     await expect(own(guest, 0)).toBeVisible();
-    expect((await heard()).filter(text => text.includes('missed'))).toEqual([missed]);
+    await guest.getByRole('button', {name: /^Enemy waters/}).click();
+    await enemy(guest, 99).click();
+    await expect(status(guest)).toHaveText('You missed. Waiting for opponent.', slow);
+    expect((await heard()).filter(text => text.includes('missed'))).toEqual([missed, 'You missed. Waiting for opponent.']);
   }, play);
 });
 

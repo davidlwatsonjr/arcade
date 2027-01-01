@@ -62,7 +62,8 @@ export default function BattleshipMatchBoard({id,view,seat,names,canAct,over,sub
   const down=new Set(enemy?.squares.filter(seen=>typeof seen==='number')).size;
   const text=over?[shot(),status]
     :!enemy?[`Your fleet is ready. ${opponent} is placing ships`,status]
-    :[shot(),canAct&&!shot()?'Fire at a square in enemy waters':null,status];
+    // Sending or offline on your own turn: the last shot was already told.
+    :[canAct||view.turn!==seat?shot():null,canAct&&!shot()?'Fire at a square in enemy waters':null,status];
   return <div className="battleship-game battleship-match">
     {(own||enemy)&&<>
       <Fleets view={shown} setView={setShown} enemyLeft={ships(sizes.length-down)} ownLeft={ships(own?remaining(own):sizes.length)}
