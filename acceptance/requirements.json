@@ -792,6 +792,7 @@
         "src/games/ultimate-tic-tac-toe/engine.test.ts",
         "server/test/ultimate-tic-tac-toe.test.js",
         "browser-tests/ultimate-tic-tac-toe.pw.ts",
+        "browser-tests/ultimate-match.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": ""
@@ -946,6 +947,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/uno/engine.test.ts",
+        "server/test/uno.test.js",
         "src/games/uno/levels.test.ts",
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/catalog-play.pw.ts"

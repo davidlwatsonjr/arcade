@@ -1,13 +1,14 @@
 import {useState} from 'react';
 import type {useBoardFocus} from '../../hooks/useBoardFocus';
-import {boardName, cellLabel, legalMoves, sendsTo, where, winningLines, type State} from './engine';
+import {boardName, cellLabel, legalMoves, sendsTo, where, winningLines, type Rival, type State} from './engine';
 import './style.css';
 
 /** Nine boards. A cell that cannot be played stays focusable, and `refuse` answers a press on it. */
-export function Board({s, focus, canPlay, play, refuse}: {
+export function Board({s, focus, canPlay, rival = 'computer', play, refuse}: {
   s: State;
   focus: ReturnType<typeof useBoardFocus>;
   canPlay: boolean;
+  rival?: Rival;
   play: (cell: number) => void;
   refuse: (cell: number) => void;
 }) {
@@ -31,7 +32,7 @@ export function Board({s, focus, canPlay, play, refuse}: {
           return <button type="button" key={cell} {...square} data-last={s.last === cell || undefined}
             className={'utt-cell' + (mark === 'X' ? ' human' : mark === 'O' ? ' computer' : '')} aria-disabled={!can || undefined}
             aria-label={cellLabel(cell) + ', ' + (mark ?? 'empty') + (s.last === cell ? ', last move' : '')
-              + (can ? ', legal move' + (sends.length ? ', sends the computer to ' + where(sends) : '') : '')}
+              + (can ? ', legal move' + (sends.length ? `, sends the ${rival} to ` + where(sends) : '') : '')}
             onFocus={event => {square.onFocus(); setFocused(event.currentTarget.matches(':focus-visible') ? cell : null);}} onBlur={() => setFocused(null)}
             onPointerEnter={() => setPointed(cell)} onPointerLeave={() => setPointed(null)}
             onClick={() => (can ? play : refuse)(cell)}>{mark ?? (can ? <i /> : null)}</button>;

@@ -476,3 +476,9 @@ Shared client changes for every later game: the result dialog can show why the g
 The rules moved unchanged to `server/src/yahtzee`, where solo and matches share them. The server rolls; a player sends only which dice to hold or which category to score. Dice chosen to hold stay on the player's device until the next roll, so a refresh returns to the last accepted roll and never gives another one. The opponent sees every roll and which dice were held, and the last score keeps its dice.
 
 Solo and matches share the dice and the scorecard (`src/games/yahtzee/parts.tsx`). Two cards do not fit a phone, so below 800 px one card shows at a time and both totals stay visible; rolling brings the player's own card back. The API part is a separate pull request and must be live before this one is merged. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#128](https://github.com/davidlwatsonjr/arcade/issues/128).
+
+## January 1, 2027 — private Ultimate Tic-Tac-Toe matches (AR-012, #153)
+
+The rules moved unchanged to `server/src/ultimate-tic-tac-toe`, where solo and matches share them, and both use one board component. Seat 1 is X and starts; a rematch swaps seats. While the other player is on turn, the status says where they can play, so both see the same allowed board. `MatchMessage` can now announce the same text again, for a repeated refusal.
+
+The API part is a separate pull request and must be live before this one is merged. Known limit: 81 cells on a phone are 27 pixels or more each, as in solo, so below the usual touch size. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#153](https://github.com/davidlwatsonjr/arcade/issues/153).

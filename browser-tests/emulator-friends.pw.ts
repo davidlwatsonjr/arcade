@@ -53,7 +53,7 @@ test('AR-022: request, accept, invite, play and remove between real accounts',as
   await panel(ana).getByRole('button',{name:'Play Ben'}).click();
   const play=ana.getByRole('dialog',{name:'Play a friend'});
   await play.getByRole('button',{name:/^Game/}).click();
-  await play.getByRole('option',{name:'Tic-Tac-Toe'}).click();
+  await play.getByRole('option',{name:'Tic-Tac-Toe',exact:true}).click();
   await play.getByRole('button',{name:'Send invitation'}).click();
   await expect(play.getByRole('status')).toContainText('invitation sent to Ben');
   await play.getByRole('button',{name:'Done'}).click();
