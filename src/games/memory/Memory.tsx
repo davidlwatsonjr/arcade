@@ -5,7 +5,8 @@ import { usePersistentState } from '../../hooks/usePersistentState';
 import { GameAction } from '../../components/GameFeedback';
 import { LearningTip } from '../../learning/Learning';
 import { useBoardFocus } from '../../hooks/useBoardFocus';
-import { clock, conceal, fresh, names, resultText, reveal, sizes, statusText, symbols, tick, won, type Size } from './engine';
+import { clock, conceal, fresh, resultText, reveal, sizes, statusText, tick, won, type Size } from './engine';
+import { MemoryBoard } from './MemoryBoard';
 import './style.css';
 
 export function Memory({onBack}: {onBack:()=>void}) {const ask=useConfirm();
@@ -40,17 +41,8 @@ export function Memory({onBack}: {onBack:()=>void}) {const ask=useConfirm();
       <div><strong>{clock(state.seconds)}</strong><span>Time</span></div>
     </div>
     <div className="memory-progress" role="progressbar" aria-label="Pairs matched" aria-valuenow={state.matched.length/2} aria-valuemax={state.size/2} aria-valuemin={0}><span style={{width:state.matched.length/state.size*100+'%'}}/></div>
-    <div ref={focus.board} className="memory-board" data-size={state.size} data-missed={missed||undefined} data-complete={complete||undefined} role="group" aria-label="Memory board. Use the arrow keys to move between tiles.">
-      {state.cards.map((value,i)=>{
-        const matched=state.matched.includes(i), visible=matched||state.open.includes(i), blocked=visible||missed||complete;
-        return <button key={i} className="memory-tile" data-face={matched?'matched':visible?missed?'missed':'open':'back'} type="button"
-          {...focus.square(i)} aria-disabled={blocked||undefined}
-          aria-label={'Tile '+(i+1)+(visible?', '+names[value]+(matched?', matched':missed?', not a match':''):', face down')}
-          onClick={()=>{if(!blocked)set(s=>reveal(s,i));}}>
-          <span aria-hidden="true" className="memory-symbol">{visible?symbols[value]:'✦'}</span>{(matched||visible&&missed)&&<span aria-hidden="true" className="memory-tick">{matched?'✓':'✕'}</span>}
-        </button>;
-      })}
-    </div>
+    <MemoryBoard focus={focus} tiles={state.cards.map((value,i)=>state.matched.includes(i)||state.open.includes(i)?value:null)} open={state.open} matched={i=>state.matched.includes(i)}
+      resting={missed} complete={complete} blocked={i=>state.open.includes(i)||missed} onFlip={i=>set(s=>reveal(s,i))}/>
     <p className="memory-status" role="status">{statusText(state)}</p>
     <GameAction inProgress={started} result={complete?'You matched them all!':null} victory={complete} detail={resultText(state)} className="play arc-action" onClick={()=>reset(state.size)}>New game</GameAction>
     <div className="memory-best">{best?<><span>BEST · {state.size} TILES</span><strong>{resultText(best)} · {best.wins} {best.wins===1?"win":"wins"}</strong></>:<span>Complete this board to set your personal best.</span>}</div>

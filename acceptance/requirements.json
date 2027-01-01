@@ -1003,6 +1003,7 @@
         "browser-tests/result-actions.pw.ts",
         "src/games/memory/engine.test.ts",
         "server/test/memory.test.js",
+        "browser-tests/memory-match.pw.ts",
         "browser-tests/memory.pw.ts",
         "browser-tests/arcade-polish.pw.ts",
         "browser-tests/catalog-play.pw.ts"

@@ -482,3 +482,9 @@ Solo and matches share the dice and the scorecard (`src/games/yahtzee/parts.tsx`
 The rules moved unchanged to `server/src/battleship`, where solo and matches share them. Both players place a fleet at the same time, in either order. An unfinished layout stays in that browser tab, also after a refresh, until Ready sends it; nothing about it reaches the server or the opponent before. The server answers each shot with miss, hit or the sunk ship, and never says which ship an unfinished hit belongs to. Both fleets show when the match ends, including after a resignation, if they were placed.
 
 Solo and matches share the grids (`src/games/battleship/Waters.tsx`) and the placement screen. Boards now also get the match `id`, for what they keep on the device. The API part is a separate pull request and must be live before this one is merged. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#129](https://github.com/davidlwatsonjr/arcade/issues/129).
+
+## January 1, 2027 — private Memory matches (AR-012, #156)
+
+The rules for a tile moved unchanged to `server/src/memory`, where solo and matches share them. A match uses one board of 24 tiles that the server shuffles. A player sends only which tile to turn over, and the symbol of a tile that is face down never leaves the server. A pair keeps the turn; any other two tiles stay up for both players until the next player's first flip, so there is no timer.
+
+Solo and matches share the grid (`src/games/memory/MemoryBoard.tsx`). Won pairs carry a check mark or the opponent's initial. In a match the board is sized to stay whole on the screen, because the other player can turn a tile at any time. The API part is a separate pull request and must be live before this one is merged. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#156](https://github.com/davidlwatsonjr/arcade/issues/156).
