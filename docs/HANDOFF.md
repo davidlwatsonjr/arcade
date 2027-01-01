@@ -519,6 +519,13 @@ Solo and matches share the rules (`server/src/chess`) and the board, selection, 
 
 The API part is a separate pull request and must be live before this one is merged. `useCardDrag` now ends a drag when its piece or card can no longer be moved, in every game. Known limits: the squares on a phone are 36 to 45 pixels each, as in solo, so some are below the usual touch size; a draw by repetition can come one move late in a rare en passant position, as in solo, and a match of more than about 9,000 moves could not be stored. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#126](https://github.com/davidlwatsonjr/arcade/issues/126).
 
+## January 1, 2027 — private Chinese Checkers and Tonk matches (AR-012, #152, #160)
+
+- Chinese Checkers (#152) and Tonk (#160) use the shared match flow. Their rules run on the match API (`server/src/chinese-checkers`, `server/src/tonk`), and the solo games use the same rules. Each game has one board for solo and matches (`Board.tsx`, `TonkTable.tsx`), with the match texts in `MatchBoard.tsx`.
+- Chinese Checkers: each player's own checkers start at the bottom. A player without a legal move is skipped, and both are told. Tonk: one round per match with a random starter. After three reshuffles, the lower hand wins when the stock runs out again.
+- `src/multiplayer/useNews.ts` holds the "tell only what is new" logic that Uno introduced. Uno and Tonk share it.
+- Not verified here: screen readers, physical devices and production. Owner acceptance is open.
+
 ## January 1, 2027 — private Gin Rummy matches (AR-012, #162)
 
 Solo and matches share the rules (`server/src/gin-rummy`), and the piles, hand and scored hands (`src/games/gin-rummy/GinTable.tsx`). A match is played to 100 points. The first starter is random, and then the starter alternates; a rematch picks one at random again. When a round ends, both players see both hands, and either can start the next round. The finished round stays readable below the board until the next one ends.

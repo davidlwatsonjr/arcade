@@ -5,7 +5,7 @@ import {useBoardFocus} from '../../hooks/useBoardFocus';
 import type {MatchBoardProps} from '../../multiplayer/boards';
 import {MatchMessage, sentence} from '../../multiplayer/MatchMessage';
 import {LastRound, useRounds} from '../../multiplayer/rounds';
-import {useNewSteps} from '../../multiplayer/useNewSteps';
+import {useNews} from '../../multiplayer/useNews';
 import {CountedRows, CribbageScore, CribbageTable, Scoring} from './CribbageTable';
 import {fullText, goText, overText, pip, stepsText, type Card, type Side, type Step} from './engine';
 import './style.css';
@@ -22,7 +22,7 @@ export default function CribbageMatchBoard({id, view, seat, names, canAct, over,
   // A refusal replaces the message. What comes back after it is only what to do.
   useEffect(() => setTried(tried => tried || !!refused), [refused]);
   useEffect(() => setTried(false), [round]);
-  const newSteps = useNewSteps(position, news);
+  const newSteps = useNews(position, news);
 
   // The last card takes the focus with it. The game keeps it.
   const [emptied, setEmptied] = useState(0);

@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import type {MatchBoardProps} from '../../multiplayer/boards';
 import {MatchMessage} from '../../multiplayer/MatchMessage';
-import {useNewSteps} from '../../multiplayer/useNewSteps';
+import {useNews} from '../../multiplayer/useNews';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
 import type {Action,Event,View} from '../../../server/src/uno/match.mjs';
 import {cardName,type Card,type Color} from './engine';
@@ -14,7 +14,7 @@ export default function UnoMatchBoard({view,seat,names,canAct,over,submit,status
   const focus=useBoardFocus(0,hand.length),position=JSON.stringify(view);
   useEffect(()=>setNote(''),[position]);
 
-  const fresh=useNewSteps(position,last);
+  const fresh=useNews(position,last);
 
   async function play(card:Card,chosen?:Color){
     const at=hand.indexOf(card);
