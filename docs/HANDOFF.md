@@ -483,6 +483,12 @@ The rules moved unchanged to `server/src/battleship`, where solo and matches sha
 
 Solo and matches share the grids (`src/games/battleship/Waters.tsx`) and the placement screen. Boards now also get the match `id`, for what they keep on the device. The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#129](https://github.com/davidlwatsonjr/arcade/issues/129).
 
+## January 1, 2027 — private Farkle matches (AR-012, #163)
+
+The rules moved to `server/src/farkle`, where solo and matches share them, and solo plays as before. The server rolls. A player sends only roll, bank, or the positions of the dice to keep; the selection stays on the player's device until Keep. The match keeps what just happened, so both players see a losing roll and the points lost until the next roll, also after a refresh. The opponent gets one notification for each finished turn.
+
+Solo and matches share the dice and the actions (`src/games/farkle/parts.tsx`). The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#163](https://github.com/davidlwatsonjr/arcade/issues/163).
+
 ## January 1, 2027 — private Mancala matches (AR-012, #154)
 
 The rules moved unchanged to `server/src/mancala`, where solo and matches share them. A player sends one of their own pits, 0 to 5 from their left; the server resolves captures, extra turns and the end. Extra turns send the other player no notification until the turn passes.
