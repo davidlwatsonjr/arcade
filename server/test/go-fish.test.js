@@ -77,7 +77,7 @@ for (const seat of [1, 2]) {
     assert.deepEqual(seen(match, seat).last, [{ ...event, card: 12 }]);
     assert.deepEqual(seen(match, other).last, [event]);
     assert.deepEqual([seen(match, other).turn, seen(match, other).other, types(match)], [other, 3, ['joined', 'moved']]);
-    assert.equal(JSON.stringify(view(match, uids[other - 1])).includes('12'), false);
+    assert.equal(JSON.stringify(seen(match, other)).includes('12'), false);
   });
 
   test(`seat ${seat}: several successful asks send one notification and are all told`, () => {
