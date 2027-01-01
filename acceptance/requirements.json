@@ -710,6 +710,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/chinese-checkers/engine.test.ts",
+        "server/test/chinese-checkers.test.js",
         "browser-tests/chinese-checkers.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
@@ -940,6 +941,7 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/tonk/engine.test.ts",
+        "server/test/tonk.test.js",
         "browser-tests/tonk.pw.ts",
         "browser-tests/result-actions.pw.ts"
       ],
