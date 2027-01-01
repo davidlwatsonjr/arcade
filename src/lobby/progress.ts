@@ -1,6 +1,7 @@
 import {saveStorageKey} from '../cloud/saves';
 import {winner as connectFourWinner, type Grid} from '../games/connect-four/engine';
 import {sumLogicLost} from '../games/sum-logic/engine';
+import {seriesStarted,type Series} from '../games/hidden-rounds/rps';
 /* Existing local saves are the source of truth. A freshly initialized game is NOT in progress. */
 type Save=Record<string,unknown>;
 const list=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
@@ -22,7 +23,7 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
     const word=s.answer, guessed=list(s.guesses);
     return [...word].some(l=>!guessed.includes(l)) && guessed.filter(l=>!word.includes(String(l))).length<6;
   }
-  case 'rock-paper-scissors':return s.pending!=null; // locked in, not yet revealed
+  case 'rock-paper-scissors':return s.pending!=null||seriesStarted(s.series as Series|undefined); // locked in, not yet revealed, or a series with a won round
   case 'tic-tac-toe':return list(saved).some(Boolean)&&!isThreeDone(saved);
   case 'connect-four':return list(saved).flatMap(list).some(x=>n(x)!==0)&&connectFourWinner(saved as Grid)===0;
   case 'ultimate-tic-tac-toe':return n(s.moves)>0&&!s.winner;

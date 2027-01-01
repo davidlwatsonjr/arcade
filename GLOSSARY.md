@@ -22,7 +22,7 @@ The player's chosen **Games** kept conveniently accessible in the **Lobby** and 
 _Avoid_: Favorites, Pinned Games
 
 **In Progress**:
-A started, unfinished solo **Game** or an active or invitation-pending multiplayer **Match**. Untouched or finished solo rounds do not qualify.
+A started, unfinished solo **Game** or an active or invitation-pending multiplayer **Match**. Untouched or finished solo rounds do not qualify, unless they belong to a longer game that has a score and no winner yet.
 
 **Statistics**:
 The player's aggregate **Launches** and **Time Played**, overall and per **Game**.
@@ -49,6 +49,10 @@ A specific online multiplayer instance of a **Game**, with its own participants 
 
 **Round**:
 A complete unit of play within a game or match, distinct from the cumulative score or record. Use Hand when the game's rules describe that unit as a hand.
+
+**Series**:
+A solo Rock, Paper, Scissors game of best-of-3, 5 or 7 rounds, won by the first side to win more than half of them. Without a Series, rounds are independent.
+_Avoid_: Match (for solo play)
 
 **Invitation**:
 A time-limited, single-use link for an intended participant to join a **Match** or claim a reserved seat.
