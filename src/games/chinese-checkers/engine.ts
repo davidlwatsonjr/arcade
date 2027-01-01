@@ -1,7 +1,7 @@
 import {byKey, fresh, goalOf, home, isStep, moveChecker, routes, spots, type State as Rules} from '../../../server/src/chinese-checkers/engine.mjs';
 // The rules are shared with matches. This file adds the record, the texts and the computer player.
 export {arm, byKey, goalOf, home, isStep, key, routes, spots} from '../../../server/src/chinese-checkers/engine.mjs';
-export type {Side, Spot} from '../../../server/src/chinese-checkers/engine.mjs';
+export type {Side, Spot, State as Rules} from '../../../server/src/chinese-checkers/engine.mjs';
 
 /** You are side 0 and the computer is side 1. */
 export type State = Rules & {record: [number, number]};
@@ -57,18 +57,32 @@ export function computerMove(s: State): State {
   return best ? move(s, ...best) : s;
 }
 
+/** What the texts call the other side. */
+export type Rival = {
+  /** At the start of a sentence, and in the middle of one. */
+  name: string; inText: string; its: string;
+  /** In the count, on the board, and in the names of holes. */
+  short: string; label: string; checker: string; goal: string;
+  /** At the start of a sentence about their goal. */
+  goalOf: string;
+  /** After your move. */
+  next: string;
+};
+export const bot: Rival = {name: 'The computer', inText: 'the computer', its: 'its', short: 'Computer', label: 'Computer’s', checker: 'Computer checker', goal: 'computer’s goal', goalOf: 'Its', next: 'The computer’s turn.'};
+
 /** Why the game ended. */
-export function reason(s: State): string {
+export function reason(s: Rules, rival = bot): string {
   const own = home(s, s.winner!), rest = 10 - own;
-  return s.winner ? `Its goal is full with ${own} of its checkers${rest ? ` and ${rest} of yours` : ''}.`
-    : `Your goal is full with ${own} of your checkers${rest ? ` and ${rest} of the computer’s` : ''}.`;
+  return s.winner ? `${rival.goalOf} goal is full with ${own} of ${rival.its} checkers${rest ? ` and ${rest} of yours` : ''}.`
+    : `Your goal is full with ${own} of your checkers${rest ? ` and ${rest} of ${rival.inText}’s` : ''}.`;
 }
+/** Such as "You jumped 2 times, from row 9, hole 5 to row 11, hole 7. " */
+export const told = ({last}: Rules, rival = bot) => last ? `${last.side ? rival.name : 'You'} ${isStep(last.path) ? 'stepped' : last.path.length === 2 ? 'jumped' : `jumped ${last.path.length - 1} times,`} from ${place(last.path[0])} to ${place(last.path.at(-1)!)}. ` : '';
 /** What just happened and what to do next. `tapped` is a hole that could not be used. */
-export function statusText(s: State, {selected, tapped}: {selected?: string; tapped?: string} = {}): string {
-  if (s.winner !== null) return (s.winner ? 'The computer wins. ' : 'You win! ') + reason(s);
+export function statusText(s: Rules, {selected, tapped}: {selected?: string; tapped?: string} = {}, rival = bot): string {
+  if (s.winner !== null) return (s.winner ? 'The computer wins. ' : 'You win! ') + reason(s, rival);
   if (tapped && !s.turn) return selected ? `Your checker cannot reach ${place(tapped)}. Choose a marked hole.`
     : s.pieces[0].includes(tapped) ? 'That checker cannot move yet. Select another.' : 'Select one of your checkers first.';
   if (selected) return 'Choose a marked hole: a dot is a step, a diamond is a jump.';
-  const said = s.last && `${s.last.side ? 'The computer' : 'You'} ${isStep(s.last.path) ? 'stepped' : s.last.path.length === 2 ? 'jumped' : `jumped ${s.last.path.length - 1} times,`} from ${place(s.last.path[0])} to ${place(s.last.path.at(-1)!)}. `;
-  return (said ?? '') + (s.turn ? 'The computer’s turn.' : 'Select one of your checkers.');
+  return told(s, rival) + (s.turn ? rival.next : 'Select one of your checkers.');
 }
