@@ -1,27 +1,21 @@
 import {spokenCard} from '../../accessibility/cardSpeech';
+import * as rules from '../../../server/src/tonk/engine.mjs';
+import type {Card, Side, Table} from '../../../server/src/tonk/engine.mjs';
+// The rules are shared with matches. This file adds the points, the texts and the computer player.
+export {fits, inOrder, meldValid, pip, total} from '../../../server/src/tonk/engine.mjs';
+export type {Card, Phase, Side, Suit} from '../../../server/src/tonk/engine.mjs';
 
-export type Side = 0 | 1;
-export type Suit = '♠' | '♥' | '♦' | '♣';
-export type Card = {id: string; rank: number; suit: Suit};
-export type Phase = 'draw' | 'action' | 'round-end';
+const {fits, inOrder, isOut, meldValid, pip, total, unshuffled} = rules;
 type Pair<T> = [T, T];
-export type State = {
-  hands: Pair<Card[]>; deck: Card[]; discard: Card[]; melds: Pair<Card[][]>; turn: Side; phase: Phase; winner: Side | null;
-  scores: Pair<number>; round: number; message: string; drawnDiscardId: string | null; started?: boolean;
-  /** The card drawn this turn, from either pile. */
-  drawnId?: string;
-  /** How often the discard pile has become the stock this round. */
-  reshuffles?: number;
+
+/** You are side 0 and the computer is side 1. */
+export type State = Table & {
+  winner: Side | null; scores: Pair<number>; round: number; message: string; started?: boolean;
   /** What the computer has done so far in its turn. */
   events?: string[];
 };
 
-const suits: Suit[] = ['♠', '♥', '♦', '♣'];
-const unshuffled = (): Card[] => suits.flatMap(suit => Array.from({length: 13}, (_, i) => ({id: suit + (i + 1), rank: i + 1, suit})));
 export const label = (rank: number) => ({1: 'A', 11: 'J', 12: 'Q', 13: 'K'})[rank] ?? String(rank);
-export const pip = (card: Card) => Math.min(card.rank, 10);
-export const total = (cards: Card[]) => cards.reduce((sum, card) => sum + pip(card), 0);
-export const inOrder = (cards: Card[]) => [...cards].sort((a, b) => a.rank - b.rank || a.suit.localeCompare(b.suit));
 export const spoken = (card: Card) => spokenCard(card.rank, card.suit);
 /** "three 4s" or "2 to 5 of spades". */
 export function spokenGroup(cards: Card[]) {
@@ -30,24 +24,7 @@ export function spokenGroup(cards: Card[]) {
 }
 const points = (count: number) => count + (count === 1 ? ' point' : ' points');
 
-export function shuffle(random = Math.random, cards = unshuffled()): Card[] {
-  for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [cards[i], cards[j]] = [cards[j], cards[i]];
-  }
-  return cards;
-}
-
-/** Three or four cards of one rank, or at least three of one suit in a row. The ace is low. */
-export function meldValid(cards: Card[]): boolean {
-  if (cards.length < 3 || new Set(cards.map(card => card.id)).size !== cards.length) return false;
-  if (cards.every(card => card.rank === cards[0].rank)) return true;
-  const ranks = cards.map(card => card.rank).sort((a, b) => a - b);
-  return cards.every(card => card.suit === cards[0].suit) && ranks.every((rank, i) => i === 0 || rank === ranks[i - 1] + 1);
-}
-/** The melds on the table that a card fits. */
-export const fits = (s: State, card: Card) => ([0, 1] as Side[]).flatMap(side =>
-  s.melds[side].flatMap((group, index) => meldValid([...group, card]) ? [{side, index}] : []));
+export const shuffle = (random = Math.random, cards?: Card[]): Card[] => rules.shuffle(random, cards);
 
 function settle(s: State, winner: Side, reason: string, bonus: number): State {
   const scores: Pair<number> = [...s.scores];
@@ -56,10 +33,8 @@ function settle(s: State, winner: Side, reason: string, bonus: number): State {
 }
 
 export function fresh(random = Math.random, scores: Pair<number> = [0, 0], round = 1): State {
-  const deck = shuffle(random), hands: Pair<Card[]> = [deck.splice(-5), deck.splice(-5)], discard = [deck.pop()!];
-  const base: State = {deck, hands, discard, melds: [[], []], turn: 0, phase: 'draw', started: false, winner: null, scores: [...scores], round,
-    message: 'Draw from the stock or discard pile.', drawnDiscardId: null};
-  const [yours, theirs] = hands.map(hand => total(hand) === 50);
+  const base: State = {...rules.deal(random), started: false, winner: null, scores: [...scores], round, message: 'Draw from the stock or discard pile.'};
+  const [yours, theirs] = rules.naturals(base.hands);
   if (yours) return settle(base, 0, theirs ? 'Natural Tonk for both! Both hands total 50, and that tie goes to you.' : 'Natural Tonk! Your five cards total 50.', 2);
   return theirs ? settle(base, 1, 'Natural Tonk for the computer! Its five cards total 50.', 2) : base;
 }
@@ -72,70 +47,51 @@ const theirTurn = (events: string[]) =>
   `The computer ${events.length > 1 ? events.slice(0, -1).join(', ') + ' and ' + events.at(-1) : events[0]}.`;
 
 export function draw(s: State, from: 'stock' | 'discard'): State {
-  if (s.phase !== 'draw') return s;
-  let deck = [...s.deck], discard = [...s.discard], {reshuffles} = s;
-  if (from === 'stock' && !deck.length) {
-    if (discard.length <= 1) {
-      const [yours, theirs] = s.hands.map(total);
-      return settle(s, yours <= theirs ? 0 : 1, yours === theirs ? `The stock ran out. Both hands total ${yours}, and that tie goes to you.`
-        : `The stock ran out, so the lower hand wins. You have ${yours} and the computer has ${theirs}.`, 1);
-    }
-    deck = shuffle(Math.random, discard.slice(0, -1));
-    discard = discard.slice(-1);
-    reshuffles = (reshuffles ?? 0) + 1;
+  const drawn = rules.drawCard(s, from, Math.random);
+  if (!drawn) return s;
+  const {card, table} = drawn;
+  if (!card) {
+    const [yours, theirs] = s.hands.map(total);
+    return settle(s, yours <= theirs ? 0 : 1, yours === theirs ? `The stock ran out. Both hands total ${yours}, and that tie goes to you.`
+      : `The stock ran out, so the lower hand wins. You have ${yours} and the computer has ${theirs}.`, 1);
   }
-  const card = from === 'stock' ? deck.pop() : discard.pop();
-  if (!card) return s;
-  const hands: Pair<Card[]> = [[...s.hands[0]], [...s.hands[1]]];
-  hands[s.turn].push(card);
-  return {...s, deck, discard, hands, started: true, phase: 'action', drawnDiscardId: from === 'discard' ? card.id : null, drawnId: card.id, reshuffles,
+  return {...table, started: true,
     ...tell(s, `You ${from === 'stock' ? 'drew' : 'took'} the ${spoken(card)}.`, from === 'stock' ? 'drew from the stock' : `took the ${spoken(card)}`)};
 }
 
-/** Takes cards out of the hand of the player to move, onto the table. */
-function lay(s: State, ids: string[], melds: State['melds'], yours: string, theirs: string): State {
-  const hands: Pair<Card[]> = [[...s.hands[0]], [...s.hands[1]]];
-  hands[s.turn] = hands[s.turn].filter(card => !ids.includes(card.id));
-  const next: State = {...s, hands, melds, ...tell(s, yours, theirs)};
-  return hands[s.turn].length ? next : out(next);
+/** After cards went from the hand of the player to move onto the table. */
+function laid(s: State, table: State, yours: string, theirs: string): State {
+  const next: State = {...table, ...tell(s, yours, theirs)};
+  return isOut(next) ? out(next) : next;
 }
 const out = (s: State) => settle(s, s.turn, s.turn ? `${theirTurn(s.events ?? [])} It went out with no cards left.` : 'You went out with no cards left!', 2);
 
 export function meld(s: State, ids: string[]): State {
-  if (s.phase !== 'action' || new Set(ids).size !== ids.length) return s;
-  const cards = s.hands[s.turn].filter(card => ids.includes(card.id));
-  if (cards.length !== ids.length || !meldValid(cards)) return s;
-  const melds: State['melds'] = [[...s.melds[0]], [...s.melds[1]]];
-  melds[s.turn].push(inOrder(cards));
-  return lay(s, ids, melds, `You laid down ${spokenGroup(cards)}.`, `laid down ${spokenGroup(cards)}`);
+  const done = rules.layMeld(s, ids);
+  return done ? laid(s, done.table, `You laid down ${spokenGroup(done.cards)}.`, `laid down ${spokenGroup(done.cards)}`) : s;
 }
 export function layoff(s: State, id: string, side: Side, index: number): State {
-  const card = s.phase === 'action' && s.hands[s.turn].find(held => held.id === id), group = s.melds[side][index];
-  if (!card || !group || !meldValid([...group, card])) return s;
-  const melds: State['melds'] = [s.melds[0].map(cards => [...cards]), s.melds[1].map(cards => [...cards])];
-  melds[side][index] = inOrder([...group, card]);
-  return lay(s, [id], melds, `You added the ${spoken(card)} to ${side ? 'the computer’s' : 'your'} meld.`,
-    `added the ${spoken(card)} to ${side ? 'its own' : 'your'} meld`);
+  const done = rules.layOff(s, id, side, index);
+  return done ? laid(s, done.table, `You added the ${spoken(done.card)} to ${side ? 'the computer’s' : 'your'} meld.`,
+    `added the ${spoken(done.card)} to ${side ? 'its own' : 'your'} meld`) : s;
 }
 
 export function knock(s: State): State {
   if (s.phase === 'round-end') return s;
   const you = s.turn === 0, own = total(s.hands[s.turn]), other = total(s.hands[1 - s.turn]);
   const called = you ? `You knocked with ${own}. The computer has ${other}` : `${s.events ? theirTurn(s.events) + ' It' : 'The computer'} knocked with ${own}. You have ${other}`;
-  if (own < other) return settle(s, s.turn, called + '.', 1);
-  return settle(s, (1 - s.turn) as Side, called + (own === other ? ', and a tie goes against the player who knocked.' : ', which is lower: undercut!'), 2);
+  const winner = rules.knockWinner(s);
+  if (winner === s.turn) return settle(s, winner, called + '.', 1);
+  return settle(s, winner, called + (own === other ? ', and a tie goes against the player who knocked.' : ', which is lower: undercut!'), 2);
 }
 
 export function discardCard(s: State, id: string): State {
-  const card = s.phase === 'action' && id !== s.drawnDiscardId && s.hands[s.turn].find(held => held.id === id);
-  if (!card) return s;
-  const hands: Pair<Card[]> = [[...s.hands[0]], [...s.hands[1]]];
-  hands[s.turn] = hands[s.turn].filter(held => held.id !== id);
-  const told = tell(s, `You discarded the ${spoken(card)}.`, `discarded the ${spoken(card)}`);
-  const next: State = {...s, hands, discard: [...s.discard, card], drawnDiscardId: null, drawnId: undefined, ...told};
-  if (!hands[s.turn].length) return out(next);
-  return {...next, phase: 'draw', turn: (1 - s.turn) as Side, events: undefined,
-    message: s.turn ? `${theirTurn(told.events!)} Your turn: draw a card.` : `${told.message} The computer’s turn.`};
+  const done = rules.discardCard(s, id);
+  if (!done) return s;
+  const told = tell(s, `You discarded the ${spoken(done.card)}.`, `discarded the ${spoken(done.card)}`), next: State = {...done.table, ...told};
+  // The turn does not pass after the last card.
+  if (next.turn === s.turn) return out(next);
+  return {...next, events: undefined, message: s.turn ? `${theirTurn(told.events!)} Your turn: draw a card.` : `${told.message} The computer’s turn.`};
 }
 
 function combos(cards: Card[]): Card[][] {
