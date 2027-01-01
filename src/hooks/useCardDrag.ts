@@ -18,6 +18,11 @@ export function useCardDrag<T>(onDrop:(value:T,target:string)=>void,onLift?:(val
     if(a.source.hasPointerCapture(a.pointer))a.source.releasePointerCapture(a.pointer);
   }
   useEffect(()=>()=>clear(),[]);
+  // A source that can no longer be dragged, or is gone, stops receiving the events that would end its drag.
+  useEffect(()=>{
+    const source=active.current?.source;
+    if(source&&!(source.isConnected&&source.dataset.cardDrag))clear();
+  });
   function source(value:T,enabled=true) {
     if(!enabled)return {};
     return {

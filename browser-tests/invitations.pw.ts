@@ -79,7 +79,7 @@ test('lobby multiplayer picker creates a match and the same stored link can be s
   await expect(picker.getByRole('button',{name:'Create match'})).toBeDisabled();
   expect((await new AxeBuilder({page}).include('#create-match-panel').analyze()).violations).toEqual([]);
   await picker.getByRole('button',{name:/Game:/}).click();
-  await expect(picker.getByRole('option')).toHaveCount(14);
+  await expect(picker.getByRole('option')).toHaveCount(17);
   await expect(picker.getByRole('option',{name:'Reversi'}).locator('.game-icon')).toHaveCount(1);
   await picker.getByRole('option',{name:'Reversi'}).click();
   await picker.getByLabel('Nickname').fill('Host');

@@ -43,6 +43,12 @@ export async function announcements(page: Page) {
   return () => page.evaluate(() => (window as any).heard.splice(0) as string[]);
 }
 
+/** Delays React's rendering by several frames, as on a busy device. React schedules it with a message port. */
+export const slowRendering = (page: Page) => page.evaluate(() => {
+  const post = MessagePort.prototype.postMessage;
+  MessagePort.prototype.postMessage = function (this: MessagePort, ...message: any[]) {setTimeout(() => (post as any).apply(this, message), 100);};
+});
+
 /** Plays one match of a later game in two browsers against the real API handler, with its data in memory.
  * `position` changes the game state both players start from, and `acting` says whose turn that is if it is not the opening one. */
 export async function twoPlayers(browser: Browser, baseURL: string | undefined, game: string, run: (table: Table) => Promise<void>,
@@ -74,10 +80,11 @@ export async function twoPlayers(browser: Browser, baseURL: string | undefined, 
     expect(response.status).toBeLessThan(300);
     return response.json();
   }
-  async function another() {
+  async function another(): Promise<string> {
     const {id, invite} = await call('host', '/matches', {game, name: 'Host'});
     await call('guest', '/matches/' + id, {type: 'join', name: 'Guest', invite});
-    return id as string;
+    // A deal can end a match at once, such as a natural Tonk.
+    return db.stored(collection, id).outcome === null ? id as string : another();
   }
   try {
     const id = await another();
