@@ -5,7 +5,7 @@ import {fresh,type Game} from '../src/games/chess/engine';
 import previousSave from './fixtures/chess-save.json' with {type:'json'};
 
 const key='arcade:chess:v1';
-const cell=(page:Page,square:string)=>page.locator(`.chess-cell[aria-label^="${square}"]`);
+const cell=(page:Page,square:string)=>page.locator(`.chess-cell[aria-label^="${square}"]:not(.card-drag-ghost)`);
 const message=(page:Page)=>page.locator('.arc-message:visible');
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as Game,key);
 const undo=(page:Page)=>page.getByRole('button',{name:'Undo',exact:true});
@@ -238,4 +238,86 @@ for(const [width,height] of [[320,640],[360,640],[390,844],[768,1024],[1024,768]
   await load(game('f3 e5 g4 Qh4#',{complete:true}));
   await page.getByRole('button',{name:'View game'}).click();
   await fits('.chess-game .round-next');
+});
+const middle=async(page:Page,square:string)=>{const box=(await cell(page,square).boundingBox())!;return [box.x+box.width/2,box.y+box.height/2] as const;};
+const ghost=(page:Page)=>page.locator('.card-drag-ghost');
+async function lift(page:Page,from:string,over:string){
+  const start=await middle(page,from),end=await middle(page,over);
+  await page.mouse.move(...start);await page.mouse.down();await page.mouse.move(...end,{steps:6});
+}
+const drop=async(page:Page,from:string,to:string)=>{await lift(page,from,to);await page.mouse.up();await expect(ghost(page)).toHaveCount(0);};
+test('chess: a dragged piece shows its legal squares, moves there and takes the focus along',async({page})=>{
+  await open(page,game('e4 d5'));
+  await lift(page,'e4','d5');
+  await expect(page.locator('.chess-cell.target')).toHaveCount(2);
+  await expect(cell(page,'d5')).toHaveClass(/card-drop-hover/);
+  await expect(cell(page,'e4')).toHaveClass(/card-dragging/);
+  const [x,y]=await middle(page,'d5'),shown=(await ghost(page).boundingBox())!;
+  expect(Math.hypot(shown.x+shown.width/2-x,shown.y+shown.height/2-y)).toBeLessThan(2);
+  await page.mouse.up();
+  await expect(cell(page,'d5')).toBeFocused();
+  await expect(page.locator('.chess-board [tabindex="0"]')).toHaveAccessibleName(/^d5/);
+  await expect.poll(async()=>(await saved(page)).history.length).toBe(4);
+  expect((await saved(page)).history[2]).toBe('exd5');
+});
+test('chess: a drop that is not legal changes nothing and says why',async({page})=>{
+  const start=game('e4 e5');
+  await open(page,start);
+  await drop(page,'g1','g4');
+  await expect(message(page)).toHaveText('That piece cannot move there.');
+  await expect(cell(page,'g1')).toHaveAttribute('aria-pressed','true'); // ready for a tap
+  await drop(page,'a1','a4');
+  await expect(message(page)).toHaveText('That piece has no legal move.');
+  await lift(page,'g1','f3');await page.mouse.move(...await middle(page,'g1'),{steps:3});await page.mouse.up();
+  await expect(message(page)).toHaveText('Computer: pawn to e5. Your move.');
+  await lift(page,'g1','f3');await page.mouse.move(2,2);await page.mouse.up();
+  await expect(ghost(page)).toHaveCount(0);
+  await lift(page,'e5','e4');await expect(ghost(page)).toHaveCount(0);await page.mouse.up(); // not your piece
+  expect(await saved(page)).toEqual(start);
+  await cell(page,'f3').click();
+  await expect.poll(async()=>(await saved(page)).history[2]).toBe('Nf3');
+});
+test('chess: you can drag as Black, out of check, and only on your turn',async({page})=>{
+  await open(page,game('e4 e5 Bc4 d6 Nf3 Bg4 Nc3 Nf6 Bxf7+',{side:'b'}));
+  await drop(page,'e8','d8');
+  await expect(message(page)).toHaveText('You are in check. That piece cannot move there.');
+  await drop(page,'e8','f7');
+  await expect(page.locator('.chess-game [data-card-drag]')).toHaveCount(0); // the computer is thinking
+  await expect.poll(async()=>(await saved(page)).history.length).toBe(11);
+  expect((await saved(page)).history[9]).toBe('Kxf7');
+});
+test('chess: dragging a pawn to the last row asks for the piece',async({page})=>{
+  await open(page,at('7k/P7/8/8/8/8/8/K7 w - - 0 1'));
+  const dialog=page.getByRole('dialog',{name:'Promote your pawn'});
+  await drop(page,'a7','a8');
+  await page.keyboard.press('Escape');
+  await expect(cell(page,'a7')).toHaveAccessibleName('a7 White pawn');
+  await drop(page,'a7','a8');
+  await dialog.getByRole('button',{name:'Rook'}).click();
+  await expect(cell(page,'a8')).toHaveAccessibleName(/^a8 White rook/);
+  await expect(cell(page,'a8')).toBeFocused();
+});
+test('chess: the dragged piece stays under the pointer where the board moves the origin of fixed positions',async({page})=>{
+  await page.setViewportSize({width:1366,height:768});
+  await open(page);
+  await page.addStyleTag({content:'.chess-board{contain:layout}'}); // as browsers before 2025 treat a size container
+  await lift(page,'e2','e4');
+  const [x,y]=await middle(page,'e4'),shown=(await ghost(page).boundingBox())!;
+  expect(Math.hypot(shown.x+shown.width/2-x,shown.y+shown.height/2-y)).toBeLessThan(2);
+  await page.mouse.up();
+});
+test.describe('on a touch screen',()=>{
+  test.use({viewport:{width:360,height:640},hasTouch:true,isMobile:true});
+  test('chess: a piece can be dragged with a finger without scrolling the page',async({page})=>{
+    await open(page);
+    const touch=await page.context().newCDPSession(page);
+    const [x,y]=await middle(page,'e2'),[,end]=await middle(page,'e4');
+    const send=(type:'touchStart'|'touchMove'|'touchEnd',at?:number)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:at===undefined?[]:[{x,y:at}]});
+    await send('touchStart',y);
+    for(let step=1;step<=6;step++)await send('touchMove',y+(end-y)*step/6);
+    await expect(ghost(page)).toHaveCount(1);
+    await send('touchEnd');
+    await expect.poll(async()=>(await saved(page)).history[0]).toBe('e4');
+    expect(await page.evaluate(()=>scrollY)).toBe(0);
+  });
 });
