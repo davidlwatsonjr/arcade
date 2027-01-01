@@ -1,5 +1,8 @@
 import {useRef, type ReactNode} from 'react';
 
+/** The match status as a sentence. */
+export const sentence = (status: string) => status.endsWith('…') ? status : status + '.';
+
 /** The status line of a later game's board. Each event is announced once: a text that returns after
  * "Sending…" or "Offline" is shown again without being read again, and the page itself announces "Offline". */
 export function MatchMessage({position, status, over, again, children}: {

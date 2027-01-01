@@ -204,6 +204,7 @@ test('cribbage match: failed requests can be repeated, and offline says why noth
     await expect(button(host, 'Send two to crib')).toBeFocused();
     await hostContext.setOffline(true);
     await expect(status(host)).toHaveText('Offline.');
+    await expect(button(host, '2 of spades')).toHaveAttribute('aria-pressed', 'true');
     await expect(button(host, 'Send two to crib')).toHaveCSS('cursor', 'not-allowed');
     await expect(hand(host).first()).toHaveCSS('cursor', 'not-allowed');
     await button(host, 'Send two to crib').click({force: true});
@@ -233,6 +234,14 @@ test('cribbage match: failed requests can be repeated, and offline says why noth
     await nextHand(host).press('Enter');
     await expect(failure(host)).toBeVisible();
     await expect(nextHand(host)).toBeFocused();
+    await host.reload();
+    // Offline with the dialog open, its button gives the focus to the one on the board.
+    await expect(dialog(host)).toBeVisible(slow);
+    await hostContext.setOffline(true);
+    await expect(status(host)).toContainText('Offline.');
+    await dialog(host).getByRole('button', {name: 'Next hand'}).press('Enter');
+    await expect(nextHand(host)).toBeFocused();
+    await hostContext.setOffline(false);
     await host.reload();
     await dialog(host).getByRole('button', {name: 'Next hand'}).press('Enter', slow);
     await expect(failure(host)).toBeVisible();
@@ -324,7 +333,17 @@ test('cribbage match: each event is announced once, also after a lost connection
     // The dialog tells how a hand ended, so the line below the board does not.
     await dialog(host).getByRole('button', {name: 'Next hand'}).click(slow);
     await expect(status(guest)).toContainText('Hand 4.', slow);
-    expect((await heard()).filter(said => /Host|scores|Hand/.test(said))).toEqual([await status(guest).textContent()]);
+    const result = 'Hand 4. The result of hand 3 is below. Choose two for Host’s crib.';
+    expect((await heard()).filter(said => /Host|scores|Hand/.test(said))).toEqual([result]);
+    // The result is mentioned once, and not again after a refusal or the opponent's discard.
+    for (const at of [0, 1, 2]) await hand(guest).nth(at).click();
+    await expect(status(guest)).toContainText('You already chose two cards.');
+    await hand(guest).nth(0).click();
+    await expect(status(guest)).toHaveText('Choose two for Host’s crib.');
+    for (const at of [0, 1]) await hand(host).nth(at).click();
+    await button(host, 'Send two to crib').click();
+    await expect(status(guest)).toHaveText('Host has sent two cards. Choose two for Host’s crib.', slow);
+    expect((await heard()).filter(said => said.includes('result'))).toEqual([]);
   }, pegging('11C 5D', '8C'));
 });
 
@@ -340,6 +359,7 @@ test('cribbage match: a player who was away is told that a hand ended', async ({
     await guest.goto(`/games/cribbage/#match=${id}`);
     await expect(status(guest)).toHaveText('Hand 4. The result of hand 3 is below. Choose two for Host’s crib.', slow);
     await expect(lastHand(guest).getByText(text)).toBeVisible();
+    await expect(lastHand(guest).getByRole('img', {name: '5 of clubs', exact: true})).toBeVisible();
     // Away again until both have sent their cards.
     await hand(guest).nth(0).click();
     await hand(guest).nth(1).click();

@@ -66,10 +66,10 @@ export function Cribbage({onBack}: {onBack: () => void}) {
   const counted = countedHands(s), pegged = ([0, 1] as Side[]).map(side => ({name: side ? 'Computer' : 'You', items: (s.events ?? []).filter(event => event.side === side)}));
 
   return <main className="arc-game arc-wide crib-game" ref={guide.board} tabIndex={-1}><LearningTip tip={() => cribbageTip(s, chosen)} />
-    <CribbageTable opponent="Computer" label={{shown: 'Comp.', spoken: 'computer'}} youDeal={!s.dealer} starter={s.starter} counted={counted} count={s.count}
+    <CribbageTable opponent="Computer" cardTag={{shown: 'Comp.', spoken: 'computer'}} youDeal={!s.dealer} starter={s.starter} counted={counted} count={s.count}
       crib={discarding ? `${chosen.length} of 2 chosen` : over ? '' : `${s.crib.length} cards, face down`}
       pile={s.shown ?? s.sequence} done={!!s.shown} kept={s.original[0]} playing={pegging && s.turn === 1 && <span aria-hidden="true"><Thinking /></span>}
-      phase={over ? undefined : discarding ? 'discard' : 'peg'} hand={s.hands[0]} other={s.hands[1].length} actions yours={discarding || yours} legal={legal} chosen={chosen}
+      phase={over ? undefined : discarding ? 'discard' : 'peg'} hand={s.hands[0]} other={s.hands[1].length} actions canAct={discarding || yours} legal={legal} chosen={chosen}
       focus={hand} area={guide.area} onPlay={play} onSend={send} onGo={() => set(s => go(s))} />
     <div className="arc-message" aria-live={over ? 'off' : 'polite'}>{statusText(s, refused)}</div>
     {over && <GameAction result={s.winner === null ? 'Hand complete' : s.winner ? 'Computer wins' : 'You win!'} victory={s.winner === 0} detail={s.message}

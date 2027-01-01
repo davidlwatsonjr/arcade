@@ -3,7 +3,7 @@
 .crib-game [data-label]::before{content:attr(data-label)}
 .crib-top{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:6px 18px}
 .crib-top>div{display:flex;align-items:center;gap:8px}
-.crib-top .crib-slot{display:grid;gap:0;align-content:center;border:1px dashed #82719e;border-radius:10px;padding:4px 12px;min-width:9.5rem;font-size:.875rem;line-height:1.35}
+.crib-top .crib-slot{display:grid;gap:0;align-content:center;border:1px dashed #82719e;border-radius:10px;padding:4px 12px;box-sizing:border-box;min-width:min(9.5rem,100%);font-size:.875rem;line-height:1.35}
 .crib-faces{display:inline-flex;gap:2px}
 .game-content .crib-faces .ex-face,.crib-top .ex-back-card{min-width:32px;width:32px;height:46px;min-height:46px;padding:1px;font-size:17px;border-radius:5px}
 .game-content .crib-faces .ex-face small{font-size:15px;line-height:1.1;color:inherit}

@@ -13,7 +13,8 @@ const Items = ({items}: {items: Item[]}) => <ul>{items.map((item, i) => <li key=
 
 /** A hand or crib that was counted. */
 export type Counted = {name: string; cards: Card[]; items: Item[]};
-export const CountedRows = ({counted}: {counted: Counted[]}) => <>{counted.map(({name, cards, items}) =>
+export const CountedRows = ({starter, counted}: {starter?: Card; counted: Counted[]}) => <>
+  {starter && <div className="crib-row"><b>Starter</b><Faces cards={[starter]} /></div>}{counted.map(({name, cards, items}) =>
   <div className="crib-row" key={name}><b>{name} · {points(items)}</b><Faces cards={cards} /></div>)}</>;
 
 /** Every item that scored in a hand, apart from the match score. */
@@ -26,9 +27,9 @@ export function Scoring({counted, pegged}: {counted: Counted[]; pegged: {name: s
 }
 
 /** The starter, crib, pegging count and your hand, for solo and matches. */
-export function CribbageTable({opponent, label: tag = {shown: opponent, spoken: opponent}, youDeal, starter, crib, sent, counted, count, pile, done, kept, playing, phase, hand, other, actions, yours, legal, chosen, focus, area, onPlay, onSend, onGo}: {
+export function CribbageTable({opponent, cardTag = {shown: opponent, spoken: opponent}, youDeal, starter, crib, sent, counted, count, pile, done, kept, playing, phase, hand, other, actions, canAct, legal, chosen, focus, area, onPlay, onSend, onGo}: {
   /** The opponent's name at the start of a phrase, and below a card on the table. */
-  opponent: string; label?: {shown: string; spoken: string};
+  opponent: string; cardTag?: {shown: string; spoken: string};
   youDeal: boolean; starter: Card | null;
   /** What the crib holds, in words, and the cards you sent there. */
   crib: string; sent?: Card[];
@@ -41,12 +42,12 @@ export function CribbageTable({opponent, label: tag = {shown: opponent, spoken: 
   hand: Card[]; other: number;
   /** False when nobody can act any more. */
   actions: boolean;
-  /** True while you can act. `legal` has the cards you can play. */
-  yours: boolean; legal: Card[]; chosen: string[];
+  /** True while you can act, in any phase. `legal` has the cards you can play. */
+  canAct: boolean; legal: Card[]; chosen: string[];
   focus: ReturnType<typeof useBoardFocus>; area?: RefObject<HTMLDivElement | null>;
   onPlay: (card: Card, at: number) => void; onSend: () => void; onGo: () => void;
 }) {
-  const discarding = yours && phase === 'discard', pegging = yours && phase === 'peg';
+  const discarding = canAct && phase === 'discard', pegging = canAct && phase === 'peg';
   const mayGo = pegging && !legal.length, maySend = discarding && chosen.length === 2;
   const drag = useCardDrag<string>((id, target) => {
     const at = hand.findIndex(card => card.id === id);
@@ -63,7 +64,7 @@ export function CribbageTable({opponent, label: tag = {shown: opponent, spoken: 
         <h2>Pegging count: {count}/31 {playing}</h2>
         <ol aria-label={done ? 'Cards of the last count' : 'Cards in this count'} data-done={done || undefined}>{pile.map(card => {
           const mine = kept.some(({id}) => id === card.id);
-          return <li key={card.id} data-mine={mine || undefined}><Faces cards={[card]} /><small aria-hidden="true">{mine ? 'You' : tag.shown}</small><span className="sr-only">, {mine ? 'you' : tag.spoken}</span></li>;
+          return <li key={card.id} data-mine={mine || undefined}><Faces cards={[card]} /><small aria-hidden="true">{mine ? 'You' : cardTag.shown}</small><span className="sr-only">, {mine ? 'you' : cardTag.spoken}</span></li>;
         })}</ol>
       </div>}
     </div>
@@ -72,8 +73,8 @@ export function CribbageTable({opponent, label: tag = {shown: opponent, spoken: 
       <div className="ex-card-row crib-hand" ref={focus.board} role="group" aria-label="Your hand">{hand.map((card, at) => {
         const picked = chosen.includes(card.id), over31 = pegging && !legal.includes(card), ready = discarding || pegging && !over31;
         return <button type="button" key={card.id} className={'ex-select-card' + (picked ? ' chosen' : '')} {...drag.source(card.id, ready)} {...focus.square(at)}
-          aria-label={nameCard(card) + (over31 ? `, would make ${count + pip(card)}` : '')} aria-pressed={discarding ? picked : undefined}
-          aria-disabled={!ready || undefined} data-over={over31 || undefined} onClick={() => {if (yours) onPlay(card, at);}}><Face card={card} /></button>;
+          aria-label={nameCard(card) + (over31 ? `, would make ${count + pip(card)}` : '')} aria-pressed={phase === 'discard' && hand.length === 6 ? picked : undefined}
+          aria-disabled={!ready || undefined} data-over={over31 || undefined} onClick={() => {if (canAct) onPlay(card, at);}}><Face card={card} /></button>;
       })}</div>
       {actions && <div className="crib-action">{phase === 'discard' ? <button type="button" className="play arc-action" aria-disabled={!maySend || undefined} onClick={() => {if (maySend) onSend();}}>Send two to crib</button>
         : <button type="button" className={mayGo ? 'play arc-action' : 'arc-action'} aria-disabled={!mayGo || undefined} onClick={() => {if (mayGo) onGo();}}>Say Go</button>}</div>}

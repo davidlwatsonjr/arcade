@@ -92,7 +92,7 @@ export function computer(s: State): State {
   return peg(s, best.card.id);
 }
 
-/** Why a card you tried cannot be used. */
+/** Why a card you tried cannot be used, and when to say Go. */
 export const fullText = 'You already chose two cards. Unselect one first.';
 export const overText = (card: Card, count: number) => `The ${nameCard(card)} would make ${pip(card) + count}, over 31.`;
 export const goText = 'None of your cards fit under 31. Say Go.';
