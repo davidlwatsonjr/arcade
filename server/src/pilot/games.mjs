@@ -23,6 +23,8 @@ import { uno } from '../uno/match.mjs';
 import { dominoes } from '../dominoes/match.mjs';
 import { mancala } from '../mancala/match.mjs';
 import { chess } from '../chess/match.mjs';
+import { chineseCheckers } from '../chinese-checkers/match.mjs';
+import { tonk } from '../tonk/match.mjs';
 import { farkle } from '../farkle/match.mjs';
 
 const original = Object.freeze({});
@@ -37,6 +39,8 @@ export const games = new Map([
   ['dominoes', dominoes],
   ['mancala', mancala],
   ['chess', chess],
+  ['chinese-checkers', chineseCheckers],
+  ['tonk', tonk],
   ['farkle', farkle],
 ]);
 
