@@ -241,7 +241,12 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
       for (const page of [host, guest]) {
         const last = stage === 'end' ? page.locator('.match-pilot .round-next') : status(page);
         await expect(last).toBeVisible();
-        expect.soft(await last.evaluate(el => el.getBoundingClientRect().bottom + scrollY)).toBeLessThanOrEqual(size[1]);
+        const bottom = () => last.evaluate(el => el.getBoundingClientRect().bottom + scrollY);
+        expect.soft(await bottom()).toBeLessThanOrEqual(size[1]);
+        // Devices have different fonts, and a wider one needs another line.
+        const wide = await page.addStyleTag({content: '.arc-message{letter-spacing:.06em}'});
+        expect.soft(await bottom()).toBeLessThanOrEqual(size[1]);
+        await wide.evaluate(el => (el as Element).remove());
         expect.soft(await status(page).evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
         expect.soft((await cell(page, 0, 0).boundingBox())!.width).toBeGreaterThanOrEqual(size[0] < 400 ? 27 : 44);
         const sound = async () => {

@@ -25,6 +25,8 @@
 /* A match also shows the names and your mark, and says more in its message. */
 .utt-you{margin:0;line-height:1.3}.utt-you b{color:#eec8ff}.utt-you b[data-mark=O]{color:#9bdaff}
 .game-content .later-board .ultimate-game:not(.over) .arc-message{min-height:calc(4lh + 4px)}
+/* A wider font needs a fifth line, which also has to fit a small phone. */
+@media(max-width:599px){.game-content .later-board .ultimate-game .arc-message{line-height:1.25}}
 @media(min-width:600px){.game-content .later-board .ultimate-game:not(.over) .arc-message{min-height:calc(2lh + 4px)}}
 /* Room for the result button on a tablet or laptop. A phone held sideways keeps the full board and scrolls. */
 @media(min-width:701px) and (min-height:600px){.game-content .later-board .utt-board{max-width:min(690px,calc(100svh - 276px))}}
