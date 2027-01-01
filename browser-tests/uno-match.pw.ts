@@ -273,8 +273,11 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
 test('uno match: a device that missed turns is told the whole latest turn', async ({browser, baseURL}) => {
   await twoPlayers(browser, baseURL, 'uno', async ({host, guest, hostContext, id, stored}) => {
     await expect(status(host)).toHaveText('Guest played red 5. Your turn.');
-    await hostContext.setOffline(true);
-    await expect(status(host)).toHaveText('Offline.');
+    // End the request that waits for a change too, so this device sees nothing in between.
+    let away = true;
+    await hostContext.route('**/v1/pilot/matches/*', route => away ? route.abort() : route.fallback());
+    await host.evaluate(() => dispatchEvent(new Event('online')));
+    await expect(host.locator('.match-pilot > p[role=status]')).toContainText('Could not refresh');
     // The host plays on another device.
     const played = await guest.evaluate(async ([id, revision, card]) => (await fetch(`/v1/pilot/matches/${id}`, {method: 'POST',
       headers: {authorization: 'Guest ' + 'a'.repeat(64), 'content-type': 'application/json'},
@@ -285,7 +288,7 @@ test('uno match: a device that missed turns is told the whole latest turn', asyn
     await expect(status(guest)).toContainText('Your turn', slow);
     await inHand(guest, 'Red 2').click();
     await expect(status(guest)).toContainText('Waiting for opponent', slow);
-    await hostContext.setOffline(false);
+    away = false;
     await expect(status(host)).toHaveText('Guest played red skip. You miss a turn. Guest played red 2. Your turn.', slow);
   }, table(['red 1', 'red 9', 'blue 5'], ['red skip', 'red 2', 'green 1', 'blue 4'],
     {last: [{seat: 2, kind: 'play', card: cards.find(c => c.color === 'red' && c.kind === '5')!, color: 'red'}]}));
