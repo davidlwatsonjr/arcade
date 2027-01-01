@@ -33,6 +33,7 @@ export function discardCard(s: State, id: string, knock = false): State {
   if (!next) return s;
   const message = next.phase === 'draw' ? 'Next player draws.'
     : next.knock ? settlementText(next.knock) : 'Only two cards are left in the stock, so the round is void. No points.';
+  // Your own turn needs no description.
   return {...next, last: s.turn ? next.last : undefined, message};
 }
 

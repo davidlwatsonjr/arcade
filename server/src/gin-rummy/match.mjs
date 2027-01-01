@@ -4,16 +4,16 @@ import { arrange, deal, discardCard, draw } from './engine.mjs';
 // A Gin Rummy match: rounds until a player has 100 points. Each turn is {kind: 'draw', from} and then
 // {kind: 'discard', card} or {kind: 'knock', card}; {kind: 'next', round} deals the next round.
 // The table counts seats from 0. `finished` is the latest round that ended, with both hands as they were scored.
-const target = 100;
+const winningScore = 100;
 const over = state => state.phase === 'round-end';
 
-function result({ round, hands, knock, winner }) {
+function finishedRound({ round, hands, knock, winner }) {
   const shown = hands.map((hand, side) => ({ layoffs: [], ...!knock ? arrange(hand) : knock.side === side ? knock.knocker : knock.defender }));
   return { round, hands: shown, knocker: knock ? knock.side + 1 : null, gin: knock?.gin ?? false, undercut: knock?.undercut ?? false,
     points: knock?.points ?? 0, winner: knock ? winner + 1 : null };
 }
 
-const outcome = state => over(state) && state.winner !== null && state.scores[state.winner] >= target ? state.winner + 1 : null;
+const outcome = state => over(state) && state.winner !== null && state.scores[state.winner] >= winningScore ? state.winner + 1 : null;
 
 export const ginRummy = {
   create(random) {
@@ -31,7 +31,7 @@ export const ginRummy = {
     }
     if (action.kind === 'draw') return draw(state, action.from);
     const next = discardCard(state, action.card, action.kind === 'knock');
-    return next && over(next) ? { ...next, finished: result(next) } : next;
+    return next && over(next) ? { ...next, finished: finishedRound(next) } : next;
   },
   toAct: state => over(state) ? [1, 2] : [state.turn + 1],
   outcome,

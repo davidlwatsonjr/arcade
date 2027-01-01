@@ -21,7 +21,7 @@ export type Settlement = {
     undercut: boolean;
     points: number;
 };
-/** One round between seats 0 and 1. */
+/** The current round between seats 0 and 1, with the running scores. */
 export type Round = {
     hands: [Card[], Card[]];
     stock: Card[];

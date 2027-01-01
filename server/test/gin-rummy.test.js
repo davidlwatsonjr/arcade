@@ -22,7 +22,7 @@ const all = ids(deck(() => 0));
 
 /** Three melds and a lone 4: knocks with 4. */
 const four = '5s 6s 7s 9h 9d 9c 1h 2h 3h 4d';
-/** Nothing matches, and nothing extends `four`. Counts 76. */
+/** No melds, and nothing extends `four`. Counts 76. */
 const loose = '13s 12h 11d 13c 10s 6d 6c 2c 2d 11h';
 
 /** The seat to move has `mine` and the other `theirs`. Other cards are in the stock, with `coming` on top. */
@@ -64,7 +64,7 @@ test('the deal gives ten cards each, and the random source picks who starts', ()
 for (const seat of [1, 2]) {
   const other = 3 - seat;
 
-  test(`seat ${seat}: draws once, then discards another card`, () => {
+  test(`seat ${seat}: draws once, then may discard the drawn card`, () => {
     const match = matchAt(seat, four, loose);
     refused(match, other, draw('stock')); refused(match, seat, discard('4d')); refused(match, seat, knock('4d')); refused(match, seat, next(1));
     act(match, seat, draw('stock'));
@@ -172,26 +172,26 @@ for (const seat of [1, 2]) {
 }
 
 test('two requests for the next round deal one round', async t => {
-  const api = await setup(t), { id: match } = await api.start('gin-rummy'), stored = api.stored(match);
+  const api = await setup(t), { id: matchId } = await api.start('gin-rummy'), stored = api.stored(matchId);
   const state = JSON.parse(stored.gameState), ready = { ...state, hands: [[...cards(four)], cards(loose)], turn: 0, phase: 'discard' };
   ready.hands[0].push(...cards('12c'));
-  api.db.store('arcadePilotMatches', match, { ...stored, gameState: JSON.stringify(ready), turn: 1 });
-  assert.equal((await api.act('a', match, knock('12c'))).status, 200);
-  const { revision } = api.stored(match);
-  const [first, second] = await Promise.all(['a', 'b'].map(letter => api.act(letter, match, next(1), { revision })));
+  api.db.store('arcadePilotMatches', matchId, { ...stored, gameState: JSON.stringify(ready), turn: 1 });
+  assert.equal((await api.act('a', matchId, knock('12c'))).status, 200);
+  const { revision } = api.stored(matchId);
+  const [first, second] = await Promise.all(['a', 'b'].map(letter => api.act(letter, matchId, next(1), { revision })));
   assert.deepEqual([first.status, second.status], [200, 200]);
-  assert.deepEqual([api.stored(match).revision, JSON.parse(api.stored(match).gameState).round], [revision + 1, 2]);
-  assert.deepEqual((await api.act('b', match, next(1), { revision })).data.gameView.round, 2);
+  assert.deepEqual([api.stored(matchId).revision, JSON.parse(api.stored(matchId).gameState).round], [revision + 1, 2]);
+  assert.deepEqual((await api.act('b', matchId, next(1), { revision })).data.gameView.round, 2);
 });
 
 test('guests play whole matches through the API without seeing a hidden card', async t => {
   const api = await setup(t), letters = ['a', 'b'];
   await api.subscribe('a'); await api.subscribe('b');
-  const { id: match } = await api.start('gin-rummy'), starters = [];
-  let stored = api.stored(match), steps = 0;
+  const { id: matchId } = await api.start('gin-rummy'), starters = [];
+  let stored = api.stored(matchId), steps = 0;
   const isCard = value => value && typeof value === 'object' && typeof value.id === 'string' && 'suit' in value;
   while (stored.outcome === null) {
-    const turn = stored.turn || 1 + steps % 2, letter = letters[turn - 1], { gameView: now } = await api.ok(letter, '/matches/' + match), sent = api.pushes.length;
+    const turn = stored.turn || 1 + steps % 2, letter = letters[turn - 1], { gameView: now } = await api.ok(letter, '/matches/' + matchId), sent = api.pushes.length;
     let target;
     if (now.phase === 'round-end') target = next(now.round);
     else if (now.phase === 'draw') {
@@ -201,18 +201,18 @@ test('guests play whole matches through the API without seeing a hidden card', a
       const [best] = now.hand.filter(card => card.id !== now.taken?.id).map(card => ({ card: card.id, left: arrange(now.hand.filter(held => held !== card)).points })).sort((a, b) => a.left - b.left);
       target = { kind: best.left <= 10 ? 'knock' : 'discard', card: best.card };
     }
-    if (stored.turn) assert.equal((await api.act(letters[2 - turn], match, target)).status, 409);
-    const actionId = randomUUID(), { revision } = stored, { status, data } = await api.act(letter, match, target, { actionId, revision });
+    if (stored.turn) assert.equal((await api.act(letters[2 - turn], matchId, target)).status, 409);
+    const actionId = randomUUID(), { revision } = stored, { status, data } = await api.act(letter, matchId, target, { actionId, revision });
     assert.equal(status, 200, JSON.stringify(target));
     steps++;
-    stored = api.stored(match);
-    assert.deepEqual((await api.act(letter, match, target, { actionId, revision })).data.gameView, data.gameView);
-    assert.deepEqual(api.stored(match), stored);
+    stored = api.stored(matchId);
+    assert.deepEqual((await api.act(letter, matchId, target, { actionId, revision })).data.gameView, data.gameView);
+    assert.deepEqual(api.stored(matchId), stored);
     assert.equal(api.pushes.length, sent + Number(stored.outcome !== null || stored.turn !== turn));
     const state = JSON.parse(stored.gameState);
     assert.deepEqual(whole(stored), all);
     for (const [seat, viewer] of letters.entries()) {
-      const body = await api.ok(viewer, '/matches/' + match), { finished, ...rest } = body.gameView, shown = new Set();
+      const body = await api.ok(viewer, '/matches/' + matchId), { finished, ...rest } = body.gameView, shown = new Set();
       (function walk(value) {
         if (isCard(value)) shown.add(value.id);
         if (value && typeof value === 'object') Object.values(value).forEach(walk);
@@ -224,14 +224,14 @@ test('guests play whole matches through the API without seeing a hidden card', a
       // Hands are shown only for a round that has ended.
       assert.equal(finished?.round ?? 0, state.phase === 'round-end' ? state.round : state.round - 1);
       assert.equal(/gameState|starter|takenId|message|"knock"/.test(JSON.stringify(body)), false);
-      assert.equal((await api.ok(viewer, '/matches')).find(item => item.id === match).gameView, undefined);
+      assert.equal((await api.ok(viewer, '/matches')).find(item => item.id === matchId).gameView, undefined);
     }
   }
   assert.equal(stored.finishReason, 'played');
   assert.ok(Math.max(...JSON.parse(stored.gameState).scores) >= 100 && starters.length > 1);
   assert.ok(starters.every((starter, round) => !round || starter !== starters[round - 1]));
-  const rematch = await api.ok('a', '/matches/' + match, { type: 'rematch' });
-  assert.deepEqual([rematch.id, rematch.seat, rematch.gameView.round, rematch.gameView.scores, rematch.gameView.finished], [rematchId(match), 2, 1, [0, 0], null]);
+  const rematch = await api.ok('a', '/matches/' + matchId, { type: 'rematch' });
+  assert.deepEqual([rematch.id, rematch.seat, rematch.gameView.round, rematch.gameView.scores, rematch.gameView.finished], [rematchId(matchId), 2, 1, [0, 0], null]);
   assert.equal(/[♠♥♦♣]|hands|"stock/.test(JSON.stringify([api.logs, api.pushes])), false);
 });
 
@@ -245,15 +245,15 @@ test('resigning shows no more cards', () => {
 });
 
 test('malformed actions are refused without a change', async t => {
-  const api = await setup(t), { id: match } = await api.start('gin-rummy'), before = api.stored(match);
+  const api = await setup(t), { id: matchId } = await api.start('gin-rummy'), before = api.stored(matchId);
   for (const target of [null, 5, [], {}, { kind: 'draw' }, draw('hand'), draw(['stock']), draw(null), { ...draw('stock'), card: '♠1' }, { kind: 'discard' }, { kind: 'discard', card: 1 }, { kind: 'knock', card: null },
     { kind: 'knock', card: '♠1', melds: [] }, { kind: 'next' }, next(0), next(1.5), next('1'), { ...next(1), deck: [] }, { kind: 'meld', card: '♠1' }]) {
-    assert.equal((await api.act('a', match, target)).status, 400, JSON.stringify(target));
+    assert.equal((await api.act('a', matchId, target)).status, 400, JSON.stringify(target));
   }
-  for (const card of ['', '__proto__', '♠99', 'x'.repeat(500)]) assert.equal((await api.act('ab'[before.turn - 1], match, { kind: 'discard', card })).status, 409);
-  assert.equal((await api.act('a', match, draw('stock'), { revision: 0 })).status, 409);
-  assert.equal((await api.act('c', match, draw('stock'))).status, 404);
-  assert.deepEqual(api.stored(match), before);
+  for (const card of ['', '__proto__', '♠99', 'x'.repeat(500)]) assert.equal((await api.act('ab'[before.turn - 1], matchId, { kind: 'discard', card })).status, 409);
+  assert.equal((await api.act('a', matchId, draw('stock'), { revision: 0 })).status, 409);
+  assert.equal((await api.act('c', matchId, draw('stock'))).status, 404);
+  assert.deepEqual(api.stored(matchId), before);
 });
 
 test('a match stored by the first version loads and plays on', () => {
