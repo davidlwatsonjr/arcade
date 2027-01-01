@@ -1,4 +1,5 @@
 import {Chess,type Color,type Move} from 'chess.js';
+import {ending,replay as rebuild} from '../../../server/src/chess/engine.mjs';
 import {Board,type Level,type Limits} from './search';
 export type {Level} from './search';
 
@@ -18,8 +19,7 @@ let ready:{history:readonly string[];game:Chess}|null=null;
 export function replay(fen:string,history:readonly string[]):Chess|null{
   if(ready?.history===history&&ready.game.fen()===fen){const {game}=ready;ready=null;return game;}
   try{
-    const game=new Chess();
-    for(const move of history)game.move(move);
+    const game=rebuild(history);
     return game.fen()===fen?game:null;
   }catch{return null;}
 }
@@ -29,12 +29,9 @@ export const restoreChess=(fen:string,history:readonly string[]):Chess=>replay(f
 
 /** Why the game ended, or null while it goes on. */
 export function chessResult(game:Chess,side:Color='w'):string|null{
-  if(game.isCheckmate())return game.turn()===side?'Computer wins by checkmate':'You win by checkmate';
-  if(game.isStalemate())return 'Draw by stalemate';
-  if(game.isInsufficientMaterial())return 'Draw by insufficient material';
-  if(game.isThreefoldRepetition())return 'Draw by threefold repetition';
-  if(game.isDrawByFiftyMoves())return 'Draw by fifty-move rule';
-  return game.isDraw()?'Draw':null;
+  const reason=ending(game);
+  if(reason==='checkmate')return game.turn()===side?'Computer wins by checkmate':'You win by checkmate';
+  return reason&&`Draw by ${reason}`;
 }
 /** Marks a finished game complete and counts it once. */
 export function finish(state:Game,game:Chess):Game{
