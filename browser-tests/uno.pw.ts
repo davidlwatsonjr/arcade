@@ -1,7 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import {deck,start,type State} from '../src/games/uno/engine';
+import {answerConfirm} from './fixtures/confirm';
+import {deck,pointsGame,start,type State} from '../src/games/uno/engine';
 
 const key='arcade:uno:v2';
 const cards=deck();
@@ -142,6 +143,67 @@ test('uno: Hard is kept, thinks in a worker, and never plays into a new game',as
   await expect(page.locator('.uno-turn')).toContainText('Your turn',{timeout:20000});
 });
 
+/** Opens the menu and picks a game length. */
+async function setLength(page:Page,name:string){
+  const trigger=button(page,'Game menu');
+  if(await trigger.getAttribute('aria-expanded')==='false')await trigger.click();
+  const choice=page.locator('.game-setting-choice').filter({hasText:'Game length:'});
+  if(await choice.getAttribute('open')===null)await choice.locator('summary').click();
+  await choice.getByRole('radio',{name,exact:true}).click();
+}
+/** One card from winning. The others hold 97 points. */
+const last=(scores:number[],wins:State['wins']=[3,1,0,2]):State=>({...table(['blue 2']),wins,game:{...pointsGame(),round:6,scores:scores as State['wins']},
+  hands:[[find('blue 2')],[find('red 7')],[find('green skip'),find('red draw2')],[find('wild')]]});
+
+test('uno: a 500-point game keeps its scores between rounds and counts one win at the end',async({page})=>{
+  await open(page,last([300,120,0,45]));
+  await expect(page.locator('.uno-points')).toHaveText('Round 6 · You 300 · West 120 · North 0 · East 45 · First to 500');
+  await inHand(page,/^Blue 2/).click();
+  await expect(page.getByRole('dialog',{name:'You win the round!'})).toHaveAccessibleDescription('You win the round and score 97. First to 500: You 397 · West 120 · North 0 · East 45.');
+  await page.reload();
+  await button(page,'Next round').click();
+  await expect(page.locator('.uno-points')).toHaveText('Round 7 · You 397 · West 120 · North 0 · East 45 · First to 500');
+  await expect(page.locator('.game-record')).toHaveText('You 3 wins · West 1 win · North 0 wins · East 2 wins');
+  await page.evaluate(([k,s])=>localStorage.setItem(k,s),[key,JSON.stringify(last([403,120,0,45]))]);
+  await page.reload();
+  await expect(page.locator('#account-trigger')).toBeEnabled();
+  await inHand(page,/^Blue 2/).press('Enter');
+  const dialog=page.getByRole('dialog',{name:'You win the game!'});
+  await expect(dialog).toHaveAccessibleDescription('You win the round and score 97. Final scores: You 500 · West 120 · North 0 · East 45.');
+  await page.reload();
+  await expect(dialog.getByRole('button',{name:'Next round'})).toHaveCount(0);
+  await dialog.getByRole('button',{name:'View game'}).click();
+  await expect(message(page)).toHaveText('You win the round and score 97. You win the game!');
+  await expect(page.locator('.uno-turn')).toHaveText('You win the game');
+  await expect(page.locator('.game-record')).toHaveText('You 4 wins · West 1 win · North 0 wins · East 2 wins');
+  await page.locator('.round-next').press('Enter');
+  await expect(page.locator('.uno-points')).toHaveText('Round 1 · You 0 · West 0 · North 0 · East 0 · First to 500');
+  await expect(page.locator('.game-record')).toContainText('You 4 wins');
+});
+
+test('uno: a new game length starts a new game, asks first during one, and keeps the record',async({page})=>{
+  await open(page,table(mixed));
+  await expect(page.locator('.uno-points')).toHaveCount(0);
+  await setLength(page,'500 points');
+  await answerConfirm(page,false,'Change the game length?');
+  await expect(page.getByRole('radio',{name:'Single round'})).toBeChecked();
+  expect((await saved(page)).hands[0]).toHaveLength(6);
+  await setLength(page,'500 points');
+  await answerConfirm(page,true);
+  await expect(page.locator('.uno-points')).toHaveText('Round 1 · You 0 · West 0 · North 0 · East 0 · First to 500');
+  // An untouched game has nothing to lose.
+  await setLength(page,'Single round');
+  await expect(page.locator('.uno-points')).toHaveCount(0);
+  expect(await saved(page)).not.toHaveProperty('game');
+  await expect(page.locator('.game-record')).toHaveText('You 3 wins · West 1 win · North 0 wins · East 2 wins');
+  await page.evaluate(([k,s])=>localStorage.setItem(k,s),[key,JSON.stringify({...last([300,120,0,45]),winner:1,message:'West wins the round and scores 20.'})]);
+  await page.reload();
+  await page.getByRole('dialog',{name:'West wins the round!'}).getByRole('button',{name:'View game'}).click();
+  await setLength(page,'Single round');
+  await answerConfirm(page,false);
+  await expect(page.locator('.uno-points')).toContainText('You 300');
+});
+
 const twenty=[...mixed,...['1','2','3','4','5','6','8','9'].map(n=>'green '+n),...['1','2','3','4','5','6'].map(n=>'yellow '+n)];
 for(const [width,height] of [[320,640],[360,640],[768,1024],[1366,768]])test(`uno: ${width}×${height} keeps the table, hand and controls together, and 20 cards readable`,async({page})=>{
   test.setTimeout(60000);
@@ -176,6 +238,10 @@ for(const [width,height] of [[320,640],[360,640],[768,1024],[1366,768]])test(`un
   expect(overlap).toBe(false);
   await sound();
   await load({...table(['red 5']),winner:0,wins:[4,1,0,2],message:'You win!'});
+  await button(page,'View game').click();
+  expect(await bottom('.uno-game .round-next')).toBeLessThanOrEqual(height);
+  await sound();
+  await load({...last([480,495,470,499]),hands:[[],...table([]).hands.slice(1)] as State['hands'],winner:0,game:{...pointsGame(),round:12,scores:[577,495,470,499]},message:'You win the round and score 97.'});
   await button(page,'View game').click();
   expect(await bottom('.uno-game .round-next')).toBeLessThanOrEqual(height);
   await sound();
