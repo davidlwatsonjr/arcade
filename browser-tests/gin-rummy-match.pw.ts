@@ -13,7 +13,7 @@ const hand = (page: Page) => page.locator('.match-pilot .gin-hand button');
 const button = (page: Page, name: string | RegExp) => page.locator('.match-pilot').getByRole('button', {name, exact: true});
 const group = (page: Page, name: string | RegExp) => page.locator('.match-pilot .ex-card-table').getByRole('group', {name, exact: true});
 const score = (page: Page) => page.locator('.match-pilot .arc-score');
-const lastRound = (page: Page) => page.locator('.match-pilot .gin-last');
+const lastRound = (page: Page) => page.locator('.match-pilot .match-last-round');
 async function menu(page: Page, item: string) {
   await page.getByRole('button', {name: 'Game menu'}).click();
   await page.locator('#game-options').getByRole('button', {name: item, exact: true}).click();
@@ -211,6 +211,14 @@ test('gin rummy match: a failed knock or next round can be repeated, and offline
     await expect(host.locator('.match-pilot > p[role=status]')).toBeVisible();
     await expect(host.locator('.match-pilot .round-next')).toBeFocused();
     await host.reload();
+    // Offline with the dialog open, its button gives the focus to the one on the board.
+    await expect(dialog(host)).toBeVisible(slow);
+    await hostContext.setOffline(true);
+    await expect(status(host)).toContainText('Offline.');
+    await dialog(host).getByRole('button', {name: 'Next round'}).press('Enter');
+    await expect(host.locator('.match-pilot .round-next')).toBeFocused();
+    await hostContext.setOffline(false);
+    await host.reload();
     await dialog(host).getByRole('button', {name: 'Next round'}).press('Enter', slow);
     await expect(host.locator('.match-pilot > p[role=status]')).toBeVisible();
     await expect(host.locator('.match-pilot .round-next')).toBeFocused();
@@ -359,6 +367,8 @@ test('gin rummy match: two browsers play a whole match', async ({browser, baseUR
         const own = state.hands[state.turn], top = state.discard.at(-1);
         await button(page, top && deadwood([...own, top]) <= deadwood(own) ? /^Take discard/ : /^Draw stock/).click();
       } else {
+        // The place of a card is only right once the drawn card is shown.
+        await expect(hand(page)).toHaveCount(11, slow);
         const own: Card[] = state.hands[state.turn], left = (card: Card) => arrange(own.filter(item => item !== card)).points;
         const best = own.filter(card => card.id !== state.takenId).sort((a, b) => left(a) - left(b))[0];
         const at = await page.locator('.match-pilot .gin-hand button').evaluateAll((all, [label, suit]) => all.findIndex(el => el.querySelector('.ex-face')!.getAttribute('data-label') === label
