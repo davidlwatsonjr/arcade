@@ -79,7 +79,8 @@ test('reversi: the counts match the board after every move of a full game', asyn
     ]))).observe(document.querySelector('.arc-game')!, {childList: true, subtree: true, characterData: true});
   });
   for (let turn = 0; ; turn++) {
-    await expect(message(page)).not.toHaveText(/thinking/);
+    // While you pass, the computer is still to move, and that move can end the game.
+    await expect.poll(async () => {const {turn, winner} = await state(page); return winner !== null || turn === 1;}).toBe(true);
     const now = await page.evaluate(() => ({
       counts: [...document.querySelectorAll('.reversi-counts strong')].map(el => Number(el.textContent)),
       discs: ['human', 'bot'].map(side => document.querySelectorAll('.ex-reversi .' + side).length),
