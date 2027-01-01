@@ -1,6 +1,7 @@
 import {saveStorageKey} from '../cloud/saves';
 import {winner as connectFourWinner, type Grid} from '../games/connect-four/engine';
 import {sumLogicLost} from '../games/sum-logic/engine';
+import {gameWinner as dominoWinner,type DominoState} from '../games/dominoes/engine';
 import {seriesStarted,type Series} from '../games/hidden-rounds/rps';
 /* Existing local saves are the source of truth. A freshly initialized game is NOT in progress. */
 type Save=Record<string,unknown>;
@@ -34,8 +35,9 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
   case 'blackjack':return (s.phase==='player'||s.phase==='dealer')&&list(s.player).length>0;
   case 'chinese-checkers':return s.winner==null&&n(s.moves)>0;
   case 'cribbage':return s.winner==null&&(n(s.round)>1||s.phase!=='discard'||list(list(s.hands)[0]).length<6);
-  // A computer can open the round on its own, also behind a match. It counts once you placed a tile or passed.
-  case 'dominoes':return s.finished==null&&list(s.chain).length>0&&(list(list(s.hands)[0]).length<7||n(list(s.passed)[0])>0);
+  // A game with points goes on until it has a winner, also between rounds. Without points, a computer can open
+  // the first round on its own, also behind a match. That counts once you placed a tile or passed.
+  case 'dominoes':return nonzero(s.scores)&&dominoWinner({...s,finished:s.finished??null} as DominoState)===null||s.finished==null&&list(s.chain).length>0&&(list(list(s.hands)[0]).length<7||n(list(s.passed)[0])>0);
   case 'euchre':return s.winner==null&&(n(s.passes)>0||s.trump!=null||n(s.round)>1||list(s.trick).length>0);
   case 'farkle':return s.winner==null&&(n(s.round)>1||nonzero(s.score)||list(s.dice).length>0||n(s.unbanked)>0);
   case 'freecell-solitaire':return n(s.moves)>0&&list(s.foundations).reduce<number>((total,p)=>total+list(p).length,0)<52;

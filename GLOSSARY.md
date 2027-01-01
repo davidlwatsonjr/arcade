@@ -50,6 +50,10 @@ A specific online multiplayer instance of a **Game**, with its own participants 
 **Round**:
 A complete unit of play within a game or match, distinct from the cumulative score or record. Use Hand when the game's rules describe that unit as a hand.
 
+**Winning score**:
+The points that end a solo **Game** of several **Rounds**, chosen in the **Game menu**. Once a round is over, the highest score at or above it wins the game.
+_Avoid_: Match score, target score (in interface copy)
+
 **Series**:
 A solo Rock, Paper, Scissors game of best-of-3, 5 or 7 rounds, won by the first side to win more than half of them. Without a Series, rounds are independent.
 _Avoid_: Match (for solo play)
