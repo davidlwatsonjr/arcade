@@ -1,7 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {answerConfirm} from './fixtures/confirm';
-import {announcements, twoPlayers} from './fixtures/two-players';
+import {announcements, slowRendering, twoPlayers} from './fixtures/two-players';
 import {canPlay, deck, type Card} from '../src/games/uno/engine';
 import {rematchId} from '../server/src/pilot/matches.mjs';
 
@@ -65,6 +65,15 @@ test('uno match: both seats see the plays, colors and counts, and never the othe
     expect([...sent.host, ...sent.guest].join()).not.toMatch(/hands|gameState|discard/);
     for (const body of sent.host) expect(JSON.parse(body).gameView?.hand.some((card: Card) => card.color === 'yellow')).not.toBe(true);
   }, table(['red skip', 'red reverse', 'red draw2', 'wild', 'blue 1', 'blue 2', 'green 8'], ['green 1', 'yellow 4'], {next: ['yellow 1', 'yellow 2']}));
+});
+
+test('uno match: the next card takes the focus on a busy device', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'uno', async ({host}) => {
+    await slowRendering(host);
+    await inHand(host, 'Red skip').press('Enter');
+    await expect(status(host)).toHaveText('You played red skip. Guest misses a turn. Your turn.', slow);
+    await expect(inHand(host, 'Red reverse')).toBeFocused();
+  }, table(['red skip', 'red reverse', 'blue 1'], ['green 1', 'yellow 4']));
 });
 
 test('uno match: drawing, playing the drawn card and passing', async ({browser, baseURL}) => {
