@@ -53,6 +53,19 @@ An expired, unclaimed original invitation may be renewed by its host (guest or a
 
 Private two-player hosts may explicitly reserve the other seat only when occupied by a guest (or already reserved by that host). The no-store `POST /v1/pilot/matches/:id/reinvitation` with `{type:"issue",confirm:true,revision}` atomically removes the old guest credential, pauses gameplay, and returns the new single-use 48-hour link token and host view. `{type:"recover"}` recovers the current unexpired token for the same authorized host (account or browser guest); explicit issue rotates it with a fresh revision. Existing Secret Manager key encrypts the token with a separate match/host/seat binding. Regular views expose only pending seat/expiry, the authorization flag and last completed transfer seat/time, never credentials or private metadata. Claims use the existing join action; the replacement may join as guest or signed-in, but a signed-in seat cannot subsequently be replaced. Preserve board/turn/private state; original invite and superseded tokens cannot claim the reserved seat. Long polls revalidate authorization. Host identity is independent of seat order; ambiguous legacy rematches lack re-invitation permission. Local pilot can enable this endpoint with a disposable local `ARCADE_INVITE_KEY`; never use the production key.
 
+## Add a two-player game
+
+`src/pilot/games.mjs` is the one list of games with private matches. Creating, joining, rematches, re-invitation, push and Friends all read it. The six original games keep their own stored fields and rules. Every later game is one entry with `create`, `valid`, `play`, `toAct`, `outcome` and `view`, described in that file. `src/pilot/registry-match.mjs` does the rest.
+
+- **Action.** Send `{type:"move",actionId,revision,target}`, where `target` is the game's own action. `valid()` must accept only the exact shape; `hasExactly()` helps. A malformed action returns 400, a refused one 409.
+- **Private state.** The whole state is one JSON string in `gameState`, which is never returned. Only what `view()` returns leaves the server, as `gameView` on a single match. Lists leave it out. Resigning also ends a match, so check `outcome(state)` and not only `ended` before revealing anything.
+- **Random values.** Use only the `random` argument. Rules must not call `Math.random` or keep state outside what they return.
+- **Turns.** `turn` is the seat that can act, or 0 for both, and `canAct` says so for the viewer. While both can act, a seat that has not acted yet is accepted from the revision where that began.
+- **Rounds.** Keep the number in `state.round` and continue with `{kind:"next",round}`. A repeated request for a round that already went on returns the current match.
+- **Order.** Deploy and verify the API before the client offers the game. An API without the game refuses joins, moves and rematches, changes nothing and returns no private state.
+
+`test/fixtures/test-games.mjs` has small complete examples. `test/fixtures/current-matches.json` holds matches stored before this list existed; do not record it again.
+
 ## Arcade display name (AR-022.1)
 
 Authenticated `GET /v1/profile/display-name` returns only `{displayName,revision}` (revision zero for an unpersisted Google suggestion or neutral Player fallback). `PUT` accepts `{displayName,baseRevision}`, writes only the current verified UID's `arcadeSocialProfiles` document, and returns 409 on stale revision. The production verifier checks revocation; the endpoint rejects guest/anonymous identities. There is no lookup or discovery API, no provider-name mutation and no change to saved names in Matches.

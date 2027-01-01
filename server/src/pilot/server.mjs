@@ -1,6 +1,7 @@
 import {normalizeDisplayName} from '../social-profile.js';
 import { randomBytes } from 'node:crypto';
 import {recoverInvitation,renewInvitation,reinviteGuest,openReinvitation} from './invitations.mjs';
+import { deal } from './registry-match.mjs';
 import { change, digest, listMatches, newMatch, recordMatchEvent, reject, rematchId, view } from './matches.mjs';
 
 // How long a move response may wait for its push to be handed over.
@@ -137,6 +138,7 @@ export function matchHandler(store, origin, verifyAccount, push, invitationCrypt
         // One rematch for each completed match, including simultaneous requests.
         next.id=rematchId(old.id);
         next.seats=[...old.seats].reverse();next.names=names.reverse();next.invite=null;
+        deal(next, next.revision);
         recordMatchEvent(next, uid, 'rematch');
         return await sendMatch(await store.rematch(next, Boolean(push)), true);
       }

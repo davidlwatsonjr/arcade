@@ -17,6 +17,7 @@ import {createFriendRetention} from '../server/src/friends/retention.js';
 import {createDirectInvitations,invitationLifetime} from '../server/src/friends/invitations.js';
 import {lookupCrypto} from '../server/src/friends/lookup-crypto.js';
 import {pairKey} from '../server/src/friends/relationship.js';
+import {registerTestGames,removeTestGames} from '../server/test/fixtures/test-games.mjs';
 import {deleteSocialData} from '../server/scripts/delete-social-data.mjs';
 
 const require=createRequire(new URL('../server/package.json',import.meta.url));
@@ -290,6 +291,44 @@ test('62-A/62-B: ending the friendship, expiry and races never create an unautho
   const outcome=await Promise.allSettled([post(b,'/v1/friends/invitations/'+race,{type:'accept'}),post(a,'/v1/friends/actions',{type:'block',id:friend})]);
   const started=(await matchesOf(b)).some(match=>match.game==='connect-four');
   assert.equal(started,outcome[0].status==='fulfilled');
+});
+
+// Real transactions with the test-only games behind every later two-player game (#187).
+test('AR-012: a registered game started through Friends deals, hides, rolls once and accepts both seats at once',async t=>{
+  registerTestGames();t.after(removeTestGames);
+  const [a,b]=await Promise.all([player('Ana'),player('Ben')]),friend=await befriend(a,b);
+  const begin=async game=>'/v1/pilot/matches/'+(await post(b,'/v1/friends/invitations/'+await invite(a,friend,game),{type:'accept'})).matchId;
+  const stored=async path=>(await db.collection('arcadePilotMatches').doc(path.split('/').at(-1)).get()).data();
+  const act=(user,path,target,revision,status)=>post(user,path,{type:'move',actionId:randomUUID(),revision,target},status);
+
+  const cards=await begin('test-hands'),hands=JSON.parse((await stored(cards)).gameState).hands;
+  const views=await Promise.all([a,b].map(user=>call(user,cards)));
+  assert.deepEqual(views.map(view=>view.gameView.hand),hands);
+  assert.deepEqual(views.map(view=>view.canAct),[true,false]);
+  for(const list of await Promise.all([a,b].map(matchesOf)))assert.equal(JSON.stringify(list).includes('secret-'),false);
+
+  const dice=await begin('test-dice'),action={type:'move',actionId:randomUUID(),revision:1,target:{kind:'roll'}};
+  const rolls=await Promise.all([1,2,3].map(()=>post(a,dice,action)));
+  for(const roll of rolls)assert.deepEqual(roll.gameView.rolls,rolls[0].gameView.rolls);
+  assert.equal((await stored(dice)).revision,2);
+
+  // Two API instances, so the store's own queue cannot put the actions in order.
+  const second=createApp({store:createFirestoreStore(db),socialProfileStore:profiles,pilot:matchHandler(createMatchStore(db),origin,async token=>(await auth.verifyIdToken(token)).uid),
+    allowedOrigins:[origin],verifyToken:token=>auth.verifyIdToken(token),verifyProfileToken:token=>auth.verifyIdToken(token,true)});
+  await new Promise(resolve=>second.listen(0,'127.0.0.1',resolve));
+  t.after(()=>{second.closeAllConnections();return new Promise(resolve=>second.close(resolve));});
+  const picks=await begin('test-picks');
+  const atOnce=async(target,revision)=>{
+    const other=fetch('http://127.0.0.1:'+second.address().port+picks,{method:'POST',headers:{authorization:'Bearer '+b.token,'content-type':'application/json'},
+      body:JSON.stringify({type:'move',actionId:randomUUID(),revision,target})});
+    await act(a,picks,target,revision);
+    assert.equal((await other).status,200);
+  };
+  await atOnce({kind:'pick',value:2},1);
+  await atOnce({kind:'next',round:1},3);
+  assert.equal(JSON.parse((await stored(picks)).gameState).round,2);
+  await atOnce({kind:'pick',value:2},4);
+  assert.deepEqual((await Promise.all([a,b].map(user=>call(user,picks)))).map(view=>[view.outcome,view.finishReason]),[['draw','played'],['draw','played']]);
 });
 
 test('62-D: pending and daily invitations are limited per sender',async()=>{
