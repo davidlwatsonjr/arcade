@@ -41,14 +41,14 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Yahtzee** — five dice, hold and reroll, thirteen scoring categories, upper-section bonus, and private matches.
 
 - **Tonk** — two-player five-card draw/discard game; rank sets, suited runs, laying off, knock at any deadwood total on your turn, undercuts, and double natural Tonk/going-out bonuses. The computer decides from its own hand and public cards only. Rounds are independent; cumulative points include double bonuses, with no target match score. House rules vary; this is the initial Arcade variant.
-- **Backgammon** — human vs. computer, standard starting setup and movement, hitting, bar re-entry, doubles, mandatory maximum dice usage, bearing off, undo until the turn ends, and match wins. No doubling cube or gammon scoring in the initial version.
+- **Backgammon** — human vs. computer, standard starting setup and movement, hitting, bar re-entry, doubles, mandatory maximum dice usage, bearing off, undo until the turn ends, match wins, and private matches. No doubling cube or gammon scoring in the initial version.
 - **Chinese Checkers** — two-player full 121-hole star board, adjacent moves and chained jumps over either color, race to fill the opposite triangle. A full triangle with at least one of your checkers wins, so stragglers cannot block it. The computer looks two of its own moves ahead.
 
 - **Uno** — four-player color-and-number shedding game against three computer opponents with skips, direction reversals, draw twos and wilds, at Easy, Medium or Hard, or a private match for two; no challenge or call-out penalties yet.
 - **Reversi** — 8×8 flipping game with Easy, Medium and Hard computer, private matches, marked legal moves and flips, and an explained pass.
-- **Mancala** — Kalah sowing, captures, and extra turns. Shows each seed land, marks the last move and explains the final count.
+- **Mancala** — Kalah sowing, captures, and extra turns. Shows each seed land, marks the last move and explains the final count. Also as a private match.
 - **Battleship** — place your own five-ship fleet or randomize it, then find and sink the concealed computer fleet, or a friend’s in a private match.
-- **Farkle** — push-your-luck six-dice scoring and banking against the computer. Previews each selection and keeps a losing roll in view.
+- **Farkle** — push-your-luck six-dice scoring and banking against the computer. Previews each selection and keeps a losing roll in view. Also as a private match.
 - **Gin Rummy** — two-player sets/runs, deadwood evaluation, Gin, knocks, undercuts and layoffs. The hand can be shown with melds together or by rank.
 - **Euchre** — four-player partnerships, two-round trump bidding, right/left bowers and 10-point matches.
 - **Cribbage** — two-player discard-to-crib, pegging, hand and crib scoring with every item listed, first to 121.

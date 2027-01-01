@@ -12,7 +12,7 @@ type Position=Board&{dice:number[]};
 export type Trail={side:Side;turns:number;from:Position;moves:Move[];after:string};
 export const fresh=():State=>({...rules.fresh(),games:[0,0],turns:1,message:'Roll the dice to begin.'});
 export const pipCount=(s:State,side:Side):number=>s.board.reduce((sum,n,i)=>sum+(side===0?Math.max(n,0)*(i+1):Math.max(-n,0)*(24-i)),s.bar[side]*25);
-const boardKey=(s:Board)=>[s.board,s.bar,s.off].join('|');
+export const boardKey=(s:Board)=>[s.board,s.bar,s.off].join('|');
 const position=({board,bar,off,dice}:State):Position=>({board,bar,off,dice});
 function raw(s:State,m:Move):State{
  const next=rules.apply(s,m),games:[number,number]=[...s.games];
@@ -76,36 +76,45 @@ export function rule(s:State):Rule|null{
  return legal.some(m=>options(raw(s,m)).length)?'most':'high';
 }
 
+const capital=(text:string)=>text[0].toUpperCase()+text.slice(1);
 const list=(words:string[])=>words.length>1?words.slice(0,-1).join(', ')+' and '+words.at(-1):words[0];
 const place=(at:Move['from']|Move['to'])=>typeof at==='number'?String(at+1):at;
 export const moveText=({from,to}:Move)=>place(from)+(to==='off'?' off':' to '+place(to));
 const rolled=(dice:number[])=>dice.length>2?`double ${dice[0]}s`:list(dice.map(String));
 const times=['','',' twice',' three times',' four times'];
+/** What the texts call the other side. */
+export type Rival={name:string;its:string;/** Before "home". */home:string;/** In the middle of a sentence. */inText:string};
+export const bot:Rival={name:'Computer',its:'the computer’s',home:'Computer',inText:'the computer'};
+/** How the first player of a match was chosen. Your die comes first. */
+export function rolloff(opening:[number,number][],{name}:Rival):string{
+ const ties=opening.slice(0,-1).map(([die])=>String(die)),[yours,theirs]=opening.at(-1)!;
+ return (ties.length?`You both rolled ${ties.join(', then ')}. Then you`:'You')+` rolled ${yours} and ${name} rolled ${theirs}, so ${yours>theirs?'you start':name+' starts'} with these dice.`;
+}
 /** Such as "Computer rolled 5 and 3 and moved 1 to 6 and 12 to 15, hitting your checker." */
-export function describeTurn({side,from,moves}:Trail,only=0):string{
+export function describeTurn({side,from,moves}:Trail,only=0,rival=bot):string{
  let at:State={...fresh(),...from,turn:side,rolled:true},hits=0;
  moves.forEach((m,i)=>{const next=raw(at,m);if(i>=only)hits+=next.bar[1-side]-at.bar[1-side];at=next});
  const texts=moves.slice(only).map(moveText),names=[...new Set(texts)];
  const moved=list(names.map(text=>text+times[texts.filter(t=>t===text).length]));
- const hit=hits?`, hitting ${hits===1?'':hits+' of '}${side?'your':'the computer’s'} checker${hits===1?'':'s'}`:'';
- return side?`Computer rolled ${rolled(from.dice)} and ${moves.length?'moved '+moved+hit:'could not move'}.`:`You moved ${moved}${hit}.`;
+ const hit=hits?`, hitting ${hits===1?'':hits+' of '}${side?'your':rival.its} checker${hits===1?'':'s'}`:'';
+ return side||!moves.length?`${side?rival.name:'You'} rolled ${rolled(from.dice)} and ${moves.length?'moved '+moved+hit:'could not move'}.`:`You moved ${moved}${hit}.`;
 }
 /** What just happened and what to do next. */
-export function describe(s:State):string{
+export function describe(s:State,rival=bot):string{
  const last=lastTurn(s),now=currentTurn(s);
- if(s.turn===1)return s.rolled?`Computer rolled ${rolled(now?.from.dice??s.dice)}.`:'Computer’s turn.';
- if(!s.rolled)return last?.side===1?describeTurn(last)+' Roll your dice.':(s.turns===1?'You start. ':'Your turn. ')+'Roll your dice.';
+ if(s.turn===1)return s.rolled?`${rival.name} rolled ${rolled(now?.from.dice??s.dice)}.`:'Computer’s turn.';
+ if(!s.rolled)return last?.side===1?describeTurn(last,0,rival)+' Roll your dice.':(s.turns===1?'You start. ':'Your turn. ')+'Roll your dice.';
  const limit=rule(s),{length}=s.dice,doubles=length===4;
  // An older version saves only the dice that are left.
  const whole=doubles||length===2&&s.dice[0]!==s.dice[1];
  const left=length&&limit!=='none'?` ${length} ${length===1?'die':'dice'} left.`:'';
- const done=s.message.startsWith(tookBack)?s.message+left:now?.moves.length?describeTurn(now,now.moves.length-1)+left
+ const done=s.message.startsWith(tookBack)?s.message+left:now?.moves.length?describeTurn(now,now.moves.length-1,rival)+left
   :whole?`You rolled ${rolled(s.dice)}${doubles?', so you have four moves':''}.`:`Dice left: ${list(s.dice.map(String))}.`;
  return done+' '+(!s.dice.length?'End your turn or undo.':limit==='none'?`No legal move with ${list([...new Set(s.dice)].map(String))}. End your turn${canUndo(s)?' or undo':''}.`
   :(s.bar[0]?'Enter your checker from the bar first.':limit?'':'Choose a checker.')+(limit&&s.bar[0]?' ':'')+(limit==='high'?`Only one die can be played, so you must use the ${options(s)[0].die}.`
   :limit==='most'?'You must use as many dice as you can, so some moves are closed.':''));
 }
-export function resultDetail(s:State):string{
+export function resultDetail(s:State,rival=bot):string{
  const last=lastTurn(s),side=s.winner??0,left=15-s.off[1-side];
- return (last?.moves.length?describeTurn(last,side?0:last.moves.length-1)+' ':'')+(side?`The computer took all 15 checkers off. You had ${left} left.`:`You took all 15 checkers off. The computer had ${left} left.`);
+ return (last?.moves.length?describeTurn(last,side?0:last.moves.length-1,rival)+' ':'')+(side?`${capital(rival.inText)} took all 15 checkers off. You had ${left} left.`:`You took all 15 checkers off. ${capital(rival.inText)} had ${left} left.`);
 }

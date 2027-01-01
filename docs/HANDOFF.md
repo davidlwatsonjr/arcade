@@ -483,6 +483,12 @@ The rules moved unchanged to `server/src/battleship`, where solo and matches sha
 
 Solo and matches share the grids (`src/games/battleship/Waters.tsx`) and the placement screen. Boards now also get the match `id`, for what they keep on the device. The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#129](https://github.com/davidlwatsonjr/arcade/issues/129).
 
+## January 1, 2027 — private Backgammon matches (AR-012, #158)
+
+The rules moved to `server/src/backgammon`, where solo and matches share them, and solo plays as before. The server rolls for the start and for every turn, and no later roll exists before it is asked for. The higher die starts and plays those two dice, in a rematch too. A player sends all moves of a turn together. Until then they stay on that device, where they can be undone; a refresh brings back the same dice without the moves. The server refuses a turn that stops early, and passes the turn when a roll allows no move.
+
+Each player gets the match from their own side, so the client never turns the board. Solo and matches share the board and the actions (`src/games/backgammon/Board.tsx`). The API part is a separate pull request and must be live before this one is merged. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#158](https://github.com/davidlwatsonjr/arcade/issues/158).
+
 ## January 1, 2027 — private Farkle matches (AR-012, #163)
 
 The rules moved to `server/src/farkle`, where solo and matches share them, and solo plays as before. The server rolls. A player sends only roll, bank, or the positions of the dice to keep; the selection stays on the player's device until Keep. The match keeps what just happened, so both players see a losing roll and the points lost until the next roll, also after a refresh. The opponent gets one notification for each finished turn.

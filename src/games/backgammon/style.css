@@ -41,3 +41,9 @@
 @media(max-width:540px){.bg-board{--disc:22px;--step:15px;padding:1px;border-width:2px;border-radius:9px;grid-template-columns:repeat(6,minmax(24px,1fr)) 0 repeat(6,minmax(24px,1fr))}
 .bg-point small{font-size:12px}.bg-disc{font-size:13px;border-width:1px}.bg-disc.bot{border-width:3px}.bg-point b{font-size:22px}.bg-tray{gap:3px}.bg-tray .bg-disc{--disc:24px}.bg-dice{gap:1px;font-size:28px}}
 @media(forced-colors:active){.bg-disc,.bg-point::before,.bg-point b{forced-color-adjust:none}.bg-point.legal{border:1px solid ButtonText}.bg-point.selected{border:4px solid Highlight}.bg-point[data-to] small{outline:2px solid Highlight}.game-content .backgammon-game .ex-actions [aria-disabled]{color:GrayText;border-color:GrayText;opacity:1}}
+/* A private match. */
+.backgammon-match .bg-side>span:first-child{min-width:0;display:flex;gap:.3em;white-space:nowrap}
+.backgammon-match .bg-side>span>span:first-child:not([aria-hidden]){overflow:hidden;text-overflow:ellipsis}
+.game-content .later-board .backgammon-match .arc-message{min-height:calc(3lh + 6px);overflow-wrap:anywhere}
+@media(min-width:600px){.game-content .later-board .backgammon-match .arc-message{min-height:calc(2lh + 6px)}}
+.game-content .later-board.offline .backgammon-match :is(.bg-point,.ex-actions button){cursor:not-allowed}
