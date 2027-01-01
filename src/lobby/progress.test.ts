@@ -83,3 +83,11 @@ it('Rock, Paper, Scissors counts a locked choice until the reveal',()=>{
   expect(hasGameInProgress('rock-paper-scissors',{score,pending:{player:0,computer:2}})).toBe(true);
   expect(hasGameInProgress('rock-paper-scissors',{score,round:{player:0,computer:2}})).toBe(false);
 });
+
+it('Rock, Paper, Scissors counts a series with a won round and no winner',()=>{
+  const series=(...wins:number[])=>({score:{wins:9,losses:9,draws:9},series:{length:5,wins}});
+  expect(hasGameInProgress('rock-paper-scissors',series(0,0))).toBe(false);
+  expect(hasGameInProgress('rock-paper-scissors',series(0,1))).toBe(true);
+  expect(hasGameInProgress('rock-paper-scissors',{...series(2,2),round:{player:0,computer:2}})).toBe(true);
+  for(const wins of [[3,1],[0,3]])expect(hasGameInProgress('rock-paper-scissors',series(...wins))).toBe(false);
+});
