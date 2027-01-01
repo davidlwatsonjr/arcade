@@ -317,7 +317,7 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
         const bottom = () => last.evaluate(el => el.getBoundingClientRect().bottom + scrollY);
         expect.soft(await bottom()).toBeLessThanOrEqual(size[1]);
         // CI and some phones use wider letters than this machine.
-        const wide = await page.addStyleTag({content: '.arc-message{font-family:"DejaVu Sans"!important;letter-spacing:.02em}'});
+        const wide = await page.addStyleTag({content: '.tonk-match, .tonk-match *{font-family:"DejaVu Sans"!important;letter-spacing:.02em}'});
         expect.soft(await bottom()).toBeLessThanOrEqual(size[1]);
         await wide.evaluate(el => (el as Element).remove());
         for (const el of await match(page).locator('button:visible').all()) {

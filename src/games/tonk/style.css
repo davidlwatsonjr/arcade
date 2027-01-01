@@ -48,3 +48,5 @@
 .game-content .match-pilot .tonk-match .arc-message{margin:4px 0;line-height:1.3}
 @media(max-width:500px){.game-content .tonk-match .tonk-table{padding-block:7px}.tonk-match .tonk-opponent{min-height:36px}.tonk-match .tonk-backs{margin:0}.tonk-match .tonk-backs span{height:38px;width:26px}.game-content .tonk-match .tonk-melds{min-height:50px}.game-content .tonk-match .tonk-turn-actions{column-gap:4px}.game-content .tonk-match .tonk-turn-actions button{padding-inline:5px}.game-content .tonk-match .arc-subtitle{margin:5px 0 3px}}
 @media(max-width:350px){.game-content .tonk-match :is(.tonk-middle,.tonk-hand) :is(.tonk-card,.tonk-stock){height:57px}.game-content .tonk-match .tonk-discard{min-height:57px}}
+/* Three buttons share one row in any font: long words take a second line inside the button. */
+@media(max-width:500px){.game-content .tonk-match .tonk-turn-actions:has(.tonk-meld-action) :is(.tonk-meld-action,.tonk-actions>button){box-sizing:border-box;flex:0 1 32%;min-width:0}.game-content .tonk-match .tonk-meld-action button{width:100%}.game-content .tonk-match .tonk-turn-actions button{line-height:1.2}}
