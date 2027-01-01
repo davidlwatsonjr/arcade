@@ -494,3 +494,9 @@ Solo and matches share the grid (`src/games/memory/MemoryBoard.tsx`). Won pairs 
 The rules moved unchanged to `server/src/uno`, for any number of seats, and solo and matches share them. With two seats, Skip and Reverse give the player another turn. The server shuffles, deals and draws. The opponent's hand and the stock are only counts, and only the player who drew a card learns which one it is. There is no stacking, no challenge and no penalty for the last card, which is announced to both players.
 
 One player can act several times in a row. The view lists everything since the turn came to that player, and the board tells only what is new since it last changed. Solo and matches share the table, hand and color picker (`src/games/uno/UnoBoard.tsx`). The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#130](https://github.com/davidlwatsonjr/arcade/issues/130).
+
+## January 1, 2027 — private Dominoes matches (AR-012, #157)
+
+The rules moved unchanged to `server/src/dominoes`, for any number of seats, and solo and matches share them. A match is one round of two-player Block with seven tiles each. The other 14 tiles are not stored or sent. The highest double starts or, without one, the tile with the most pips and then the higher end; so a rematch does not decide who starts. The opponent's hand is only a count, also after the round, when both pip totals show.
+
+Solo and matches share the chain, its ends and the hand (`src/games/dominoes/DominoBoard.tsx`). The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#157](https://github.com/davidlwatsonjr/arcade/issues/157).

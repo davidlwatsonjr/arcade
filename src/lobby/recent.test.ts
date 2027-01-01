@@ -7,7 +7,7 @@ describe('New & Improved',()=>{
   it('uses real catalog titles and keeps the newest dates first',()=>{
     expect(Object.keys(gameHighlights).every(slug=>catalog.some(g=>g.slug===slug))).toBe(true);
     expect(recentGames(catalog,Date.parse('2027-01-01T23:59:00Z')).map(({game,kind})=>[game.slug,kind])).toEqual([
-      ['battleship','Improved'],['checkers','Improved'],['memory','Improved'],['uno','Improved'],['yahtzee','Improved'],['backgammon','Improved'],
+      ['battleship','Improved'],['checkers','Improved'],['dominoes','Improved'],['memory','Improved'],['uno','Improved'],['yahtzee','Improved'],
     ]);
   });
   it('excludes future and expired dates, including the exact UTC boundary',()=>{
