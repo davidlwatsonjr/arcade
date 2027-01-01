@@ -17,6 +17,7 @@ import {createDirectInvitations,invitationLifetime} from '../server/src/friends/
 import {lookupCrypto} from '../server/src/friends/lookup-crypto.js';
 import {pairKey} from '../server/src/friends/relationship.js';
 import {advance,movesFor} from '../server/src/checkers/engine.mjs';
+import {arrange} from '../server/src/gin-rummy/engine.mjs';
 import {registerTestGames,removeTestGames} from '../server/test/fixtures/test-games.mjs';
 import {deleteSocialData} from '../server/scripts/delete-social-data.mjs';
 
@@ -339,20 +340,24 @@ test('AR-012: a registered game started through Friends deals, hides, rolls once
 });
 
 // Plays a match that started through Friends to its end, each account in turn. `choose` picks the next target.
-async function playedByBoth(game,choose){
+// `hands` is for a game with private cards, where the two views differ and both can start the next round.
+// `position` changes the state the match starts from.
+async function playedByBoth(game,choose,{hands=false,position}={}){
   const [a,b]=await Promise.all([player('Ana'),player('Ben')]),friend=await befriend(a,b);
   const path='/v1/pilot/matches/'+(await post(b,'/v1/friends/invitations/'+await invite(a,friend,game),{type:'accept'})).matchId;
-  const stored=async()=>JSON.parse((await db.collection('arcadePilotMatches').doc(path.split('/').at(-1)).get()).data().gameState);
+  const document=db.collection('arcadePilotMatches').doc(path.split('/').at(-1)),stored=async()=>JSON.parse((await document.get()).data().gameState);
+  if(position)await document.update({gameState:JSON.stringify(position(await stored()))});
   let seed=5;const random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
   for(;;){
     const [viewA,viewB]=await Promise.all([a,b].map(user=>call(user,path)));
-    assert.deepEqual(viewA.gameView,viewB.gameView);
+    if(!hands)assert.deepEqual(viewA.gameView,viewB.gameView);
     if(viewA.outcome!==null){
       assert.deepEqual([viewA,viewB].map(view=>[view.outcome,view.finishReason]),Array(2).fill([viewA.outcome,'played']));
       return;
     }
-    assert.notEqual(viewA.canAct,viewB.canAct);
-    await post(viewA.canAct?a:b,path,{type:'move',actionId:randomUUID(),revision:viewA.revision,target:await choose({stored,view:viewA.gameView,random})});
+    if(hands)assert.ok(viewA.canAct||viewB.canAct);else assert.notEqual(viewA.canAct,viewB.canAct);
+    const [user,view]=viewA.canAct?[a,viewA.gameView]:[b,viewB.gameView];
+    await post(user,path,{type:'move',actionId:randomUUID(),revision:viewA.revision,target:await choose({stored,view,random})});
   }
 }
 test('AR-012: a Checkers match started through Friends is played to its end by both accounts',()=>playedByBoth('checkers',async({stored,random})=>{
@@ -371,6 +376,14 @@ test('AR-012: a Chess match started through Friends is played to its end by both
   const [from,to]=[['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']][view.moves.length];
   return {kind:'move',from,to};
 }));
+test('AR-012: a Gin Rummy match started through Friends is played to its end by both accounts',()=>playedByBoth('gin-rummy',({view})=>{
+  const {phase,round,hand,top,taken}=view;
+  if(phase==='round-end')return {kind:'next',round};
+  if(phase==='draw')return {kind:'draw',from:top&&arrange([...hand,top]).points<=arrange(hand).points?'discard':'stock'};
+  const [best]=hand.filter(({id})=>id!==taken?.id).map(({id})=>({id,left:arrange(hand.filter(card=>card.id!==id)).points})).sort((a,b)=>a.left-b.left);
+  return {kind:best.left<=10?'knock':'discard',card:best.id};
+// High scores, so that the match ends within a few rounds.
+},{hands:true,position:state=>({...state,scores:[70,75]})}));
 
 test('62-D: pending and daily invitations are limited per sender',async()=>{
   const [a,b,c,d]=await Promise.all(['Ana','Ben','Cy','Di'].map(name=>player(name)));

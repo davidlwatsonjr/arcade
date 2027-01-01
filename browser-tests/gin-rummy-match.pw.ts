@@ -13,7 +13,7 @@ const hand = (page: Page) => page.locator('.match-pilot .gin-hand button');
 const button = (page: Page, name: string | RegExp) => page.locator('.match-pilot').getByRole('button', {name, exact: true});
 const group = (page: Page, name: string | RegExp) => page.locator('.match-pilot .ex-card-table').getByRole('group', {name, exact: true});
 const score = (page: Page) => page.locator('.match-pilot .arc-score');
-const before = (page: Page) => page.locator('.match-pilot .gin-before');
+const lastRound = (page: Page) => page.locator('.match-pilot .gin-last');
 async function menu(page: Page, item: string) {
   await page.getByRole('button', {name: 'Game menu'}).click();
   await page.locator('#game-options').getByRole('button', {name: item, exact: true}).click();
@@ -106,8 +106,8 @@ test('gin rummy match: an undercut is explained to both, and stays readable afte
     await expect(button(host, /^Draw stock/)).toBeFocused();
     for (const [at, page] of [host, guest].entries()) {
       await expect(hand(page)).toHaveCount(10);
-      await expect(before(page)).toContainText(texts[at]);
-      await expect(before(page).getByRole('group', {name: 'Laid off: 8 of spades'})).toBeVisible();
+      await expect(lastRound(page)).toContainText(texts[at]);
+      await expect(lastRound(page).getByRole('group', {name: 'Laid off: 8 of spades'})).toBeVisible();
     }
     await button(guest, /^Draw stock/).click();
     await expect(hand(guest)).toHaveCount(11, slow);
@@ -116,9 +116,9 @@ test('gin rummy match: an undercut is explained to both, and stays readable afte
     await expect(status(host)).toContainText('Guest drew from the stock and discarded', slow);
     // Later in the round it starts closed, and can be opened.
     await host.reload();
-    await expect(before(host).getByText(texts[0])).toBeHidden(slow);
-    await before(host).locator('summary').click();
-    await expect(before(host).getByText(texts[0])).toBeVisible();
+    await expect(lastRound(host).getByText(texts[0])).toBeHidden(slow);
+    await lastRound(host).locator('summary').click();
+    await expect(lastRound(host).getByText(texts[0])).toBeVisible();
   }, table(`${four} 12c`, layer, knocking));
 });
 
@@ -181,7 +181,7 @@ test('gin rummy match: gin wins the match at 100, and a rematch swaps seats', as
   }, table(four.replace('4d', '4h 4d'), loose, {...knocking, drawnId: '♦4'}));
 });
 
-test('gin rummy match: a failed discard can be repeated, and offline says why nothing works', async ({browser, baseURL}) => {
+test('gin rummy match: a failed knock or next round can be repeated, and offline says why nothing works', async ({browser, baseURL}) => {
   await twoPlayers(browser, baseURL, 'gin-rummy', async ({host, guest, hostContext, stored}) => {
     let fail = true;
     await hostContext.route('**/v1/pilot/matches/*', route => fail && route.request().method() === 'POST' ? route.abort() : route.fallback());
@@ -205,7 +205,20 @@ test('gin rummy match: a failed discard can be repeated, and offline says why no
     await expect(host.locator('.match-pilot .round-next')).toBeDisabled();
     await hostContext.setOffline(false);
     await expect(host.locator('.match-pilot .round-next')).toBeEnabled();
+    // A failed request keeps the focus on the button.
+    fail = true;
+    await host.locator('.match-pilot .round-next').press('Enter');
+    await expect(host.locator('.match-pilot > p[role=status]')).toBeVisible();
+    await expect(host.locator('.match-pilot .round-next')).toBeFocused();
+    await host.reload();
+    await dialog(host).getByRole('button', {name: 'Next round'}).press('Enter', slow);
+    await expect(host.locator('.match-pilot > p[role=status]')).toBeVisible();
+    await expect(host.locator('.match-pilot .round-next')).toBeFocused();
+    fail = false;
     await expect(dialog(guest)).toBeVisible(slow);
+    await host.locator('.match-pilot .round-next').press('Enter');
+    await expect(score(host)).toContainText('Round 4', slow);
+    await expect(button(host, /^Draw stock/)).toBeFocused();
   }, table(`${four} 12c`, loose, {...knocking, scores: [0, 18]}));
 });
 
@@ -285,7 +298,53 @@ test('gin rummy match: each event is announced once, also after a lost connectio
     await guestContext.setOffline(false);
     await expect(status(guest)).toHaveText(last);
     expect((await heard()).filter(said => said.includes('Host'))).toEqual(['Host drew from the stock. Waiting for opponent.', last]);
-  }, table(four, loose, {next: '13d'}));
+    // The dialog tells how a round ended, so the line below the board does not.
+    await button(guest, /^Draw stock/).click();
+    await discard(guest, 'Ace of spades, just drawn', 'Knock');
+    await dialog(host).getByRole('button', {name: 'Next round'}).click(slow);
+    await expect(status(guest)).toContainText('Round 4.', slow);
+    expect((await heard()).filter(said => /knocked|gin|Round/.test(said))).toEqual([await status(guest).textContent()]);
+  }, table(loose, four, {next: '13d 1s', scores: [0, 0]}));
+});
+
+test('gin rummy match: a player who was away is told that a round ended', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'gin-rummy', async ({host, guest, stored}) => {
+    await guest.goto('about:blank');
+    await discard(host, 'Queen of clubs, just drawn', 'Knock');
+    await dialog(host).getByRole('button', {name: 'Next round'}).click(slow);
+    await expect(score(host)).toContainText('Round 4', slow);
+    await guest.goto(`/games/gin-rummy/#match=${stored().id}`);
+    await expect(status(guest)).toHaveText('Round 4. The round 3 result is below. Draw from the stock or take the discard.', slow);
+    await expect(lastRound(guest).getByText('Host knocked with 4.')).toBeVisible();
+  }, table(`${four} 12c`, loose, {...knocking, scores: [0, 18]}));
+  // The other player has already played a turn of the new round.
+  const finished = {round: 2, hands: [{...arrange(cards(four)), layoffs: []}, {...arrange(cards(loose)), layoffs: []}], knocker: 1, gin: false, undercut: false, points: 69, winner: 1, last: {took: null, gave: cards('12c')[0]}};
+  await twoPlayers(browser, baseURL, 'gin-rummy', async ({host}) => {
+    await expect(status(host)).toHaveText('Round 2 has ended. Its result is below. Guest drew from the stock and discarded the Queen of clubs. Draw from the stock or take the discard.');
+    await expect(lastRound(host).getByText('You knocked with 4.')).toBeVisible();
+    await button(host, /^Draw stock/).click();
+    await expect(hand(host)).toHaveCount(11, slow);
+    await host.reload();
+    await expect(hand(host)).toHaveCount(11, slow);
+    await expect(lastRound(host).getByText('You knocked with 4.')).toBeHidden();
+  }, table(four, loose, {finished, last: {took: null, gave: cards('12c')[0]}}));
+});
+
+test('gin rummy match: long names stay on the page', async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'gin-rummy', async ({host, guest}) => {
+    await discard(host, 'Queen of clubs, just drawn', 'Knock');
+    for (const step of ['result', 'next round']) {
+      if (step === 'next round') await dialog(guest).getByRole('button', {name: 'Next round'}).click(slow);
+      for (const page of [host, guest]) {
+        await expect(score(page)).toContainText(step === 'result' ? 'Round 3' : 'Round 4', slow);
+        for (const size of ['100%', '200%']) {
+          await page.evaluate(size => document.documentElement.style.setProperty('font-size', size, 'important'), size);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${step} ${size}`).toBe(0);
+        }
+        await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
+      }
+    }
+  }, {...table(`${four} 12c`, layer, knocking), size: [320, 640], names: ['W'.repeat(32), 'M'.repeat(32)]});
 });
 
 test('gin rummy match: two browsers play a whole match', async ({browser, baseURL}) => {
@@ -302,9 +361,9 @@ test('gin rummy match: two browsers play a whole match', async ({browser, baseUR
       } else {
         const own: Card[] = state.hands[state.turn], left = (card: Card) => arrange(own.filter(item => item !== card)).points;
         const best = own.filter(card => card.id !== state.takenId).sort((a, b) => left(a) - left(b))[0];
-        const name = await page.locator('.match-pilot .gin-hand button').evaluateAll((all, [label, suit]) => all.findIndex(el => el.querySelector('.ex-face')!.getAttribute('data-label') === label
+        const at = await page.locator('.match-pilot .gin-hand button').evaluateAll((all, [label, suit]) => all.findIndex(el => el.querySelector('.ex-face')!.getAttribute('data-label') === label
           && el.querySelector('small')!.textContent === suit), [({1: 'A', 11: 'J', 12: 'Q', 13: 'K'} as Record<number, string>)[best.rank] ?? String(best.rank), best.suit]);
-        await hand(page).nth(name).click();
+        await hand(page).nth(at).click();
         await button(page, left(best) <= 10 ? 'Knock' : 'Discard selected').click();
       }
       await expect.poll(() => stored().revision, slow).toBe(revision + 1);
@@ -349,7 +408,7 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
       if (stage === 'round' && page === guest) {
         // The result of the last round below the next one.
         await bottom.click();
-        await expect(before(page).getByText('Undercut!')).toBeVisible(slow);
+        await expect(lastRound(page).getByText('Undercut!')).toBeVisible(slow);
         if (directory) await page.screenshot({path: `${directory}/gin-next-${size.join('x')}.png`, fullPage: true});
         await sound();
       }

@@ -55,9 +55,9 @@ export function computer(s: State): State {
 export const deadwoodWithout = (hand: Card[], id: string) => deadwood(hand.filter(card => card.id !== id));
 export const deadwoodAfter = (s: State, id: string) => deadwoodWithout(s.hands[0], id);
 
-/** A finished turn, as both players may see it. */
-export const turnText = (who: string, {took, gave}: NonNullable<Round['last']>) =>
-  `${opening(who)} ${took ? `took the ${nameCard(took)}` : 'drew from the stock'} and discarded the ${nameCard(gave)}.`;
+/** A draw, as both players may see it: only a card from the discard pile is named. */
+export const drawnText = (who: string, took: Card | null) => `${opening(who)} ${took ? `took the ${nameCard(took)}` : 'drew from the stock'}`;
+export const turnText = (who: string, {took, gave}: NonNullable<Round['last']>) => `${drawnText(who, took)} and discarded the ${nameCard(gave)}.`;
 export const drawText = (top: Card | null | undefined) => `Draw from the stock${top ? ' or take the discard' : ''}.`;
 
 /** What a discard would do, or which card you just drew. `chosen` is the card you have selected. */
