@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {flushSync} from 'react-dom';
 import {Chess,type Color,type Move,type PieceSymbol,type Square} from 'chess.js';
 import {LearningTip} from '../../learning/Learning';
 import {GameAction,Thinking} from '../../components/GameFeedback';
@@ -7,6 +8,7 @@ import {computerDelay} from '../../accessibility/preferences';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {useProfileState} from '../../hooks/useProfileState';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
+import {useCardDrag} from '../../hooks/useCardDrag';
 import {advance,chessResult,computerMove,fresh,lastMove,replay,restoreChess,finish,sideOf,undo,undoSteps,type Game,type Level} from './engine';
 import type {Question} from './computer.worker';
 import './style.css';
@@ -80,16 +82,35 @@ export function ChessGame({onBack:_}:{onBack:()=>void}){
     setState(old=>old===state?advance(old,{from,to,promotion}):old);
     setPicked(null);setNote('');
   }
-  function choose(at:number){
-    focus.setActive(at);
-    if(!yours)return;
-    const square=squareAt(at,side),move=legal.find(m=>m.to===square);
-    if(move){if(move.promotion)setPromoting({state,from:move.from,to:square});else play(move.from,square);return;}
-    if(chess.get(square)?.color!==side||square===selected){setPicked(null);setNote('');return;}
+  function make(move:Move){
+    if(move.promotion)setPromoting({state,from:move.from,to:move.to});else play(move.from,move.to);
+  }
+  function pick(square:Square){
     const movable=chess.moves({square}).length>0;
     setPicked(movable?square:null);
     setNote(movable?'':check?'You are in check. That piece cannot stop it.':'That piece has no legal move.');
   }
+  function choose(at:number){
+    focus.setActive(at);
+    if(!yours)return;
+    const square=squareAt(at,side),move=legal.find(m=>m.to===square);
+    if(move){make(move);return;}
+    if(chess.get(square)?.color!==side||square===selected){setPicked(null);setNote('');return;}
+    pick(square);
+  }
+  // Lifting a piece selects it, so a drag shows the same marks as a tap. Only its own square and its legal ones
+  // are targets; the board behind them catches every other drop.
+  const drag=useCardDrag<Square>((from,to)=>{
+    if(from!==selected||to===from)return;
+    const move=legal.find(m=>m.to===to);
+    if(!move){setNote((check?'You are in check. ':'')+'That piece cannot move there.');return;}
+    make(move);
+    // The browser still sends the source a click, so the focus follows the piece after it.
+    if(!move.promotion)setTimeout(()=>{
+      const at=placeOf(move.to,side);
+      if(focus.board.current?.contains(document.activeElement))focus.focus(at);else focus.setActive(at);
+    });
+  },square=>{if(yours)flushSync(()=>pick(square));});
   function closePromotion(at:Square){setPromoting(null);focus.setActive(placeOf(at,side));setTimeout(()=>focus.focus(placeOf(at,side)));}
   function begin(next:Color){
     setState(old=>({...fresh(next),record:old.record}));
@@ -118,7 +139,7 @@ export function ChessGame({onBack:_}:{onBack:()=>void}){
   return <main className="arc-game chess-game">
     <LearningTip tip={hint}/>
     {!yours&&!complete&&<span aria-hidden="true"><Thinking/></span>}
-    <div ref={focus.board} className="chess-board" role="group" aria-label="Chess board. Use the arrow keys to move between squares.">
+    <div ref={focus.board} className="chess-board" role="group" aria-label="Chess board. Use the arrow keys to move between squares." {...drag.target('board',yours)}>
       {Array.from({length:64},(_,at)=>{
         const square=squareAt(at,side),piece=chess.get(square),r=Math.floor(at/8),c=at%8;
         const chosen=selected===square,target=legal.some(m=>m.to===square);
@@ -127,7 +148,7 @@ export function ChessGame({onBack:_}:{onBack:()=>void}){
           target&&(piece?'legal capture':'legal destination'),moved&&'last move'].filter(Boolean).join(', ');
         return <button type="button" key={at} aria-label={name} aria-pressed={yours&&piece?.color===side?chosen:undefined}
           className={['chess-cell',(r+c)%2===1&&'dark',chosen&&'chosen',target&&'target',moved&&'moved',checked&&'checked'].filter(Boolean).join(' ')}
-          {...focus.square(at)} aria-disabled={!yours||undefined} onClick={()=>choose(at)}>
+          {...focus.square(at)} {...drag.source(square,yours&&piece?.color===side)} {...drag.target(square,chosen||target)} aria-disabled={!yours||undefined} onClick={()=>choose(at)}>
           {c===0&&<i className="rank" data-label={square[1]}/>}{r===7&&<i className="file" data-label={square[0]}/>}
           {piece&&<span className={piece.color==='w'?'white':'black'} data-shape={glyph('b',piece.type)}>{glyph(piece.color,piece.type)}</span>}
         </button>;
