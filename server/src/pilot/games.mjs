@@ -26,6 +26,7 @@ import { chess } from '../chess/match.mjs';
 import { chineseCheckers } from '../chinese-checkers/match.mjs';
 import { tonk } from '../tonk/match.mjs';
 import { farkle } from '../farkle/match.mjs';
+import { ginRummy } from '../gin-rummy/match.mjs';
 import { backgammon } from '../backgammon/match.mjs';
 import { goFish } from '../go-fish/match.mjs';
 
@@ -44,6 +45,7 @@ export const games = new Map([
   ['chinese-checkers', chineseCheckers],
   ['tonk', tonk],
   ['farkle', farkle],
+  ['gin-rummy', ginRummy],
   ['backgammon', backgammon],
   ['go-fish', goFish],
 ]);

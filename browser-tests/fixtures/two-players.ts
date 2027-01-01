@@ -15,6 +15,8 @@ export type Table = {
   id: string;
   /** What the API has stored now. */
   stored: (id?: string) => any;
+  /** Replaces what the API has stored for this match, such as a rematch with a deal of its own. */
+  store: (match: any) => void;
   /** Everything the API sent to each seat. */
   sent: {host: string[]; guest: string[]};
   /** One more browser with a guest of its own, or with the host's or guest's identity. */
@@ -99,7 +101,7 @@ export async function twoPlayers(browser: Browser, baseURL: string | undefined, 
       return made;
     }));
     await run({host: host.page, guest: guest.page, hostContext: host.context, guestContext: guest.context, id,
-      stored: (which = id) => db.stored(collection, which), sent, visitor: seat, another});
+      stored: (which = id) => db.stored(collection, which), store: match => db.store(collection, match.id, match), sent, visitor: seat, another});
   } finally {
     await Promise.all(contexts.map(context => context.close()));
     await new Promise<void>(resolve => {server.close(() => resolve()); server.closeAllConnections();});
