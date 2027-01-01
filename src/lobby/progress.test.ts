@@ -108,3 +108,14 @@ it('Rock, Paper, Scissors counts a series with a won round and no winner',()=>{
   expect(hasGameInProgress('rock-paper-scissors',{...series(2,2),round:{player:0,computer:2}})).toBe(true);
   for(const wins of [[3,1],[0,3]])expect(hasGameInProgress('rock-paper-scissors',series(...wins))).toBe(false);
 });
+
+it('Uno counts a points game with points and no winner, also between rounds',()=>{
+  const fresh={winner:null,discard:[1],hands:[Array(7).fill(1)]};
+  const points=(...scores:number[])=>({...fresh,game:{target:500,scores,round:2}});
+  expect(hasGameInProgress('uno',fresh)).toBe(false);
+  expect(hasGameInProgress('uno',points(0,0,0,0))).toBe(false);
+  expect(hasGameInProgress('uno',points(0,40,0,0))).toBe(true);
+  expect(hasGameInProgress('uno',{...points(0,499,0,0),winner:1})).toBe(true);
+  expect(hasGameInProgress('uno',{...points(0,500,0,0),winner:1})).toBe(false);
+  expect(hasGameInProgress('uno',{...fresh,discard:[1,2],winner:1})).toBe(false);
+});

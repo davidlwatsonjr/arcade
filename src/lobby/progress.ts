@@ -3,6 +3,7 @@ import {winner as connectFourWinner, type Grid} from '../games/connect-four/engi
 import {sumLogicLost} from '../games/sum-logic/engine';
 import {gameWinner as dominoWinner,type DominoState} from '../games/dominoes/engine';
 import {gameWinner as tonkWinner,type State as TonkState} from '../games/tonk/engine';
+import {gameWinner as unoWinner,type State as UnoState} from '../games/uno/engine';
 import {seriesStarted,type Series} from '../games/hidden-rounds/rps';
 /* Existing local saves are the source of truth. A freshly initialized game is NOT in progress. */
 type Save=Record<string,unknown>;
@@ -57,7 +58,8 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
     (Array.isArray(s.deck)&&s.deck.length!==41)||list(s.discard).length>1||
     list(s.melds).some(p=>list(p).length>0)||
     (s.started===undefined&&typeof s.message==='string'&&s.message!=='Draw from the deck or discard pile.')));
-  case 'uno':return s.winner==null&&(list(s.discard).length>1||list(list(s.hands)[0]).length!==7);
+  // A points game with points goes on until it has a winner, also between rounds.
+  case 'uno':return nonzero(obj(s.game).scores)&&unoWinner({...s,winner:s.winner??null} as UnoState)===null||s.winner==null&&(list(s.discard).length>1||list(list(s.hands)[0]).length!==7);
   case 'wordle':return !isWordFinished(s)&&(list(s.guesses).length>0||typeof s.input==='string'&&s.input.length>0);
   case 'yahtzee':return s.finished!==true&&(n(s.rolls)>0||Object.keys(obj(s.scores)).length>0);
   default:return false;
