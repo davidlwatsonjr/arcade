@@ -16,12 +16,14 @@
 // continues with the action {kind: 'next', round}.
 import { checkers } from '../checkers/match.mjs';
 import { yahtzee } from '../yahtzee/match.mjs';
+import { memory } from '../memory/match.mjs';
 
 const original = Object.freeze({});
 export const games = new Map([
   ...['tic-tac-toe', 'connect-four', 'reversi', 'hangman', 'rock-paper-scissors', 'word-tiles'].map(game => [game, original]),
   ['checkers', checkers],
   ['yahtzee', yahtzee],
+  ['memory', memory],
 ]);
 
 export const isOriginal = game => games.get(game) === original;
