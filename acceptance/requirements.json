@@ -864,6 +864,7 @@
         "src/games/gin-rummy/engine.test.ts",
         "server/test/gin-rummy.test.js",
         "browser-tests/gin-rummy.pw.ts",
+        "browser-tests/gin-rummy-match.pw.ts",
         "browser-tests/viewport-play.pw.ts",
         "src/lobby/progress.test.ts",
         "browser-tests/catalog-play.pw.ts"

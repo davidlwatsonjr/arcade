@@ -518,3 +518,9 @@ The API part is a separate pull request and must be live before this one is merg
 Solo and matches share the rules (`server/src/chess`) and the board, selection, dragging and promotion (`src/games/chess/Board.tsx`). Seat 1 is White and starts; a rematch swaps colors. A match is stored as its list of moves, and both players see the same list. Matches have no undo and no computer help. Both players see the same reason when a match ends.
 
 The API part is a separate pull request and must be live before this one is merged. `useCardDrag` now ends a drag when its piece or card can no longer be moved, in every game. Known limits: the squares on a phone are 36 to 45 pixels each, as in solo, so some are below the usual touch size; a draw by repetition can come one move late in a rare en passant position, as in solo, and a match of more than about 9,000 moves could not be stored. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#126](https://github.com/davidlwatsonjr/arcade/issues/126).
+
+## January 1, 2027 — private Gin Rummy matches (AR-012, #162)
+
+Solo and matches share the rules (`server/src/gin-rummy`), and the piles, hand and scored hands (`src/games/gin-rummy/GinTable.tsx`). A match is played to 100 points. The first starter is random, and then the starter alternates; a rematch picks one at random again. When a round ends, both players see both hands, and either can start the next round. The finished round stays readable below the board until the next one ends.
+
+The API part is a separate pull request and must be live before this one is merged. Known limit: the order of the hand follows the setting made in solo and cannot be changed from a match. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#162](https://github.com/davidlwatsonjr/arcade/issues/162).
