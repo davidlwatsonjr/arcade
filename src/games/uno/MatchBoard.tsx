@@ -19,10 +19,7 @@ export default function UnoMatchBoard({view,seat,names,canAct,over,submit,status
   async function play(card:Card,chosen?:Color){
     const at=hand.indexOf(card);
     await submit({kind:'play',card:card.id,...(chosen&&{color:chosen})});
-    // The card and its button are gone once it was played. The card next to it takes the focus.
-    requestAnimationFrame(()=>{
-      if(!document.activeElement||document.activeElement===document.body)focus.focus(Math.max(0,Math.min(at,hand.length-2)));
-    });
+    focus.leaveAnswered(at);
   }
 
   function tell(event:Event){
