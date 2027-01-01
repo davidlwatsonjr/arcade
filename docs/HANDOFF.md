@@ -494,3 +494,9 @@ Solo and matches share the grid (`src/games/memory/MemoryBoard.tsx`). Won pairs 
 The rules moved unchanged to `server/src/uno`, for any number of seats, and solo and matches share them. With two seats, Skip and Reverse give the player another turn. The server shuffles, deals and draws. The opponent's hand and the stock are only counts, and only the player who drew a card learns which one it is. There is no stacking, no challenge and no penalty for the last card, which is announced to both players.
 
 One player can act several times in a row. The view lists everything since the turn came to that player, and the board tells only what is new since it last changed. Solo and matches share the table, hand and color picker (`src/games/uno/UnoBoard.tsx`). The API part was deployed first. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#130](https://github.com/davidlwatsonjr/arcade/issues/130).
+
+## January 1, 2027 — private Ultimate Tic-Tac-Toe matches (AR-012, #153)
+
+The rules moved unchanged to `server/src/ultimate-tic-tac-toe`, where solo and matches share them, and both use one board component. Seat 1 is X and starts; a rematch swaps seats. While the other player is on turn, the status says where they can play, so both see the same allowed board. `MatchMessage` can now announce the same text again, for a repeated refusal.
+
+The API part is a separate pull request and must be live before this one is merged. Known limit: 81 cells on a phone are 27 pixels or more each, as in solo, so below the usual touch size. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#153](https://github.com/davidlwatsonjr/arcade/issues/153).
