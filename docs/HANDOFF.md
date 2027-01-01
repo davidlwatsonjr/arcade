@@ -464,3 +464,9 @@ The API now has one list of games with private matches. A later game adds its ru
 See "Add a two-player game" in [server/README.md](../server/README.md). Deployed and verified as API build `520a389` ([run](https://github.com/davidlwatsonjr/arcade/actions/runs/53064255892)). Next: the games whose polish the owner has accepted.
 
 **Client part.** One list in `src/multiplayer/games.ts` feeds the lobby, Friends, match lists and push. `src/multiplayer/boards.tsx` loads a later game's board and gives every board the same props. A test fails if the client offers a game the server does not have. A match link for a game this version does not support now asks for an update and keeps the link; before, it silently opened solo play. Until the first later game, its board path is covered only by unit tests with a test board, not in a browser.
+
+## January 1, 2027 — private Checkers matches (AR-012, #155)
+
+The first later game on the shared foundation. The rules moved unchanged to `server/src/checkers`, where solo and matches share them, and the board is one component for both. A turn is one action with its whole path: jumps stay on the player's screen until the chain is complete, so a refresh returns to the last accepted board and the opponent never sees half a turn. Each player sees the board from their own side.
+
+Shared client changes for every later game: the result dialog can show why the game ended, the focus moves to the new board after a rematch, and the match page's button style no longer reaches into a board. The API part shipped first. Deployment and acceptance evidence is in [#155](https://github.com/davidlwatsonjr/arcade/issues/155).

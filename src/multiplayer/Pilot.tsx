@@ -290,14 +290,15 @@ const {last: lastPlacement, flipped} = useLastMove(cells, id);
   };
   const nextNote = canRematch && successor?.previous !== id ? rematchNote(m) : undefined;
   const opponent = m?.names[2 - m.seat];
-  const rematchAction = canRematch && (
+  const resultAction = (reason?: string) => canRematch && (
     <GameAction key={m.id} result={matchStatus(m) + (m.outcome === m.seat ? '!' : '.')}
       victory={m.outcome === m.seat} disabled={!online || busy}
-      detail={[m.game === 'hangman' ? m.word : m.revealedChoices ? revealReason(m) : m.names.join(' vs '), nextNote].filter(Boolean).join('. ')}
+      detail={[reason?.replace(/\.$/, ''), m.game === 'hangman' ? m.word : m.revealedChoices ? revealReason(m) : m.names.join(' vs '), nextNote].filter(Boolean).join('. ')}
       onClick={continueMatch}>
       {rematchLabel}
     </GameAction>
   );
+  const rematchAction = resultAction();
   // Dealt once both seats are filled. Until then, and after a cancelled invitation, there is nothing to draw.
   const laterBoard = m?.gameView === undefined ? undefined : boardFor(m.game);
   const boardShowsStatus = Boolean(laterBoard) || m?.game === 'word-tiles';
@@ -372,7 +373,7 @@ const {last: lastPlacement, flipped} = useLastMove(cells, id);
           canPlay={online && !busy && needsMove(m)} play={column => void act('move', column)}
           full={column => setFullNote({at: m.id + m.revision, note: fullColumn(column)})} /> : m.game === 'reversi' ? <ReversiMatchBoard id={m.id} cells={cells} seat={m.seat} turn={m.turn} names={m.names}
           last={lastPlacement} flipped={flipped} canPlay={online && !busy && needsMove(m)} play={cell => void act('move', cell)} />
-        : laterBoard && <LaterBoard board={laterBoard} match={m} online={online} busy={busy} submit={action => void act('move', action)} next={rematchAction} />}
+        : laterBoard && <LaterBoard board={laterBoard} match={m} online={online} busy={busy} submit={action => void act('move', action)} next={resultAction} />}
       {!pending&&!boardShowsStatus&&(m.game !== 'hangman' || m.word || m.outcome !== null)&&<div className="arc-message" role="status" aria-live={canRematch ? 'off' : 'polite'}>{m.game === 'hangman' && m.word && m.outcome === null ? m.seat === 1 ? 'You set the word. '+opponent+' is guessing.' : 'You guess. '+opponent+' set the word.' : fullNote?.at === m.id + m.revision ? fullNote.note : [passNote, choiceNote(m) ?? matchStatus(m), nextNote].filter(Boolean).join('. ')}</div>}
       {!boardShowsStatus && rematchAction}
     </section>:id&&!invite&&!error?<p role="status">Opening match…</p>:null}

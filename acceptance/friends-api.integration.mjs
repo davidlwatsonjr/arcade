@@ -337,6 +337,17 @@ test('AR-012: a registered game started through Friends deals, hides, rolls once
   assert.deepEqual((await Promise.all([a,b].map(user=>call(user,picks)))).map(view=>[view.outcome,view.finishReason]),[['draw','played'],['draw','played']]);
 });
 
+test('AR-012: a Checkers match started through Friends is dealt and played by both accounts',async()=>{
+  const [a,b]=await Promise.all([player('Ana'),player('Ben')]),friend=await befriend(a,b);
+  const path='/v1/pilot/matches/'+(await post(b,'/v1/friends/invitations/'+await invite(a,friend,'checkers'),{type:'accept'})).matchId;
+  for(const turn of [[[5,0],[4,1]],[[2,1],[3,0]]]){
+    const [viewA,viewB]=await Promise.all([a,b].map(user=>call(user,path))),mover=viewA.canAct?a:b;
+    assert.notEqual(viewA.canAct,viewB.canAct);
+    const next=await post(mover,path,{type:'move',actionId:randomUUID(),revision:viewA.revision,target:{kind:'move',path:turn}});
+    assert.deepEqual(next.gameView.last.path,turn);
+  }
+});
+
 test('62-D: pending and daily invitations are limited per sender',async()=>{
   const [a,b,c,d]=await Promise.all(['Ana','Ben','Cy','Di'].map(name=>player(name)));
   const [ben,cy,di]=[await befriend(a,b),await befriend(a,c),await befriend(a,d)],games=['tic-tac-toe','connect-four','reversi','hangman','word-tiles'];

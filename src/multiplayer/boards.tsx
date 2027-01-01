@@ -1,4 +1,4 @@
-import {Suspense, type ComponentType, type ReactNode} from 'react';
+import {lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode} from 'react';
 import type {Match} from './client';
 import type {later} from './games';
 import {matchStatus, needsMove} from './matchPresentation';
@@ -13,24 +13,33 @@ export type MatchBoardProps<View, Action> = {
   canAct: boolean;
   submit: (action: Action) => void;
   status: string;
-  /** The result and Rematch, once the match has ended. */
-  next: ReactNode;
+  /** The result and Rematch, once the match has ended. The reason, if given, is shown with the result. */
+  next: (reason?: string) => ReactNode;
 };
 // Each game has its own view and action types; only its board and server entry know them.
 type Board = ComponentType<MatchBoardProps<any, any>>;
 
 /** One line for each later game: chess: lazy(() => import('../games/chess/MatchBoard')). */
-const boards: Record<keyof typeof later, Board> = {};
+const boards: Record<keyof typeof later, Board> = {
+  checkers: lazy(() => import('../games/checkers/MatchBoard')),
+};
 
 export const boardFor = (game: string): Board | undefined =>
   Object.hasOwn(boards, game) ? (boards as Record<string, Board>)[game] : undefined;
 
 export function LaterBoard({board: Board, match, online, busy, submit, next}: {
-  board: Board; match: Match; online: boolean; busy: boolean; submit: (action: object) => void; next: ReactNode;
+  board: Board; match: Match; online: boolean; busy: boolean; submit: (action: object) => void; next: (reason?: string) => ReactNode;
 }) {
   const status = match.outcome !== null ? matchStatus(match) : !online ? 'Offline' : busy ? 'Sending…' : matchStatus(match);
-  return <Suspense fallback={<p role="status">Opening board…</p>}>
+  // A rematch replaces the board and the button that opened it. Carry its focus to the new board.
+  const root = useRef<HTMLDivElement>(null), shown = useRef(match.id);
+  useEffect(() => {
+    if (shown.current !== match.id && (!document.activeElement || document.activeElement === document.body))
+      root.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({preventScroll: true});
+    shown.current = match.id;
+  }, [match.id]);
+  return <div ref={root} className="later-board"><Suspense fallback={<p role="status">Opening board…</p>}>
     <Board key={match.id} view={match.gameView} seat={match.seat} names={match.names}
       canAct={online && !busy && needsMove(match)} submit={submit} status={status} next={next}/>
-  </Suspense>;
+  </Suspense></div>;
 }

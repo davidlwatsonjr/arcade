@@ -8,7 +8,7 @@ const original = {
  * compile without it. Add a game only once the deployed API supports it.
  * The push worker bundles this file, so import no boards here.
  */
-export const later = {};
+export const later = {checkers: 'Checkers'};
 
 export const titles: Readonly<Record<string, string>> = {...original, ...later};
 /** The one list of games offered for private matches: lobby, Friends, lists and push use it. */
