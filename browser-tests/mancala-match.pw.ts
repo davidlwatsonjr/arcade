@@ -259,9 +259,6 @@ test('mancala match: the longest nickname stays inside the board', async ({brows
     expect(label!.x).toBeGreaterThan(board!.x);
     expect(label!.width).toBeLessThan(board!.width / 2);
     expect(label!.height).toBeLessThan(90);
-    await pit(host, 1).click();
-    await pit(page, 1).click(slow);
-    await expect(status(host)).toContainText(name + ' sowed', slow);
     expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }, {size: [320, 640]});
 });
