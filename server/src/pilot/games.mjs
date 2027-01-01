@@ -19,6 +19,7 @@ import { ultimateTicTacToe } from '../ultimate-tic-tac-toe/match.mjs';
 import { yahtzee } from '../yahtzee/match.mjs';
 import { battleship } from '../battleship/match.mjs';
 import { memory } from '../memory/match.mjs';
+import { mancala } from '../mancala/match.mjs';
 
 const original = Object.freeze({});
 export const games = new Map([
@@ -28,6 +29,7 @@ export const games = new Map([
   ['battleship', battleship],
   ['memory', memory],
   ['ultimate-tic-tac-toe', ultimateTicTacToe],
+  ['mancala', mancala],
 ]);
 
 export const isOriginal = game => games.get(game) === original;
