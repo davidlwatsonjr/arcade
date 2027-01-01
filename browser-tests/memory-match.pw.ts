@@ -97,7 +97,7 @@ for (const [name, mine, results, totals] of [
     await tile(host, 23).click();
     for (const [i, page] of [host, guest].entries()) {
       await expect(dialog(page)).toContainText(results[i], slow);
-      await expect(dialog(page)).toContainText(`${totals[i]}. Host vs Guest. ${i ? 'You start' : 'Your opponent starts'} the rematch`);
+      await expect(dialog(page)).toContainText(`${totals[i]}. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${i ? 'You start' : 'Your opponent starts'} the rematch`);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(`${results[i]}. ${totals[i]}.`);
       await expect(page.locator('.match-pilot .memory-tile[data-face=matched]')).toHaveCount(24);

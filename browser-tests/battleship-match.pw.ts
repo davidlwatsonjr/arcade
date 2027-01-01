@@ -100,7 +100,7 @@ for (const turn of [1, 2]) test(`battleship match: seat ${turn} sinks the last s
     await enemy(winner, turn === 1 ? 91 : 41).click();
     for (const [page, result, shot] of [[winner, 'You won', 'You sank the destroyer'], [loser, 'You lost', `${name} sank your destroyer`]] as const) {
       await expect(dialog(page)).toContainText(result, slow);
-      await expect(dialog(page)).toContainText(`${shot}. Host vs Guest. ${page === guest ? 'You start' : 'Your opponent starts'} the rematch`);
+      await expect(dialog(page)).toContainText(`${shot}. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${page === guest ? 'You start' : 'Your opponent starts'} the rematch`);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(`${shot}. ${result}.`);
       expect((await new AxeBuilder({page}).include('.match-pilot').analyze()).violations).toEqual([]);

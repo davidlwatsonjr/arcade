@@ -97,7 +97,7 @@ for (const [name, boards, target, move, results] of [
   await twoPlayers(browser, baseURL, game, async ({host, guest, id}) => {
     await cell(host, ...move).click();
     for (const [page, result, note] of [[host, results[0], 'Your opponent starts'], [guest, results[1], 'You start']] as const) {
-      await expect(dialog(page)).toContainText(`${result.split('. ')[1].replace(/\.$/, '')}. Host vs Guest. ${note} the rematch`, slow);
+      await expect(dialog(page)).toContainText(`${result.split('. ')[1].replace(/\.$/, '')}. ${page === guest ? 'Guest vs Host' : 'Host vs Guest'}. ${note} the rematch`, slow);
       await dialog(page).getByRole('button', {name: 'View game'}).click();
       await expect(status(page)).toHaveText(result);
       await expect(page.locator('.match-pilot .utt-strike')).toHaveCount(boards ? 0 : 1);
