@@ -225,6 +225,8 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
         if (directory) await page.screenshot({path: `${directory}/farkle-${stage}-${size.join('x')}-${page === host ? 1 : 2}.png`});
         await page.addStyleTag({content: 'html{font-size:200%!important}'});
         await sound();
+        // Large text wraps the boxes instead of cutting off points and labels.
+        expect.soft(await points(page).evaluateAll(all => all.filter(el => el.scrollWidth > el.clientWidth || [...el.querySelectorAll('span')].some(label => label.scrollWidth > label.clientWidth)).map(el => el.textContent))).toEqual([]);
       }
     }, {...at(stage === 'start' ? {} : stage === 'choose' ? rolled : stage === 'farkle' ? farkled : nearly), size});
   });
