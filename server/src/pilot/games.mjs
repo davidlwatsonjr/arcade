@@ -15,6 +15,7 @@
 // A Game with several rounds keeps the current number in `state.round` and
 // continues with the action {kind: 'next', round}.
 import { checkers } from '../checkers/match.mjs';
+import { ultimateTicTacToe } from '../ultimate-tic-tac-toe/match.mjs';
 import { yahtzee } from '../yahtzee/match.mjs';
 import { battleship } from '../battleship/match.mjs';
 import { memory } from '../memory/match.mjs';
@@ -27,6 +28,7 @@ export const games = new Map([
   ['yahtzee', yahtzee],
   ['battleship', battleship],
   ['memory', memory],
+  ['ultimate-tic-tac-toe', ultimateTicTacToe],
   ['dominoes', dominoes],
 ]);
 
