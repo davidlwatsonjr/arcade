@@ -22,7 +22,7 @@ export const gameHighlights: Readonly<Record<string,Highlight>> = {
   'connect-four': {kind:'Improved', date:'2026-12-31'},
   dominoes: {kind:'Improved', date:'2026-12-31'},
   uno: {kind:'Improved', date:'2026-12-31'},
-  chess: {kind:'Improved', date:'2026-12-31'},
+  chess: {kind:'Improved', date:'2027-01-01'},
   yahtzee: {kind:'Improved', date:'2027-01-01'},
   hangman: {kind:'Improved', date:'2026-12-31'},
   'spider-solitaire': {kind:'Improved', date:'2026-12-25'},
