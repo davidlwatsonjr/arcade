@@ -11,6 +11,17 @@
 /* A dot is an open destination; a ring is a capture. */
 .chess-game .target::after{content:'';position:absolute;inset:34%;border-radius:50%;background:#2c6b22;border:2px solid #fff;pointer-events:none}
 .chess-game .target:has(span)::after{inset:4%;background:none;border:4px solid #2c6b22;outline:1px solid #fff}
+/* A dragged piece leaves its square behind. Only a legal square lights up under it. */
+.chess-game .chess-cell.card-drag-ghost{background:none;box-shadow:none!important;border:0}
+.chess-game .card-drag-ghost i,.chess-game .card-drag-ghost::before,.chess-game .card-drag-ghost::after{display:none}
+.chess-game .chess-cell.card-dragging{opacity:1!important}
+.chess-game .card-dragging span{opacity:.38}
+.card-drag-active .chess-game :is(.chess-board,.chess-cell){outline:none}
+.card-drag-active .chess-game .chess-board.card-drop-hover{outline:none!important}
+.card-drag-active .chess-game .chosen.card-drop-hover{outline:none!important;background-color:#ffe28f!important}
+.card-drag-active .chess-game .target.card-drop-hover{outline:4px solid #1b1230!important;outline-offset:-4px;background-color:#8fe0a8!important}
+/* Larger than a fingertip. */
+@media(pointer:coarse){.chess-game .chess-cell.card-drag-ghost span{font-size:14cqw}}
 /* Last move: corner brackets on both squares. */
 .chess-game .moved::before{content:'';position:absolute;inset:2px;pointer-events:none;--b:#3a1a6b 0 0;
   background:linear-gradient(var(--b)) 0 0/10px 3px,linear-gradient(var(--b)) 0 0/3px 10px,linear-gradient(var(--b)) 100% 100%/10px 3px,linear-gradient(var(--b)) 100% 100%/3px 10px;background-repeat:no-repeat}
