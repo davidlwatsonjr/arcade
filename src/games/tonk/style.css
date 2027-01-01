@@ -36,3 +36,17 @@
 @media(max-width:500px){.game-content .tonk-middle h2{margin-bottom:4px}}
 /* A phone on its side has width to spare: the melds sit beside the piles. */
 @media(max-height:500px) and (min-width:600px){.game-content .tonk-table{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;margin:0 auto}.tonk-opponent{flex-direction:column;justify-content:center}.game-content .tonk-middle{margin:0 auto 0 0}.game-content .tonk-middle button{align-self:flex-start}.game-content .tonk-melds{grid-column:2;grid-row:1/3}.game-content .tonk-middle{grid-column:1;grid-row:2}.tonk-opponent{grid-column:1;grid-row:1}.tonk-game :is(.tonk-middle,.tonk-hand) :is(.tonk-card,.tonk-stock){width:46px;height:58px}.game-content .tonk-discard{min-width:46px;min-height:58px}}
+/* A private match. The table names the opponent, so the line with both names is for screen readers. */
+.tonk-match .tonk-groups [aria-disabled]{opacity:.6;cursor:default}
+.tonk-match{width:100%;max-width:1050px;margin:auto;text-align:center}
+.match-pilot:has(.tonk-match){max-width:1050px}
+.match-pilot:has(.tonk-match) .match-players{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.tonk-match .tonk-table{min-height:0}
+.tonk-match .tonk-melds h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tonk-match .tonk-opponent b{display:flex;gap:.3em;max-width:100%;white-space:nowrap}
+.tonk-match .tonk-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.game-content .match-pilot .tonk-match .arc-message{margin:4px 0;line-height:1.3}
+@media(max-width:500px){.game-content .tonk-match .tonk-table{padding-block:7px}.tonk-match .tonk-opponent{min-height:36px}.tonk-match .tonk-backs{margin:0}.tonk-match .tonk-backs span{height:38px;width:26px}.game-content .tonk-match .tonk-melds{min-height:50px}.game-content .tonk-match .tonk-turn-actions{column-gap:4px}.game-content .tonk-match .tonk-turn-actions button{padding-inline:5px}.game-content .tonk-match .arc-subtitle{margin:5px 0 3px}}
+@media(max-width:350px){.game-content .tonk-match :is(.tonk-middle,.tonk-hand) :is(.tonk-card,.tonk-stock){height:57px}.game-content .tonk-match .tonk-discard{min-height:57px}}
+/* Three buttons share one row in any font: long words take a second line inside the button. */
+@media(max-width:500px){.game-content .tonk-match .tonk-turn-actions:has(.tonk-meld-action) :is(.tonk-meld-action,.tonk-actions>button){box-sizing:border-box;flex:0 1 32%;min-width:0}.game-content .tonk-match .tonk-meld-action button{width:100%}.game-content .tonk-match .tonk-turn-actions button{line-height:1.2}}
