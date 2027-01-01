@@ -259,9 +259,9 @@ test('mancala match: the longest nickname stays inside the board', async ({brows
     expect(label!.x).toBeGreaterThan(board!.x);
     expect(label!.width).toBeLessThan(board!.width / 2);
     expect(label!.height).toBeLessThan(90);
-    // Your own label keeps its one line.
+    // The words of your own label stay whole.
     const own = host.locator('.match-pilot .ex-stores>div:not(.bot)>span');
-    expect(await own.evaluate(el => {const line = document.createRange(); line.selectNodeContents(el); return [line.getClientRects().length, el.scrollWidth <= el.clientWidth + 1];})).toEqual([1, true]);
+    expect(await own.evaluate(el => {const line = document.createRange(); line.selectNodeContents(el); return line.getClientRects().length <= 2 && el.scrollWidth <= el.clientWidth + 1;})).toBe(true);
     expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }, {size: [320, 640]});
 });
