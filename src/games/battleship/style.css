@@ -54,3 +54,5 @@
 }
 /* The longest line stays on one row in a wide system font too. */
 @media(max-width:350px){.game-content .match-pilot .battleship-match .arc-message{font-size:1rem!important}}
+/* A phone held sideways is too short for the whole board, so its squares stay large enough to tap. */
+@media(min-width:701px) and (max-height:500px){.game-content .battleship-match .fleet-placement .ex-fleet-grid{width:min(100%,400px)}}
