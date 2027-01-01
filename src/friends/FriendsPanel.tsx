@@ -6,7 +6,7 @@ import {NavigationIcon} from '../components/ArcadeNavigation';
 import {useConfirm} from '../components/confirm';
 import {requestName,type DisplayName} from '../cloud/displayName';
 import {MatchGameIcon} from '../multiplayer/MatchGameIcon';
-import {titles} from '../multiplayer/client';
+import {titles} from '../multiplayer/games';
 import type {Friends} from './useFriends';
 import {FriendsError,type Overview,type Person} from './client';
 import '../multiplayer/pilot.css';

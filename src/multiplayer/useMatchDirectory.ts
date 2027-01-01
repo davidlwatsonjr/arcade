@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import type {User} from 'firebase/auth';
-import {hasMatchIdentity, requestMatches, titles, type Match} from './client';
+import {hasMatchIdentity, requestMatches, type Match} from './client';
+import {titles} from './games';
 
 type Directory = {account: string | null; matches?: Match[]; error: boolean; removed: string[]; read: Record<string, number>};
 

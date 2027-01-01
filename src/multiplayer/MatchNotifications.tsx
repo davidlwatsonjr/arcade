@@ -4,7 +4,8 @@ import type { Game } from '../lobby/organize';
 import { DisclosureChevron } from '../components/DisclosureChevron';
 import { UnreadDot } from '../components/UnreadDot';
 import { MatchGameIcon } from './MatchGameIcon';
-import { requestMatches, titles, type Match, type MatchNotification } from './client';
+import { requestMatches, type Match, type MatchNotification } from './client';
+import {titles} from './games';
 
 const messages: Record<MatchNotification['type'], string> = {
   joined: 'joined your match',

@@ -15,7 +15,7 @@ export function isInvitationExpired(match:Match,now=Date.now()){
 
 export function needsMove(match: Match) {
   return match.outcome === null && !match.replacementPending && match.names.length === 2 &&
-    (match.turn === match.seat || (match.turn === 0 && match.choice === null));
+    (match.canAct ?? (match.turn === match.seat || (match.turn === 0 && match.choice === null)));
 }
 
 export function matchStatus(match: Match) {
@@ -26,10 +26,12 @@ export function matchStatus(match: Match) {
     if (match.finishReason === 'resigned') return won ? 'You won by resignation' : 'You resigned';
     if (match.finishReason === 'played') return won ? 'You won' : 'You lost';
     // The existing API encodes a resignation as a winner without a winning line.
+    const {board} = match;
+    if (!board) return won ? 'You won' : 'You lost';
     const cells = [null, 'X', 'O'] as const;
     const boardWinner = match.width === 3
-      ? outcome(match.board.map(cell => cells[cell] as Cell))
-      : winner(Array.from({ length: 6 }, (_, row) => match.board.slice(row * 7, row * 7 + 7) as Player[]));
+      ? outcome(board.map(cell => cells[cell] as Cell))
+      : winner(Array.from({ length: 6 }, (_, row) => board.slice(row * 7, row * 7 + 7) as Player[]));
     if (boardWinner === null || boardWinner === 0) {
       return won ? 'You won by resignation' : 'You resigned';
     }

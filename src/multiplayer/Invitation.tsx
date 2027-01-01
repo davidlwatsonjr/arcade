@@ -3,7 +3,8 @@ import type {User} from 'firebase/auth';
 import {useConfirm} from '../components/confirm';
 import {Modal} from '../components/Modal';
 import {invitationExpiry,isInvitationExpired} from './matchPresentation';
-import {MatchRequestError,recoverMatchInvitation,matchReinvitation,renewMatchInvitation,removeInvitation,titles,type Match} from './client';
+import {MatchRequestError,recoverMatchInvitation,matchReinvitation,renewMatchInvitation,removeInvitation,type Match} from './client';
+import {titles} from './games';
 
 export function isPendingInvitation(match:Match):boolean {
   return match.outcome===null&&(Boolean(match.replacementPending)||match.seat===1&&match.names.length===1);

@@ -8,8 +8,8 @@ export type MatchNotification = {
 };
 
 import type { PlayerView } from '../../server/src/word-tiles/engine.mjs';
-export type Match = {wordTiles?:PlayerView;id:string; game:string; board:number[]; names:string[]; width:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; created?:number; invitationExpires?:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; opponentChosen?:boolean; notifications?:MatchNotification[]; canReinvite?:boolean; replacementPending?:{seat:number;expires:number}; lastSeatTransfer?:{seat:number;at:number}};
-export const titles:Record<string,string>={'tic-tac-toe':'Tic-Tac-Toe','connect-four':'Connect Four',reversi:'Reversi',hangman:'Hangman','word-tiles':'Word Tiles','rock-paper-scissors':'Rock, Paper, Scissors'};
+/** board and width belong to the six original games. A later game has canAct and, in a single match, gameView. */
+export type Match = {canAct?:boolean; gameView?:unknown; wordTiles?:PlayerView;id:string; game:string; board?:number[]; names:string[]; width?:number; turn:number; seat:number; revision:number; outcome:number|'draw'|'cancelled'|null; updated:number; created?:number; invitationExpires?:number; invite?:string; finishReason?:'played'|'resigned'; rematchStarted?:boolean; word?:string; guesses?:string[]; choice?:number|null; revealedChoices?:Record<number,number>|null; opponentChosen?:boolean; notifications?:MatchNotification[]; canReinvite?:boolean; replacementPending?:{seat:number;expires:number}; lastSeatTransfer?:{seat:number;at:number}};
 const guestKey = 'arcade:match-guest';
 
 export function hasMatchIdentity(user: User | null) {

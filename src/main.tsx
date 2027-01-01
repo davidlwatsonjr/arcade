@@ -8,6 +8,7 @@ import { usePlayTime } from './stats/usePlayTime';
 import { LearningContext, useLearningMode } from './learning/Learning';
 import {UnreadDot} from './components/UnreadDot';
 import {multiplayerGames} from './multiplayer/games';
+import {UnsupportedMatch,linksToMatch} from './multiplayer/UnsupportedMatch';
 import { SaveBlocked, SaveAccountPending, SaveProfilePending, accountKey } from './cloud/local';
 import {SoloMenu} from './components/GameFeedback';
 import {GameMenu, PendingMatchActions} from './components/GameMenu';
@@ -174,7 +175,7 @@ function App() {
   const [soloHost, setSoloHost] = useState<HTMLDivElement | null>(null);
   const [menuHost, setMenuHost] = useState<HTMLDivElement | null>(null);
   const [live, setLive] = useState<LiveStatus>('checking');
-  const [inMatch, setInMatch] = useState(()=>Boolean(Pilot&&supportsMatches&&new URLSearchParams(location.hash.slice(1)).has('match')));
+  const [inMatch, setInMatch] = useState(()=>Boolean(Pilot&&activeGame&&linksToMatch()));
   const checkingSession = user === undefined;
   const updateAccount = React.useCallback((next: User | null) => {
     try { setProfileAccount(next?.uid ?? null); }
@@ -367,6 +368,7 @@ function App() {
         <GameMenu game={activeGame} host={setMenuHost} soloHost={setSoloHost} pending={Boolean(Pilot) && supportsMatches && checkingSession} multiplayer={Boolean(Pilot) && supportsMatches} offline={!online} inMatch={inMatch} settings={<GameSettings slug={activeGame.slug} host={setSettingsHost} disabled={profilePending} learning={learning} setLearning={setLearning}/>}>
         <div className="sync-slot">{user && !inMatch && <SyncIndicator online={online} state={live} />}</div>
         </GameMenu>
+        {Pilot && !supportsMatches && <UnsupportedMatch name={activeGame.name} online={online} onMatch={setInMatch}/>}
         {Pilot && supportsMatches && !checkingSession && <React.Suspense fallback={menuHost ? createPortal(<PendingMatchActions offline={!online} match={inMatch}/>,menuHost):null}>
           <Pilot games={games} menuHost={menuHost} key={account ?? 'guest'} user={user ?? null} game={activeGame.slug} onMatch={setInMatch}
             onInviteFriend={friends.view?.friends.length?()=>setCreatingMatch({trigger:'game-menu',friend:chooseFriend,game:activeGame.slug}):undefined} />
