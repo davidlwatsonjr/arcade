@@ -5,7 +5,9 @@ import { GameAction, Thinking } from '../../components/GameFeedback';
 import './style.css';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useBoardFocus } from '../../hooks/useBoardFocus';
-import { choices, reason, result } from './rps';
+import { useConfirm } from '../../components/confirm';
+import { GameSetupChoice } from '../../settings/GameSettings';
+import { choices, lock, newSeries, nextRound, reason, result, reveal, seriesLengths, seriesStarted, seriesWinner, winsNeeded, type Solo } from './rps';
 import { drawWord, firstRound, saveHistory } from './words';
 
 const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -212,37 +214,42 @@ export function Hangman() {
   </section>;
 }
 
+const seriesOptions = [{value: 0, label: 'Independent rounds'}, ...seriesLengths.map(length => ({value: length, label: `Best of ${length}`}))];
+
 export function RockPaperScissors() {
-  // `pending` is a choice that waits for the computer, so a refresh keeps it. Older versions ignore it.
-  const [{round, score, pending}, save] = usePersistentState<{
-    round?: {player: number; computer: number};
-    score: {wins: number; losses: number; draws: number};
-    /** Your locked choice, with the computer's, so that every device finishes the round the same way. */
-    pending?: {player: number; computer: number};
-  }>('arcade:rps:v1', () => ({score: {wins: 0, losses: 0, draws: 0}}));
+  const ask = useConfirm();
+  const [solo, save] = usePersistentState<Solo>('arcade:rps:v1', () => ({score: {wins: 0, losses: 0, draws: 0}}));
+  const {round, score, pending, series} = solo;
   useEffect(() => {
     if (!pending) return;
-    const timer = window.setTimeout(() => {
-      save(saved => {
-        if (!saved.pending) return saved;
-        const outcome = result(saved.pending.player, saved.pending.computer);
-        return {round: saved.pending, score: {...saved.score, [outcome]: saved.score[outcome] + 1}};
-      });
-    }, computerDelay(450));
+    const timer = window.setTimeout(() => save(reveal), computerDelay(450));
     return () => clearTimeout(timer);
   }, [pending]);
+  async function choose(length: number) {
+    if (seriesStarted(series) && !await ask('Change the series? The series score will be lost.', 'Change series')) return;
+    save(saved => newSeries(saved, seriesLengths.find(known => known === length)));
+  }
   const outcome = round && result(round.player, round.computer);
   const title = outcome && { wins: 'You win!', losses: 'Computer wins!', draws: 'Draw.' }[outcome];
-  return <section className="rps-game" aria-label="Rock, Paper, Scissors solo"><LearningTip tip={()=>pending?null:round?'Play another round. The computer selects randomly; previous choices do not predict its next move.':'Choose any move. Rock beats scissors, scissors beats paper, and paper beats rock. No choice has an inherent advantage against random play.'}/>
+  const winner = series ? seriesWinner(series) : null;
+  const standing = series && `You ${series.wins[0]} · Computer ${series.wins[1]}`;
+  const why = round && `You: ${choices[round.player]} · Computer: ${choices[round.computer]}. ${reason(round.player, round.computer)}.`;
+  const roundTitle = !series ? title : outcome && { wins: 'You win the round!', losses: 'Computer wins the round!', draws: 'Draw. Play it again.' }[outcome];
+  const again = () => save(saved => newSeries(saved, saved.series?.length));
+  return <section className="rps-game" aria-label="Rock, Paper, Scissors solo"><LearningTip tip={()=>pending||winner!==null?null:round?'Play another round. The computer selects randomly; previous choices do not predict its next move.':'Choose any move. Rock beats scissors, scissors beats paper, and paper beats rock. No choice has an inherent advantage against random play.'}/>
+    <GameSetupChoice label="Series" value={series?.length ?? 0} options={seriesOptions} onChange={choose} disabled={!!pending} />
     <Duel player={(pending ?? round)?.player} opponent={round?.computer} rival="Computer" locked={false}
       waiting={pending ? 'Choosing…' : 'Waiting'} />
     {pending && <span aria-hidden="true"><Thinking /></span>}
-    <ChoiceButtons disabled={!!pending} chosen={pending?.player} over={!!round} choose={player => save(({score}) => ({score, pending: {player, computer: Math.floor(Math.random() * choices.length)}}))} />
-    <div className="arc-message" aria-live={round ? 'off' : 'polite'}>{round ? `${reason(round.player, round.computer)}. ${title}`
+    <ChoiceButtons disabled={!!pending} chosen={pending?.player} over={!!round} choose={player => save(saved => lock(saved, {player, computer: Math.floor(Math.random() * choices.length)}))} />
+    <div className="arc-message" aria-live={round ? 'off' : 'polite'}>{round ? `${reason(round.player, round.computer)}. ${winner === null ? roundTitle : winner ? 'Computer wins the series!' : 'You win the series!'}`
       : pending ? `You chose ${choices[pending.player]}. The computer is choosing.` : 'Choose your move'}</div>
-    {round && <GameAction className="restart" result={title} victory={outcome === 'wins'}
-      detail={`You: ${choices[round.player]} · Computer: ${choices[round.computer]}. ${reason(round.player, round.computer)}.`}
-      onClick={() => save({score})}>Play again</GameAction>}
-    <div className="arc-score">Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</div>
+    {winner !== null ? <GameAction key="series" className="restart" result={winner ? 'Computer wins the series!' : 'You win the series!'} victory={!winner}
+      detail={`Best of ${series!.length}: ${standing}. ${why ?? ''}`} onClick={again}>New series</GameAction>
+      : round && <GameAction key="round" className="restart" result={roundTitle} victory={outcome === 'wins'}
+        detail={series ? `${why} Series: ${standing}.` : why} onClick={() => save(nextRound)}>{series ? 'Next round' : 'Play again'}</GameAction>}
+    {series && winner === null && <GameAction disabled={!!pending} inProgress={seriesStarted(series)} onClick={again}>New series</GameAction>}
+    {series && <div className="arc-score rps-series">Best of {series.length} · First to {winsNeeded(series.length)} · {standing}</div>}
+    <div className="arc-score">{series && 'All rounds: '}Wins {score.wins} · Losses {score.losses} · Draws {score.draws}</div>
   </section>;
 }
