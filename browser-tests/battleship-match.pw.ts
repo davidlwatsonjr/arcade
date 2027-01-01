@@ -289,3 +289,12 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
     }
   }, {...position, size});
 });
+
+for (const size of [[740, 360], [844, 390]]) test(`battleship match: squares stay large enough to tap at ${size.join('×')}`, async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'battleship', async ({host}) => {
+    const square = host.locator('.match-pilot .ex-fleet-grid button').first();
+    await expect(square).toBeVisible();
+    expect((await square.boundingBox())!.width).toBeGreaterThanOrEqual(34);
+    expect(await host.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }, {size});
+});

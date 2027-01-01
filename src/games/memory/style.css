@@ -36,3 +36,5 @@
 .memory-tick[data-mark]::before{content:attr(data-mark)}
 /* The longest message takes three lines here. */
 @media(max-width:375px){.memory-match{--used:232px}}
+/* A phone held sideways is too short for a finished board, in solo and in a match. Keep its tiles readable. */
+@media(max-width:799px) and (max-height:500px){.game-content .memory-board[data-size="24"][data-complete]{width:min(100%,216px)}}

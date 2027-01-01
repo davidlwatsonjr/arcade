@@ -235,3 +235,13 @@ for (const size of [[320, 640], [360, 640], [390, 844], [768, 1024], [1024, 768]
     }
   }, {...position, size});
 });
+
+for (const size of [[740, 360], [844, 390]]) test(`memory match: the finished board stays readable at ${size.join('×')}`, async ({browser, baseURL}) => {
+  await twoPlayers(browser, baseURL, 'memory', async ({host}) => {
+    await tile(host, 11).click();
+    await expect(status(host)).toContainText('Find its match', slow);
+    await tile(host, 23).click();
+    await dialog(host).getByRole('button', {name: 'View game'}).click(slow);
+    expect((await tile(host, 0).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  }, {...lastPair(6), size});
+});
