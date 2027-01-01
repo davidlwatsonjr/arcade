@@ -1,3 +1,5 @@
+/** Reaching this many points wins the match at once. */
+export const winningScore = 121;
 export const pip = (card) => Math.min(card.rank, 10);
 const other = (side) => (1 - side);
 const total = (cards) => cards.reduce((sum, card) => sum + pip(card), 0);
@@ -79,12 +81,12 @@ export function pegItems(sequence) {
     return items;
 }
 const add = (s, ...steps) => ({ ...s, steps: [...(s.steps ?? []), ...steps] });
-/** Adds the points, and ends the match at once at 121. */
+/** Adds the points, and ends the match at once at the winning score. */
 export function award(s, side, items) {
     const scores = [...s.scores];
     scores[side] += points(items);
     const next = { ...s, scores };
-    return scores[side] < 121 ? next : add({ ...next, counted: s.counted ?? 0, winner: side, phase: 'match-end' }, { kind: 'won', side });
+    return scores[side] < winningScore ? next : add({ ...next, counted: s.counted ?? 0, winner: side, phase: 'match-end' }, { kind: 'won', side });
 }
 /** Awards points for pegging or his heels, and lists them. */
 const pegPoints = (s, side, items) => items.length
@@ -120,7 +122,7 @@ function endCount(s) {
     const scored = s.count ? pegPoints(s, last, [{ kind: 'go', points: 1, cards: s.sequence.slice(-1) }]) : s;
     return scored.phase === 'peg' ? nextTurn(newCount(scored, last)) : scored;
 }
-/** Counts the non-dealer's hand, the dealer's hand, then the crib. Stops at 121. */
+/** Counts the non-dealer's hand, the dealer's hand, then the crib. Stops once the match is won. */
 function countHands(s) {
     const hands = [[other(s.dealer), s.original[other(s.dealer)]], [s.dealer, s.original[s.dealer]], [s.dealer, s.crib]];
     let next = s;

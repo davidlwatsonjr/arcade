@@ -1,19 +1,19 @@
 import { hasExactly } from '../pilot/action-shape.mjs';
 import { deal, discard, go, handItems, peg } from './engine.mjs';
 
-// A Cribbage match to 121. In each deal both seats first send {kind: 'discard', cards} once, in either order.
-// Then each turn is {kind: 'peg', card} or {kind: 'go'}, and {kind: 'next', round} starts the next deal.
-// The table counts seats from 0, also in `steps` and `events`. `given` has the cards each seat sent to the crib.
-// `news` is everything the latest player did since the turn came to them. `finished` is the latest deal that ended.
+// A Cribbage match to 121. In each hand both seats first send {kind: 'discard', cards} once, in either order.
+// Then each turn is {kind: 'peg', card} or {kind: 'go'}, and {kind: 'next', round} deals the next hand.
+// The table counts its two sides from 0, also in steps and events. `given` has the cards each side sent to the crib.
+// `news` has every step of the latest player since the turn came to them. `finished` is the latest hand that was played out.
 const over = state => state.phase === 'round-end' || state.phase === 'match-end';
 const outcome = state => state.winner === null ? null : state.winner + 1;
 const begin = hand => ({ ...hand, given: [[], []], news: { seat: null, steps: [] }, finished: null });
 
-// Only hands that were counted are listed: a match can end before the crib is turned over.
-function finishedDeal({ round, dealer, starter, original, crib, counted, events = [], steps }) {
+// Only what was counted is listed: a match can end before the crib is turned over.
+function finishedHand({ round, dealer, starter, original, crib, counted, events = [] }, news) {
   const hands = [[1 - dealer, original[1 - dealer]], [dealer, original[dealer]], [dealer, crib]].slice(0, counted)
     .map(([side, cards], at) => ({ side, cards, items: handItems(cards, starter, at === 2) }));
-  return { round, dealer, starter, hands, events, steps };
+  return { round, dealer: dealer + 1, starter, hands, events, news };
 }
 
 function act(state, seat, action) {
@@ -35,13 +35,14 @@ export const cribbage = {
     }
     const next = act(state, seat, action);
     if (!next) return null;
-    const { steps, ...hand } = next, { news } = state;
-    return { ...hand, given: state.given.map((cards, side) => action.kind === 'discard' && side === seat - 1 ? state.hands[side].filter(({ id }) => action.cards.includes(id)) : cards),
-      news: { seat, steps: [...news.seat === seat ? news.steps : [], ...steps] }, finished: over(hand) ? finishedDeal(next) : state.finished };
+    const { steps, ...hand } = next, { news } = state, given = [...state.given];
+    if (action.kind === 'discard') given[seat - 1] = state.hands[seat - 1].filter(({ id }) => action.cards.includes(id));
+    const turn = [...news.seat === seat ? news.steps : [], ...steps];
+    return { ...hand, given, news: { seat, steps: turn }, finished: over(hand) ? finishedHand(hand, turn) : state.finished };
   },
   toAct: state => state.phase === 'discard' ? [1, 2].filter(seat => state.hands[seat - 1].length === 6) : over(state) ? [1, 2] : [state.turn + 1],
   outcome,
-  // The other hand is shown only as a number of cards, and its discard only as done. Cards on the table are public.
+  // While a hand is played, the other player's cards are shown only as a number. Cards on the table are public, and `finished` shows what was counted.
   view(state, seat) {
     const { round, phase, scores, dealer, starter, count, sequence, shown, events, news, finished } = state;
     return { round, phase, scores, dealer: dealer + 1, turn: phase === 'peg' ? state.turn + 1 : 0, hand: state.hands[seat - 1], other: state.hands[2 - seat].length,

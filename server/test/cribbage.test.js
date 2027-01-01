@@ -38,26 +38,25 @@ function started() {
 }
 const put = (match, state, turn) => Object.assign(match, { gameState: JSON.stringify({ ...JSON.parse(match.gameState), ...state }), turn });
 
-/** The pone keeps four cards worth 6 with the queen, the dealer four worth 2, and the crib is worth 4. */
-const pone = '5S 5H 2D 1C', dealt = '9S 9H 3C 13C', sent = '7S 3D', given = '7H 12C';
-/** A deal before the discards. `dealer` has `dealt` and sends `given`. */
+/** With the queen as the starter, the non-dealer keeps four cards worth 6, the dealer four worth 2, and the crib is worth 4. */
+const otherKeeps = '5S 5H 2D 1C', dealerKeeps = '9S 9H 3C 13C', otherSends = '7S 3D', dealerSends = '7H 12C';
+/** A hand before the discards. */
 function atDeal(dealer, { starter = '12D', ...extra } = {}) {
-  const other = 3 - dealer, own = cards(`${dealt} ${given}`), theirs = cards(`${pone} ${sent}`), top = cards(starter);
+  const other = 3 - dealer, own = cards(`${dealerKeeps} ${dealerSends}`), theirs = cards(`${otherKeeps} ${otherSends}`), top = cards(starter);
   const used = new Set(ids([...own, ...theirs, ...top]));
   return put(started(), { dealer: dealer - 1, hands: dealer === 1 ? [own, theirs] : [theirs, own], deck: [...deck(() => 0).filter(card => !used.has(card.id)), ...top], ...extra }, 0);
 }
 /** Pegging, with `mine` for the seat to move. The other seat played the last card of `table`. */
 function pegging(seat, mine, theirs, table = '', extra = {}) {
   const sequence = cards(table), both = (own, other) => seat === 1 ? [own, other] : [other, own];
-  const match = play(atDeal(3 - seat), [1, discard(seat === 1 ? sent : given)], [2, discard(seat === 2 ? sent : given)]);
+  const match = play(atDeal(3 - seat), [1, discard(seat === 1 ? otherSends : dealerSends)], [2, discard(seat === 2 ? otherSends : dealerSends)]);
   return put(match, { hands: both(cards(mine), cards(theirs)), sequence, count: sequence.reduce((sum, card) => sum + pip(card), 0), last: sequence.length ? 2 - seat : null, turn: seat - 1, news: { seat: null, steps: [] }, ...extra }, seat);
 }
 
 test('the deal gives six cards each, and the random source picks the dealer', () => {
-  const values = n => { let i = 0; return () => i++ < 51 ? 0.5 : n; };
   for (const [value, dealer] of [[0.49, 0], [0.5, 1]]) {
-    let first = true;
-    const state = cribbage.create(() => { if (first) { first = false; return value; } return values(0.5)(); });
+    let calls = 0;
+    const state = cribbage.create(() => calls++ ? 0.5 : value);
     assert.deepEqual([state.dealer, state.hands.map(hand => hand.length), state.deck.length, cribbage.toAct(state)], [dealer, [6, 6], 40, [1, 2]]);
     assert.deepEqual(ids([...state.hands.flat(), ...state.deck]), all);
   }
@@ -68,7 +67,7 @@ for (const dealer of [1, 2]) {
 
   test(`seat ${dealer} deals: both discard in either order, and neither sees the other's cards`, () => {
     for (const first of [dealer, other]) {
-      const match = atDeal(dealer), second = 3 - first, text = { [dealer]: given, [other]: sent };
+      const match = atDeal(dealer), second = 3 - first, text = { [dealer]: dealerSends, [other]: otherSends };
       refused(match, first, peg('5S')); refused(match, first, go); refused(match, first, discard('11D 11H')); refused(match, first, { kind: 'discard', cards: ['S5', 'S5'] });
       act(match, first, discard(text[first]));
       refused(match, first, discard(first === dealer ? '9S 9H' : '5S 5H'));
@@ -81,22 +80,22 @@ for (const dealer of [1, 2]) {
       for (const viewer of [1, 2]) {
         const now = seen(match, viewer);
         assert.deepEqual([now.phase, now.turn, now.dealer, now.starter, now.news], ['peg', other, dealer, cards('12D')[0], [{ kind: 'starter', card: cards('12D')[0] }]]);
-        assert.deepEqual([ids(now.given), ids(now.kept), now.hand.length, now.other], [ids(cards(text[viewer])), ids(cards(viewer === dealer ? dealt : pone)), 4, 4]);
+        assert.deepEqual([ids(now.given), ids(now.kept), now.hand.length, now.other], [ids(cards(text[viewer])), ids(cards(viewer === dealer ? dealerKeeps : otherKeeps)), 4, 4]);
       }
     }
   });
 
   test(`seat ${dealer} deals: his heels give the dealer two, and can win the match`, () => {
-    const match = play(atDeal(dealer, { starter: '11D' }), [other, discard(sent)], [dealer, discard(given)]);
+    const match = play(atDeal(dealer, { starter: '11D' }), [other, discard(otherSends)], [dealer, discard(dealerSends)]);
     assert.deepEqual([seen(match, other).scores, items(seen(match, other).events), seen(match, other).turn], [scores(dealer, 2, 0), [`${dealer} heels 2`], other]);
-    const won = play(atDeal(dealer, { starter: '11D', scores: scores(dealer, 119, 120) }), [dealer, discard(given)], [other, discard(sent)]);
+    const won = play(atDeal(dealer, { starter: '11D', scores: scores(dealer, 119, 120) }), [dealer, discard(dealerSends)], [other, discard(otherSends)]);
     assert.deepEqual([won.outcome, won.finishReason, seen(won, other).scores, seen(won, other).finished.hands], [dealer, 'played', scores(dealer, 121, 120), []]);
     // A hand that was never counted stays hidden, and so does the crib.
-    for (const card of cards(`${dealt} ${given}`)) assert.equal(JSON.stringify(view(won, uids[other - 1])).includes(`"${card.id}"`), false, card.id);
+    for (const card of cards(`${dealerKeeps} ${dealerSends}`)) assert.equal(JSON.stringify(view(won, uids[other - 1])).includes(`"${card.id}"`), false, card.id);
   });
 
-  test(`seat ${dealer} deals: a whole deal is scored in order, and both see every hand`, () => {
-    const match = play(atDeal(dealer), [other, discard(sent)], [dealer, discard(given)]);
+  test(`seat ${dealer} deals: a whole hand is scored in order, and both see every hand`, () => {
+    const match = play(atDeal(dealer), [other, discard(otherSends)], [dealer, discard(dealerSends)]);
     refused(match, dealer, peg('9S')); refused(match, other, peg('9S')); refused(match, other, go); refused(match, other, next(1));
     // 5, 14, 19, 28, 30: the dealer has no card under 31 and must say Go.
     play(match, [other, peg('5S')], [dealer, peg('9S')], [other, peg('5H')], [dealer, peg('9H')], [other, peg('2D')]);
@@ -114,15 +113,17 @@ for (const dealer of [1, 2]) {
       const { phase, turn, finished, result, scores: now, news } = seen(match, viewer);
       assert.deepEqual([phase, turn, result, now], ['round-end', 0, null, scores(dealer, 1 + 2 + 4, 2 + 6)]);
       assert.deepEqual(finished.hands.map(({ side, cards: shown, items: list }) => [side + 1, ids(shown), list.reduce((sum, item) => sum + item.points, 0)]),
-        [[other, ids(cards(pone)), 6], [dealer, ids(cards(dealt)), 2], [dealer, ids(cards(`${sent} ${given}`)), 4]]);
+        [[other, ids(cards(otherKeeps)), 6], [dealer, ids(cards(dealerKeeps)), 2], [dealer, ids(cards(`${otherSends} ${dealerSends}`)), 4]]);
       assert.deepEqual(items(finished.events), [`${other} thirty-one 2`, `${dealer} last 1`]);
+      // The dealer played the last two cards, and a player who was away can still read about both.
+      assert.deepEqual([finished.dealer, finished.news.map(step => step.kind), finished.news], [dealer, ['played', 'played', 'scored', 'counted'], news]);
       assert.deepEqual(news.at(-1), { kind: 'counted', points: [6, 2, 4] });
       assert.equal(view(match, uids[viewer - 1]).canAct, true);
     }
     refused(match, dealer, next(2)); refused(match, dealer, go);
     const ended = seen(match, dealer).finished;
     act(match, dealer, next(1));
-    // The deal alternates. The last one stays visible until this one is scored.
+    // The dealer alternates. The last hand stays visible until this one is scored.
     for (const viewer of [1, 2]) {
       const now = seen(match, viewer);
       assert.deepEqual([now.round, now.phase, now.dealer, now.hand.length, now.given, now.events, now.news, now.starter], [2, 'discard', other, 6, [], [], [], null]);
@@ -172,7 +173,7 @@ for (const seat of [1, 2]) {
   });
 
   test(`seat ${seat}: reaching 121 ends the match at once in every phase`, () => {
-    // The seat to move is the pone, whose hand counts 6. The dealer's counts 2 and the crib 4.
+    // The seat to move is the non-dealer, whose hand counts 6. The dealer's counts 2 and the crib 4.
     for (const [name, match, target, winner, counted] of [
       ['a pegged card', pegging(seat, '7D 1S', '1H', '8C', { scores: scores(seat, 119, 120) }), peg('7D'), seat, 0],
       ['a Go', pegging(seat, '9H 8S', '10H 7D', '10C 10D 10S', { scores: scores(seat, 120, 120) }), go, other, 0],
@@ -186,7 +187,7 @@ for (const seat of [1, 2]) {
         const { phase, result, finished, scores: now } = seen(match, viewer);
         assert.deepEqual([match.outcome, match.finishReason, phase, result, finished.hands.length, now[winner - 1]], [winner, 'played', 'match-end', winner, counted, 121], name);
         // The crib is shown only once it was counted.
-        const hidden = cards(viewer === seat ? given : sent).every(card => !JSON.stringify(view(match, uids[viewer - 1])).includes(`"${card.id}"`));
+        const hidden = cards(viewer === seat ? dealerSends : otherSends).every(card => !JSON.stringify(view(match, uids[viewer - 1])).includes(`"${card.id}"`));
         assert.equal(hidden, counted < 3, name);
       }
       assert.throws(() => act(match, seat, next(1)), error => error.status === 409);
@@ -206,7 +207,7 @@ test('both discards sent at the same moment are accepted', async t => {
   assert.deepEqual([state.phase, ids(state.crib), api.stored(matchId).revision], ['peg', ids([...hands[0].slice(0, 2), ...hands[1].slice(0, 2)]), revision + 2]);
 });
 
-test('two requests for the next deal make one deal', async t => {
+test('two requests for the next hand deal one hand', async t => {
   const api = await setup(t), { id: matchId } = await api.start('cribbage'), stored = api.stored(matchId), ready = pegging(1, '4H', '', '10C');
   api.db.store('arcadePilotMatches', matchId, { ...stored, gameState: ready.gameState, turn: 1, bothActing: null });
   assert.equal((await api.act('a', matchId, peg('4H'))).status, 200);
@@ -248,7 +249,7 @@ test('guests play whole matches through the API without seeing a hidden card', a
       const known = new Set([...state.hands[at], ...state.original[at], ...state.given[at], ...state.played, state.starter].filter(Boolean).map(held => held.id));
       assert.deepEqual([...shown].filter(held => !known.has(held)), []);
       assert.deepEqual(Object.keys(body.gameView).sort(), ['count', 'dealer', 'events', 'finished', 'given', 'hand', 'kept', 'news', 'other', 'phase', 'result', 'round', 'scores', 'sequence', 'shown', 'starter', 'turn']);
-      // Hands and the crib are shown only for a deal that was scored.
+      // Hands and the crib are shown only for a hand that has ended.
       assert.equal(finished?.round ?? 0, state.phase.endsWith('end') ? state.round : state.round - 1);
       assert.equal(/gameState|"deck|"crib"|original|"hands":\[\[/.test(JSON.stringify(body)), false);
       assert.equal((await api.ok(viewer, '/matches')).find(item => item.id === matchId).gameView, undefined);
@@ -263,7 +264,7 @@ test('guests play whole matches through the API without seeing a hidden card', a
 });
 
 test('resigning shows no more cards', () => {
-  for (const match of [play(atDeal(1), [1, discard(given)]), pegging(1, '9H 8S', '10H 7D', '8C')]) {
+  for (const match of [play(atDeal(1), [1, discard(dealerSends)]), pegging(1, '9H 8S', '10H 7D', '8C')]) {
     const shown = [1, 2].map(seat => seen(match, seat));
     change(match, 'two', { type: 'resign', revision: match.revision, actionId: randomUUID() });
     assert.deepEqual([1, 2].map(seat => seen(match, seat)), shown);

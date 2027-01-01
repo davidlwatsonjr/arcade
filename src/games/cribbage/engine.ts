@@ -1,6 +1,6 @@
 import {spokenCard} from '../../accessibility/cardSpeech';
 import * as rules from '../../../server/src/cribbage/engine.mjs';
-import {allowed, combos, handItems, pegItems, pip, points, type Card, type Hand, type Item, type Kind, type Side, type Step, type Suit} from '../../../server/src/cribbage/engine.mjs';
+import {allowed, combos, handItems, pegItems, pip, points, winningScore, type Card, type Hand, type Item, type Kind, type Side, type Step, type Suit} from '../../../server/src/cribbage/engine.mjs';
 export {allowed, handItems, pegItems, pip, points, scoreHand, type Card, type Hand, type Item, type Kind, type Phase, type Side, type Step, type Suit} from '../../../server/src/cribbage/engine.mjs';
 
 // The rules are shared with matches. This file adds the texts, the wins and the computer player. You are seat 0.
@@ -77,8 +77,8 @@ export const go = (s: State): State => told(s, rules.go(s));
 
 /** Ends a match that an older version let run on after a Go reached 121. */
 export function settle(s: State): State {
-  const side = s.scores[0] >= 121 ? 0 : 1;
-  return s.phase === 'peg' && s.scores[side] >= 121 ? told(s, rules.award(s, side, [])) : s;
+  const side = s.scores[0] >= winningScore ? 0 : 1;
+  return s.phase === 'peg' && s.scores[side] >= winningScore ? told(s, rules.award(s, side, [])) : s;
 }
 
 export function computer(s: State): State {

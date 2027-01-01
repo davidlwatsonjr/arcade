@@ -68,6 +68,8 @@ export type Hand = {
     /** What the last action did. */
     steps?: Step[];
 };
+/** Reaching this many points wins the match at once. */
+export declare const winningScore = 121;
 export declare const pip: (card: Card) => number;
 export declare const points: (items: Item[]) => number;
 export declare function deck(random: () => number): Card[];
@@ -78,7 +80,7 @@ export declare function handItems(hand: Card[], starter: Card, crib?: boolean): 
 export declare const scoreHand: (hand: Card[], starter: Card, crib?: boolean) => number;
 /** What the last card of a pegging count scores. */
 export declare function pegItems(sequence: Card[]): Item[];
-/** Adds the points, and ends the match at once at 121. */
+/** Adds the points, and ends the match at once at the winning score. */
 export declare function award<T extends Hand>(s: T, side: Side, items: Item[]): T;
 /** Sends two cards to the crib. The second player to do so also turns the starter. Returns null when that is not allowed. */
 export declare function discard<T extends Hand>(s: T, side: Side, ids: string[]): T | null;
