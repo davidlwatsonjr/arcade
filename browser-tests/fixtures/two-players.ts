@@ -54,7 +54,7 @@ export const slowRendering = (page: Page) => page.evaluate(() => {
 /** Plays one match of a later game in two browsers against the real API handler, with its data in memory.
  * `position` changes the game state both players start from, and `acting` says whose turn that is if it is not the opening one. */
 export async function twoPlayers(browser: Browser, baseURL: string | undefined, game: string, run: (table: Table) => Promise<void>,
-  {position, acting, size = [360, 640]}: {position?: (state: any) => any; acting?: number; size?: readonly number[]} = {}) {
+  {position, acting, size = [360, 640], names = ['Host', 'Guest']}: {position?: (state: any) => any; acting?: number; size?: readonly number[]; names?: readonly [string, string]} = {}) {
   const db = memoryFirestore(), contexts: BrowserContext[] = [], sent = {host: [] as string[], guest: [] as string[]};
   const server = createServer(matchHandler(createMatchStore(db) as any, 'http://localhost', undefined, undefined, invitationCrypto(randomBytes(32).toString('hex'))));
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', () => resolve()));
@@ -83,8 +83,8 @@ export async function twoPlayers(browser: Browser, baseURL: string | undefined, 
     return response.json();
   }
   async function another(): Promise<string> {
-    const {id, invite} = await call('host', '/matches', {game, name: 'Host'});
-    await call('guest', '/matches/' + id, {type: 'join', name: 'Guest', invite});
+    const {id, invite} = await call('host', '/matches', {game, name: names[0]});
+    await call('guest', '/matches/' + id, {type: 'join', name: names[1], invite});
     // A deal can end a match at once, such as a natural Tonk.
     return db.stored(collection, id).outcome === null ? id as string : another();
   }
@@ -97,7 +97,7 @@ export async function twoPlayers(browser: Browser, baseURL: string | undefined, 
     const [host, guest] = await Promise.all((['host', 'guest'] as const).map(async as => {
       const made = await seat(as);
       await made.page.goto(`/games/${game}/#match=${id}`);
-      await expect(made.page.locator('.match-players')).toHaveText('Host vs Guest');
+      await expect(made.page.locator('.match-players')).toHaveText(names.join(' vs '));
       return made;
     }));
     await run({host: host.page, guest: guest.page, hostContext: host.context, guestContext: guest.context, id,

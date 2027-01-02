@@ -379,6 +379,18 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
  {id:'I05',game:'tonk',title:'Tonk',board:'.tonk-hand button',
   first:async()=>{},
   finish:async(a,b)=>{await expect(a.locator('.match-pilot .tonk-hand button')).toHaveCount(5);await menu(b,'Resign');await answerConfirm(b,true);}},
+ {id:'I16',game:'gin-rummy',title:'Gin Rummy',board:'.gin-hand button',
+  // Either seat can start.
+  first:async a=>{
+   await expect(a.locator('.match-pilot .gin-hand button')).toHaveCount(10);
+   if(await a.locator('.match-pilot [data-ready]').count()){await a.locator('.match-pilot').getByRole('button',{name:/^Draw stock/}).click();await expect(a.locator('.match-pilot .gin-hand button')).toHaveCount(11);}
+  },
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .gin-hand button')).toHaveCount(10);
+   if(await b.locator('.match-pilot [data-ready]').count())await b.locator('.match-pilot').getByRole('button',{name:/^Draw stock/}).click();
+   await expect(a.locator('.match-pilot .ex-back-card').last()).toHaveAccessibleName('Draw stock · 30 cards');
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'I03',game:'farkle',title:'Farkle',board:'.dice-tray',
   first:a=>a.locator('.match-pilot .ex-actions').getByRole('button',{name:/^Roll/}).click(),
   finish:async(a,b)=>{
