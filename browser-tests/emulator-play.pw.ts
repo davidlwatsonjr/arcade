@@ -10,6 +10,12 @@ test.beforeEach(()=>{
 const email=()=>randomUUID()+'@example.test';
 const cells=(page:Page)=>page.locator('.match-board button');
 const synced=(page:Page)=>expect(page.locator('.live-save')).toHaveText('Synced',{timeout:20000});
+/** Plays both opening dice in Backgammon. */
+async function playTurn(page:Page){
+ const board=page.locator('.match-pilot');
+ for(let move=0;move<2;move++){await board.locator('.bg-point.legal').first().click();await board.locator('.bg-point.target').first().click();}
+ await board.getByRole('button',{name:'End turn'}).click();
+}
 async function menu(page:Page,item:string){
  await page.getByRole('button',{name:'Game menu'}).click();
  await page.locator('#game-options').getByRole('button',{name:item,exact:true}).click();
@@ -373,6 +379,41 @@ const games:{id:string;game:string;title:string;board:string;first:(a:Page)=>Pro
  {id:'I05',game:'tonk',title:'Tonk',board:'.tonk-hand button',
   first:async()=>{},
   finish:async(a,b)=>{await expect(a.locator('.match-pilot .tonk-hand button')).toHaveCount(5);await menu(b,'Resign');await answerConfirm(b,true);}},
+ {id:'I03',game:'farkle',title:'Farkle',board:'.dice-tray',
+  first:a=>a.locator('.match-pilot .ex-actions').getByRole('button',{name:/^Roll/}).click(),
+  finish:async(a,b)=>{
+   // Six dice can lose the turn at once; both players then see the losing roll.
+   await expect(b.locator('.match-pilot .arc-message')).toContainText(/rolled \d, \d, \d, \d, \d, \d\./);
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
+ {id:'I03',game:'backgammon',title:'Backgammon',board:'.bg-point',
+  // Either seat can win the roll for the start. Only that seat can move.
+  first:async a=>{
+   await expect(a.locator('.match-pilot .arc-message')).toContainText('with these dice');
+   if(await a.locator('.match-pilot .bg-point.legal').count())await playTurn(a);
+  },
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .bg-point').first()).toBeVisible();
+   if(await b.locator('.match-pilot .arc-message').getByText('so you start').count())await playTurn(b);
+   for(const page of [a,b])await expect(page.locator('.match-pilot .bg-point[data-to]').first()).toBeVisible();
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
+ {id:'I03',game:'go-fish',title:'Go Fish',board:'.fish-rank',
+  first:async a=>{
+   const text=a.locator('.match-pilot .arc-message');
+   await expect(text).toContainText('for a rank you hold');
+   // Ask until the turn passes.
+   for(let asks=0;asks<40&&!await text.getByText('Waiting for opponent').count();asks++){
+    const before=await text.textContent();
+    await a.locator('.match-pilot .fish-rank').first().click();
+    // "Sending…" shows while the ask is on its way. Only the text after it tells whose turn it is.
+    await expect.poll(async()=>{const now=await text.textContent();return now!==before&&!now!.includes('Sending…');},{timeout:20000}).toBe(true);
+   }
+  },
+  finish:async(a,b)=>{
+   await expect(b.locator('.match-pilot .arc-message')).toContainText('asked for',{timeout:20000});
+   await menu(b,'Resign');await answerConfirm(b,true);
+  }},
  {id:'D4',game:'hangman',title:'Hangman',board:'.hm-word, .hm-letters, [aria-label="Letters"] button',
   first:async a=>{await a.getByLabel('Secret word or phrase').fill('CAT NAP');await choice(a,'Set word or phrase');},
   finish:async(a,b)=>{

@@ -1,7 +1,12 @@
-export type Card = {rank: number; suit: number};
-export type Seat = 0 | 1;
-export type State = {
-  hands: Card[][]; deck: Card[]; books: number[][]; turn: Seat; phase: 'playing' | 'done'; message: string; round: number;
+import * as rules from '../../../server/src/go-fish/engine.mjs';
+import type {Card, Table} from '../../../server/src/go-fish/engine.mjs';
+// The rules are shared with matches. This file adds the texts and the computer player.
+export {hasRank} from '../../../server/src/go-fish/engine.mjs';
+export type {Card, Seat} from '../../../server/src/go-fish/engine.mjs';
+
+/** You are seat 0 and the computer is seat 1. */
+export type State = Table & {
+  phase: 'playing' | 'done'; message: string; round: number;
   /** The rank you just received. */
   added?: number;
   /** The last ask earned another one, so the next message belongs to the same turn. */
@@ -15,72 +20,63 @@ const word = (rank: number) => ({1: 'ace', 11: 'jack', 12: 'queen', 13: 'king'})
 export const rankName = (rank: number) => word(rank) + 's';
 const one = (rank: number) => (rank === 1 || rank === 8 ? 'an ' : 'a ') + word(rank);
 
-export function shuffle(random = Math.random): Card[] {
-  const deck = Array.from({length: 52}, (_, i) => ({rank: i % 13 + 1, suit: Math.floor(i / 13)}));
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
-  return deck;
-}
+export const shuffle = (random = Math.random): Card[] => rules.shuffle(random);
 
-/** Lays down every book in a hand, and returns the new ones. */
-function layBooks(hands: Card[][], books: number[][], seat: number) {
-  const made = [...new Set(hands[seat].map(card => card.rank))].filter(rank => hands[seat].filter(card => card.rank === rank).length === 4);
-  hands[seat] = hands[seat].filter(card => !made.includes(card.rank));
-  books[seat] = [...books[seat], ...made];
-  return made;
+/** How the texts name the other player: at the start of a sentence, inside one, and again after that. */
+export type Rival = {The: string; the: string; It: string; it: string};
+const computer: Rival = {The: 'The computer', the: 'the computer', It: 'It', it: 'it'};
+export const person = (name: string): Rival => ({The: name, the: name, It: name, it: name});
+
+/** The books that were dealt, yours first. */
+export const dealt = (books: number[][], rival = computer) => books.flatMap((ranks, who) => ranks.map(rank =>
+  `${who ? `${rival.The} was` : 'You were'} dealt a book of ${rankName(rank)}.`));
+
+/** One ask, as you may know it. */
+export type Told = {
+  you: boolean; rank: number; given: number; drew: boolean; card?: number; again: boolean;
+  made: {you: boolean; rank: number}[]; refills: {you: boolean; card?: number}[];
+};
+/** What an ask did. `then` is what comes next, and `more` is the same after "so", when the card drawn is the reason. */
+export function happened({you, rank, given, drew, card, again, made, refills}: Told, rival: Rival, then = '', more = '', repeated = false): string {
+  const text = [`${you ? 'You' : rival.The} asked for ${rankName(rank)}${repeated ? ' again' : ''}.`];
+  if (given) text.push(you ? `${rival.The} gave you ${given}.` : `You gave ${rival.it} ${given}.`);
+  else if (drew) {
+    const fish = `Go fish! ${you ? 'You' : rival.It} drew ${card ? one(card) : 'a card'}`;
+    if (again && more && !made.length && !refills.length) return [...text, `${fish}, so ${more}.`].join(' ');
+    text.push(fish + '.');
+  } else text.push(`${you ? `${rival.The} has` : 'You have'} none, and the stock is empty.`);
+  for (const book of made) text.push(`That is a book of ${rankName(book.rank)} for ${book.you ? 'you' : rival.the}.`);
+  for (const refill of refills) {
+    const who = refill.you ? 'You' : you ? rival.It : rival.The;
+    text.push(`${who} had no cards left, so ${refill.you ? 'you' : rival.it} drew ${refill.card ? one(refill.card) : 'one'}.`);
+  }
+  return [...text, then].filter(Boolean).join(' ');
 }
+/** The rank you just received. */
+export const received = ({you, rank, given, card, refills}: Told) => refills.find(refill => refill.you)?.card ?? (you ? given ? rank : card : undefined);
 
 export function fresh(random = Math.random, deck = shuffle(random)): State {
-  const hands = [deck.slice(0, 7), deck.slice(7, 14)], books: number[][] = [[], []];
-  const dealt = [0, 1].flatMap(seat => layBooks(hands, books, seat).map(rank => `${seat ? 'The computer was' : 'You were'} dealt a book of ${rankName(rank)}. `));
-  return {hands, deck: deck.slice(14), books, turn: 0, phase: 'playing', message: dealt.join('') + 'Ask the computer for a rank you hold.', round: 1};
+  const table = rules.deal(deck);
+  return {...table, phase: 'playing', message: [...dealt(table.books), 'Ask the computer for a rank you hold.'].join(' '), round: 1};
 }
 
-export const hasRank = (s: State, rank: number) => s.hands[s.turn].some(card => card.rank === rank);
-export const ask = (s: State, rank: number): State => s.phase === 'playing' && s.turn === 0 && hasRank(s, rank) ? request(s, rank) : s;
+export const ask = (s: State, rank: number): State => s.phase === 'playing' && s.turn === 0 ? request(s, rank) : s;
 
 function request(s: State, rank: number): State {
-  const seat = s.turn, other = (1 - seat) as Seat, you = seat === 0;
-  const hands = s.hands.map(hand => [...hand]), books = s.books.map(made => [...made]), deck = [...s.deck];
-  const said = [`${you ? 'You' : 'The computer'} asked for ${rankName(rank)}.`];
-  const given = hands[other].filter(card => card.rank === rank);
-  let again = given.length > 0, added: number | undefined, next = '';
-  if (again) {
-    hands[other] = hands[other].filter(card => card.rank !== rank);
-    hands[seat].push(...given);
-    if (you) added = rank;
-    said.push(you ? `The computer gave you ${given.length}.` : `You gave it ${given.length}.`);
-  } else {
-    const card = deck.pop();
-    if (card) {
-      hands[seat].push(card);
-      again = card.rank === rank;
-      if (you) added = card.rank;
-      // The computer's card stays hidden, unless it earns another ask.
-      const drew = you || again ? one(card.rank) : 'a card';
-      said.push(`Go fish! ${you ? 'You' : 'It'} drew ${drew}`);
-      next = again ? `, so ${you ? 'ask again' : 'it asks again'}.` : '.';
-    } else said.push(`${you ? 'The computer has' : 'You have'} none, and the stock is empty.`);
-  }
-  const extra: string[] = [];
-  for (const who of [seat, other]) for (const made of layBooks(hands, books, who)) extra.push(`That is a book of ${rankName(made)} for ${who ? 'the computer' : 'you'}.`);
-  for (const who of [0, 1]) if (!hands[who].length && deck.length) {
-    const card = deck.pop()!;
-    hands[who].push(card);
-    if (!who) added = card.rank;
-    const pronoun = you && who ? 'It' : who ? 'The computer' : 'You';
-    extra.push(`${pronoun} had no cards left, so ${who ? 'it' : 'you'} drew ${who ? 'one' : one(card.rank)}.`);
-  }
-  const done = books[0].length + books[1].length === 13, [yours, theirs] = books.map(made => made.length);
+  const asked = rules.ask(s, rank);
+  if (!asked) return s;
+  const {table, event} = asked, you = event.seat === 0, {again} = event;
+  // The computer's card stays hidden, unless it earns another ask.
+  const told: Told = {...event, you, drew: event.drew !== null, card: you || again ? event.drew ?? undefined : undefined,
+    made: event.made.map(book => ({...book, you: !book.seat})), refills: event.refills.map(({seat, rank}) => seat ? {you: false} : {you: true, card: rank})};
+  const done = rules.finished(table), [yours, theirs] = table.books.map(books => books.length);
   const then = done ? yours > theirs ? `You win, ${yours} books to ${theirs}.` : `The computer wins, ${theirs} books to ${yours}.`
     : again ? you ? 'Ask again.' : 'It asks again.' : you ? 'The computer’s turn.' : 'Your turn.';
-  // "You drew a 7, so ask again." needs no other ending, unless something happened in between.
-  let message = next && again && !extra.length && !done ? said.join(' ') + next : [said.join(' ') + (next && '.'), ...extra, then].join(' ');
+  const more = done ? '' : you ? 'ask again' : 'it asks again';
+  let message = happened(told, computer, then, more);
   // A live region stays silent when its text does not change, so a repeated ask has to read differently.
-  if (message === s.message) message = message.replace(said[0], said[0].replace('.', ' again.'));
-  return {hands, deck, books, turn: again ? seat : other, phase: done ? 'done' : 'playing', message, round: s.round + 1, added, again,
+  if (message === s.message) message = happened(told, computer, then, more, true);
+  return {...table, phase: done ? 'done' : 'playing', message, round: s.round + 1, added: received(told), again,
     earlier: s.again ? [...s.earlier ?? [], s.message] : []};
 }
 
