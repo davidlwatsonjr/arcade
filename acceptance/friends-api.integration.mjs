@@ -384,6 +384,14 @@ test('AR-012: a Gin Rummy match started through Friends is played to its end by 
   return {kind:best.left<=10?'knock':'discard',card:best.id};
 // High scores, so that the match ends within a few rounds.
 },{hands:true,position:state=>({...state,scores:[70,75]})}));
+test('AR-012: a Cribbage match started through Friends is played to its end by both accounts',()=>playedByBoth('cribbage',({view})=>{
+  const {phase,round,hand,count}=view;
+  if(phase==='round-end')return {kind:'next',round};
+  if(phase==='discard')return {kind:'discard',cards:hand.slice(0,2).map(({id})=>id)};
+  const card=hand.find(({rank})=>Math.min(rank,10)+count<=31);
+  return card?{kind:'peg',card:card.id}:{kind:'go'};
+// High scores, so that the match ends within a few hands.
+},{hands:true,position:state=>({...state,scores:[95,100]})}));
 
 test('62-D: pending and daily invitations are limited per sender',async()=>{
   const [a,b,c,d]=await Promise.all(['Ana','Ben','Cy','Di'].map(name=>player(name)));

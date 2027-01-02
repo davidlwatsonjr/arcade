@@ -92,13 +92,18 @@ export function computer(s: State): State {
   return peg(s, best.card.id);
 }
 
+/** Why a card you tried cannot be used, and when to say Go. */
+export const fullText = 'You already chose two cards. Unselect one first.';
+export const overText = (card: Card, count: number) => `The ${nameCard(card)} would make ${pip(card) + count}, over 31.`;
+export const goText = 'None of your cards fit under 31. Say Go.';
+
 /** What just happened and what to do next. `refused` is a card you tried that cannot be used. */
 export function statusText(s: State, refused?: string): string {
-  if (s.phase === 'discard') return refused ? 'You already chose two cards. Unselect one first.' : `Choose two cards for ${s.dealer ? 'the computer’s' : 'your'} crib.`;
+  if (s.phase === 'discard') return refused ? fullText : `Choose two cards for ${s.dealer ? 'the computer’s' : 'your'} crib.`;
   const message = s.message.trim();
   if (s.phase !== 'peg') return message;
   if (s.turn) return `${message} The computer’s turn.`;
   const card = s.hands[0].find(card => card.id === refused);
-  if (card && pip(card) + s.count > 31) return `The ${nameCard(card)} would make ${pip(card) + s.count}, over 31.`;
-  return `${message} ${allowed(s, 0).length ? 'Your turn.' : 'None of your cards fit under 31. Say Go.'}`;
+  if (card && pip(card) + s.count > 31) return overText(card, s.count);
+  return `${message} ${allowed(s, 0).length ? 'Your turn.' : goText}`;
 }
