@@ -545,7 +545,8 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/lobby-polish.pw.ts",
-        "browser-tests/header-icons.pw.ts"
+        "browser-tests/header-icons.pw.ts",
+        "browser-tests/profile.pw.ts"
       ],
       "remaining": ""
     },
