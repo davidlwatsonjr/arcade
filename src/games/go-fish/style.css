@@ -21,3 +21,6 @@
 .fish-earlier ol{margin:2px 0;padding:0;list-style:none}
 @media(forced-colors:active){.game-content .fish-rank{border-color:ButtonText}.game-content .fish-rank[aria-disabled]{color:GrayText;border-color:GrayText;filter:none}.fish-books li{border:1px solid CanvasText}}
 @media(max-width:500px){.fish-cards{gap:6px;min-height:110px}.game-content .fish-rank{min-height:52px;min-width:54px;padding:4px 7px}.game-content .fish-table .arc-info{margin:4px auto;padding:6px 8px}}
+/* A name can be 32 letters without a space. */
+.fish-match .fish-table,.fish-match .fish-earlier{overflow-wrap:anywhere}
+.fish-match :is(.fish-top,.fish-books)>*{min-width:0}
