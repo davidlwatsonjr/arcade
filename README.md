@@ -49,7 +49,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Mancala** — Kalah sowing, captures, and extra turns. Shows each seed land, marks the last move and explains the final count. Also as a private match.
 - **Battleship** — place your own five-ship fleet or randomize it, then find and sink the concealed computer fleet, or a friend’s in a private match.
 - **Farkle** — push-your-luck six-dice scoring and banking against the computer. Previews each selection and keeps a losing roll in view. Also as a private match.
-- **Gin Rummy** — two-player sets/runs, deadwood evaluation, Gin, knocks, undercuts and layoffs. The hand can be shown with melds together or by rank.
+- **Gin Rummy** — two-player sets/runs, deadwood evaluation, Gin, knocks, undercuts and layoffs. The hand can be shown with melds together or by rank. Play the computer, or a friend in a private match to 100 points.
 - **Euchre** — four-player partnerships, two-round trump bidding, right/left bowers and 10-point matches.
 - **Cribbage** — two-player discard-to-crib, pegging, hand and crib scoring with every item listed, first to 121.
 

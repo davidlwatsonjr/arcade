@@ -11,13 +11,16 @@ export const label = (rank: number) => rank === 1 ? 'A' : rank === 11 ? 'J' : ra
 export const nameCard = (card: Card) => spokenCard(label(card.rank), card.suit);
 export const deck = (random = Math.random): Card[] => rules.deck(random);
 
+const opening = (name: string) => name === 'the computer' ? 'The computer' : name;
 const list = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
-function settlementText({side, knocker, defender, gin, undercut, points}: NonNullable<State['knock']>): string {
-  const mine = side === 0, winner = undercut ? 1 - side : side;
+export const voidText = 'Only two cards are left in the stock, so the round is void. No points.';
+/** How a knock was scored. Side 0 is you, and `rival` names side 1. */
+export function settlementText({side, knocker, defender, gin, undercut, points}: NonNullable<State['knock']>, rival = 'the computer'): string {
+  const mine = side === 0, Rival = opening(rival), winner = undercut ? 1 - side : side;
   const laid = defender.layoffs.length ? ` laid off the ${list(defender.layoffs.map(nameCard))} and` : '';
-  return `${undercut ? 'Undercut! ' : ''}${mine ? 'You' : 'The computer'} ${gin ? 'went gin' : `knocked with ${knocker.points}`}. `
-    + `${mine ? 'The computer' : 'You'}${laid} ${mine ? 'has' : 'have'} ${defender.points}. `
-    + `${gin ? `25 + ${defender.points}` : undercut ? `25 + ${knocker.points - defender.points}` : `${defender.points} − ${knocker.points}`} = ${points} points for ${winner ? 'the computer' : 'you'}.`;
+  return `${undercut ? 'Undercut! ' : ''}${mine ? 'You' : Rival} ${gin ? 'went gin' : `knocked with ${knocker.points}`}. `
+    + `${mine ? Rival : 'You'}${laid} ${mine ? 'has' : 'have'} ${defender.points}. `
+    + `${gin ? `25 + ${defender.points}` : undercut ? `25 + ${knocker.points - defender.points}` : `${defender.points} − ${knocker.points}`} = ${points} points for ${winner ? rival : 'you'}.`;
 }
 
 export const start = (scores: [number, number] = [0, 0], round = 1, random = Math.random): State =>
@@ -32,7 +35,7 @@ export function discardCard(s: State, id: string, knock = false): State {
   const next = rules.discardCard(s, id, knock);
   if (!next) return s;
   const message = next.phase === 'draw' ? 'Next player draws.'
-    : next.knock ? settlementText(next.knock) : 'Only two cards are left in the stock, so the round is void. No points.';
+    : next.knock ? settlementText(next.knock) : voidText;
   // Your own turn needs no description.
   return {...next, last: s.turn ? next.last : undefined, message};
 }
@@ -48,24 +51,31 @@ export function computer(s: State): State {
   return best ? discardCard(s, best.card.id, best.score <= 10) : s;
 }
 
-/** The deadwood left after you discard a card. */
-export const deadwoodAfter = (s: State, id: string) => deadwood(s.hands[0].filter(card => card.id !== id));
+/** The deadwood left in a hand after a card is discarded. */
+export const deadwoodWithout = (hand: Card[], id: string) => deadwood(hand.filter(card => card.id !== id));
+export const deadwoodAfter = (s: State, id: string) => deadwoodWithout(s.hands[0], id);
 
-/** What just happened and what to do next. `chosen` is the card you have selected. */
-export function statusText(s: State, chosen?: string): string {
-  if (s.phase === 'round-end') return s.message;
-  if (s.turn === 1) return 'The computer is thinking.';
-  if (s.phase === 'draw') {
-    const top = s.discard.at(-1), {last} = s;
-    const before = last ? `The computer ${last.took ? `took the ${nameCard(last.took)}` : 'drew from the stock'} and discarded the ${nameCard(last.gave)}. ` : '';
-    return `${before}Draw from the stock${top ? ' or take the discard' : ''}.`;
-  }
-  const drawn = s.hands[0].find(card => card.id === (s.takenId ?? s.drawnId)), picked = s.hands[0].find(card => card.id === chosen);
-  if (picked && picked.id === s.takenId) return `You just took the ${nameCard(picked)}, so you cannot discard it this turn.`;
+/** A draw, as both players may see it: only a card from the discard pile is named. */
+export const drawnText = (who: string, took: Card | null) => `${opening(who)} ${took ? `took the ${nameCard(took)}` : 'drew from the stock'}`;
+export const turnText = (who: string, {took, gave}: NonNullable<Round['last']>) => `${drawnText(who, took)} and discarded the ${nameCard(gave)}.`;
+export const drawText = (top: Card | null | undefined) => `Draw from the stock${top ? ' or take the discard' : ''}.`;
+
+/** What a discard would do, or which card you just drew. `chosen` is the card you have selected. */
+export function discardText(hand: Card[], takenId: string | null, drawnId?: string | null, chosen?: string): string {
+  const drawn = hand.find(card => card.id === (takenId ?? drawnId)), picked = hand.find(card => card.id === chosen);
+  if (picked && picked.id === takenId) return `You just took the ${nameCard(picked)}, so you cannot discard it this turn.`;
   if (picked) {
-    const left = deadwoodAfter(s, picked.id);
+    const left = deadwoodWithout(hand, picked.id);
     return `Discarding the ${nameCard(picked)} leaves ${left || 'no'} deadwood. ${left > 10 ? 'You need 10 or fewer to knock.' : left ? 'You can knock.' : 'Knock to go gin.'}`;
   }
   if (!drawn) return 'Choose a card to discard.';
-  return s.takenId ? `You took the ${nameCard(drawn)}. Choose another card to discard.` : `You drew the ${nameCard(drawn)}. Choose a card to discard.`;
+  return takenId ? `You took the ${nameCard(drawn)}. Choose another card to discard.` : `You drew the ${nameCard(drawn)}. Choose a card to discard.`;
+}
+
+/** What just happened and what to do next. */
+export function statusText(s: State, chosen?: string): string {
+  if (s.phase === 'round-end') return s.message;
+  if (s.turn === 1) return 'The computer is thinking.';
+  if (s.phase === 'discard') return discardText(s.hands[0], s.takenId, s.drawnId, chosen);
+  return (s.last ? turnText('the computer', s.last) + ' ' : '') + drawText(s.discard.at(-1));
 }

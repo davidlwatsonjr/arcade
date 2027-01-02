@@ -543,3 +543,9 @@ The API part is a separate pull request and must be live before this one is merg
 - Chinese Checkers: each player's own checkers start at the bottom. A player without a legal move is skipped, and both are told. Tonk: one round per match with a random starter. After three reshuffles, the lower hand wins when the stock runs out again.
 - `src/multiplayer/useNews.ts` holds the "tell only what is new" logic that Uno introduced. Uno and Tonk share it.
 - Not verified here: screen readers, physical devices and production. Owner acceptance is open.
+
+## January 1, 2027 — private Gin Rummy matches (AR-012, #162)
+
+Solo and matches share the rules (`server/src/gin-rummy`), and the piles, hand and scored hands (`src/games/gin-rummy/GinTable.tsx`). A match is played to 100 points. The first starter is random, and then the starter alternates; a rematch picks one at random again. When a round ends, both players see both hands, and either can start the next round. The finished round stays readable below the board until the next one ends.
+
+The API part is a separate pull request and must be live before this one is merged. Known limits: the order of the hand follows the setting made in solo and cannot be changed from a match; on phones up to 360 pixels wide, the message below the actions can need a short scroll. Not verified yet: a match on real phones, and with a screen reader. Deployment and acceptance evidence is in [#162](https://github.com/davidlwatsonjr/arcade/issues/162).
