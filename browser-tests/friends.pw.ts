@@ -233,3 +233,142 @@ test('signed-out, switched-off and signed-out-elsewhere states never show anothe
   }finally{await second.close();}
  }finally{await context.close();}
 });
+
+/** Each list row: its text, its answers in order, and Remove and Block at the far edge. */
+async function rowLayout(page:Page){
+ return dialog(page).locator('.friend-rows>li').evaluateAll(rows=>rows.map(row=>{
+  const box=(node:Element)=>{const {left,right,top,bottom}=node.getBoundingClientRect();return {left,right,top,bottom};};
+  return {text:box(row.querySelector('.match-list-text')!),edge:box(row).right,guard:Boolean(row.querySelector('.friend-guard')),
+   buttons:[...row.querySelectorAll('button')].map(button=>({label:button.textContent!,primary:button.classList.contains('play'),guarded:Boolean(button.closest('.friend-guard')),...box(button)}))};
+ }));
+}
+
+test('every row keeps one order, with Remove and Block apart from the answer',async({browser,baseURL})=>{
+ const context=await browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:360,height:640}});
+ try{
+  const {page}=await account(context,full);
+  await page.goto('/#friends');
+  await expect(dialog(page).getByText('Dara')).toBeVisible();
+  const check=async()=>{
+   const rows=await rowLayout(page);
+   expect(rows.map(row=>row.buttons.map(button=>button.label))).toEqual([['Accept','Decline'],['Accept','Decline','Block'],['Play','Remove','Block'],['Play','Remove','Block'],['Cancel'],['Cancel'],['Unblock']]);
+   for(const {text,edge,buttons} of rows){
+    expect(buttons.filter(button=>button.primary).map(button=>button.label)).toEqual(buttons.length>1?[buttons[0].label]:[]);
+    // Beside the text, or all of them below it.
+    expect(new Set(buttons.map(button=>button.top>=text.bottom-1)).size).toBe(1);
+    for(const [i,a] of buttons.entries()){
+     expect(a.bottom-a.top).toBeGreaterThanOrEqual(44);
+     for(const b of buttons.slice(i+1)){
+      const gap=Math.max(b.left-a.right,b.top-a.bottom);
+      expect(gap).toBeGreaterThanOrEqual(7.5);
+      if(a.top===b.top&&a.guarded!==b.guarded)expect(gap).toBeGreaterThanOrEqual(15);
+     }
+    }
+    if(buttons.at(-1)!.guarded)expect(edge-buttons.at(-1)!.right).toBeLessThanOrEqual(14);
+   }
+   return rows;
+  };
+  for(const [width,height] of [[320,640],[360,640],[768,1024],[1280,900]]){
+   await page.setViewportSize({width,height});
+   const rows=await check();
+   if(width>=768)expect(rows.every(({text,buttons})=>buttons[0].top<text.bottom)).toBe(true);
+  }
+  // A time stays with its AM or PM.
+  for(const detail of await dialog(page).locator('.match-list-detail').allTextContents())expect(detail).not.toMatch(/\d (AM|PM)/);
+  await page.setViewportSize({width:320,height:640});
+  await page.evaluate(()=>document.documentElement.classList.add('accessible-colors'));
+  await audit(page);
+  await page.addStyleTag({content:'html{font-size:200%!important}'});
+  await check();
+  await audit(page);
+  await capture(page,'enlarged');
+ }finally{await context.close();}
+});
+
+test('forms explain themselves before the button and send once',async({browser,baseURL})=>{
+ const context=await browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:360,height:640}});
+ let ready=false,answer=()=>{};
+ try{
+  const {page,calls}=await account(context,()=>ready?{...fresh(),ready:true}:fresh(),call=>{if(call.path==='/preference')ready=true;return undefined;});
+  await page.goto('/#friends');
+  const panel=dialog(page),width=async(target:ReturnType<Page['locator']>)=>Math.round((await target.boundingBox())!.width);
+  const save=panel.getByRole('button',{name:'Save and continue'});
+  await expect(panel.getByLabel('Display name')).toHaveValue('Google Person');
+  expect(await width(save)).toBe(await width(panel.getByLabel('Display name')));
+  // Unavailable also shows in the outline, not only in the color.
+  await expect(save).toHaveCSS('border-top-style','dashed');
+  // The far end of the row works as well as the circle.
+  const row=panel.locator('.friend-discovery label').filter({hasText:'No one'});
+  await row.scrollIntoViewIfNeeded();
+  const box=(await row.boundingBox())!;
+  await page.mouse.click(box.x+box.width-4,box.y+box.height-4);
+  await expect(panel.getByRole('radio',{name:/^No one/})).toBeChecked();
+  await expect(save).not.toHaveCSS('border-top-style','dashed');
+  await save.click();
+  const field=panel.getByLabel('Their Arcade sign-in email'),send=panel.getByRole('button',{name:/^Send/});
+  await expect(field).toHaveAccessibleDescription(/They see your display name, not your email/);
+  const top=async(target:ReturnType<Page['locator']>)=>(await target.boundingBox())!.y;
+  const note=panel.locator('#friend-add-note');
+  expect(await top(field)).toBeLessThan(await top(note));
+  expect(await top(note)).toBeLessThan(await top(send));
+  expect(await width(send)).toBe(await width(field));
+  await audit(page);
+  calls.length=0;
+  await page.route('**/v1/friends/requests',async route=>{await new Promise<void>(done=>{answer=done;});return route.fallback();});
+  await field.fill('someone@example.test');
+  await field.press('Enter');
+  await expect(panel.locator('.friend-status')).toHaveText('Sending request…');
+  await expect(send).toBeDisabled();
+  await page.keyboard.press('Enter');
+  answer();
+  await expect(panel.locator('.friend-status')).toContainText('Request sent.');
+  expect(calls).toHaveLength(1);
+ }finally{await context.close();}
+});
+
+test('only the content scrolls, and a result far up the list comes into view',async({browser,baseURL})=>{
+ const context=await browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:360,height:640}});
+ try{
+  const view={...full(),friends:people(...Array.from({length:12},(_,i)=>'Friend '+(i+1)))};
+  const {page}=await account(context,()=>view);
+  await page.goto('/#friends');
+  const panel=dialog(page);
+  await expect(panel.locator('.settings-dialog-header')).toHaveCSS('border-bottom-width','1px');
+  await panel.getByRole('button',{name:'Unblock Eve'}).click();
+  await expect(panel.locator('.friend-status')).toContainText('Eve is unblocked');
+  await expect(panel.locator('.friend-status')).toBeFocused();
+  await expect(panel.locator('.friend-status')).toBeInViewport({ratio:1});
+  // An on-screen keyboard leaves about this much.
+  await page.setViewportSize({width:360,height:330});
+  const field=panel.getByLabel('Their Arcade sign-in email');
+  await field.click();
+  await expect(field).toBeInViewport({ratio:1});
+  for(const part of [panel.getByRole('heading',{name:'Friends',exact:true}),panel.getByRole('button',{name:'Close friends'}),panel.getByRole('button',{name:'Close',exact:true})])await expect(part).toBeInViewport({ratio:1});
+  await capture(page,'keyboard');
+ }finally{await context.close();}
+});
+
+test('a failed load offers Retry, and every way out closes only Friends',async({browser,baseURL})=>{
+ const context=await browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:360,height:640}});
+ let failing=true;
+ try{
+  const {page}=await account(context,full,call=>failing&&call.method==='GET'?{status:500,json:{error:'internal_error'}}:undefined);
+  await page.goto('/#friends');
+  await expect(dialog(page).getByRole('button',{name:'Retry'})).toBeVisible();
+  await audit(page);
+  failing=false;
+  await dialog(page).getByRole('button',{name:'Retry'}).click();
+  await expect(dialog(page).getByText('Dara')).toBeVisible();
+  const ways=[()=>page.keyboard.press('Escape'),()=>dialog(page).getByRole('button',{name:'Close friends'}).click(),()=>dialog(page).getByRole('button',{name:'Close',exact:true}).click(),()=>page.mouse.click(2,2),()=>page.goBack()];
+  for(const close of ways){
+   if(!await dialog(page).count()){
+    await page.getByRole('button',{name:'Open navigation'}).click();
+    await page.getByRole('dialog',{name:'Arcade'}).getByRole('button',{name:/^Friends/}).click();
+   }
+   await expect(dialog(page)).toBeVisible();
+   await close();
+   await expect(page.getByRole('dialog')).toHaveCount(0);
+   await expect(page.getByRole('heading',{name:/Pick a game/})).toBeVisible();
+  }
+ }finally{await context.close();}
+});

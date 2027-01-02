@@ -14,6 +14,8 @@ import './friends.css';
 
 const day=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
 const moment=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+/** A line can end only after a comma, so a time never splits from its AM or PM. */
+const date=(format:Intl.DateTimeFormat,time:number)=>format.format(time).replace(/([^,])\s/g,'$1\u00a0');
 const offlineReason='Offline — reconnect to use Friends';
 
 function DiscoveryChoice({name,value,onChange,disabled}:{name:string;value:boolean|null;onChange:(value:boolean)=>void;disabled:boolean}){
@@ -78,8 +80,10 @@ function Setup({user,friends,online}:{user:User;friends:Friends;online:boolean})
 function Section({title,count,children}:{title:string;count?:number;children:ReactNode}){
   return <section aria-label={title}><h3 className="match-section-title">{title}{count?<span className="nav-count" aria-hidden="true">{count}</span>:null}</h3>{children}</section>;
 }
-function Row({icon,title,detail,children}:{icon:ReactNode;title:string;detail?:string;children:ReactNode}){
-  return <li>{icon}<span className="match-list-text"><strong>{title}</strong>{detail&&<span className="match-list-detail">{detail}</span>}</span><span className="friend-actions">{children}</span></li>;
+// Every list: icon, title and detail, then the answer, with Remove and Block grouped at the far edge.
+function Row({icon,title,detail,children,guard}:{icon:ReactNode;title:string;detail?:string;children:ReactNode;guard?:ReactNode}){
+  return <li>{icon}<span className="match-list-text"><strong>{title}</strong>{detail&&<span className="match-list-detail">{detail}</span>}</span>
+    <span className="friend-actions">{children}{guard&&<span className="friend-guard">{guard}</span>}</span></li>;
 }
 const personIcon=<span className="nav-icon" aria-hidden="true"><NavigationIcon name="profile"/></span>;
 
@@ -164,7 +168,7 @@ function Lists({games,view,friends,online,onPlay,onMatch}:{
     <p role="status" className="friend-status" ref={status} tabIndex={-1}>{busy==='add'?'Sending request…':busy?'Working…':message}</p>
     {received.length>0&&<Section title="Direct match invitations" count={received.length}><ul className="match-list-rows friend-rows">{received.map(item=>{
       const game=titles[item.game];
-      return <Row key={item.id} icon={<MatchGameIcon games={games} slug={item.game}/>} title={game??'New game'} detail={item.displayName+' · until '+moment.format(item.expiresAt)}>
+      return <Row key={item.id} icon={<MatchGameIcon games={games} slug={item.game}/>} title={game??'New game'} detail={item.displayName+' · until '+date(moment,item.expiresAt)}>
         {game?button('Accept',game+' invitation from '+item.displayName,()=>void run(item.id,'Opening match…',async()=>{
           const match=await friends.act<{matchId:string;game:string}>('/invitations/'+item.id,{type:'accept'});
           if(mounted.current)onMatch(match.game,match.matchId);
@@ -173,29 +177,27 @@ function Lists({games,view,friends,online,onPlay,onMatch}:{
       </Row>;
     })}</ul></Section>}
     {view.received.length>0&&<Section title="Friend requests" count={view.received.length}><ul className="match-list-rows friend-rows">{view.received.map(person=>
-      <Row key={person.id} icon={personIcon} title={person.displayName} detail="Wants to be friends">
+      <Row key={person.id} icon={personIcon} title={person.displayName} detail="Wants to be friends" guard={button('Block',person.displayName,()=>void block(person))}>
         {button('Accept',person.displayName,()=>void act('accept',person,person.displayName+' is now a friend.'),'play')}
         {button('Decline',person.displayName,()=>void act('decline',person,'Request declined.'))}
-        {button('Block',person.displayName,()=>void block(person))}
       </Row>)}</ul></Section>}
     <Section title="Your friends" count={view.friends.length}>{view.friends.length?<ul className="match-list-rows friend-rows">{view.friends.map(person=>
-      <Row key={person.id} icon={personIcon} title={person.displayName}>
+      <Row key={person.id} icon={personIcon} title={person.displayName}
+        guard={<>{button('Remove',person.displayName,()=>void remove(person))}{button('Block',person.displayName,()=>void block(person))}</>}>
         {button('Play',person.displayName,()=>onPlay(person.id),'play')}
-        {button('Remove',person.displayName,()=>void remove(person))}
-        {button('Block',person.displayName,()=>void block(person))}
       </Row>)}</ul>:<p className="friend-note">No friends yet. Send a request to someone you know.</p>}</Section>
     <Section title="Add a friend"><form className="friend-add" onSubmit={add}>
       <label className="friend-field">Their Arcade sign-in email
-        <input type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={254} required value={email} disabled={disabled} onChange={event=>setEmail(event.target.value)}/></label>
+        <input type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={254} required aria-describedby="friend-add-note" value={email} disabled={disabled} onChange={event=>setEmail(event.target.value)}/></label>
+      <p className="friend-note" id="friend-add-note">They see your display name, not your email. We can’t tell you whether an address uses Arcade.</p>
       <button type="submit" className="play" disabled={disabled||!email.trim()} title={reason}>{busy==='add'?'Sending…':'Send request'}</button>
-      <p className="friend-note">They see your display name, not your email. We can’t tell you whether an address uses Arcade.</p>
     </form></Section>
     {waiting>0&&<Section title="Waiting for an answer" count={waiting}><ul className="match-list-rows friend-rows">
-      {invited.map(item=><Row key={item.id} icon={<MatchGameIcon games={games} slug={item.game}/>} title={titles[item.game]??'Match'} detail={'Invited '+item.displayName+' · until '+moment.format(item.expiresAt)}>
+      {invited.map(item=><Row key={item.id} icon={<MatchGameIcon games={games} slug={item.game}/>} title={titles[item.game]??'Match'} detail={'Invited '+item.displayName+' · until '+date(moment,item.expiresAt)}>
         {button('Cancel',(titles[item.game]??'match')+' invitation to '+item.displayName,()=>void run(item.id,'Invitation cancelled.',()=>friends.act('/invitations/'+item.id,{type:'cancel'})))}</Row>)}
       {view.sent.map(item=>{
         const to=friends.sentTo[item.id];
-        return <Row key={item.id} icon={personIcon} title={to??'Friend request'} detail={'Sent '+day.format(item.createdAt)+' · until '+day.format(item.expiresAt)}>
+        return <Row key={item.id} icon={personIcon} title={to??'Friend request'} detail={'Sent '+date(day,item.createdAt)+' · until '+date(day,item.expiresAt)}>
           {button('Cancel',to?'request to '+to:'request sent '+moment.format(item.createdAt),()=>void run(item.id,'Request cancelled.',()=>friends.act('/requests/'+item.id+'/cancel')))}</Row>;
       })}</ul></Section>}
     <Section title="Friends privacy">
