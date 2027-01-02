@@ -1,6 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
-import {arrange, computer, deadwood, deck, discardCard, draw, meld, settle, start, statusText, type Card, type State, type Suit} from './engine';
+// @ts-expect-error The declaration covers only what the client uses.
+import {ginRummy} from '../../../server/src/gin-rummy/match.mjs';
+import {arrange, computer, deadwood, deck, discardCard, draw, gameWinner, meld, nextRound, settle, start, statusText, winningScore, type Card, type State, type Suit} from './engine';
 
 const suits: Record<string, Suit> = {s: '♠', h: '♥', d: '♦', c: '♣'};
 /** '4s 10h' is the 4 of spades and the 10 of hearts. */
@@ -174,7 +176,51 @@ describe('Gin Rummy rounds', () => {
   }, 20_000);
 });
 
+describe('a Gin Rummy game to 100 points', () => {
+  /** Seat 0 knocks with 4 against 10, for 6 points. */
+  const knockFrom = (scores: [number, number]) => discardCard({...start(scores, 5), phase: 'discard', drawnId: '♣13',
+    hands: [cards('5s 6s 7s 9h 9d 9c 1h 2h 3h 4d 13c'), cards('10s 11s 12s 6d 6h 6c 1c 2c 3c 12d')]}, '♣13', true);
+  it.each([[93, 99, null], [94, 100, 0], [99, 105, 0]])('from %i points, a knock makes %i', (before, after, winner) => {
+    for (const other of [0, 99]) {
+      const s = knockFrom([before, other]);
+      expect(s).toMatchObject({phase: 'round-end', scores: [after, other]});
+      expect(gameWinner(s)).toBe(winner);
+    }
+  });
+  it('is won by either side, only once the round is over', () => {
+    const done = {phase: 'round-end' as const};
+    expect(gameWinner({...done, scores: [40, 100]})).toBe(1);
+    expect(gameWinner({...done, scores: [140, 100]})).toBe(0);
+    for (const phase of ['draw', 'discard'] as const) expect(gameWinner({phase, scores: [40, 130]})).toBeNull();
+    // Only an older save can hold a tie.
+    expect(gameWinner({...done, scores: [120, 120]})).toBeNull();
+  });
+  it('plays on after a void round', () => {
+    const s = discardCard({...start([99, 98], 4), phase: 'discard', stock: cards('1c 1d'), hands: [cards('5s 13c'), cards('2s')]}, '♣13');
+    expect(s).toMatchObject({phase: 'round-end', winner: null, scores: [99, 98]});
+    expect(gameWinner(s)).toBeNull();
+    expect(nextRound(s)).toMatchObject({phase: 'draw', round: 5, scores: [99, 98]});
+  });
+  it('accepts no further play once it is won', () => {
+    const s = knockFrom([94, 30]);
+    for (const next of [nextRound(s), draw(s, 'stock'), discardCard(s, '♠5'), computer({...s, turn: 1})]) expect(next.scores).toEqual(s.scores);
+    expect(nextRound(s)).toBe(s);
+    expect(draw(s, 'stock')).toBe(s);
+    expect(discardCard(s, '♠5', true)).toBe(s);
+  });
+  it('has the same winning score as a match', () => {
+    const match = ginRummy.create(Math.random);
+    for (const [points, winner] of [[winningScore - 1, null], [winningScore, 1]] as const)
+      expect(ginRummy.outcome({...match, phase: 'round-end', winner: 0, scores: [points, 0]})).toBe(winner);
+  });
+});
+
 describe('Gin Rummy saves', () => {
+  const old: Record<'below' | 'playing' | 'between', State> = JSON.parse(readFileSync('browser-tests/fixtures/gin-rummy-target-saves.json', 'utf8'));
+  it('finds the winner of saves from before the winning score', () => {
+    expect([old.below, old.playing, old.between].map(gameWinner)).toEqual([null, null, 1]);
+    expect(nextRound({...old.between, scores: [119, 119]})).toMatchObject({phase: 'draw', round: old.between.round + 1, scores: [119, 119]});
+  });
   const saved: State = JSON.parse(readFileSync('browser-tests/fixtures/gin-rummy-save.json', 'utf8'));
   it('plays on from a round saved by an older version, with the same scores', () => {
     expect(saved).toMatchObject({phase: 'discard', turn: 0});

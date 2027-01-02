@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {answerConfirm} from './fixtures/confirm';
 import {start, type Card, type State, type Suit} from '../src/games/gin-rummy/engine';
 
 const key = 'arcade:gin-rummy:v1';
@@ -32,7 +33,7 @@ async function load(page: Page, save: State) {
 test('gin rummy: an older save opens unchanged and plays on', async ({page}) => {
   await load(page, saved);
   await expect(hand(page)).toHaveCount(11);
-  await expect(page.locator('.arc-score')).toHaveText(`Round ${saved.round} · Your score ${saved.scores[0]} · Computer ${saved.scores[1]}`);
+  await expect(page.locator('.arc-score')).toHaveText(`Round ${saved.round} · Your score ${saved.scores[0]} · Computer ${saved.scores[1]} · First to 100`);
   await expect(message(page)).toHaveText('Choose a card to discard.');
   expect(await state(page)).toEqual(saved);
   await page.locator('.gin-hand button:not([data-taken])').last().click();
@@ -61,7 +62,7 @@ test('gin rummy: the card just taken is refused with a reason, and a knock shows
 test('gin rummy: the menu cannot skip a round, and dropping a card on an illegal knock says why', async ({page}) => {
   await load(page, round(`${mine} 12c`, theirs, {phase: 'discard', drawnId: '♣12'}));
   await page.getByRole('button', {name: 'Game menu'}).click();
-  await expect(page.locator('#game-options').getByRole('button', {name: 'Reset match'})).toBeVisible();
+  await expect(page.locator('#game-options').getByRole('button', {name: 'New game', exact: true})).toBeVisible();
   await expect(page.locator('#game-options').getByRole('button', {name: 'Next round'})).toHaveCount(0);
   await page.keyboard.press('Escape');
   const from = (await button(page, '6 of spades').boundingBox())!, to = (await button(page, 'Knock').boundingBox())!;
@@ -91,11 +92,11 @@ test('gin rummy: a layoff causes an undercut, and the result shows the calculati
   await button(page, 'Queen of clubs, just drawn').click();
   await button(page, 'Knock').click();
   const text = 'Undercut! You knocked with 4. The computer laid off the 8 of spades and has 4. 25 + 0 = 25 points for the computer.';
-  await expect(page.getByRole('dialog', {name: 'Computer wins'})).toHaveAccessibleDescription(text);
+  await expect(page.getByRole('dialog', {name: 'Computer wins the round!'})).toHaveAccessibleDescription(text + ' First to 100: You 34 · Computer 43.');
   await page.reload();
   await page.getByRole('button', {name: 'View game'}).click();
   await expect(message(page)).toHaveText(text);
-  await expect(page.locator('.arc-score')).toHaveText('Round 3 · Your score 34 · Computer 43');
+  await expect(page.locator('.arc-score')).toHaveText('Round 3 · Your score 34 · Computer 43 · First to 100');
   await expect(page.getByRole('group', {name: 'Laid off: 8 of spades'})).toBeVisible();
   await expect(page.getByRole('group', {name: /^Meld: /})).toHaveCount(5);
   await expect(page.getByRole('group', {name: 'Deadwood: 2 of clubs, 2 of diamonds'})).toBeVisible();
@@ -107,6 +108,59 @@ test('gin rummy: a round finished by an older version shows both hands and its o
   await expect(message(page)).toHaveText('Knock! 8 points.');
   await expect(page.locator('.gin-shown')).toHaveCount(2);
   await expect(page.locator('[data-kind="Laid off"]')).toHaveCount(0);
+});
+
+const old: Record<'below' | 'playing' | 'between', State> = JSON.parse(readFileSync(new URL('./fixtures/gin-rummy-target-saves.json', import.meta.url), 'utf8'));
+const score = (page: Page) => page.locator('.gin-game .arc-score');
+const menuButton = (page: Page, name: string) => page.locator('#game-options').getByRole('button', {name, exact: true});
+
+test('gin rummy: 100 points end the game, and New game starts at zero', async ({page}) => {
+  await load(page, round('1s 2s 3s 4s 9h 9d 9c 9s 11h 11d 11c', theirs, {phase: 'discard', drawnId: '♠4', scores: [63, 99]}));
+  await button(page, 'Ace of spades').click();
+  await button(page, 'Knock').click();
+  const text = 'You went gin. The computer has 12. 25 + 12 = 37 points for you.', dialog = page.getByRole('dialog', {name: 'You win the game!'});
+  await expect(dialog).toHaveAccessibleDescription(text + ' Final scores: You 100 · Computer 99.');
+  await expect(dialog.getByRole('button', {name: 'Next round'})).toHaveCount(0);
+  await page.reload();
+  await dialog.getByRole('button', {name: 'View game'}).click();
+  await expect(message(page)).toHaveText(text + ' You win the game!');
+  await expect(page.locator('.gin-shown')).toHaveCount(2);
+  await page.locator('.round-next').press('Enter');
+  await expect(button(page, /^Draw stock/)).toBeFocused();
+  await expect(score(page)).toHaveText('Round 1 · Your score 0 · Computer 0 · First to 100');
+  await page.goto('/');
+  await expect(page.getByRole('region', {name: 'In Progress'}).getByRole('link', {name: 'Play Gin Rummy'})).toHaveCount(0);
+});
+
+test('gin rummy: between rounds the game stays in progress, and New game in the menu asks first', async ({page}) => {
+  await load(page, round(mine, theirs, {phase: 'round-end', winner: 1, scores: [34, 99]}));
+  const dialog = page.getByRole('dialog', {name: 'Computer wins the round!'});
+  await dialog.getByRole('link', {name: 'Back to Lobby'}).click();
+  await page.getByRole('region', {name: 'In Progress'}).getByRole('link', {name: 'Play Gin Rummy'}).click();
+  await dialog.getByRole('button', {name: 'View game'}).click();
+  await page.getByRole('button', {name: 'Game menu'}).click();
+  await expect(menuButton(page, 'Next round')).toBeVisible();
+  await menuButton(page, 'New game').click();
+  await answerConfirm(page, false, 'New game?');
+  await expect(score(page)).toHaveText('Round 3 · Your score 34 · Computer 99 · First to 100');
+  if (await page.getByRole('button', {name: 'Game menu'}).getAttribute('aria-expanded') === 'false') await page.getByRole('button', {name: 'Game menu'}).click();
+  await menuButton(page, 'New game').click();
+  await answerConfirm(page, true);
+  await expect(score(page)).toHaveText('Round 1 · Your score 0 · Computer 0 · First to 100');
+  await expect(hand(page)).toHaveCount(10);
+});
+
+test('gin rummy: saves from before the winning score play on, and show their winner between rounds', async ({page}) => {
+  await load(page, old.playing);
+  await expect(score(page)).toHaveText('Round 11 · Your score 96 · Computer 119 · First to 100');
+  await expect(button(page, /^Draw stock/)).toBeEnabled();
+  expect(await state(page)).toEqual(old.playing);
+  const next = async (save: State) => {await page.evaluate(([k, s]) => localStorage.setItem(k, s), [key, JSON.stringify(save)] as const); await page.reload();};
+  await next(old.below);
+  await expect(score(page)).toHaveText('Round 9 · Your score 57 · Computer 89 · First to 100');
+  await expect(hand(page)).toHaveCount(10);
+  await next(old.between);
+  await expect(page.getByRole('dialog', {name: 'Computer wins the game!'})).toContainText('Final scores: You 116 · Computer 119.');
 });
 
 test('gin rummy: plays by keyboard, and the computer’s hand stays hidden', async ({page}) => {
@@ -155,12 +209,12 @@ for (const [width, height] of [[320, 640], [360, 640], [390, 844], [768, 1024], 
   await expect(message(page)).toHaveText('Discarding the Ace of spades leaves no deadwood. Knock to go gin.');
   await enlarged();
   await button(page, 'Knock').click();
-  await expect(page.getByRole('dialog', {name: 'You win!'})).toHaveAccessibleDescription('You went gin. The computer has 12. 25 + 12 = 37 points for you.');
+  await expect(page.getByRole('dialog', {name: 'You win the round!'})).toHaveAccessibleDescription('You went gin. The computer has 12. 25 + 12 = 37 points for you. First to 100: You 71 · Computer 18.');
   await page.getByRole('button', {name: 'View game'}).click();
   expect(await bottom('.round-next')).toBeLessThanOrEqual(height);
   await sound();
   await enlarged();
   await page.locator('.round-next').press('Enter');
   await expect(button(page, /^Draw stock/)).toBeFocused();
-  await expect(page.locator('.arc-score')).toHaveText('Round 4 · Your score 71 · Computer 18');
+  await expect(page.locator('.arc-score')).toHaveText('Round 4 · Your score 71 · Computer 18 · First to 100');
 });

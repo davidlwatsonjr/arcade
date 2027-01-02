@@ -2,6 +2,7 @@ import {saveStorageKey} from '../cloud/saves';
 import {winner as connectFourWinner, type Grid} from '../games/connect-four/engine';
 import {sumLogicLost} from '../games/sum-logic/engine';
 import {gameWinner as dominoWinner,type DominoState} from '../games/dominoes/engine';
+import {gameWinner as ginWinner,type State as GinState} from '../games/gin-rummy/engine';
 import {gameWinner as tonkWinner,type State as TonkState} from '../games/tonk/engine';
 import {gameWinner as unoWinner,type State as UnoState} from '../games/uno/engine';
 import {seriesStarted,type Series} from '../games/hidden-rounds/rps';
@@ -43,7 +44,8 @@ export function hasGameInProgress(slug:string,saved:unknown,sumLogicChallenge=fa
   case 'euchre':return s.winner==null&&(n(s.passes)>0||s.trump!=null||n(s.round)>1||list(s.trick).length>0);
   case 'farkle':return s.winner==null&&(n(s.round)>1||nonzero(s.score)||list(s.dice).length>0||n(s.unbanked)>0);
   case 'freecell-solitaire':return n(s.moves)>0&&list(s.foundations).reduce<number>((total,p)=>total+list(p).length,0)<52;
-  case 'gin-rummy':return s.winner==null&&(s.phase==='discard'||s.phase==='draw'&&(s.turn===1||(Array.isArray(s.stock)&&s.stock.length<31)||list(s.discard).length>1||s.message==='Next player draws.'));
+  // With points, a game goes on until it has a winner, also between rounds.
+  case 'gin-rummy':return nonzero(s.scores)&&ginWinner(s as GinState)===null||s.winner==null&&(s.phase==='discard'||s.phase==='draw'&&(s.turn===1||(Array.isArray(s.stock)&&s.stock.length<31)||list(s.discard).length>1||s.message==='Next player draws.'));
   case 'go-fish':return s.phase!=='done'&&n(s.round)>1; // a book can be dealt
   case 'hearts':return s.stage!=='game-over'&&(n(s.round)>1||list(s.trick).length>0||list(list(s.hands)[0]).length<13||list(s.taken).some(p=>list(p).length>0));
   case 'mancala':return s.winner==null&&(list(s.pits).length===14&&list(s.pits).some((p,i)=>n(p)!==([4,4,4,4,4,4,0,4,4,4,4,4,4,0][i])));

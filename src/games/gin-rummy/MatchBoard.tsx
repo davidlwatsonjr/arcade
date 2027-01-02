@@ -5,7 +5,7 @@ import {useBoardFocus} from '../../hooks/useBoardFocus';
 import type {MatchBoardProps} from '../../multiplayer/boards';
 import {MatchMessage, sentence} from '../../multiplayer/MatchMessage';
 import {LastRound, useRounds} from '../../multiplayer/rounds';
-import {discardText, drawnText, drawText, settlementText, turnText, voidText} from './engine';
+import {discardText, drawnText, drawText, settlementText, turnText, voidText, winningScore} from './engine';
 import {GinTable, Shown, useHandOrder} from './GinTable';
 import './style.css';
 
@@ -51,7 +51,7 @@ export default function GinRummyMatchBoard({id, view, seat, names, canAct, over,
     {ended && !over && <GameAction key={round} result={!finished!.winner ? 'No points' : finished!.winner === seat ? 'You won the round' : 'You lost the round'} victory={finished!.winner === seat}
       detail={result(finished!)} className="play arc-action" aria-disabled={!canAct || undefined} onClick={() => void startNext()}>Next round</GameAction>}
     {next(view.result ? result(finished!) : undefined)}
-    <div className="arc-score">Round {round} · You {scores[seat - 1]} · {opponent} {scores[2 - seat]} · First to 100</div>
+    <div className="arc-score">Round {round} · You {scores[seat - 1]} · {opponent} {scores[2 - seat]} · First to {winningScore}</div>
     {!ended && finished && <LastRound key={finished.round} open={starting || missed} title={`Round ${finished.round} result`}>
       <p>{result(finished)}</p>
       <div className="ex-card-table"><BothHands round={finished} seat={seat} opponent={opponent} /></div>

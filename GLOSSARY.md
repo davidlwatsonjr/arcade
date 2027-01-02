@@ -51,7 +51,7 @@ A specific online multiplayer instance of a **Game**, with its own participants 
 A complete unit of play within a game or match, distinct from the cumulative score or record. Use Hand when the game's rules describe that unit as a hand.
 
 **Winning score**:
-The points that end a solo **Game** of several **Rounds**, chosen in the **Game menu**. Once a round is over, the highest score at or above it wins the game.
+The points that end a solo **Game** of several **Rounds**, fixed by its rules or chosen in the **Game menu**. Once a round is over, the highest score at or above it wins the game.
 _Avoid_: Match score, target score (in interface copy)
 
 **Series**:
