@@ -145,7 +145,9 @@ test('hangman: roles are named, swap in the rematch, and the secret stays with i
     await keys.nth(16).click();
     await expect(keys.nth(16)).toHaveAccessibleName('Q missed');
     await expect(keys.nth(16)).toBeFocused();
-    for (const text of [...seen, await guest.content()]) expect(text).not.toMatch(/JAZZ|J A Z Z|HOP|H O P/i);
+    // The random part of an asset's file name can contain any three letters.
+    const content = (await guest.content()).replace(/\/assets\/[\w.-]+/g, '');
+    for (const text of [...seen, content]) expect(text).not.toMatch(/JAZZ|J A Z Z|HOP|H O P/i);
     // Letters typed while a guess is still being sent wait their turn.
     await guest.keyboard.type('jahjop', {delay: 20});
     await expect.poll(() => match.guesses?.join('')).toBe('ZQJAHOP');
