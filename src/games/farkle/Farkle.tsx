@@ -4,10 +4,8 @@ import {GameAction, Thinking} from '../../components/GameFeedback';
 import {useBoardFocus} from '../../hooks/useBoardFocus';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import {LearningTip} from '../../learning/Learning';
-import {bank, best, computer, describe, diceCount, keep, lostRoll, resultDetail, roll, selectedPoints, start, toggle, unscored, type State} from './engine';
-import './style.css';
-
-const pips = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+import {bank, best, computer, describe, keep, lostRoll, resultDetail, roll, selectedPoints, start, toggle, unscored, type State} from './engine';
+import {Actions, DiceTray} from './parts';
 
 function tip(s: State) {
   if (s.winner !== null) return 'Start again and practice banking before risking another roll.';
@@ -30,11 +28,8 @@ export function Farkle({onBack}: {onBack: () => void}) {
     const timer = setTimeout(() => set(x => computer(x)), computerDelay(lost ? 1800 : 440));
     return () => clearTimeout(timer);
   }, [s, set]);
-  const dice = lost?.dice ?? s.dice, free = lost ? lost.dice.length : 6 - s.kept;
+  const dice = lost?.dice ?? s.dice;
   const side = lost?.side ?? s.turn, title = s.winner === 0 ? 'You win!' : 'Computer wins';
-  // A button that cannot be used yet keeps its place and focus, so a second tap never reaches a different action.
-  const action = (label: string, ready: boolean, act: (s: State) => State, primary: boolean) =>
-    <button type="button" className={ready && primary ? 'play' : undefined} aria-disabled={!ready || undefined} onClick={() => {if (ready) set(act);}}>{label}</button>;
   return <main className="arc-game farkle-game"><LearningTip tip={() => tip(s)} />
     {thinking && <span aria-hidden="true"><Thinking /></span>}
     <div className="fk-points" role="group" aria-label="Points">
@@ -42,24 +37,9 @@ export function Farkle({onBack}: {onBack: () => void}) {
       <div className={lost ? 'lost' : undefined}>{lost ? 'Lost' : 'This turn'} <b>{lost ? lost.points : s.unbanked}</b></div>
       <div>Selected <b>{human && choosing ? earned : 0}</b></div>
     </div>
-    <div className="ex-dice dice-tray" role="group" aria-label={lost ? 'Losing roll' : 'Dice'}>
-      {dice.map((n, i) => {
-        const chosen = s.selected.includes(i), bad = problem?.dice.includes(i), waits = bad && problem?.fixable;
-        const name = `Die ${i + 1}, value ${n}`;
-        return lost ? <span key={i} role="img" className="lost" aria-label={name}>{pips[n]}<small>✕</small></span>
-          : <button type="button" key={i} aria-label={name + (waits ? ', needs more dice' : bad ? ', does not score' : '')} aria-pressed={chosen} className={waits ? 'chosen waits' : bad ? 'chosen bad' : chosen ? 'chosen' : ''}
-            disabled={!human} onClick={() => set(x => toggle(x, i))}>{pips[n]}{chosen && <small aria-hidden="true">{waits ? '+' : bad ? '✕' : '✓'}</small>}</button>;
-      })}
-      {Array.from({length: 6 - dice.length}, (_, i) => {
-        const kept = dice.length + i >= free;
-        return <span aria-hidden="true" key={dice.length + i} className={kept ? 'kept' : undefined}>{kept ? lost ? '' : 'Kept' : '?'}</span>;
-      })}
-    </div>
-    {!over && <div ref={focus.board} className="ex-actions">
-      {action(human && earned ? `Keep ${earned} points` : 'Keep dice', human && earned > 0, keep, true)}
-      {action(`Roll ${diceCount(human ? 6 - s.kept : 6)}`, human && !choosing, x => roll(x), !s.unbanked)}
-      {action(human && s.unbanked ? `Bank ${s.unbanked}` : 'Bank', human && !choosing && s.unbanked > 0, bank, false)}
-    </div>}
+    <DiceTray label={lost ? 'Losing roll' : 'Dice'} dice={dice} kept={s.kept} lost={!!lost} selected={s.selected} problem={problem} disabled={!human} toggle={i => set(x => toggle(x, i))} />
+    {!over && <Actions focus={focus} yours={human} ready={human} choosing={choosing} earned={earned} kept={s.kept} unbanked={s.unbanked}
+      keep={() => set(keep)} roll={() => set(x => roll(x))} bank={() => set(bank)} />}
     <div className="arc-message" aria-live={over ? 'off' : 'polite'}>
       {dice.length > 0 && <span className="sr-only">Rolled {dice.join(', ')}. </span>}
       {over ? `${title}${s.winner ? '.' : ''} ${resultDetail(s)}` : describe(s)}</div>

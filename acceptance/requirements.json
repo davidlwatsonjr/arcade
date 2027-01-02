@@ -525,6 +525,7 @@
       "evidence": [
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/go-fish.pw.ts",
+        "browser-tests/go-fish-match.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": "Physical touch"
@@ -651,6 +652,8 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/backgammon/engine.test.ts",
+        "server/test/backgammon.test.js",
+        "browser-tests/backgammon-match.pw.ts",
         "browser-tests/backgammon.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
@@ -881,7 +884,9 @@
         "browser-tests/learning.pw.ts",
         "browser-tests/result-actions.pw.ts",
         "src/games/go-fish/engine.test.ts",
+        "server/test/go-fish.test.js",
         "browser-tests/go-fish.pw.ts",
+        "browser-tests/go-fish-match.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
       "remaining": ""
@@ -976,6 +981,7 @@
         "browser-tests/result-actions.pw.ts",
         "src/games/farkle/engine.test.ts",
         "server/test/farkle.test.js",
+        "browser-tests/farkle-match.pw.ts",
         "browser-tests/farkle.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],
