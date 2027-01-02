@@ -1,16 +1,23 @@
 .auto-save {
   margin-block-start: 1rem;
   padding-block-start: 1rem;
-  border-top: 1px solid currentColor;
+  border-top: 1px solid #635777;
 }
 .auto-save h3 { margin: 0; font-size: 1rem; }
 .auto-save p { margin-block: .5rem; }
 .auto-save button { margin: .25rem .5rem .25rem 0; }
 
-.display-name-editor { margin-block-end: .75rem; }
-.display-name-value { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; }
-.display-name-value strong { overflow-wrap: anywhere; }
-.display-name-editor form { display: grid; gap: .5rem; }
+.account-identity { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; }
+.account-photo { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: #44345f; color: #dac6ff; }
+.account-photo .profile-avatar { width: 56px; height: 56px; }
+.account-photo .navigation-icon { width: 30px; height: 30px; }
+.account-identity-text { display: grid; align-content: center; gap: .125rem; flex: 1 1 11rem; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.display-name-value { font-size: 1.15rem; }
+/* A long name takes two lines on a phone. Keep that room while it loads, so nothing below moves. */
+@media (max-width: 480px) { .account-identity-text { min-height: 5.9rem; } }
+.account-email { color: #e0d7f6; }
+.account-method { font-size: .88rem; color: #d0c2e6; }
+.display-name-editor form { display: grid; gap: .5rem; margin-block-start: .875rem; }
 .display-name-editor input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .5rem; padding: .5rem .75rem; }
 .display-name-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.display-name-status { min-height: 1.5em; }
+.account-identity + .display-name-actions { margin-block-start: .75rem; }

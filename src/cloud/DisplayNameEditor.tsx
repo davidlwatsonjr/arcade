@@ -1,11 +1,13 @@
-import {useEffect, useRef, useState, type FormEvent} from 'react';
+import {useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import type {User} from 'firebase/auth';
 import './style.css';
 
 import {requestName,type DisplayName} from './displayName';
+import {keepFocus} from './keepFocus';
 
 // Render with key=user.uid. No persistent cache or writes through the bulk Profile.
-export default function DisplayNameEditor({user,online}:{user:User;online:boolean}) {
+// `photo` and `children` complete the identity: who is signed in, and how.
+export default function DisplayNameEditor({user,online,photo,children}:{user:User;online:boolean;photo:ReactNode;children:ReactNode}) {
   const [profile,setProfile]=useState<DisplayName|null>(null);
   const [draft,setDraft]=useState<DisplayName|null>(null);
   const [busy,setBusy]=useState(false);
@@ -15,6 +17,7 @@ export default function DisplayNameEditor({user,online}:{user:User;online:boolea
   const editing=useRef(false);
   const editButton=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
+  const refreshButton=useRef<HTMLButtonElement>(null);
   const returnFocus=useRef(false);
 
   function begin(){
@@ -51,7 +54,10 @@ export default function DisplayNameEditor({user,online}:{user:User;online:boolea
     if(isEditing)input.current?.focus();
   },[isEditing]);
   useEffect(()=>{
-    if(!draft&&!busy&&returnFocus.current){returnFocus.current=false;editButton.current?.focus();}
+    if(busy)return;
+    if(!draft&&returnFocus.current){returnFocus.current=false;keepFocus(editButton.current);}
+    // A refused save keeps the form open, but its controls were disabled meanwhile.
+    else if(draft)keepFocus(input.current,refreshButton.current);
   },[draft,busy]);
 
   function edit(){
@@ -83,21 +89,24 @@ export default function DisplayNameEditor({user,online}:{user:User;online:boolea
   }
 
   return <section className="display-name-editor" aria-label="Arcade display name">
+    <div className="account-identity">
+      <span className="account-photo" aria-hidden="true">{photo}</span>
+      <div className="account-identity-text"><strong className="display-name-value">{profile?.displayName??(busy?'Loading name…':'—')}</strong>{children}</div>
+    </div>
     {draft?<form onSubmit={save}>
       <label htmlFor="arcade-display-name">Display name</label>
       <input id="arcade-display-name" ref={input} autoComplete="nickname" value={draft.displayName}
         onChange={event=>setDraft({...draft,displayName:event.target.value})} disabled={!online||busy||conflict} aria-describedby="display-name-status"/>
       <div className="display-name-actions">
-        <button type="submit" disabled={!online||busy||conflict||!draft.displayName.trim()}>Save</button>
+        <button type="submit" disabled={!online||busy||conflict||!draft.displayName.trim()}>{busy?'Saving…':'Save'}</button>
         <button type="button" disabled={busy} onClick={cancel}>Cancel</button>
-        {conflict&&<button type="button" disabled={!online||busy} onClick={()=>void refresh(true)}>Refresh display name</button>}
+        {conflict&&<button ref={refreshButton} type="button" disabled={!online||busy} onClick={()=>void refresh(true)}>Refresh display name</button>}
       </div>
-    </form>:<>
-      <p className="display-name-value"><span>Display name</span><strong>{profile?.displayName??'—'}</strong></p>
+    </form>:<div className="display-name-actions">
       <button ref={editButton} type="button" disabled={!online||busy||!profile} onClick={edit}>Edit display name</button>
       {!profile&&!busy&&online&&<button type="button" onClick={()=>void refresh()}>Retry display name</button>}
-    </>}
-    <p id="display-name-status" className="display-name-status" role="status">
+    </div>}
+    <p id="display-name-status" className={online&&busy?'sr-only':'display-name-status'} role="status">
       {!online?'Offline — reconnect to change display name.':busy?'Working…':message}
     </p>
   </section>;

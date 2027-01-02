@@ -17,8 +17,26 @@
 #invite-panel .play, #email-confirm .play {width:100%;min-height:46px;justify-content:center;margin:.65rem 0;text-decoration:none}
 #invite-panel .access-settings {width:100%;min-height:44px}
 #invite-panel [role=alert] {color:#ffc2cf}
-#account-panel .email-link-form {border-top:1px solid #635777;padding-top:1rem;margin-top:1rem}
-#account-panel .settings-dialog-body > button, #account-panel .email-link-form button {width:100%;min-height:46px}
+#account-panel .settings-dialog-body {line-height:1.45}
+#account-panel :is(p,button) {font-size:1rem}
+#account-panel p {margin:0}
+#account-panel button {min-height:46px}
+#account-panel .auto-save p {margin-block:.5rem}
+#account-panel [role=status]:not(.sr-only, :empty) {margin-block-start:.5rem;color:#e0d7f6}
+#account-panel .account-attention {display:flex;align-items:center;gap:.6rem;width:100%;margin-block-start:1rem;border-color:#ffe19b;color:#ffe19b;text-align:start}
+#account-panel .account-attention span {display:grid;place-items:center;flex:none;width:1.4em;height:1.4em;border-radius:50%;background:#ffe19b;color:#28233b;font-weight:800}
+/* Equal widths: beside each other when both labels fit, otherwise stacked. */
+#account-panel .account-links {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.75rem),1fr));gap:.6rem;margin-block-start:1rem}
+#account-panel .account-links-wide {grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr))}
+#account-panel .account-actions {display:grid;grid-template-columns:minmax(0,1fr);margin-block-start:1rem}
+#account-panel .account-actions:not(.account-guest) {border-top:1px solid #635777;padding-block-start:1rem}
+#account-panel .email-link-form {max-inline-size:none;margin:0}
+#account-panel .email-link-form button {width:100%}
+#account-panel .account-actions:not(.account-guest) .email-link-form {margin-block-end:.6rem}
+#account-panel .email-link-form p + .email-link-field {margin-block-start:.6rem}
+#account-panel .account-guest .email-link-form {border-top:1px solid #635777;padding-block-start:1rem;margin-block-start:1rem}
+#account-panel .account-guest + .account-links {border-top:1px solid #635777;padding-block-start:1rem}
+#account-panel .account-privacy-link {margin-block-start:.75rem}
 #email-confirm a {color:#d6baff}
 #email-confirm a.play {color:#160d2a}
 .game-content :is(.arc-score,.scoreboard,.hearts-scores,.sp-scoreline) {font-variant-numeric:tabular-nums;line-height:1.45}

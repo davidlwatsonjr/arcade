@@ -236,7 +236,7 @@ function App() {
   // An installed app can be reused by a notification that changes only the hash.
   useEffect(()=>{
     if(activeGame||!friendsEnabled)return;
-    const open=()=>{if(location.hash===friendsHash){navOrigin.current=true;setPanel('friends');}};
+    const open=()=>{if(location.hash===friendsHash){navOrigin.current=true;profileOrigin.current=false;setPanel('friends');}};
     window.addEventListener('hashchange',open);
     return ()=>window.removeEventListener('hashchange',open);
   },[]);
@@ -262,6 +262,9 @@ function App() {
     });
   }
   const navOrigin=React.useRef(false);
+  // Friends or Statistics was opened from Profile.
+  const profileOrigin=React.useRef(false);
+  function openFromProfile(next:Panel){profileOrigin.current=true;setPanel(next);}
   const headerRef=React.useRef<HTMLElement>(null);
   React.useLayoutEffect(() => {
     const header=headerRef.current;
@@ -278,9 +281,14 @@ function App() {
       replaceModalRoute(window.history.state, '', window.location.pathname + window.location.search);
     }
     setPanel(null);
-    (document.getElementById(navOrigin.current||panel==='matches'||panel==='friends'?'navigation-trigger':panel + '-trigger') ?? document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
-    navOrigin.current=false;
+    const trigger=document.getElementById(profileOrigin.current&&(panel==='friends'||panel==='statistics')?'account-trigger':navOrigin.current||panel==='matches'||panel==='friends'?'navigation-trigger':panel + '-trigger');
+    (trigger&&!trigger.matches(':disabled')?trigger:document.getElementById('settings-trigger'))?.focus({ preventScroll: true });
+    navOrigin.current=false;profileOrigin.current=false;
   }
+  const profileLinks = <div className={'account-links'+(friendActions?' account-links-wide':'')}>
+    {friendsEnabled&&user&&<button type="button" disabled={!online} title={!online?'Offline — reconnect to see friends':undefined} onClick={()=>openFromProfile('friends')}>{friendActions?'Friends · '+friendActions+' waiting':'Friends'}</button>}
+    <button type="button" onClick={()=>openFromProfile('statistics')}>View statistics</button>
+  </div>;
   const GameComponent = activeGame ? components[activeGame.name as PlayableGameName] : null;
 
   return (
@@ -348,16 +356,14 @@ function App() {
       )}
       {panel === 'account' && (
         <Modal id="account-panel" title={checkingSession ? "Account" : accountLabel} closeLabel={user ? "Close profile" : "Close sign-in"} footerLabel="Close" onClose={closePanel}>
-          <div className="settings-dialog-body" tabIndex={0}>
-            {checkingSession ? <p role="status">Checking sign-in status…</p> : AccountPanel ? (
-              <React.Suspense fallback={<p role="status">Loading sign-in…</p>}>
-                <AccountPanel user={user ?? null} online={online} />
+          <div className="settings-dialog-body" tabIndex={0} role="group" aria-label={(checkingSession?'Account':accountLabel)+' content'}>
+            {checkingSession ? <><p role="status">Checking sign-in status…</p>{profileLinks}</> : AccountPanel ? (
+              <React.Suspense fallback={<><p role="status">Loading sign-in…</p>{profileLinks}</>}>
+                <AccountPanel user={user ?? null} online={online} photo={profilePhoto} onPhotoError={onPhotoError} attention={saveAttention}>{profileLinks}</AccountPanel>
               </React.Suspense>
-            ) : <p>Google sign-in is currently unavailable. You can still play and save on this device.</p>}
-            {friendsEnabled&&user&&<button type="button" disabled={!online} title={!online?'Offline — reconnect to see friends':undefined} onClick={()=>setPanel('friends')}>{friendActions?'Friends · '+friendActions+' waiting':'Friends'}</button>}
-            <button type="button" onClick={()=>setPanel('statistics')}>View statistics</button>
-            <a className="account-privacy-link" href="/privacy/">Privacy Policy</a>
+            ) : <><p>Google sign-in is currently unavailable. You can still play and save on this device.</p>{profileLinks}</>}
             <div ref={setSavePanel} />
+            <a className="account-privacy-link" href="/privacy/">Privacy Policy</a>
           </div>
         </Modal>
       )}
