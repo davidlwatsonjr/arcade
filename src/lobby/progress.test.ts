@@ -63,6 +63,19 @@ it('Gin Rummy removes all completed rounds, including a stock-exhaustion draw, a
   for(const winner of [0,1,null])expect(hasGameInProgress('gin-rummy',{...deal,phase:'round-end',winner,discard:[1,2]})).toBe(false);
 });
 
+it('Gin Rummy counts a game with points and no winner, also between rounds',()=>{
+  const deal={phase:'draw',winner:null,round:3,scores:[34,99],stock:Array(31).fill(1),discard:[1],turn:0,message:'Draw from the stock or the discard pile.'};
+  const done={...deal,phase:'round-end',winner:1};
+  expect(hasGameInProgress('gin-rummy',deal)).toBe(true);
+  expect(hasGameInProgress('gin-rummy',done)).toBe(true);
+  expect(hasGameInProgress('gin-rummy',{...done,winner:null})).toBe(true); // a void round
+  for(const scores of [[34,100],[127,99]])expect(hasGameInProgress('gin-rummy',{...done,scores})).toBe(false);
+  expect(hasGameInProgress('gin-rummy',{...deal,scores:[0,0]})).toBe(false);
+  // Saves from before the winning score: the round is played out first, and a tie at the top plays on.
+  expect(hasGameInProgress('gin-rummy',{...deal,scores:[134,99]})).toBe(true);
+  expect(hasGameInProgress('gin-rummy',{...done,scores:[134,134]})).toBe(true);
+});
+
 it('Dominoes counts a game with points and no winner, also between rounds',()=>{
   const scores=[10,20,30,99];
   for(const finished of [null,-1,0,3])expect(hasGameInProgress('dominoes',{finished,chain:[],round:3,scores})).toBe(true);

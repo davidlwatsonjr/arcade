@@ -1,6 +1,7 @@
 import {spokenCard} from '../../accessibility/cardSpeech';
+import {targetWinner} from '../winningScore';
 import * as rules from '../../../server/src/gin-rummy/engine.mjs';
-import {deadwood, pip, type Card, type Round} from '../../../server/src/gin-rummy/engine.mjs';
+import {deadwood, pip, type Card, type Round, type Side} from '../../../server/src/gin-rummy/engine.mjs';
 export {arrange, byRank, deadwood, meld, pip, settle, type Arrangement, type Card, type Settlement, type Side, type Suit} from '../../../server/src/gin-rummy/engine.mjs';
 
 // The rules are shared with matches. This file adds the texts and the computer player. You are seat 0.
@@ -25,6 +26,13 @@ export function settlementText({side, knocker, defender, gin, undercut, points}:
 
 export const start = (scores: [number, number] = [0, 0], round = 1, random = Math.random): State =>
   ({...rules.deal(scores, round, 0, random), message: 'Draw from the stock or the discard pile.'});
+
+/** The points that win a game, in solo and in matches. */
+export const winningScore = 100;
+/** The side that has won the game, or null while it goes on. Always worked out from the scores. */
+export const gameWinner = (s: Pick<State, 'phase' | 'scores'>) => s.phase === 'round-end' ? targetWinner(s.scores, winningScore) as Side | null : null;
+/** Deals again with the same scores. A finished game has no next round. */
+export const nextRound = (s: State): State => gameWinner(s) === null ? start(s.scores, s.round + 1) : s;
 
 export function draw(s: State, source: 'stock' | 'discard'): State {
   const next = rules.draw(s, source);
