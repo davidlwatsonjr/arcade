@@ -29,6 +29,7 @@ import { farkle } from '../farkle/match.mjs';
 import { ginRummy } from '../gin-rummy/match.mjs';
 import { backgammon } from '../backgammon/match.mjs';
 import { goFish } from '../go-fish/match.mjs';
+import { cribbage } from '../cribbage/match.mjs';
 
 const original = Object.freeze({});
 export const games = new Map([
@@ -48,6 +49,7 @@ export const games = new Map([
   ['gin-rummy', ginRummy],
   ['backgammon', backgammon],
   ['go-fish', goFish],
+  ['cribbage', cribbage],
 ]);
 
 export const isOriginal = game => games.get(game) === original;
