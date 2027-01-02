@@ -30,6 +30,7 @@ const boards: Record<keyof typeof later, Board> = {
   checkers: lazy(() => import('../games/checkers/MatchBoard')),
   chess: lazy(() => import('../games/chess/MatchBoard')),
   battleship: lazy(() => import('../games/battleship/MatchBoard')),
+  cribbage: lazy(() => import('../games/cribbage/MatchBoard')),
   'chinese-checkers': lazy(() => import('../games/chinese-checkers/MatchBoard')),
   dominoes: lazy(() => import('../games/dominoes/MatchBoard')),
   'gin-rummy': lazy(() => import('../games/gin-rummy/MatchBoard')),

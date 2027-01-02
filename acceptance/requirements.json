@@ -545,7 +545,8 @@
       "coverage": "covered",
       "evidence": [
         "browser-tests/lobby-polish.pw.ts",
-        "browser-tests/header-icons.pw.ts"
+        "browser-tests/header-icons.pw.ts",
+        "browser-tests/profile.pw.ts"
       ],
       "remaining": ""
     },
@@ -830,6 +831,7 @@
         "src/games/cribbage/engine.test.ts",
         "server/test/cribbage.test.js",
         "browser-tests/cribbage.pw.ts",
+        "browser-tests/cribbage-match.pw.ts",
         "browser-tests/viewport-play.pw.ts",
         "browser-tests/catalog-play.pw.ts"
       ],

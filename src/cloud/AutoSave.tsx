@@ -359,7 +359,7 @@ export default function AutoSave({ games, activeSlug, onLive, onAccount, onResto
 
   return createPortal(
     <section className="auto-save" aria-labelledby="cloud-sync-heading">
-      <h3 id="cloud-sync-heading">Cloud Sync</h3>
+      <h3 id="cloud-sync-heading" tabIndex={-1}>Cloud Sync</h3>
       <p role="status">{syncMessage}</p>
       {importNeeded && (
         <div>

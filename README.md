@@ -51,7 +51,7 @@ All 33 games have optional solo guidance (off by default), accessible from the g
 - **Farkle** — push-your-luck six-dice scoring and banking against the computer. Previews each selection and keeps a losing roll in view. Also as a private match.
 - **Gin Rummy** — two-player sets/runs, deadwood evaluation, Gin, knocks, undercuts and layoffs. The hand can be shown with melds together or by rank. Play the computer, or a friend in a private match. The first to 100 points wins.
 - **Euchre** — four-player partnerships, two-round trump bidding, right/left bowers and 10-point matches.
-- **Cribbage** — two-player discard-to-crib, pegging, hand and crib scoring with every item listed, first to 121.
+- **Cribbage** — two-player discard-to-crib, pegging, hand and crib scoring with every item listed, first to 121. Play the computer, or a friend in a private match.
 
 - **Sudoku** — five difficulty tiers; unique-solution generation, notes, undo/redo, basic logical hints with explicitly labeled solution reveals, daily UTC puzzles, timer and local statistics. Difficulty uses clue count and singles/search heuristics, not a full advanced-technique classifier.
 
